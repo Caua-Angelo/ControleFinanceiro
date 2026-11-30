@@ -1,276 +1,162 @@
-# Controle Financeiro
+﻿# 💰 Controle Financeiro
 
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
-![React](https://img.shields.io/badge/React-18.x-61DAFB?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.x-06B6D4?logo=tailwindcss)
-![CI](https://github.com/Caua-Angelo/ControleFinanceiro/actions/workflows/ci.yml/badge.svg)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql)
+![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-06B6D4?logo=tailwindcss)
 
-Sistema de gerenciamento financeiro pessoal com controle de usuários, categorias e transações. Desenvolvido com foco em arquitetura em camadas, boas práticas e qualidade de código.
+Aplicação web para gerenciamento financeiro pessoal. Permite registrar receitas e despesas, organizar categorias, acompanhar cartões de crédito e controlar compras parceladas e suas faturas.
 
-## 🛠️ Tecnologias Utilizadas
+## ✨ Funcionalidades
 
-### Backend
+- Cadastro e autenticação de usuários com JWT; as senhas são armazenadas com hash BCrypt.
+- Cadastro, consulta, edição e exclusão de transações, categorias e cartões.
+- Transações associadas ao usuário autenticado, com descrição, valor, tipo, data, categoria e cartão opcional.
+- Compras parceladas no cartão, com geração automática das parcelas e cálculo de vencimentos a partir dos dias de fechamento e vencimento.
+- Marcação de parcelas como pagas e opção para reabri-las.
+- Painel com resumo financeiro e consulta às faturas por mês e cartão.
+- Validações de domínio e tratamento global de exceções na API.
 
-* .NET 10
-* ASP.NET Core
-* Entity Framework Core
-* PostgreSQL
-* AutoMapper
-* JWT Authentication
-* BCrypt
-* Serilog
-* Swagger
+## 📋 Regras de negócio
 
-### Frontend
+- Valores de transação e de compra parcelada devem ser maiores que zero.
+- Usuários menores de 18 anos podem registrar somente despesas.
+- Categorias possuem finalidade **Despesa**, **Receita** ou **Investimento**. Despesas aceitam categorias de Despesa ou Investimento; receitas aceitam somente categorias de Receita.
+- Compras parceladas exigem um cartão do usuário e aceitam uma categoria global ou do próprio usuário; devem ter de 2 a 60 parcelas.
+- A descrição de uma transação deve ter de 3 a 100 caracteres; datas são obrigatórias.
+- O cadastro rejeita e-mails já existentes e exige senha com pelo menos 8 caracteres.
 
-* React
-* TypeScript
-* Vite
-* React Router
-* TailwindCSS
-* Axios
+## 🛠️ Tecnologias
 
-### Testes
+### ⚙️ Backend
 
-* xUnit
-* Moq
-* FluentAssertions
-* WebApplicationFactory (testes de integração)
+- .NET 10 e ASP.NET Core Web API
+- Entity Framework Core 10 e PostgreSQL (Npgsql)
+- JWT Bearer e BCrypt
+- AutoMapper, Serilog e Swagger
+- xUnit e ASP.NET Core WebApplicationFactory para testes
 
-## 📐 Arquitetura
+### 💻 Frontend
 
-O backend segue uma arquitetura em camadas:
+- React 19, TypeScript 5.9 e Vite 7
+- React Router, Axios e Day.js
+- Tailwind CSS 4, Recharts e React Hot Toast
 
-* **API**: Controllers, Middlewares
-* **Application**: Services, DTOs, Interfaces, Mappings
-* **Domain**: Entidades, Validações e Contratos
-* **Infra.Data**: Repositórios e contexto EF Core
-* **Infra.IoC**: Injeção de dependências
+## 🏗️ Arquitetura e estrutura
 
-O frontend foi estruturado utilizando componentes reutilizáveis, layout com Outlet e separação de páginas por responsabilidade.
+O backend separa responsabilidades em projetos:
 
-## 📂 Estrutura do Projeto
+- `ControleFinanceiro.API`: endpoints, configuração da aplicação e middleware.
+- `ControleFinanceiro.Application`: serviços, DTOs, interfaces e mapeamentos.
+- `ControleFinanceiro.Domain`: entidades, enums, contratos de repositório e validações.
+- `ControleFinanceiro.Data`: contexto do Entity Framework, configurações, migrations, repositórios e serviço JWT.
+- `ControleFinanceiro.Infraestructure`: registro de dependências.
+- `ControleFinanceiro.Test`: testes unitários e de integração.
 
-### Backend
+O frontend está em `Controle_Financeiro/Front-End/Controle_Financeiro/src` e organiza o código em páginas, componentes, serviços, tipos e utilitários.
 
-```
-Back-End/
-├── ControleFinanceiro.API/          # Controllers e configuração
-├── ControleFinanceiro.Application/  # Services, DTOs, Interfaces
-├── ControleFinanceiro.Domain/       # Entidades e contratos
-├── ControleFinanceiro.Infra.Data/   # Repositórios e contexto EF Core
-├── ControleFinanceiro.Infra.IoC/    # Injeção de dependências
-└── ControleFinanceiro.Test/         # Testes unitários e de integração
-```
-
-### Frontend
-
-```
-Front-End/
-├── src/
-│   ├── Pages/             # Páginas da aplicação
-│   ├── Services/          # Integração com API
-│   ├── Types/             # Tipagens TypeScript
-│   ├── Components/        # Componentes reutilizáveis
-│   └── assets/            # Imagens e recursos
+```text
+Controle_Financeiro/
+├── Back-End/
+│   ├── ControleFinanceiro.API/
+│   ├── ControleFinanceiro.Application/
+│   ├── ControleFinanceiro.Domain/
+│   ├── ControleFinanceiro.Data/
+│   ├── ControleFinanceiro.Infraestructure/
+│   └── ControleFinanceiro.Test/
+└── Front-End/
+    └── Controle_Financeiro/
+        └── src/
+            ├── Components/
+            ├── Pages/
+            ├── Services/
+            ├── Types/
+            └── Utils/
 ```
 
-## ✅ Funcionalidades Implementadas
+## 🔌 Endpoints principais
 
-### Backend
+As rotas abaixo representam as operações implementadas pelos controllers. As rotas de dados financeiros exigem autenticação JWT; login e cadastro são públicos.
 
-* ✅ CRUD completo de Transações
-* ✅ CRUD completo de Usuários
-* ✅ CRUD completo de Categorias
-* ✅ Autenticação e autorização com JWT
-* ✅ Hash de senhas com BCrypt
-* ✅ Validações de domínio (Domain Validation)
-* ✅ Regras de negócio no domínio
-* ✅ Middleware global de tratamento de exceções
-* ✅ Logging com Serilog
-* ✅ Documentação com Swagger
+| Recurso | Rota base | Operações |
+| --- | --- | --- |
+| Autenticação | `/api/auth` | `POST /login`, `POST /register` |
+| Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Categorias | `/api/categorias` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Cartões | `/api/Cartao` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Compras parceladas | `/api/CompraParcelada` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Parcelas | `/api/CompraParcelada/parcelas` | `PATCH /{id}/pagar`, `PATCH /{id}/reabrir` |
+| Usuários | `/api/usuarios` | Consulte a documentação Swagger para as operações disponíveis. |
 
-### Frontend
+## ▶️ Executar localmente
 
-* ✅ Tela de listagem e criação de transações
-* ✅ Validação de formulários
-* ✅ Formatação de valores monetários
-* ✅ Formatação e validação de datas
-* ✅ Paginação de transações
-* ✅ Modal de edição
-* ✅ Integração com API via Axios
-* ✅ Acessibilidade com labels semânticos
-* ⚠️ Interface ainda em refinamento visual
+### 📦 Pré-requisitos
 
-### Testes
+- .NET 10 SDK
+- Node.js e npm
+- PostgreSQL
 
-* ✅ Testes unitários de domínio (Usuário, Categoria, Transação)
-* ✅ Testes de integração dos controllers (Auth, Usuário, Categoria, Transação)
-* ✅ Testes de casos negativos (404, 400, 401, 409)
-* ✅ Pipeline de CI com GitHub Actions
+### 🔧 Configurar e iniciar o backend
 
-## 📋 Regras de Negócio Implementadas
+No PowerShell, a partir da raiz do repositório:
 
-* **Usuários menores de 18 anos** só podem criar transações do tipo **Despesa**
-* **Categorias são compatíveis** com o tipo de transação:
-
-  * Receita: somente categorias com finalidade "Receita" ou "Ambas"
-  * Despesa: somente categorias com finalidade "Despesa" ou "Ambas"
-* **Email único** por usuário — não é possível cadastrar dois usuários com o mesmo e-mail
-* **Valores monetários** são formatados automaticamente no padrão brasileiro (R$)
-* **Datas** são obrigatórias para todas as transações
-
-## 🔌 Endpoints da API
-
-### Auth
-
-* `POST /api/auth/login` - Autenticação
-* `POST /api/auth/register` - Registro de usuário
-
-### Transações
-
-* `GET /api/transacoes` - Lista todas as transações
-* `GET /api/transacoes/{id}` - Consulta transação por ID
-* `POST /api/transacoes` - Cria nova transação
-* `PUT /api/transacoes/{id}` - Atualiza transação
-* `DELETE /api/transacoes/{id}` - Exclui transação
-
-### Usuários
-
-* `GET /api/usuarios` - Lista todos os usuários
-* `GET /api/usuarios/{id}` - Consulta usuário por ID
-* `POST /api/usuarios` - Cria novo usuário
-* `PUT /api/usuarios/{id}` - Atualiza dados do usuário (exceto email)
-* `DELETE /api/usuarios/{id}` - Exclui usuário
-
-### Categorias
-
-* `GET /api/categorias` - Lista todas as categorias
-* `GET /api/categorias/{id}` - Consulta categoria por ID
-* `POST /api/categorias` - Cria nova categoria
-* `PUT /api/categorias/{id}` - Atualiza categoria
-* `DELETE /api/categorias/{id}` - Exclui categoria
-
-📚 **Documentação completa:** `https://localhost:7244/swagger`
-
-## ▶️ Como Executar o Projeto
-
-### Pré-requisitos
-
-* [.NET 10 SDK](https://dotnet.microsoft.com/download)
-* [Node.js](https://nodejs.org/)
-* [PostgreSQL](https://www.postgresql.org/download/)
-
-### 🔧 Backend
-
-1. Acesse a pasta do backend:
-
-```bash
-cd Controle_Financeiro/Back-End
+```powershell
+cd Controle_Financeiro/Back-End/ControleFinanceiro.API
+Copy-Item appsettings.Example.json appsettings.Development.json
 ```
 
-2. Configure o ambiente
+Edite `appsettings.Development.json` e informe `ConnectionStrings:DefaultConnection` e os valores de `Jwt:Key`, `Jwt:Issuer` e `Jwt:Audience`. Não compartilhe nem versione credenciais reais.
 
-* Copie o arquivo:
+A partir da pasta `Controle_Financeiro/Back-End`, aplique as migrations e inicie a API:
 
-appsettings.Example.json
-
-* Renomeie para:
-
-appsettings.Development.json
-
-* Preencha com suas credenciais (banco + JWT)
-
-### 🔐 Observação
-
-Dados sensíveis (connection strings e JWT) não são versionados no repositório.
-Utilize o arquivo `appsettings.Example.json` como base para configuração local.
-
-3. Configure o banco de dados
-
-Você pode usar PostgreSQL local ou serviços como Supabase.
-
-> **Banco hospedado:** Este projeto utiliza PostgreSQL (ex: Supabase ou local). Caso o banco não esteja disponível, configure um banco local.
-
-4. Aplique as migrations:
-
-```bash
-dotnet ef database update --project ControleFinanceiro.Infra.Data --startup-project ControleFinanceiro.API
-```
-
-5. Execute a aplicação:
-
-```bash
+```powershell
+dotnet ef database update --project ControleFinanceiro.Data --startup-project ControleFinanceiro.API
 dotnet run --project ControleFinanceiro.API
 ```
 
-A API ficará disponível em `https://localhost:7244` e o Swagger em `https://localhost:7244/swagger`.
+O perfil HTTPS da API usa `https://localhost:7244` e `http://localhost:5230`. Em ambiente de desenvolvimento, o Swagger fica disponível em `https://localhost:7244/swagger`.
 
-### 🖥️ Frontend
+### 🖥️ Configurar e iniciar o frontend
 
-1. Acesse a pasta do frontend:
+Em outro terminal, a partir da raiz do repositório:
 
-```bash
-cd Controle_Financeiro/Front-End
-```
-
-2. Instale as dependências:
-
-```bash
+```powershell
+cd Controle_Financeiro/Front-End/Controle_Financeiro
 npm install
 ```
 
-3. Execute o projeto:
+Configure a variável `VITE_API_URL` com a URL base da API, por exemplo `https://localhost:7244/api`, e inicie o servidor:
 
-```bash
+```powershell
+$env:VITE_API_URL = "https://localhost:7244/api"
 npm run dev
 ```
 
-O frontend ficará disponível em `http://localhost:5173`.
+O Vite disponibiliza a aplicação em `http://localhost:5173` por padrão. O frontend deve apontar para a mesma base usada pela API; as origens locais configuradas para CORS incluem as portas 5173 e 5174.
 
-## 🧪 Como Rodar os Testes
+## 🧪 Testes
 
-```bash
-cd Controle_Financeiro/Back-End
-dotnet test
+A partir da pasta `Controle_Financeiro/Back-End`:
+
+```powershell
+dotnet test ControleFinanceiro.sln
 ```
 
-Os testes de integração utilizam banco em memória (InMemory) e configuração isolada via `appsettings.Testing.json`.
+Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
 
-## 🔧 Troubleshooting
+## 🔐 Configurações e observações
 
-**Banco de dados não conecta**
-
-* Verifique se o PostgreSQL está rodando
-* Confirme se a connection string está correta
-* Execute `dotnet ef database update` para aplicar as migrations
-
-**Porta já em uso**
-
-* Backend padrão: `7244` — altere em `launchSettings.json`
-* Frontend padrão: `5173` — altere em `vite.config.ts`
-
-**Erros de dependências no Frontend**
-
-```bash
-rm -rf node_modules package-lock.json
-npm install
-```
-
-**Erros de build no Backend**
-
-```bash
-dotnet clean
-dotnet build
-```
+- `appsettings.Example.json` é um modelo de configuração. Crie localmente `appsettings.Development.json` com valores próprios.
+- O frontend guarda o token JWT no `localStorage` e envia-o no cabeçalho `Authorization: Bearer` nas chamadas autenticadas.
+- Swagger é ativado fora de produção.
+- A documentação e as telas continuam em desenvolvimento; consulte os controllers e o Swagger para o contrato atualizado da API.
 
 ## 👤 Autor
 
-Desenvolvido por **Cauã Angelo Santos Lopes**
+Desenvolvido por **Cauã Angelo Santos Lopes**.
 
-📧 Email: [cauasantosangelo@gmail.com](mailto:cauasantosangelo@gmail.com)
-💼 LinkedIn: [Cauã Angelo](https://www.linkedin.com/in/cauã-angelo-santos)
-🐙 GitHub: [Caua-Angelo](https://github.com/Caua-Angelo)
+- 📧 Email: [cauasantosangelo@gmail.com](mailto:cauasantosangelo@gmail.com)
+- 💼 LinkedIn: [Cauã Angelo](https://www.linkedin.com/in/cau%C3%A3-angelo-santos)
+- 🐙 GitHub: [Caua-Angelo](https://github.com/Caua-Angelo)
