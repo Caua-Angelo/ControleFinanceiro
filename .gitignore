@@ -89,3 +89,10 @@ docker-compose.override.yml
 # GitHub / CI
 ####################################
 coverage/
+
+####################################
+# Codex / Spec Kit
+####################################
+# Share project skills with Codex, but keep other agent-local state private.
+Controle_Financeiro/.agents/*
+!Controle_Financeiro/.agents/skills/
