@@ -344,6 +344,63 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
+    public async Task Get_ListarTransacoes_NaoRetornaTransacoesDeOutroUsuario()
+    {
+        // A data da transação não pode ser futura (regra de domínio); o lançamento "futuro"
+        // de cada conta é uma compra no cartão de hoje, cuja fatura pode cair no mês seguinte.
+        var emailA = $"isolamento_a_{Guid.NewGuid():N}@teste.com";
+        var emailB = $"isolamento_b_{Guid.NewGuid():N}@teste.com";
+        var tokenA = await CriarUsuarioEObterTokenAsync(emailA);
+        var tokenB = await CriarUsuarioEObterTokenAsync(emailB);
+        var cartaoA = await CriarCartaoAsync(emailA);
+        var cartaoB = await CriarCartaoAsync(emailB);
+        var categoria = await CriarCategoriaAsync("Despesa isolamento", FinalidadeCategoria.Despesa);
+
+        async Task<TransacaoConsultarDTO> CriarCompraNoCartaoAsync(string token, int cartaoId, string descricao)
+        {
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+            {
+                Descricao = descricao,
+                Valor = 150,
+                Tipo = TipoTransacao.Despesa,
+                CategoriaId = categoria.Id,
+                Data = DateOnly.FromDateTime(DateTime.Today),
+                CartaoId = cartaoId
+            });
+
+            response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+            return (await response.Content.ReadFromJsonAsync<TransacaoConsultarDTO>())!;
+        }
+
+        var transacaoA = await CriarCompraNoCartaoAsync(tokenA, cartaoA, "Compra da conta A");
+        var transacaoB = await CriarCompraNoCartaoAsync(tokenB, cartaoB, "Compra da conta B");
+
+        async Task<List<TransacaoConsultarDTO>> ListarAsync(string token)
+        {
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await _client.GetAsync("/api/transacoes");
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            return (await response.Content.ReadFromJsonAsync<List<TransacaoConsultarDTO>>())!;
+        }
+
+        var listaA = await ListarAsync(tokenA);
+        var listaB = await ListarAsync(tokenB);
+
+        listaA.Should().Contain(t => t.Id == transacaoA.Id);
+        listaA.Should().NotContain(t => t.Id == transacaoB.Id);
+        listaA.Select(t => t.UsuarioId).Distinct().Should().ContainSingle().Which.Should().Be(transacaoA.UsuarioId);
+
+        listaB.Should().Contain(t => t.Id == transacaoB.Id);
+        listaB.Should().NotContain(t => t.Id == transacaoA.Id);
+        listaB.Select(t => t.UsuarioId).Distinct().Should().ContainSingle().Which.Should().Be(transacaoB.UsuarioId);
+    }
+
+    [Fact]
     public async Task Delete_TransacaoExistente_DeveRetornar204()
     {
         // Arrange
