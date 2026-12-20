@@ -74,33 +74,37 @@ namespace ControleFinanceiro.Domain.Models
                 data == default,
                 "A data da transação é obrigatória.");
 
-            // Menor de idade só pode registrar despesas
             var hoje = DateOnly.FromDateTime(DateTime.Today);
+            DomainExceptionValidation.When(
+                data > hoje,
+                "A data da transação não pode ser futura.");
 
-            var idade = hoje.Year - usuario.DataNascimento.Year;
-
-            if (usuario.DataNascimento > hoje.AddYears(-idade))
+            // A finalidade da categoria deve corresponder exatamente ao tipo.
+            var finalidadeEsperada = tipo switch
             {
-                idade--;
-            }
+                TipoTransacao.Despesa => FinalidadeCategoria.Despesa,
+                TipoTransacao.Receita => FinalidadeCategoria.Receita,
+                TipoTransacao.Investimento => FinalidadeCategoria.Investimento,
+                _ => throw new DomainExceptionValidation("Tipo de transação inválido.")
+            };
+
+            var mensagemCategoriaIncompativel = tipo switch
+            {
+                TipoTransacao.Despesa => "Categoria incompatível com uma despesa.",
+                TipoTransacao.Receita => "Categoria incompatível com uma receita.",
+                TipoTransacao.Investimento => "Categoria incompatível com um investimento.",
+                _ => "Categoria incompatível com o tipo da transação."
+            };
 
             DomainExceptionValidation.When(
-                idade < 18 && tipo != TipoTransacao.Despesa,
-                "Usuários menores de 18 anos podem registrar apenas despesas.");
+                categoria.Finalidade != finalidadeEsperada,
+                mensagemCategoriaIncompativel);
 
-            // Categoria deve ser compatível com o tipo da transação
+            // Cartões são permitidos somente em despesas.
             DomainExceptionValidation.When(
-                tipo == TipoTransacao.Despesa &&
-                categoria.Finalidade != FinalidadeCategoria.Despesa &&
-                categoria.Finalidade != FinalidadeCategoria.Investimento,
-                "Categoria incompatível com uma despesa.");
+                cartao != null && tipo != TipoTransacao.Despesa,
+                "Cartão só pode ser associado a uma despesa.");
 
-            DomainExceptionValidation.When(
-                tipo == TipoTransacao.Receita &&
-                categoria.Finalidade != FinalidadeCategoria.Receita,
-                "Categoria incompatível com uma receita.");
-
-            // Cartão opcional
             DomainExceptionValidation.When(
                 cartao != null && cartao.UsuarioId != usuario.Id,
                 "O cartão deve pertencer ao usuário da transação.");

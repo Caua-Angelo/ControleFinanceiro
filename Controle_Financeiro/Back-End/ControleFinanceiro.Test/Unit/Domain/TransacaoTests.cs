@@ -171,30 +171,6 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Fact]
-        public void InstanciarTransacao_MenorDeIdadeReceita_DeveLancarExcecao()
-        {
-            var menorDeIdade = new Usuario(
-                "Caua",
-                DateOnly.FromDateTime(DateTime.Today.AddYears(-17)),
-                "caua@gmail.com",
-                "hash"
-            );
-
-            Action act = () => new Transacao(
-                "Salario",
-                100,
-                TipoTransacao.Receita,
-                _categoriaReValida,
-                menorDeIdade,
-                _hoje
-            );
-
-            act.Should()
-                .Throw<DomainExceptionValidation>()
-                .WithMessage("Usuários menores de 18 anos podem registrar apenas despesas.");
-        }
-
-        [Fact]
         public void InstanciarTransacao_CategoriaReceitaEmDespesa_DeveLancarExcecao()
         {
             Action act = () => new Transacao(
@@ -278,18 +254,142 @@ namespace ControleFinanceiro.Test.Unit.Domain
                 .WithMessage("A descrição da transação é obrigatória.");
         }
         [Fact]
-        public void InstanciarTransacao_CategoriaInvestimentoEmDespesa_NaoDeveLancarExcecao()
+        public void InstanciarTransacao_InvestimentoComCategoriaInvestimento_NaoDeveLancarExcecao()
         {
             Action act = () => new Transacao(
                 "Compra de ações",
                 100,
-                TipoTransacao.Despesa,
+                TipoTransacao.Investimento,
                 _categoriaInvestimento,
                 _usuarioValido,
                 _hoje
             );
 
             act.Should().NotThrow();
+        }
+
+        [Theory]
+        [InlineData(TipoTransacao.Despesa, FinalidadeCategoria.Investimento)]
+        [InlineData(TipoTransacao.Investimento, FinalidadeCategoria.Despesa)]
+        [InlineData(TipoTransacao.Investimento, FinalidadeCategoria.Receita)]
+        public void InstanciarTransacao_CategoriaIncompativelComTipo_DeveLancarExcecao(
+            TipoTransacao tipo,
+            FinalidadeCategoria finalidade)
+        {
+            var categoria = new Categoria("Categoria valida", finalidade);
+
+            Action act = () => new Transacao(
+                "Movimentacao valida",
+                100,
+                tipo,
+                categoria,
+                _usuarioValido,
+                _hoje
+            );
+
+            act.Should().Throw<DomainExceptionValidation>();
+        }
+
+        [Theory]
+        [InlineData(TipoTransacao.Receita)]
+        [InlineData(TipoTransacao.Investimento)]
+        public void InstanciarTransacao_TipoSemDespesaComCartao_DeveLancarExcecao(
+            TipoTransacao tipo)
+        {
+            var cartao = new Cartao("Nubank", "cartao-roxo", 10, 17, _usuarioValido);
+            var finalidade = tipo == TipoTransacao.Receita
+                ? FinalidadeCategoria.Receita
+                : FinalidadeCategoria.Investimento;
+            var categoria = new Categoria("Categoria valida", finalidade);
+
+            Action act = () => new Transacao(
+                "Movimentacao valida",
+                100,
+                tipo,
+                categoria,
+                _usuarioValido,
+                _hoje,
+                cartao
+            );
+
+            act.Should().Throw<DomainExceptionValidation>();
+        }
+
+        [Fact]
+        public void InstanciarTransacao_DespesaComCartao_DeveSerPermitida()
+        {
+            var cartao = new Cartao("Nubank", "cartao-roxo", 10, 17, _usuarioValido);
+
+            Action act = () => new Transacao(
+                "Compra no cartao",
+                100,
+                TipoTransacao.Despesa,
+                _categoriaDeValida,
+                _usuarioValido,
+                _hoje,
+                cartao
+            );
+
+            act.Should().NotThrow();
+        }
+
+        [Theory]
+        [InlineData(TipoTransacao.Receita)]
+        [InlineData(TipoTransacao.Despesa)]
+        [InlineData(TipoTransacao.Investimento)]
+        public void InstanciarTransacao_DataFutura_DeveLancarExcecao(TipoTransacao tipo)
+        {
+            var categoria = CategoriaParaTipo(tipo);
+            var dataFutura = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+
+            Action act = () => new Transacao(
+                "Movimentacao futura",
+                100,
+                tipo,
+                categoria,
+                _usuarioValido,
+                dataFutura
+            );
+
+            act.Should().Throw<DomainExceptionValidation>();
+        }
+
+        [Theory]
+        [InlineData(TipoTransacao.Receita)]
+        [InlineData(TipoTransacao.Despesa)]
+        [InlineData(TipoTransacao.Investimento)]
+        public void InstanciarTransacao_MenorDeIdadeTodosTipos_DeveSerPermitida(TipoTransacao tipo)
+        {
+            var menorDeIdade = new Usuario(
+                "Caua",
+                DateOnly.FromDateTime(DateTime.Today.AddYears(-17)),
+                "menor@teste.com",
+                "hash"
+            );
+
+            Action act = () => new Transacao(
+                "Movimentacao do menor",
+                100,
+                tipo,
+                CategoriaParaTipo(tipo),
+                menorDeIdade,
+                _hoje
+            );
+
+            act.Should().NotThrow();
+        }
+
+        private static Categoria CategoriaParaTipo(TipoTransacao tipo)
+        {
+            var finalidade = tipo switch
+            {
+                TipoTransacao.Receita => FinalidadeCategoria.Receita,
+                TipoTransacao.Despesa => FinalidadeCategoria.Despesa,
+                TipoTransacao.Investimento => FinalidadeCategoria.Investimento,
+                _ => throw new ArgumentOutOfRangeException(nameof(tipo))
+            };
+
+            return new Categoria("Categoria valida", finalidade);
         }
     }
 }

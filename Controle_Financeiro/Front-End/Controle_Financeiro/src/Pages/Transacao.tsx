@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import axios from "axios";
 
 import toast from "react-hot-toast";
 
@@ -25,6 +26,17 @@ import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/Usuari
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+
+function mensagemErroApi(error: unknown, mensagemPadrao: string) {
+  if (axios.isAxiosError<{ mensagem?: unknown }>(error)) {
+    const mensagem = error.response?.data?.mensagem;
+    if (typeof mensagem === "string" && mensagem.trim()) return mensagem;
+  }
+
+  return mensagemPadrao;
+}
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
@@ -45,7 +57,7 @@ export default function Transacao() {
 
   const [valor, setValor] = useState("");
 
-  const [tipo, setTipo] = useState<number | "">("");
+  const [tipo, setTipo] = useState<TipoTransacao | "">("");
 
   const [categoriaId, setCategoriaId] = useState<number | "">("");
 
@@ -92,7 +104,7 @@ export default function Transacao() {
 
   const [valorEdit, setValorEdit] = useState("");
 
-  const [tipoEdit, setTipoEdit] = useState<number | "">("");
+  const [tipoEdit, setTipoEdit] = useState<TipoTransacao | "">("");
 
   const [categoriaIdEdit, setCategoriaIdEdit] = useState<number | "">("");
 
@@ -116,9 +128,18 @@ export default function Transacao() {
 
   const [formaPagamentoEdit, setFormaPagamentoEdit] = useState<"" | "dinheiro" | "cartao">("");
 
-  const isMenorDeIdade = usuario ? usuario.idade < 18 : false;
+  const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
 
-  const usaCartao = (tipoSelecionado === "despesa" || tipoSelecionado === "investimento") && formaPagamento === "cartao";
+  function obterDescricaoTipo(tipoTransacao: TipoTransacao) {
+    switch (tipoTransacao) {
+      case TipoTransacao.Receita:
+        return "Receita";
+      case TipoTransacao.Despesa:
+        return "Despesa";
+      case TipoTransacao.Investimento:
+        return "Investimento";
+    }
+  }
 
   const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
 
@@ -160,11 +181,11 @@ export default function Transacao() {
   }, []);
 
   const categoriasFiltradas = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
-    if (tipoSelecionado === "receita") return categoria.finalidade === 2;
+    if (tipoSelecionado === "receita") return categoria.finalidade === Finalidade.Receita;
 
-    if (tipoSelecionado === "despesa") return categoria.finalidade === 1;
+    if (tipoSelecionado === "despesa") return categoria.finalidade === Finalidade.Despesa;
 
-    if (tipoSelecionado === "investimento") return categoria.finalidade === 3;
+    if (tipoSelecionado === "investimento") return categoria.finalidade === Finalidade.Investimento;
 
     return false;
   });
@@ -172,16 +193,16 @@ export default function Transacao() {
   const categoriasFiltradasEdit = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipoEdit === "") return false;
 
-    if (tipoEdit === 1) {
-      return categoria.finalidade === 2;
+    if (tipoEdit === TipoTransacao.Receita) {
+      return categoria.finalidade === Finalidade.Receita;
     }
 
-    if (tipoEdit === 2) {
-      return categoria.finalidade === 1;
+    if (tipoEdit === TipoTransacao.Despesa) {
+      return categoria.finalidade === Finalidade.Despesa;
     }
 
-    if (tipoEdit === 3) {
-      return categoria.finalidade === 3;
+    if (tipoEdit === TipoTransacao.Investimento) {
+      return categoria.finalidade === Finalidade.Investimento;
     }
 
     return false;
@@ -206,8 +227,8 @@ export default function Transacao() {
       return;
     }
 
-    if ((tipoSelecionado === "despesa" || tipoSelecionado === "investimento") && formaPagamento === "") {
-      toast.error(`Selecione a forma de pagamento do ${tipoSelecionado === "investimento" ? "investimento" : "despesa"}.`);
+    if (tipoSelecionado === "despesa" && formaPagamento === "") {
+      toast.error("Selecione a forma de pagamento da despesa.");
 
       return;
     }
@@ -219,6 +240,11 @@ export default function Transacao() {
     }
 
     const valorNumerico = Number(valor.replace(",", "."));
+
+    if (ehParcelada && data > dayjs().format("YYYY-MM-DD")) {
+      toast.error("A data da compra parcelada não pode ser futura.");
+      return;
+    }
 
     if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
       toast.error("Informe um valor válido.");
@@ -287,7 +313,7 @@ export default function Transacao() {
 
           valor: valorNumerico,
 
-          tipo: Number(tipo),
+          tipo,
 
           categoriaId: Number(categoriaId),
 
@@ -325,7 +351,7 @@ export default function Transacao() {
     } catch (error) {
       console.error(error);
 
-      toast.error("Não foi possível cadastrar o lançamento.");
+      toast.error(mensagemErroApi(error, "Não foi possível cadastrar o lançamento."));
     } finally {
       setLoadingCriar(false);
     }
@@ -465,6 +491,11 @@ export default function Transacao() {
     }
 
     if (compraParceladaSelecionada) {
+      if (dataEdit > dayjs().format("YYYY-MM-DD")) {
+        toast.error("A data da compra parcelada não pode ser futura.");
+        return;
+      }
+
       if (categoriaIdEdit === "") {
         toast.error("Selecione uma categoria para a compra parcelada.");
 
@@ -600,7 +631,7 @@ export default function Transacao() {
 
         valor: valorNumerico,
 
-        tipo: Number(tipoEdit),
+        tipo: tipoEdit as TipoTransacao,
 
         categoriaId: Number(categoriaIdEdit),
 
@@ -623,7 +654,7 @@ export default function Transacao() {
     } catch (error) {
       console.error(error);
 
-      toast.error("Erro ao atualizar transação.");
+      toast.error(mensagemErroApi(error, "Erro ao atualizar transação."));
     } finally {
       setLoadingEditar(false);
     }
@@ -777,7 +808,7 @@ export default function Transacao() {
               Data da compra/transação
             </label>
 
-            <input id="data" type="date" className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+            <input id="data" type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
           </div>
 
           <div>
@@ -796,7 +827,15 @@ export default function Transacao() {
 
                 setFormaPagamento("");
 
-                setTipo(novoTipo === "receita" ? 1 : novoTipo === "" ? "" : 2);
+                setTipo(
+                  novoTipo === "receita"
+                    ? TipoTransacao.Receita
+                    : novoTipo === "despesa"
+                      ? TipoTransacao.Despesa
+                      : novoTipo === "investimento"
+                        ? TipoTransacao.Investimento
+                        : "",
+                );
 
                 setCategoriaId("");
 
@@ -809,7 +848,7 @@ export default function Transacao() {
             >
               <option value="">Selecione</option>
 
-              {!isMenorDeIdade && <option value="receita">Receita</option>}
+              <option value="receita">Receita</option>
 
               <option value="despesa">Despesa</option>
 
@@ -817,7 +856,7 @@ export default function Transacao() {
             </select>
           </div>
 
-          {(tipoSelecionado === "despesa" || tipoSelecionado === "investimento") && (
+          {tipoSelecionado === "despesa" && (
             <div className="md:col-span-2">
               <label className="mb-2 block text-sm font-semibold text-slate-700">Como você pagou?</label>
 
@@ -1042,6 +1081,8 @@ export default function Transacao() {
               <option value={1}>Receita</option>
 
               <option value={2}>Despesa</option>
+
+              <option value={3}>Investimento</option>
             </select>
           </div>
 
@@ -1093,7 +1134,7 @@ export default function Transacao() {
 
               <div>{formatarData(t.data)}</div>
 
-              <div>{t.tipo === 1 ? "Receita" : "Despesa"}</div>
+              <div>{obterDescricaoTipo(t.tipo)}</div>
 
               <div>{obterNomeCartao(t)}</div>
 
@@ -1128,7 +1169,7 @@ export default function Transacao() {
                 <div className="flex justify-between gap-4">
                   <span>Tipo</span>
 
-                  <span>{t.tipo === 1 ? "Receita" : "Despesa"}</span>
+                  <span>{obterDescricaoTipo(t.tipo)}</span>
                 </div>
 
                 <div className="flex justify-between gap-4">
@@ -1416,7 +1457,7 @@ export default function Transacao() {
                   {compraParceladaSelecionada ? "Data da compra" : "Data"}
                 </label>
 
-                <input id="input-data" type="date" className={classeCampo} value={dataEdit} onChange={(e) => setDataEdit(e.target.value)} />
+                <input id="input-data" type="date" max={compraParceladaSelecionada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={dataEdit} onChange={(e) => setDataEdit(e.target.value)} />
               </div>
 
               {compraParceladaSelecionada ? (
@@ -1475,7 +1516,7 @@ export default function Transacao() {
                       className={classeCampo}
                       value={tipoEdit}
                       onChange={(e) => {
-                        const novoTipo = e.target.value === "" ? "" : Number(e.target.value);
+                        const novoTipo = e.target.value === "" ? "" : Number(e.target.value) as TipoTransacao;
 
                         setTipoEdit(novoTipo);
 
@@ -1488,7 +1529,7 @@ export default function Transacao() {
                     >
                       <option value="">Selecione</option>
 
-                      {!isMenorDeIdade && <option value={1}>Receita</option>}
+              <option value={1}>Receita</option>
 
                       <option value={2}>Despesa</option>
 
