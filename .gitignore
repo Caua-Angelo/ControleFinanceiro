@@ -7,6 +7,7 @@ Thumbs.db
 .env.*
 .env.local
 .env.production
+!.env.example
 *.log
 logs/
 
@@ -27,7 +28,8 @@ out/
 
 # Rider / VS Code
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 
 # Testes
 TestResults/
@@ -73,12 +75,17 @@ appsettings.*.json
 !appsettings.Testing.json
 
 secrets.json
+*.pfx
+*.p12
+*.pem
 
 ####################################
 # Banco local / arquivos temporários
 ####################################
 *.db
 *.sqlite
+*.dump
+*.backup
 
 ####################################
 # Docker
@@ -96,3 +103,9 @@ coverage/
 # Share project skills with Codex, but keep other agent-local state private.
 Controle_Financeiro/.agents/*
 !Controle_Financeiro/.agents/skills/
+
+####################################
+# Claude Code
+####################################
+# Skills em .claude/skills são versionadas; preferências locais não.
+**/.claude/settings.local.json

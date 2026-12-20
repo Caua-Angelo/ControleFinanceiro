@@ -28,6 +28,10 @@ import { CustomTooltip } from "../Components/CustomTooltip";
 
 import { Finalidade } from "../Types/Finalidade";
 
+import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
+
+import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
+
 import nubank from "../assets/Cartoes/Cartao-Nubank.png";
 import santander from "../assets/Cartoes/Cartao-Santander.png";
 import bradesco from "../assets/Cartoes/Cartao-Bradesco.png";
@@ -65,7 +69,8 @@ export default function RelatorioFinanceiro() {
 
   const filtrosSalvos = JSON.parse(localStorage.getItem("filtros-dashboard") || "{}");
 
-  const [mesSelecionado, setMesSelecionado] = useState<string>(filtrosSalvos.mes || "todos");
+  // O período sempre abre no mês corrente; só o tipo de lançamento é restaurado.
+  const [mesSelecionado, setMesSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
 
   const [tipoSelecionado, setTipoSelecionado] = useState<number | "todos">(filtrosSalvos.tipo ?? "todos");
 
@@ -168,12 +173,10 @@ export default function RelatorioFinanceiro() {
       "filtros-dashboard",
 
       JSON.stringify({
-        mes: mesSelecionado,
-
         tipo: tipoSelecionado,
       }),
     );
-  }, [mesSelecionado, tipoSelecionado]);
+  }, [tipoSelecionado]);
 
   const resumoPorUsuario = useMemo(() => {
     const usuariosMap = new Map<
@@ -228,10 +231,12 @@ export default function RelatorioFinanceiro() {
     return Array.from(usuariosMap.values());
   }, [transacoesFiltradas]);
 
-  const filtrosAtivos = mesSelecionado !== "todos" || tipoSelecionado !== "todos";
+  const mesAtual = dayjs().format("YYYY-MM");
+
+  const filtrosAtivos = mesSelecionado !== mesAtual || tipoSelecionado !== "todos";
 
   const limparFiltros = () => {
-    setMesSelecionado("todos");
+    setMesSelecionado(mesAtual);
 
     setTipoSelecionado("todos");
   };
@@ -251,7 +256,7 @@ export default function RelatorioFinanceiro() {
       return data.format("YYYY-MM") === mesSelecionado;
     };
 
-    // Transações comuns.
+    // Transações comuns: compras no cartão contam no mês da fatura.
     transacoes.forEach((transacao) => {
       if (transacao.tipo !== 2) return;
 
@@ -259,30 +264,9 @@ export default function RelatorioFinanceiro() {
         return;
       }
 
-      const transacaoComCartao = transacao as TransacaoResponse & {
-        cartaoId?: number | null;
-        cartao?: { id: number; nome: string } | null;
-      };
+      const dataCompetencia = mesCompetenciaTransacao(transacao, cartoes);
 
-      const cartaoId = transacaoComCartao.cartaoId ?? transacaoComCartao.cartao?.id ?? null;
-
-      const dataCompra = dayjs(transacao.data);
-
-      if (!dataCompra.isValid()) return;
-
-      let dataCompetencia = dataCompra;
-
-      // Se for cartão, considera o mês da fatura.
-      if (cartaoId != null) {
-        const cartao = cartoes.find((c) => c.id === cartaoId);
-        const diaFechamento = cartao?.diaFechamento ?? 31;
-
-        if (dataCompra.date() > diaFechamento) {
-          dataCompetencia = dataCompra.add(1, "month");
-        }
-      }
-
-      if (filtrarPorMes(dataCompetencia)) {
+      if (dataCompetencia && filtrarPorMes(dataCompetencia)) {
         total += Number(transacao.valor) || 0;
       }
     });
@@ -326,23 +310,23 @@ export default function RelatorioFinanceiro() {
     return ultimasTransacoes.reduce((maior, atual) => (Math.abs(atual.valor) > Math.abs(maior.valor) ? atual : maior)).id;
   }, [ultimasTransacoes]);
 
-  function gerarMeses() {
-    const meses = [];
+  // Meses com lançamento do usuário logado (as listagens da API já vêm filtradas pelo token).
+  // Enquanto os dados carregam, o conjunto fica vazio e os meses futuros ficam desabilitados.
+  const mesesComLancamentos = useMemo(
+    () => (loading ? new Set<string>() : mesesComLancamento(transacoes, comprasParceladas, cartoes)),
+    [loading, transacoes, comprasParceladas, cartoes],
+  );
 
-    const hoje = new Date();
+  const mesDisponivel = (chave: string) => isMesDisponivel(chave, dayjs(), mesesComLancamentos);
 
-    for (let i = 0; i < 12; i++) {
-      const data = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+  const permiteAnoSeguinte = (ano: number) => ano < dayjs().year() || temLancamentoAposAno(ano, mesesComLancamentos);
 
-      meses.push({
-        valor: `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`,
+  const escolherMes = (valor: string) => {
+    setMesSelecionado(valor);
 
-        label: data.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }),
-      });
-    }
-
-    return meses;
-  }
+    // A fatura acompanha o mês escolhido; "Todos os meses" não mexe nela.
+    if (valor !== TODOS_OS_MESES) setMesFaturaSelecionado(valor);
+  };
 
   const dadosPorMes = useMemo(() => {
     const mapa = new Map<string, { receita: number; despesa: number; investimento: number }>();
@@ -373,28 +357,10 @@ export default function RelatorioFinanceiro() {
         return;
       }
 
-      const dataCompra = dayjs(transacao.data);
-
-      if (!dataCompra.isValid()) return;
-
-      const transacaoComCartao = transacao as TransacaoResponse & {
-        cartaoId?: number | null;
-        cartao?: { id: number; nome: string } | null;
-      };
-
-      const cartaoId = transacaoComCartao.cartaoId ?? transacaoComCartao.cartao?.id ?? null;
-
-      let dataCompetencia = dataCompra;
-
       // Compras no cartão entram no mês da fatura.
-      if (transacao.tipo === 2 && cartaoId != null) {
-        const cartao = cartoes.find((c) => c.id === cartaoId);
-        const diaFechamento = cartao?.diaFechamento ?? 31;
+      const dataCompetencia = mesCompetenciaTransacao(transacao, cartoes);
 
-        if (dataCompra.date() > diaFechamento) {
-          dataCompetencia = dataCompra.add(1, "month");
-        }
-      }
+      if (!dataCompetencia) return;
 
       if (dataCompetencia.isBefore(inicioPeriodo, "month") || dataCompetencia.isAfter(fimPeriodo, "month")) {
         return;
@@ -627,19 +593,11 @@ export default function RelatorioFinanceiro() {
         cartao?: { id: number; nome: string } | null;
       })[]
     ).forEach((transacao) => {
-      const cartaoId = transacao.cartaoId ?? transacao.cartao?.id ?? null;
+      if (transacao.tipo !== 2 || cartaoIdDaTransacao(transacao) == null) return;
 
-      if (transacao.tipo !== 2 || cartaoId == null) return;
+      const dataFatura = mesCompetenciaTransacao(transacao, cartoes);
 
-      const dataCompra = dayjs(transacao.data);
-
-      if (!dataCompra.isValid()) return;
-
-      const cartao = cartoes.find((item) => item.id === cartaoId);
-
-      const diaFechamento = cartao?.diaFechamento ?? 31;
-
-      const dataFatura = dataCompra.date() > diaFechamento ? dataCompra.add(1, "month") : dataCompra;
+      if (!dataFatura) return;
 
       const mes = porMes.get(dataFatura.format("YYYY-MM"));
 
@@ -672,22 +630,16 @@ export default function RelatorioFinanceiro() {
             </div>
 
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-[#3E5C76]">
-                Período
-                <select
+              <div className="flex flex-col gap-1 text-[11px] font-semibold text-[#3E5C76]">
+                <span id="rotulo-periodo">Período</span>
+                <MonthPicker
                   id="select-mes"
                   value={mesSelecionado}
-                  onChange={(e) => setMesSelecionado(e.target.value)}
-                  className="min-w-40 rounded-lg border border-[#748CAB]/30 bg-[#F0EBD8] px-3 py-2 text-sm font-medium text-[#1D2D44] outline-none transition focus:border-[#3E5C76] focus:ring-4 focus:ring-[#3E5C76]/20"
-                >
-                  <option value="todos">Todos os meses</option>
-                  {gerarMeses().map((mes) => (
-                    <option key={mes.valor} value={mes.valor}>
-                      {mes.label.charAt(0).toUpperCase() + mes.label.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={escolherMes}
+                  isMesDisponivel={mesDisponivel}
+                  permiteAnoSeguinte={permiteAnoSeguinte}
+                />
+              </div>
               <label className="flex flex-col gap-1 text-[11px] font-semibold text-[#3E5C76]">
                 Tipo de lançamento
                 <select

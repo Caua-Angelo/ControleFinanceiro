@@ -270,6 +270,54 @@ public class CompraParceladaControllerTests
     }
 
     [Fact]
+    public async Task Get_ListarComprasParceladas_NaoRetornaComprasDeOutroUsuario()
+    {
+        var emailA = $"compra_isolamento_a_{Guid.NewGuid():N}@teste.com";
+        var emailB = $"compra_isolamento_b_{Guid.NewGuid():N}@teste.com";
+
+        // Cada conta cria uma compra com parcelas vencendo nos meses seguintes.
+        var dataCompra = DateOnly.FromDateTime(DateTime.Today);
+
+        async Task<(string Token, CompraParceladaResponseDTO Compra)> CriarCompraAsync(string email)
+        {
+            var (token, cartaoId, categoriaId) = await PrepararUsuarioCartaoECategoriaAsync(email);
+
+            var dto = CriarDTO(cartaoId, categoriaId, valorTotal: 600m, quantidadeParcelas: 3);
+            dto.DataCompra = dataCompra;
+
+            var response = await _client.PostAsJsonAsync("/api/CompraParcelada", dto);
+            response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+            return (token, (await response.Content.ReadFromJsonAsync<CompraParceladaResponseDTO>())!);
+        }
+
+        var (tokenA, compraA) = await CriarCompraAsync(emailA);
+        var (tokenB, compraB) = await CriarCompraAsync(emailB);
+
+        compraA.Parcelas.Should().Contain(p => p.DataVencimento > dataCompra);
+        compraB.Parcelas.Should().Contain(p => p.DataVencimento > dataCompra);
+
+        async Task<List<CompraParceladaResponseDTO>> ListarAsync(string token)
+        {
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await _client.GetAsync("/api/CompraParcelada");
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            return (await response.Content.ReadFromJsonAsync<List<CompraParceladaResponseDTO>>())!;
+        }
+
+        var listaA = await ListarAsync(tokenA);
+        var listaB = await ListarAsync(tokenB);
+
+        listaA.Should().Contain(c => c.Id == compraA.Id);
+        listaA.Should().NotContain(c => c.Id == compraB.Id);
+
+        listaB.Should().Contain(c => c.Id == compraB.Id);
+        listaB.Should().NotContain(c => c.Id == compraA.Id);
+    }
+
+    [Fact]
     public async Task Get_BuscarCompraExistente_DeveRetornar200ComParcelas()
     {
         var (_, cartaoId, categoriaId) =

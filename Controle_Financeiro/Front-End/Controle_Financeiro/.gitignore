@@ -14,10 +14,11 @@ obj/
 # Env
 .env
 .env.*
+!.env.example
 *.local
 
 # Editor / SO
-.vscode/
+.vscode/*
 !.vscode/extensions.json
 .idea/
 .DS_Store
@@ -29,3 +30,7 @@ obj/
 
 # Cache
 *.cache
+.eslintcache
+
+# Testes
+coverage/

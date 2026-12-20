@@ -1,0 +1,9 @@
+# Usado em deploys pela CLI da Vercel (`vercel` a partir desta pasta).
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.local
+*.log
