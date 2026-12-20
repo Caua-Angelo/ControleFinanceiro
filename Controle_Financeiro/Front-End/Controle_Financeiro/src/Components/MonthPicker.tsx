@@ -91,11 +91,11 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
         aria-controls={aberto ? painelId : undefined}
         className={
           className ??
-          "flex min-w-40 items-center justify-between gap-2 rounded-lg border border-[#748CAB]/30 bg-[#F0EBD8] px-3 py-2 text-left text-sm font-medium text-[#1D2D44] outline-none transition focus:border-[#3E5C76] focus:ring-4 focus:ring-[#3E5C76]/20"
+          "flex min-w-40 items-center justify-between gap-2 rounded-lg border border-borda bg-espuma px-3 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
         }
       >
         <span>{rotuloMes(value)}</span>
-        <span aria-hidden="true" className="text-xs text-[#3E5C76]">
+        <span aria-hidden="true" className="text-xs text-texto-suave">
           ▾
         </span>
       </button>
@@ -105,18 +105,18 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
           id={painelId}
           role="dialog"
           aria-label="Escolher mês e ano"
-          className="absolute right-0 z-20 mt-1 w-64 rounded-xl border border-[#748CAB]/40 bg-white p-3 shadow-lg"
+          className="absolute right-0 z-20 mt-1 w-64 rounded-xl border border-borda bg-white p-3 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
               onClick={() => setAnoExibido((ano) => ano - 1)}
               aria-label="Ano anterior"
-              className="rounded-md px-2 py-1 text-sm font-bold text-[#1D2D44] transition hover:bg-[#F0EBD8]"
+              className="rounded-md px-2 py-1 text-sm font-bold text-abismo transition hover:bg-espuma"
             >
               ‹
             </button>
-            <span className="text-sm font-bold text-[#1D2D44]" aria-live="polite">
+            <span className="text-sm font-bold text-abismo" aria-live="polite">
               {anoExibido}
             </span>
             <button
@@ -125,7 +125,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
               disabled={!proximoAnoHabilitado}
               aria-disabled={!proximoAnoHabilitado}
               aria-label="Próximo ano"
-              className="rounded-md px-2 py-1 text-sm font-bold text-[#1D2D44] transition hover:bg-[#F0EBD8] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+              className="rounded-md px-2 py-1 text-sm font-bold text-abismo transition hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               ›
             </button>
@@ -167,7 +167,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
                     aria-label={data.format("MMMM [de] YYYY")}
                     aria-describedby={disponivel ? undefined : dicaId}
                     className={`w-full rounded-md px-1 py-1.5 text-xs font-semibold capitalize transition disabled:cursor-not-allowed disabled:opacity-30 ${
-                      selecionado ? "bg-[#1D2D44] text-white" : "text-[#1D2D44] hover:bg-[#F0EBD8] disabled:hover:bg-transparent"
+                      selecionado ? "bg-tinta text-white" : "text-abismo hover:bg-espuma disabled:hover:bg-transparent"
                     }`}
                   >
                     {data.format("MMM").replace(".", "")}
@@ -177,7 +177,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
                     <span
                       id={dicaId}
                       role="tooltip"
-                      className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1D2D44] px-2 py-1 text-[10px] font-medium text-[#F0EBD8] shadow-sm"
+                      className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-abismo px-2 py-1 text-[10px] font-medium text-espuma shadow-sm"
                     >
                       {MENSAGEM_MES_SEM_LANCAMENTO}
                     </span>
@@ -192,7 +192,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
             onClick={() => escolher(TODOS_OS_MESES)}
             aria-pressed={value === TODOS_OS_MESES}
             className={`mt-2 w-full rounded-md px-2 py-1.5 text-xs font-bold transition ${
-              value === TODOS_OS_MESES ? "bg-[#1D2D44] text-white" : "text-[#1D2D44] hover:bg-[#F0EBD8]"
+              value === TODOS_OS_MESES ? "bg-tinta text-white" : "text-abismo hover:bg-espuma"
             }`}
           >
             Todos os meses

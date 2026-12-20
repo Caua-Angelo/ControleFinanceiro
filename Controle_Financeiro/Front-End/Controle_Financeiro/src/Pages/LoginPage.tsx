@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Marca } from "../Components/Marca";
 import { login } from "../Services/AuthService";
 import toast from "react-hot-toast";
 
@@ -25,49 +26,50 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#9DB4AB]">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-6">
+    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-semibold text-gray-800">Entrar no Sistema</h2>
-          <p className="text-gray-500 text-sm">Acesse sua conta para continuar</p>
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <h2 className="text-xl font-semibold text-abismo">Entrar no Sistema</h2>
+          <p className="text-texto-suave text-sm">Acesse sua conta para continuar</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Email</label>
+            <label className="block text-sm text-abismo mb-1">Email</label>
             <input
               type="email"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
           </div>
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Senha</label>
+            <label className="block text-sm text-abismo mb-1">Senha</label>
             <input
               type="password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
           </div>
 
           {/* Botão */}
-          <button type="submit" className="w-full bg-[#7A9D8F] text-white py-2 rounded hover:bg-[#5A7067] transition" disabled={isLoading}>
+          <button type="submit" className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}
           </button>
           <div>
             {/* Botão de entrar */}
             <button
               type="button"
-              className="w-full bg-[#7A9D8F] text-white py-2 rounded hover:bg-[#5A7067] transition"
+              className="w-full border border-tinta text-tinta py-2 rounded-lg font-semibold hover:bg-tinta/10 transition"
               onClick={() => navigate("/register")}
               disabled={isLoading}
             >

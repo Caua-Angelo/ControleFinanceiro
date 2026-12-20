@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Marca } from "../Components/Marca";
 import toast from "react-hot-toast";
 import { Register } from "../Services/AuthService";
 import axios from "axios";
@@ -34,81 +35,82 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#9DB4AB]">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-6">
+    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-semibold text-gray-800">Registrar-se</h2>
-          <p className="text-gray-500 text-sm">Crie sua conta para continuar</p>
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <h2 className="text-xl font-semibold text-abismo">Registrar-se</h2>
+          <p className="text-texto-suave text-sm">Crie sua conta para continuar</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Nome */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Nome</label>
+            <label className="block text-sm text-abismo mb-1">Nome</label>
             <input
               type="text"
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
           </div>
 
           {/* Data de Nascimento */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Data de Nascimento</label>
+            <label className="block text-sm text-abismo mb-1">Data de Nascimento</label>
             <input
               type="date"
               placeholder="Data de Nascimento"
               value={dataNascimento}
               onChange={(e) => setDataNascimento(e.target.value)}
               max={new Date().toISOString().split("T")[0]}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Email</label>
+            <label className="block text-sm text-abismo mb-1">Email</label>
             <input
               type="email"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
           </div>
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-gray-700 mb-1">Senha</label>
+            <label className="block text-sm text-abismo mb-1">Senha</label>
             <input
               type="password"
               placeholder="••••••••"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               minLength={8}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#9DB4AB]"
+              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
-            <p className="text-xs text-gray-500 mt-1">A senha deve ter no mínimo 8 caracteres.</p>
+            <p className="text-xs text-texto-suave mt-1">A senha deve ter no mínimo 8 caracteres.</p>
           </div>
           <div>
             {/* Botão de registrar */}
             <button
               type="submit"
-              className="w-full bg-[#7A9D8F] text-white py-2 rounded hover:bg-[#5A7067] transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isLoading}
             >
               {isLoading ? "Registrando..." : "Registrar"}
             </button>
           </div>
-          <p className="text-center text-sm text-gray-600 mt-4">
+          <p className="text-center text-sm text-texto-suave mt-4">
             Já possui uma conta?{" "}
-            <button type="button" onClick={() => navigate("/login")} className="text-[#7A9D8F] hover:underline">
+            <button type="button" onClick={() => navigate("/login")} className="font-semibold text-tinta hover:underline">
               Entrar
             </button>
           </p>

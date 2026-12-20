@@ -1,0 +1,84 @@
+# Spec Delta
+
+## Purpose
+
+Garante que o site se apresente como Octapod em todas as telas, com o mesmo nome, logo, favicon e paleta de cores, de forma legível e consistente.
+
+## ADDED Requirements
+
+### Requirement: Nome Octapod em todo texto de marca
+Todo texto que identifica o site para o usuário SHALL usar o nome "Octapod": título da aba do navegador, cabeçalho, rodapé, tela de login e tela de cadastro. O nome "Controle Financeiro" MUST NOT aparecer em nenhuma tela.
+
+#### Scenario: Título da aba
+- **WHEN** o usuário abre qualquer página do site
+- **THEN** a aba do navegador mostra um título que começa com "Octapod"
+
+#### Scenario: Cabeçalho e rodapé das telas logadas
+- **WHEN** o usuário logado abre o Resumo, Categorias, Transações ou Cartões
+- **THEN** o cabeçalho e o rodapé mostram "Octapod"
+- **AND** o texto "Controle Financeiro" não aparece na página
+
+#### Scenario: Login e cadastro
+- **WHEN** o usuário abre a tela de login ou a de cadastro
+- **THEN** o topo do formulário mostra o logo e o nome "Octapod"
+
+### Requirement: Logo Octapod
+O logo do Octapod (um polvo estilizado) SHALL aparecer no cabeçalho, no login e no cadastro, com texto alternativo "Octapod". O logo antigo MUST NOT aparecer em nenhuma tela.
+
+#### Scenario: Logo no cabeçalho leva ao Resumo
+- **WHEN** o usuário logado clica no logo do cabeçalho
+- **THEN** o site abre o Resumo
+
+#### Scenario: Leitor de tela
+- **WHEN** um leitor de tela passa pelo logo
+- **THEN** ele anuncia "Octapod"
+
+### Requirement: Favicon Octapod
+O site SHALL servir um favicon com o símbolo do Octapod, tanto no ambiente local quanto na versão publicada.
+
+#### Scenario: Favicon na versão publicada
+- **WHEN** o usuário abre o site publicado na Vercel
+- **THEN** a aba mostra o ícone do Octapod, e não o ícone padrão do navegador
+
+### Requirement: Paleta única
+As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gráficos) SHALL vir da paleta do Octapod, definida em um único lugar. Uma mudança de cor na paleta MUST se refletir em todas as telas sem editar cada tela.
+
+#### Scenario: Botão principal em telas diferentes
+- **WHEN** o usuário vê o botão principal no login, em Transações e em Categorias
+- **THEN** os três têm a mesma cor de fundo e a mesma cor ao passar o mouse
+
+#### Scenario: Gráficos do Resumo
+- **WHEN** o usuário abre o gráfico de evolução no Resumo
+- **THEN** as linhas, os eixos e a legenda usam cores da paleta do Octapod
+
+### Requirement: Cores com significado financeiro
+Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul em cards, listas, gráficos e saldos, como hoje. Saldo negativo MUST aparecer em vermelho e saldo positivo em verde.
+
+#### Scenario: Card de saldo negativo
+- **WHEN** o saldo do período é negativo
+- **THEN** o valor do saldo aparece em vermelho
+
+#### Scenario: Investimento na lista
+- **WHEN** a lista mostra um investimento
+- **THEN** o valor aparece na cor de investimento, e não na de despesa
+
+### Requirement: Contraste legível
+Todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e textos grandes (18px ou mais, ou 14px em negrito) de pelo menos 3:1, conforme WCAG 2.1 AA.
+
+#### Scenario: Texto sobre o fundo escuro do cabeçalho
+- **WHEN** o cabeçalho mostra os links do menu
+- **THEN** o texto dos links tem contraste de pelo menos 4,5:1 com o fundo do cabeçalho
+
+### Requirement: Mesmos destinos no menu do computador e do celular
+O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Resumo, Categorias, Transações, Cartões e Sair.
+
+#### Scenario: Cartões no celular
+- **WHEN** o usuário abre o menu em uma tela estreita
+- **THEN** o link "Cartões" aparece e abre a tela de cartões
+
+### Requirement: Idioma da página
+A página SHALL declarar o idioma português do Brasil (`pt-BR`).
+
+#### Scenario: Tradução automática
+- **WHEN** o navegador lê o idioma da página
+- **THEN** ele identifica português do Brasil e não oferece traduzir do inglês

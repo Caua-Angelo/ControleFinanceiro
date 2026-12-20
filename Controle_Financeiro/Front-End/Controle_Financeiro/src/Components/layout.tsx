@@ -5,7 +5,15 @@ import category from "../assets/category.png";
 import Finance from "../assets/finance.png";
 import transaction from "../assets/transaction.png";
 import creditCard from "../assets/credit-card.png";
-import logo from "../assets/logo.png";
+import { Marca } from "./Marca";
+import { NOME_MARCA } from "../theme/marca";
+
+const destinos = [
+  { para: "/", rotulo: "Resumo", icone: Finance },
+  { para: "/categoria", rotulo: "Categorias", icone: category },
+  { para: "/transacao", rotulo: "Transações", icone: transaction },
+  { para: "/cartao", rotulo: "Cartões", icone: creditCard },
+];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -20,41 +28,26 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#3E5C76]">
+    <div className="min-h-screen w-full flex flex-col bg-oceano">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-[#3E5C76] shadow-md">
+      <header className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md">
         <nav className="px-4 md:px-8 py-3">
           <div className="flex items-center justify-between">
             {/* Logo / Nome */}
-            <Link to="/" onClick={closeMenu} className="flex items-center text-white">
-              <img src={logo} alt="Controle Financeiro" className="w-10 h-10 mr-2" />
-
-              <span className="font-semibold text-xl">Controle Financeiro</span>
+            <Link to="/" onClick={closeMenu} className="text-white">
+              <Marca />
             </Link>
 
             {/* Menu desktop */}
-            <div className="hidden md:flex items-center gap-6">
-              <Link to="/" className={menuLink}>
-                <img src={Finance} alt="" className="w-6 h-6" />
-                Resumo
-              </Link>
+            <div className="hidden md:flex items-center gap-2">
+              {destinos.map((d) => (
+                <Link key={d.para} to={d.para} className={menuLink}>
+                  <img src={d.icone} alt="" className="w-6 h-6" />
+                  {d.rotulo}
+                </Link>
+              ))}
 
-              <Link to="/categoria" className={menuLink}>
-                <img src={category} alt="" className="w-6 h-6" />
-                Categorias
-              </Link>
-
-              <Link to="/transacao" className={menuLink}>
-                <img src={transaction} alt="" className="w-6 h-6" />
-                Transações
-              </Link>
-
-              <Link to="/Cartao" className={menuLink}>
-                <img src={creditCard} alt="" className="w-6 h-6" />
-                Cartões
-              </Link>
-
-              <button onClick={logout} className="px-3 py-2 rounded text-white hover:bg-[#5A7067] transition-colors">
+              <button onClick={logout} className={`${menuLink} ml-2`}>
                 Sair
               </button>
             </div>
@@ -67,23 +60,15 @@ export default function Layout() {
 
           {/* Menu mobile */}
           {menuOpen && (
-            <div className="md:hidden mt-4 flex flex-col gap-2 border-t border-white/20 pt-3">
-              <Link to="/" onClick={closeMenu} className={mobileMenuLink}>
-                <img src={Finance} alt="" className="w-6 h-6" />
-                Resumo
-              </Link>
+            <div className="md:hidden mt-4 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
+              {destinos.map((d) => (
+                <Link key={d.para} to={d.para} onClick={closeMenu} className={menuLink}>
+                  <img src={d.icone} alt="" className="w-6 h-6" />
+                  {d.rotulo}
+                </Link>
+              ))}
 
-              <Link to="/categoria" onClick={closeMenu} className={mobileMenuLink}>
-                <img src={category} alt="" className="w-6 h-6" />
-                Categorias
-              </Link>
-
-              <Link to="/transacao" onClick={closeMenu} className={mobileMenuLink}>
-                <img src={transaction} alt="" className="w-6 h-6" />
-                Transações
-              </Link>
-
-              <button onClick={logout} className="text-left px-3 py-2 rounded text-white hover:bg-[#5A7067] transition-colors">
+              <button onClick={logout} className={`${menuLink} text-left`}>
                 Sair
               </button>
             </div>
@@ -92,16 +77,14 @@ export default function Layout() {
       </header>
 
       {/* Conteúdo */}
-      <main className="flex-1 p-4 md:p-6 backdrop-blur-sm">
+      <main className="flex-1 p-4 md:p-6">
         <Outlet />
       </main>
 
       {/* Footer */}
-      <footer className="h-10 text-white flex items-center justify-center text-sm backdrop-blur-sm">Controle Financeiro</footer>
+      <footer className="h-10 text-tinta-clara flex items-center justify-center text-sm">{NOME_MARCA}</footer>
     </div>
   );
 }
 
-const menuLink = "flex items-center gap-2 px-3 py-2 rounded text-white hover:bg-[#5A7067] transition-colors";
-
-const mobileMenuLink = "flex items-center gap-2 px-3 py-2 rounded text-white hover:bg-[#5A7067] transition-colors";
+const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-white hover:bg-oceano transition-colors";

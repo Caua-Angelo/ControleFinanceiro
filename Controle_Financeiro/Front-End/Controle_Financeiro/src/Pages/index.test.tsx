@@ -329,3 +329,39 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
   });
 });
+
+describe("Resumo financeiro: cores da paleta Octapod", () => {
+  function elementoDoValor(nome: "Receitas" | "Despesas" | "Investimentos" | "Saldo final") {
+    return screen.getAllByText(nome, { selector: "p" })[0].nextElementSibling as HTMLElement;
+  }
+
+  it("mostra receitas em verde, despesas em vermelho e investimentos em azul", async () => {
+    await renderizarTela();
+
+    expect(elementoDoValor("Receitas")).toHaveClass("text-receita");
+    expect(elementoDoValor("Despesas")).toHaveClass("text-despesa");
+    expect(elementoDoValor("Investimentos")).toHaveClass("text-investimento");
+  });
+
+  it("mostra saldo positivo em verde", async () => {
+    await renderizarTela();
+
+    expect(elementoDoValor("Saldo final")).toHaveClass("text-receita-clara");
+  });
+
+  it("mostra saldo negativo em vermelho", async () => {
+    mockarDados({ transacoes: [transacao({ id: 1, descricao: "Aluguel", valor: 900, data: "2026-12-05T00:00:00" })], compras: [] });
+    await renderizarTela();
+
+    expect(elementoDoValor("Saldo final")).toHaveClass("text-despesa-clara");
+  });
+
+  it("mostra investimento nas últimas transações como Investimento, na cor de investimento", async () => {
+    await renderizarTela();
+
+    const item = screen.getAllByText("Tesouro Direto").map((el) => el.closest("article")).find(Boolean) as HTMLElement;
+    expect(within(item).getByText("Investimento")).toHaveClass("text-investimento");
+    expect(within(item).queryByText("Saída")).not.toBeInTheDocument();
+    expect(within(item).getByText(/R\$/)).toHaveClass("text-investimento");
+  });
+});

@@ -28,6 +28,10 @@ import { CustomTooltip } from "../Components/CustomTooltip";
 
 import { Finalidade } from "../Types/Finalidade";
 
+import { grupoDoLancamento, type GrupoLancamento } from "../theme/coresDoTipo";
+
+import { cores } from "../theme/cores";
+
 import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
@@ -57,6 +61,13 @@ function obterImagem(imagem: string | null | undefined) {
 }
 
 dayjs.extend(customParseFormat);
+
+// Cor, rótulo e sinal de cada tipo de lançamento nas últimas transações.
+const estilosDoLancamento: Record<GrupoLancamento, { rotulo: string; simbolo: string; sinal: string; texto: string; icone: string }> = {
+  receita: { rotulo: "Entrada", simbolo: "↙", sinal: "+", texto: "text-receita", icone: "bg-receita/10 text-receita" },
+  despesa: { rotulo: "Saída", simbolo: "↗", sinal: "−", texto: "text-despesa", icone: "bg-despesa/10 text-despesa" },
+  investimento: { rotulo: "Investimento", simbolo: "◇", sinal: "−", texto: "text-investimento", icone: "bg-investimento/10 text-investimento" },
+};
 
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
@@ -619,18 +630,18 @@ export default function RelatorioFinanceiro() {
   const cartaoAtivoId = cartaoSelecionadoId ?? cartoes[0]?.id ?? null;
 
   return (
-    <main className="min-h-full w-full overflow-x-hidden bg-[#3E5C76] px-3 py-4 text-[#0D1321] sm:px-4 lg:px-6">
+    <main className="min-h-full w-full overflow-x-hidden bg-oceano px-3 py-4 text-abismo sm:px-4 lg:px-6">
       <div className="mx-auto w-full max-w-400 space-y-4">
         {/* Cabeçalho, filtros e indicadores */}
-        <section className="rounded-2xl border border-[#748CAB]/40 bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-borda bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#3E5C76]">Sua vida financeira, em perspectiva</p>
-              <h1 className="text-2xl font-bold tracking-tight text-[#1D2D44]">Resumo financeiro</h1>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Sua vida financeira, em perspectiva</p>
+              <h1 className="text-2xl font-bold tracking-tight text-abismo">Resumo financeiro</h1>
             </div>
 
             <div className="flex flex-wrap items-end gap-2">
-              <div className="flex flex-col gap-1 text-[11px] font-semibold text-[#3E5C76]">
+              <div className="flex flex-col gap-1 text-[11px] font-semibold text-texto-suave">
                 <span id="rotulo-periodo">Período</span>
                 <MonthPicker
                   id="select-mes"
@@ -640,13 +651,13 @@ export default function RelatorioFinanceiro() {
                   permiteAnoSeguinte={permiteAnoSeguinte}
                 />
               </div>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-[#3E5C76]">
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-texto-suave">
                 Tipo de lançamento
                 <select
                   id="select-tipo"
                   value={tipoSelecionado}
                   onChange={(e) => setTipoSelecionado(e.target.value === "todos" ? "todos" : Number(e.target.value))}
-                  className="min-w-36 rounded-lg border border-[#748CAB]/30 bg-[#F0EBD8] px-3 py-2 text-sm font-medium text-[#1D2D44] outline-none transition focus:border-[#3E5C76] focus:ring-4 focus:ring-[#3E5C76]/20"
+                  className="min-w-36 rounded-lg border border-borda bg-espuma px-3 py-2 text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
                 >
                   <option value="todos">Todos os tipos</option>
                   <option value={1}>Receitas</option>
@@ -656,7 +667,7 @@ export default function RelatorioFinanceiro() {
               <button
                 onClick={limparFiltros}
                 disabled={!filtrosAtivos}
-                className="rounded-lg border border-[#748CAB]/40 px-3 py-2 text-sm font-bold text-[#1D2D44] transition hover:bg-[#F0EBD8] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-3 py-2 text-sm font-bold text-abismo transition hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Limpar
               </button>
@@ -664,34 +675,34 @@ export default function RelatorioFinanceiro() {
           </div>
 
           {/* Indicadores */}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#748CAB]/30 pt-4 lg:grid-cols-4">
-            <article className="flex items-center gap-3 rounded-xl border border-[#86BA90]/60 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#86BA90]/25 text-lg font-bold text-[#3E7F54]">↙</span>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-borda pt-4 lg:grid-cols-4">
+            <article className="flex items-center gap-3 rounded-xl border border-receita/60 bg-white p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-receita/10 text-lg font-bold text-receita">↙</span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#3E5C76]">Receitas</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-[#3E7F54] sm:text-xl">{formatarValor(totalGeralReceitas)}</p>
+                <p className="text-xs font-medium text-texto-suave">Receitas</p>
+                <p className="wrap-break-word text-lg font-bold tracking-tight text-receita sm:text-xl">{formatarValor(totalGeralReceitas)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-[#C44536]/30 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C44536]/10 text-lg font-bold text-[#C44536]">↗</span>
+            <article className="flex items-center gap-3 rounded-xl border border-despesa/30 bg-white p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-despesa/10 text-lg font-bold text-despesa">↗</span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#3E5C76]">Despesas</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-[#C44536] sm:text-xl">{formatarValor(totalGeralDespesas)}</p>
+                <p className="text-xs font-medium text-texto-suave">Despesas</p>
+                <p className="wrap-break-word text-lg font-bold tracking-tight text-despesa sm:text-xl">{formatarValor(totalGeralDespesas)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-[#748CAB]/40 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#748CAB]/20 text-lg font-bold text-[#3E5C76]">◇</span>
+            <article className="flex items-center gap-3 rounded-xl border border-investimento/30 bg-white p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-investimento/10 text-lg font-bold text-investimento">◇</span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#3E5C76]">Investimentos</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-[#3E5C76] sm:text-xl">{formatarValor(totalGeralInvestimentos)}</p>
+                <p className="text-xs font-medium text-texto-suave">Investimentos</p>
+                <p className="wrap-break-word text-lg font-bold tracking-tight text-investimento sm:text-xl">{formatarValor(totalGeralInvestimentos)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-[#0D1321] bg-[#0D1321] p-3 transition hover:shadow-sm">
+            <article className="flex items-center gap-3 rounded-xl border border-abismo bg-abismo p-3 transition hover:shadow-sm">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-lg font-bold text-white">=</span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-white/75">Saldo final</p>
                 <p
-                  className={`wrap-break-word text-lg font-bold tracking-tight sm:text-xl ${saldoGeralFinal >= 0 ? "text-[#86BA90]" : "text-[#C44536]"}`}
+                  className={`wrap-break-word text-lg font-bold tracking-tight sm:text-xl ${saldoGeralFinal >= 0 ? "text-receita-clara" : "text-despesa-clara"}`}
                 >
                   {formatarValor(saldoGeralFinal)}
                 </p>
@@ -704,19 +715,19 @@ export default function RelatorioFinanceiro() {
         <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {/* Coluna esquerda: evolução + últimas transações */}
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="rounded-2xl border border-[#748CAB]/30 bg-white p-4 shadow-sm">
+            <section className="rounded-2xl border border-borda bg-white p-4 shadow-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#3E5C76]">Visão de longo prazo</p>
-                  <h2 className="text-lg font-bold text-[#1D2D44]">Evolução financeira</h2>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Visão de longo prazo</p>
+                  <h2 className="text-lg font-bold text-abismo">Evolução financeira</h2>
                 </div>
-                <div className="inline-flex w-fit rounded-lg bg-[#F0EBD8] p-0.5" aria-label="Período do gráfico">
+                <div className="inline-flex w-fit rounded-lg bg-espuma p-0.5" aria-label="Período do gráfico">
                   {[3, 6, 12].map((p) => (
                     <button
                       key={p}
                       onClick={() => setPeriod(p as 3 | 6 | 12)}
                       aria-pressed={period === p}
-                      className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition ${period === p ? "bg-white text-[#1D2D44] shadow-sm" : "text-[#3E5C76] hover:text-[#0D1321]"}`}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition ${period === p ? "bg-white text-abismo shadow-sm" : "text-texto-suave hover:text-abismo"}`}
                     >
                       {p} meses
                     </button>
@@ -726,26 +737,26 @@ export default function RelatorioFinanceiro() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dadosPorMes} barGap={6} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "#3E5C76", fontSize: 12 }} />
+                    <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: cores["texto-suave"], fontSize: 12 }} />
                     <YAxis
                       tickFormatter={(valor) => `R$ ${valor}`}
                       width={75}
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fill: "#3E5C76", fontSize: 11 }}
+                      tick={{ fill: cores["texto-suave"], fontSize: 11 }}
                     />
                     <Tooltip content={<CustomTooltip />} />
                     <Legend wrapperStyle={{ fontSize: 12, paddingTop: 6 }} />
-                    <Bar dataKey="receita" name="Receitas" fill="#86BA90" radius={[5, 5, 0, 0]} />
-                    <Bar dataKey="despesa" name="Despesas" fill="#C44536" radius={[5, 5, 0, 0]} />
-                    <Bar dataKey="investimento" name="Investimentos" fill="#748CAB" radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="receita" name="Receitas" fill={cores.receita} radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="despesa" name="Despesas" fill={cores.despesa} radius={[5, 5, 0, 0]} />
+                    <Bar dataKey="investimento" name="Investimentos" fill={cores.investimento} radius={[5, 5, 0, 0]} />
                     <Line
                       type="monotone"
                       dataKey="saldoAcumulado"
                       name="Saldo acumulado"
-                      stroke="#1D2D44"
+                      stroke={cores.tinta}
                       strokeWidth={3}
-                      dot={{ r: 3, fill: "#1D2D44" }}
+                      dot={{ r: 3, fill: cores.tinta }}
                       activeDot={{ r: 5 }}
                     />
                   </BarChart>
@@ -754,19 +765,19 @@ export default function RelatorioFinanceiro() {
             </section>
 
             {/* Transações recentes */}
-            <section className="flex-1 overflow-hidden rounded-2xl border border-[#748CAB]/40 bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-[#748CAB]/40 px-4 py-3">
+            <section className="flex-1 overflow-hidden rounded-2xl border border-borda bg-white shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-borda px-4 py-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#86BA90]" />
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#3E5C76]">Atividade recente</p>
+                    <span className="h-2 w-2 rounded-full bg-receita" />
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Atividade recente</p>
                   </div>
-                  <h2 className="text-lg font-bold tracking-tight text-[#1D2D44]">Últimas transações</h2>
+                  <h2 className="text-lg font-bold tracking-tight text-abismo">Últimas transações</h2>
                 </div>
 
                 <button
                   onClick={() => navigate("/transacao")}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#748CAB]/40 bg-[#F0EBD8]/50 px-3 py-2 text-sm font-bold text-[#1D2D44] transition duration-200 hover:border-[#3E5C76] hover:bg-[#F0EBD8] focus:outline-none focus:ring-4 focus:ring-[#3E5C76]/20"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-borda bg-espuma/50 px-3 py-2 text-sm font-bold text-abismo transition duration-200 hover:border-tinta hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-tinta/20"
                 >
                   Ver todas
                   <span>→</span>
@@ -777,28 +788,28 @@ export default function RelatorioFinanceiro() {
                 {loading ? (
                   <div className="space-y-2">
                     {[...Array(4)].map((_, i) => (
-                      <div key={i} className="flex animate-pulse items-center gap-3 rounded-lg border border-[#748CAB]/20 p-3">
-                        <div className="h-9 w-9 shrink-0 rounded-lg bg-[#748CAB]/30" />
+                      <div key={i} className="flex animate-pulse items-center gap-3 rounded-lg border border-borda p-3">
+                        <div className="h-9 w-9 shrink-0 rounded-lg bg-borda/30" />
 
                         <div className="flex-1 space-y-2">
-                          <div className="h-3.5 w-1/2 rounded bg-[#748CAB]/30" />
-                          <div className="h-3 w-1/4 rounded bg-[#F0EBD8]" />
+                          <div className="h-3.5 w-1/2 rounded bg-borda/30" />
+                          <div className="h-3 w-1/4 rounded bg-espuma" />
                         </div>
 
-                        <div className="h-4 w-20 rounded bg-[#748CAB]/30" />
+                        <div className="h-4 w-20 rounded bg-borda/30" />
                       </div>
                     ))}
                   </div>
                 ) : ultimasTransacoes.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-[#748CAB]/40 bg-[#F0EBD8]/30 px-4 py-6 text-center">
-                    <p className="font-semibold text-[#1D2D44]">Nenhuma transação encontrada</p>
+                  <div className="rounded-lg border border-dashed border-borda bg-espuma/30 px-4 py-6 text-center">
+                    <p className="font-semibold text-abismo">Nenhuma transação encontrada</p>
 
-                    <p className="mt-1 text-sm text-[#3E5C76]">Não encontramos lançamentos para os filtros selecionados.</p>
+                    <p className="mt-1 text-sm text-texto-suave">Não encontramos lançamentos para os filtros selecionados.</p>
 
                     {filtrosAtivos && (
                       <button
                         onClick={limparFiltros}
-                        className="mt-3 rounded-lg px-3 py-1.5 text-sm font-bold text-[#1D2D44] transition hover:bg-[#F0EBD8]"
+                        className="mt-3 rounded-lg px-3 py-1.5 text-sm font-bold text-abismo transition hover:bg-espuma"
                       >
                         Limpar filtros
                       </button>
@@ -807,7 +818,7 @@ export default function RelatorioFinanceiro() {
                 ) : (
                   <div className={`space-y-2 transition-all duration-200 ${animando ? "translate-y-1 opacity-60" : "opacity-100"}`}>
                     {ultimasTransacoes.map((t) => {
-                      const isEntrada = t.tipo === 1;
+                      const estilo = estilosDoLancamento[grupoDoLancamento(t.tipo, t.finalidadeCategoria)];
                       const isMaiorTransacao = t.id === maiorTransacaoId;
 
                       return (
@@ -815,34 +826,32 @@ export default function RelatorioFinanceiro() {
                           key={t.id}
                           className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition duration-200 hover:shadow-sm ${
                             isMaiorTransacao
-                              ? "border-[#748CAB] bg-[#F0EBD8]/40 hover:border-[#3E5C76]"
-                              : "border-[#748CAB]/20 bg-white hover:border-[#748CAB]"
+                              ? "border-borda bg-espuma/40 hover:border-tinta"
+                              : "border-borda bg-white hover:border-borda"
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div
                               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg font-bold ${
-                                isEntrada ? "bg-[#86BA90]/25 text-[#3E7F54]" : "bg-[#C44536]/10 text-[#C44536]"
+                                estilo.icone
                               }`}
-                              aria-label={isEntrada ? "Entrada" : "Saída"}
+                              aria-label={estilo.rotulo}
                             >
-                              {isEntrada ? "↙" : "↗"}
+                              {estilo.simbolo}
                             </div>
 
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-[#1D2D44]">{t.descricao}</p>
+                              <p className="truncate text-sm font-semibold text-abismo">{t.descricao}</p>
 
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#3E5C76]">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-texto-suave">
                                 <span>{dayjs(t.data).isValid() ? dayjs(t.data).format("DD/MM/YYYY") : t.data}</span>
 
-                                <span className="h-1 w-1 rounded-full bg-[#748CAB]" />
+                                <span className="h-1 w-1 rounded-full bg-borda" />
 
-                                <span className={`font-medium ${isEntrada ? "text-[#3E7F54]" : "text-[#C44536]"}`}>
-                                  {isEntrada ? "Entrada" : "Saída"}
-                                </span>
+                                <span className={`font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
 
                                 {isMaiorTransacao && (
-                                  <span className="rounded bg-[#748CAB]/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#1D2D44]">
+                                  <span className="rounded bg-borda/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-abismo">
                                     Maior valor
                                   </span>
                                 )}
@@ -850,8 +859,8 @@ export default function RelatorioFinanceiro() {
                             </div>
                           </div>
 
-                          <p className={`shrink-0 text-base font-bold tracking-tight ${isEntrada ? "text-[#3E7F54]" : "text-[#C44536]"}`}>
-                            {isEntrada ? "+" : "−"} {formatarValor(t.valor)}
+                          <p className={`shrink-0 text-base font-bold tracking-tight ${estilo.texto}`}>
+                            {estilo.sinal} {formatarValor(t.valor)}
                           </p>
                         </article>
                       );
@@ -863,12 +872,12 @@ export default function RelatorioFinanceiro() {
           </div>
 
           {/* Coluna direita: fatura e cartões */}
-          <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#748CAB]/40 bg-white shadow-sm">
+          <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-sm">
             {/* Cabeçalho */}
-            <div className="bg-linear-to-br from-[#0D1321] to-[#3E5C76] px-4 py-3 text-white">
+            <div className="bg-linear-to-br from-abismo to-oceano px-4 py-3 text-white">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F0EBD8]">Cartões de crédito</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-espuma">Cartões de crédito</p>
                   <h2 className="text-lg font-bold leading-tight">Fatura do mês</h2>
                   <p className="text-xs capitalize text-white/70">{mesFatura}</p>
                 </div>
@@ -880,12 +889,12 @@ export default function RelatorioFinanceiro() {
                       type="month"
                       value={mesFaturaSelecionado}
                       onChange={(event) => setMesFaturaSelecionado(event.target.value)}
-                      className="rounded-lg border border-white/30 bg-white px-2.5 py-1.5 text-sm text-[#1D2D44] outline-none transition focus:ring-4 focus:ring-white/20"
+                      className="rounded-lg border border-white/30 bg-white px-2.5 py-1.5 text-sm text-abismo outline-none transition focus:ring-4 focus:ring-white/20"
                     />
                   </label>
                   <button
                     onClick={() => navigate("/transacao")}
-                    className="inline-flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#1D2D44] shadow-sm transition hover:bg-[#F0EBD8] focus:outline-none focus:ring-4 focus:ring-white/20"
+                    className="inline-flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-bold text-abismo shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
                   >
                     Parceladas
                     <span className="ml-1.5">→</span>
@@ -896,16 +905,16 @@ export default function RelatorioFinanceiro() {
 
             <div className="flex flex-1 flex-col gap-4 p-4">
               {/* Total de todos os cartões */}
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F0EBD8] px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-espuma px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#1D2D44]">Total gasto em todos os cartões neste mês</p>
+                  <p className="text-xs font-medium text-abismo">Total gasto em todos os cartões neste mês</p>
 
-                  <p className="wrap-break-word text-2xl font-bold tracking-tight text-[#C44536]">
+                  <p className="wrap-break-word text-2xl font-bold tracking-tight text-despesa">
                     {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual)}
                   </p>
                 </div>
 
-                <p className="shrink-0 text-right text-xs text-[#1D2D44]/70">
+                <p className="shrink-0 text-right text-xs text-abismo/70">
                   {loadingFaturas
                     ? "Buscando faturas..."
                     : `${quantidadeItensFatura} ${quantidadeItensFatura === 1 ? "lançamento" : "lançamentos"} neste mês`}
@@ -915,32 +924,32 @@ export default function RelatorioFinanceiro() {
               {/* Planejamento */}
               <div>
                 <div className="mb-2 flex items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#1D2D44]">Fatura total por mês</h3>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3E5C76]">Planejamento</p>
+                  <h3 className="text-sm font-bold text-abismo">Fatura total por mês</h3>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Planejamento</p>
                 </div>
                 <div className="h-36 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={historicoFaturas} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "#3E5C76", fontSize: 11 }} />
+                      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: cores["texto-suave"], fontSize: 11 }} />
                       <YAxis
                         tickFormatter={(valor) => `R$${valor}`}
                         width={62}
                         tickLine={false}
                         axisLine={false}
-                        tick={{ fill: "#3E5C76", fontSize: 11 }}
+                        tick={{ fill: cores["texto-suave"], fontSize: 11 }}
                       />
-                      <Tooltip formatter={(valor) => formatarValor(Number(valor))} contentStyle={{ borderRadius: 12, borderColor: "#748CAB" }} />
-                      <Bar dataKey="total" name="Fatura total" fill="#C44536" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                      <Tooltip formatter={(valor) => formatarValor(Number(valor))} contentStyle={{ borderRadius: 12, borderColor: cores.borda }} />
+                      <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
               {/* Seletor de cartões */}
-              <div className="border-t border-[#748CAB]/30 pt-4">
+              <div className="border-t border-borda pt-4">
                 <div className="mb-2">
-                  <h3 className="text-sm font-bold text-[#1D2D44]">Seus cartões</h3>
-                  <p className="text-xs text-[#3E5C76]">Selecione um cartão para consultar os lançamentos da fatura.</p>
+                  <h3 className="text-sm font-bold text-abismo">Seus cartões</h3>
+                  <p className="text-xs text-texto-suave">Selecione um cartão para consultar os lançamentos da fatura.</p>
                 </div>
 
                 {cartoes.length > 0 ? (
@@ -957,8 +966,8 @@ export default function RelatorioFinanceiro() {
                           onClick={() => setCartaoSelecionadoId(cartao.id)}
                           className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition ${
                             selecionado
-                              ? "border-[#86BA90] bg-[#86BA90]/15 ring-2 ring-[#86BA90]/40"
-                              : "border-[#748CAB]/40 bg-white hover:border-[#86BA90] hover:bg-[#86BA90]/10"
+                              ? "border-receita bg-receita/15 ring-2 ring-receita/40"
+                              : "border-borda bg-white hover:border-receita hover:bg-receita/10"
                           }`}
                         >
                           {obterImagem(cartao.imagem) ? (
@@ -968,7 +977,7 @@ export default function RelatorioFinanceiro() {
                               className="h-9 w-12 shrink-0 rounded-md object-contain"
                             />
                           ) : (
-                            <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-[#0D1321] to-[#3E5C76] text-white">
+                            <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-abismo to-oceano text-white">
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
@@ -984,14 +993,14 @@ export default function RelatorioFinanceiro() {
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-[#1D2D44]">{cartao.nome}</p>
+                            <p className="truncate text-sm font-bold text-abismo">{cartao.nome}</p>
 
-                            <p className="text-xs text-[#3E5C76]">{formatarValor(faturaCartao?.total ?? 0)}</p>
+                            <p className="text-xs text-texto-suave">{formatarValor(faturaCartao?.total ?? 0)}</p>
                           </div>
 
                           <div
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                              selecionado ? "border-[#86BA90] bg-[#86BA90] text-[#0D1321]" : "border-[#748CAB]/40"
+                              selecionado ? "border-receita bg-receita text-abismo" : "border-borda"
                             }`}
                           >
                             {selecionado && (
@@ -1012,7 +1021,7 @@ export default function RelatorioFinanceiro() {
                     })}
                   </div>
                 ) : (
-                  <p className="rounded-lg border border-dashed border-[#748CAB]/40 p-4 text-center text-sm text-[#3E5C76]">
+                  <p className="rounded-lg border border-dashed border-borda p-4 text-center text-sm text-texto-suave">
                     Nenhum cartão cadastrado.
                   </p>
                 )}
@@ -1020,7 +1029,7 @@ export default function RelatorioFinanceiro() {
 
               {/* Lançamentos do cartão selecionado */}
               {cartaoAtivoId !== null && (
-                <div className="flex min-h-0 flex-1 flex-col border-t border-[#748CAB]/40 pt-4">
+                <div className="flex min-h-0 flex-1 flex-col border-t border-borda pt-4">
                   {(() => {
                     const cartao = cartoes.find((item) => item.id === cartaoAtivoId);
 
@@ -1031,13 +1040,13 @@ export default function RelatorioFinanceiro() {
                     return (
                       <>
                         {/* Cabeçalho da fatura */}
-                        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#748CAB]/40 bg-[#F0EBD8]/50 px-3 py-2.5">
+                        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-borda bg-espuma/50 px-3 py-2.5">
                           <div className="min-w-0">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3E5C76]">Extrato do cartão</p>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Extrato do cartão</p>
 
-                            <h3 className="truncate text-base font-bold text-[#1D2D44]">{cartao.nome}</h3>
+                            <h3 className="truncate text-base font-bold text-abismo">{cartao.nome}</h3>
 
-                            <p className="text-xs text-[#1D2D44]/65">
+                            <p className="text-xs text-abismo/65">
                               {loadingFaturas
                                 ? "Atualizando lançamentos..."
                                 : `${fatura?.compras.length ?? 0} ${fatura?.compras.length === 1 ? "lançamento" : "lançamentos"} nesta fatura`}
@@ -1045,9 +1054,9 @@ export default function RelatorioFinanceiro() {
                           </div>
 
                           <div className="shrink-0 text-right">
-                            <p className="text-[11px] font-medium text-[#1D2D44]/65">Total da fatura</p>
+                            <p className="text-[11px] font-medium text-abismo/65">Total da fatura</p>
 
-                            <p className="text-xl font-bold tracking-tight text-[#1D2D44]">{formatarValor(fatura?.total ?? 0)}</p>
+                            <p className="text-xl font-bold tracking-tight text-abismo">{formatarValor(fatura?.total ?? 0)}</p>
                           </div>
                         </div>
 
@@ -1055,24 +1064,24 @@ export default function RelatorioFinanceiro() {
                         {loadingFaturas ? (
                           <div className="space-y-2">
                             {[...Array(3)].map((_, index) => (
-                              <div key={index} className="flex animate-pulse items-center gap-3 rounded-lg border border-[#748CAB]/20 p-3">
-                                <div className="h-8 w-8 shrink-0 rounded-lg bg-[#748CAB]/30" />
+                              <div key={index} className="flex animate-pulse items-center gap-3 rounded-lg border border-borda p-3">
+                                <div className="h-8 w-8 shrink-0 rounded-lg bg-borda/30" />
 
                                 <div className="flex-1 space-y-2">
-                                  <div className="h-3.5 w-2/3 rounded bg-[#748CAB]/30" />
-                                  <div className="h-3 w-1/3 rounded bg-[#F0EBD8]" />
+                                  <div className="h-3.5 w-2/3 rounded bg-borda/30" />
+                                  <div className="h-3 w-1/3 rounded bg-espuma" />
                                 </div>
 
-                                <div className="h-4 w-16 rounded bg-[#748CAB]/30" />
+                                <div className="h-4 w-16 rounded bg-borda/30" />
                               </div>
                             ))}
                           </div>
                         ) : fatura && fatura.compras.length > 0 ? (
                           <div className="flex min-h-0 flex-1 flex-col">
                             <div className="mb-2 flex items-center justify-between px-1">
-                              <p className="text-sm font-semibold text-[#1D2D44]">Compras da fatura</p>
+                              <p className="text-sm font-semibold text-abismo">Compras da fatura</p>
 
-                              <p className="text-xs text-[#748CAB]">
+                              <p className="text-xs text-texto-suave">
                                 {fatura.compras.length} {fatura.compras.length === 1 ? "compra" : "compras"}
                               </p>
                             </div>
@@ -1085,31 +1094,31 @@ export default function RelatorioFinanceiro() {
                                   return (
                                     <div
                                       key={`${compra.origem}-${compra.id}`}
-                                      className="flex items-center justify-between gap-3 rounded-lg border border-[#748CAB]/30 bg-white px-3 py-2 transition duration-200 hover:border-[#3E5C76] hover:bg-[#F0EBD8]"
+                                      className="flex items-center justify-between gap-3 rounded-lg border border-borda bg-white px-3 py-2 transition duration-200 hover:border-tinta hover:bg-espuma"
                                     >
                                       <div className="flex min-w-0 items-center gap-2.5">
-                                        <div className={`h-8 w-1 shrink-0 rounded-full ${isParcela ? "bg-[#C44536]" : "bg-[#86BA90]"}`} />
+                                        <div className={`h-8 w-1 shrink-0 rounded-full ${isParcela ? "bg-despesa" : "bg-receita"}`} />
 
                                         <div className="min-w-0">
-                                          <p className="truncate text-sm font-semibold text-[#1D2D44]">{compra.descricaoCompra}</p>
+                                          <p className="truncate text-sm font-semibold text-abismo">{compra.descricaoCompra}</p>
 
                                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                             <span
                                               className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                                                isParcela ? "bg-[#C44536]/10 text-[#C44536]" : "bg-[#86BA90]/25 text-[#3E7F54]"
+                                                isParcela ? "bg-despesa/10 text-despesa" : "bg-receita/10 text-receita"
                                               }`}
                                             >
                                               {isParcela ? "Parcela" : "Compra à vista"}
                                             </span>
 
-                                            <span className="text-xs text-[#3E5C76]">
+                                            <span className="text-xs text-texto-suave">
                                               Data da compra: {dayjs(compra.dataCompra).format("DD/MM/YYYY")}
                                             </span>
                                           </div>
                                         </div>
                                       </div>
 
-                                      <p className="shrink-0 text-sm font-bold text-[#1D2D44]">{formatarValor(compra.valor)}</p>
+                                      <p className="shrink-0 text-sm font-bold text-abismo">{formatarValor(compra.valor)}</p>
                                     </div>
                                   );
                                 })}
@@ -1117,10 +1126,10 @@ export default function RelatorioFinanceiro() {
                             </div>
                           </div>
                         ) : (
-                          <div className="rounded-lg border border-dashed border-[#748CAB]/40 bg-[#F0EBD8] px-4 py-6 text-center">
-                            <p className="font-semibold text-[#1D2D44]">Nenhuma compra encontrada</p>
+                          <div className="rounded-lg border border-dashed border-borda bg-espuma px-4 py-6 text-center">
+                            <p className="font-semibold text-abismo">Nenhuma compra encontrada</p>
 
-                            <p className="mt-1 text-sm text-[#3E5C76]">Não há compras pendentes neste cartão para {mesFatura}.</p>
+                            <p className="mt-1 text-sm text-texto-suave">Não há compras pendentes neste cartão para {mesFatura}.</p>
                           </div>
                         )}
                       </>
@@ -1130,7 +1139,7 @@ export default function RelatorioFinanceiro() {
               )}
 
               {!loadingFaturas && faturasPorCartao.length === 0 && (
-                <p className="rounded-lg border border-dashed border-[#748CAB]/40 px-4 py-3 text-center text-sm text-[#3E5C76]">
+                <p className="rounded-lg border border-dashed border-borda px-4 py-3 text-center text-sm text-texto-suave">
                   Nenhuma compra pendente nas faturas de {mesFatura}.
                 </p>
               )}
@@ -1139,7 +1148,7 @@ export default function RelatorioFinanceiro() {
         </div>
 
         {!loading && resumoPorUsuario.length === 0 && (
-          <div className="rounded-xl border border-dashed border-[#748CAB]/50 bg-white p-4 text-center text-sm text-[#3E5C76]">
+          <div className="rounded-xl border border-dashed border-borda bg-white p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>
         )}

@@ -139,15 +139,15 @@ export default function Categoria() {
     <div className="">
       <div className="flex flex-col">
         {/* Card de Criar Categoria */}
-        <div className=" bg-[#F5F7F6] rounded-lg p-6 max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
-          <h2 className="text-3xl font-semibold mb-4 text-[#2F4F4F]">Adicionar Nova Categoria</h2>
-          <hr className="mb-4 border-[#9DB4AB]"></hr>
+        <div className=" bg-espuma rounded-lg p-6 max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
+          <h2 className="text-3xl font-semibold mb-4 text-abismo">Adicionar Nova Categoria</h2>
+          <hr className="mb-4 border-borda"></hr>
 
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Descrição */}
               <div>
-                <label htmlFor="input-descricao" className="text-xl text-[#2F4F4F] mb-2">
+                <label htmlFor="input-descricao" className="text-xl text-abismo mb-2">
                   Descrição
                 </label>
                 <input
@@ -156,20 +156,20 @@ export default function Categoria() {
                   placeholder="Ex: Aluguel ou Salário"
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
-                  className="w-full rounded border border-[#9DB4AB] bg-white p-2 focus:outline-none focus:border-[#7A9D8F]"
+                  className="w-full rounded border border-borda bg-white p-2 focus:outline-none focus:border-tinta"
                 />
               </div>
 
               {/* Finalidade */}
               <div>
-                <label htmlFor="select-finalidade" className="text-xl text-[#2F4F4F] mb-2">
+                <label htmlFor="select-finalidade" className="text-xl text-abismo mb-2">
                   Finalidade
                 </label>
                 <select
                   id="select-finalidade"
                   value={finalidade}
                   onChange={(e) => setFinalidade(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full border p-2 rounded border-[#9DB4AB] bg-white focus:outline-none focus:border-[#7A9D8F]"
+                  className="w-full border p-2 rounded border-borda bg-white focus:outline-none focus:border-tinta"
                 >
                   <option value="">Selecione a Finalidade</option>
                   <option value={Finalidade.Despesa}>Despesa</option>
@@ -190,18 +190,18 @@ export default function Categoria() {
         </div>
 
         {/* Card de Listar Categorias */}
-        <div className="mt-6 bg-[#F5F7F6] p-6 rounded-xl max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition-shadow duration-200 ease-out hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
-          <h2 className="text-3xl font-semibold mb-4 text-[#2F4F4F]">Lista de Categorias</h2>
+        <div className="mt-6 bg-espuma p-6 rounded-xl max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition-shadow duration-200 ease-out hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
+          <h2 className="text-3xl font-semibold mb-4 text-abismo">Lista de Categorias</h2>
 
-          <hr className="mb-4 border-[#9DB4AB]" />
+          <hr className="mb-4 border-borda" />
 
           {/* CABEÇALHO DESKTOP */}
           <div className="hidden md:grid grid-cols-[1fr_1fr_180px] gap-4 mb-2 px-4">
-            <h3 className="text-xl text-[#2F4F4F]">Descrição</h3>
+            <h3 className="text-xl text-abismo">Descrição</h3>
 
-            <h3 className="text-xl text-[#2F4F4F]">Finalidade</h3>
+            <h3 className="text-xl text-abismo">Finalidade</h3>
 
-            <h3 className="text-xl text-left pl-10 text-[#2F4F4F]">Ações</h3>
+            <h3 className="text-xl text-left pl-10 text-abismo">Ações</h3>
           </div>
 
           {categorias.length > 0 ? (
@@ -217,17 +217,17 @@ export default function Categoria() {
               px-4
               py-3
               rounded-lg
-              border border-[#C8D6D1]
+              border border-borda
               transition
-              ${index % 2 === 0 ? "bg-white" : "bg-[#F5F7F6]"}
-              hover:bg-[#E8EFED]
+              ${index % 2 === 0 ? "bg-white" : "bg-espuma"}
+              hover:bg-tinta/5
             `}
                   >
                     {/* DESCRIÇÃO */}
-                    <div className="font-medium text-[#2F4F4F]">{categoria.descricao}</div>
+                    <div className="font-medium text-abismo">{categoria.descricao}</div>
 
                     {/* FINALIDADE */}
-                    <div className="text-[#5A7067]">{Finalidade[categoria.finalidade]}</div>
+                    <div className="text-texto-suave">{Finalidade[categoria.finalidade]}</div>
 
                     {/* AÇÕES */}
                     <div className="flex justify-end gap-2 pr-2">
@@ -248,15 +248,15 @@ export default function Categoria() {
               md:hidden
               p-4
               rounded-lg
-              border border-[#C8D6D1]
-              ${index % 2 === 0 ? "bg-white" : "bg-[#F5F7F6]"}
+              border border-borda
+              ${index % 2 === 0 ? "bg-white" : "bg-espuma"}
             `}
                   >
                     {/* DESCRIÇÃO */}
-                    <div className="font-semibold text-lg text-[#2F4F4F] mb-3">{categoria.descricao}</div>
+                    <div className="font-semibold text-lg text-abismo mb-3">{categoria.descricao}</div>
 
                     {/* FINALIDADE */}
-                    <div className="flex justify-between gap-4 text-[#5A7067]">
+                    <div className="flex justify-between gap-4 text-texto-suave">
                       <span className="font-medium">Finalidade</span>
 
                       <span>{Finalidade[categoria.finalidade]}</span>
@@ -278,7 +278,7 @@ export default function Categoria() {
               ))}
             </div>
           ) : (
-            <p className="text-[#89A49D] text-center">Nenhuma categoria encontrada</p>
+            <p className="text-texto-suave text-center">Nenhuma categoria encontrada</p>
           )}
 
           {/* PAGINAÇÃO */}
@@ -297,11 +297,11 @@ export default function Categoria() {
         {/* Modal de Edição */}
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white p-6 rounded-lg w-full max-w-md border border-[#9DB4AB]">
-              <h2 className="text-2xl font-semibold mb-4 text-[#2F4F4F]">Editar Categoria</h2>
+            <div className="bg-white p-6 rounded-lg w-full max-w-md border border-borda">
+              <h2 className="text-2xl font-semibold mb-4 text-abismo">Editar Categoria</h2>
 
               <div className="mb-4">
-                <label htmlFor="input-descricao" className="block mb-1 text-[#2F4F4F]">
+                <label htmlFor="input-descricao" className="block mb-1 text-abismo">
                   Descrição
                 </label>
                 <input
@@ -309,19 +309,19 @@ export default function Categoria() {
                   type="text"
                   value={descricaoEdit}
                   onChange={(e) => setDescricaoEdit(e.target.value)}
-                  className="w-full border border-[#9DB4AB] p-2 rounded focus:outline-none focus:border-[#7A9D8F]"
+                  className="w-full border border-borda p-2 rounded focus:outline-none focus:border-tinta"
                 />
               </div>
 
               <div className="mb-4">
-                <label htmlFor="select-finalidade" className="block mb-1 text-[#2F4F4F]">
+                <label htmlFor="select-finalidade" className="block mb-1 text-abismo">
                   Finalidade
                 </label>
                 <select
                   id="select-finalidade"
                   value={finalidadeEdit}
                   onChange={(e) => setFinalidadeEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full border border-[#9DB4AB] p-2 rounded focus:outline-none focus:border-[#7A9D8F]"
+                  className="w-full border border-borda p-2 rounded focus:outline-none focus:border-tinta"
                 >
                   <option value="">Selecione</option>
                   <option value={Finalidade.Despesa}>Despesa</option>

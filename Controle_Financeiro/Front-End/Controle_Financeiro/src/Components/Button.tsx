@@ -15,11 +15,11 @@ interface ButtonProps {
 export function Button({ label, onClick, className = "", variant = "primary", totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
   const variantClass =
     {
-      primary: "bg-[#7A9D8F] hover:bg-[#5A7067] w-full h-11",
-      edit: "bg-[#7A9D8F] hover:bg-[#5A7067] px-3 py-2",
-      delete: "bg-[#AD675C] hover:bg-[#6d2a21] px-3 py-2",
-      saveModal: "px-4 py-2 bg-[#7A9D8F] text-white rounded hover:bg-[#5A7067]",
-      cancelModal: "px-4 py-2 bg-[#C8D6D1] text-[#2F4F4F] rounded hover:bg-[#9DB4AB]",
+      primary: "bg-tinta hover:bg-tinta-escura w-full h-11",
+      edit: "bg-tinta hover:bg-tinta-escura px-3 py-2",
+      delete: "bg-despesa hover:brightness-90 px-3 py-2",
+      saveModal: "px-4 py-2 bg-tinta text-white rounded hover:bg-tinta-escura",
+      cancelModal: "px-4 py-2 bg-borda text-abismo rounded hover:bg-espuma",
       paginacao: "w-fit mx-auto",
     }[variant] ?? "";
 
@@ -43,7 +43,7 @@ export function Button({ label, onClick, className = "", variant = "primary", to
             <button
               key={pagina}
               onClick={() => setPaginaAtual(pagina)}
-              className={`px-3 py-1 rounded ${paginaAtual === pagina ? "bg-[#2F4F4F] text-white" : "bg-[#D4E2DC] hover:bg-[#C8D6D1] text-[#2F4F4F]"}`}
+              className={`px-3 py-1 rounded ${paginaAtual === pagina ? "bg-tinta text-white" : "bg-espuma hover:bg-borda text-abismo"}`}
             >
               {pagina}
             </button>
