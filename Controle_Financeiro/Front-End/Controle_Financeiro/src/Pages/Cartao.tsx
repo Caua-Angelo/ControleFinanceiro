@@ -179,38 +179,38 @@ export default function Cartao() {
   return (
     <Fragment>
       <main className="w-full px-4 py-6">
-        <section className="mx-auto w-full max-w-5xl rounded-lg border border-black/5 bg-[#F5F7F6] p-6 shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
+        <section className="mx-auto w-full max-w-5xl rounded-lg border border-black/5 bg-espuma p-6 shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h1 className="mb-2 text-3xl font-semibold text-[#2F4F4F]">Cartões</h1>
-              <p className="text-sm text-gray-600">Cadastre e gerencie seus cartões.</p>
+              <h1 className="mb-2 text-3xl font-semibold text-abismo">Cartões</h1>
+              <p className="text-sm text-texto-suave">Cadastre e gerencie seus cartões.</p>
             </div>
 
             <button
               type="button"
               onClick={abrirCadastro}
-              className="rounded-lg bg-[#2F4F4F] px-5 py-3 font-medium text-white transition hover:bg-[#243d3d]"
+              className="rounded-lg bg-tinta px-5 py-3 font-medium text-white transition hover:bg-tinta-escura"
             >
               + Novo cartão
             </button>
           </div>
 
           {carregando ? (
-            <div className="py-10 text-center text-gray-600">Carregando cartões...</div>
+            <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
           ) : cartoes.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#9DB4AB] px-4 py-10 text-center">
-              <p className="font-medium text-[#2F4F4F]">Nenhum cartão cadastrado.</p>
-              <p className="mt-2 text-sm text-gray-600">Clique em "Novo cartão" para cadastrar o primeiro.</p>
+            <div className="rounded-lg border border-dashed border-borda px-4 py-10 text-center">
+              <p className="font-medium text-abismo">Nenhum cartão cadastrado.</p>
+              <p className="mt-2 text-sm text-texto-suave">Clique em "Novo cartão" para cadastrar o primeiro.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {cartoesPaginados.map((cartao) => (
                 <article
                   key={cartao.id}
-                  className="flex flex-col gap-4 rounded-lg border border-[#9DB4AB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                    <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma">
                       <img
                         src={obterImagem(cartao.imagem)}
                         alt={`Cartão ${cartao.nome}`}
@@ -222,9 +222,9 @@ export default function Cartao() {
                     </div>
 
                     <div className="min-w-0">
-                      <h2 className="wrap-break-word text-lg font-semibold text-[#2F4F4F]">{cartao.nome}</h2>
-                      <p className="mt-1 text-sm text-gray-600">Fechamento: dia {cartao.diaFechamento}</p>
-                      <p className="text-sm text-gray-600">Vencimento: dia {cartao.diaVencimento}</p>
+                      <h2 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h2>
+                      <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
+                      <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
                     </div>
                   </div>
 
@@ -232,7 +232,7 @@ export default function Cartao() {
                     <button
                       type="button"
                       onClick={() => abrirEdicao(cartao)}
-                      className="rounded-lg border border-[#2F4F4F] px-4 py-2 text-sm font-medium text-[#2F4F4F] transition hover:bg-[#edf2f0]"
+                      className="rounded-lg border border-abismo px-4 py-2 text-sm font-medium text-abismo transition hover:bg-tinta/5"
                     >
                       Editar
                     </button>
@@ -240,7 +240,7 @@ export default function Cartao() {
                     <button
                       type="button"
                       onClick={() => setCartaoExcluindo(cartao)}
-                      className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                      className="rounded-lg border border-despesa/40 px-4 py-2 text-sm font-medium text-despesa transition hover:bg-despesa/10"
                     >
                       Excluir
                     </button>
@@ -256,12 +256,12 @@ export default function Cartao() {
                 type="button"
                 disabled={paginaAtual === 1}
                 onClick={() => setPaginaAtual((pagina) => pagina - 1)}
-                className="rounded-lg border border-[#9DB4AB] px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Anterior
               </button>
 
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-texto-suave">
                 Página {paginaAtual} de {totalPaginas}
               </span>
 
@@ -269,7 +269,7 @@ export default function Cartao() {
                 type="button"
                 disabled={paginaAtual === totalPaginas}
                 onClick={() => setPaginaAtual((pagina) => pagina + 1)}
-                className="rounded-lg border border-[#9DB4AB] px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Próxima
               </button>
@@ -282,13 +282,13 @@ export default function Cartao() {
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
           <div className="my-auto w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-center justify-between gap-4">
-              <h2 className="text-2xl font-semibold text-[#2F4F4F]">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
+              <h2 className="text-2xl font-semibold text-abismo">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
 
               <button
                 type="button"
                 onClick={fecharFormulario}
                 aria-label="Fechar formulário"
-                className="rounded-lg px-3 py-1 text-2xl text-gray-500 hover:bg-gray-100"
+                className="rounded-lg px-3 py-1 text-2xl text-texto-suave hover:bg-espuma"
               >
                 ×
               </button>
@@ -296,7 +296,7 @@ export default function Cartao() {
 
             <form onSubmit={salvarCartao} className="space-y-4">
               <div>
-                <label htmlFor="cartao-nome" className="mb-1 block text-sm font-medium text-gray-700">
+                <label htmlFor="cartao-nome" className="mb-1 block text-sm font-medium text-texto-suave">
                   Nome do cartão
                 </label>
                 <input
@@ -307,12 +307,12 @@ export default function Cartao() {
                   maxLength={100}
                   required
                   placeholder="Ex.: Nubank"
-                  className="w-full rounded-lg border border-[#9DB4AB] px-3 py-2 outline-none focus:ring-2 focus:ring-[#2F4F4F]/30"
+                  className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                 />
               </div>
 
               <div>
-                <label htmlFor="cartao-imagem" className="mb-1 block text-sm font-medium text-gray-700">
+                <label htmlFor="cartao-imagem" className="mb-1 block text-sm font-medium text-texto-suave">
                   Imagem do cartão
                 </label>
                 <select
@@ -328,7 +328,7 @@ export default function Cartao() {
                     }
                   }}
                   required
-                  className="w-full rounded-lg border border-[#9DB4AB] bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-[#2F4F4F]/30"
+                  className="w-full rounded-lg border border-borda bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                 >
                   <option value="">Selecione uma imagem</option>
                   {CARTOES_DISPONIVEIS.map((cartao) => (
@@ -339,7 +339,7 @@ export default function Cartao() {
                 </select>
 
                 {imagem && (
-                  <div className="mt-3 flex h-28 items-center justify-center rounded-lg bg-gray-100 p-3">
+                  <div className="mt-3 flex h-28 items-center justify-center rounded-lg bg-espuma p-3">
                     <img
                       src={obterImagem(imagem)}
                       alt="Prévia do cartão"
@@ -354,7 +354,7 @@ export default function Cartao() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="cartao-fechamento" className="mb-1 block text-sm font-medium text-gray-700">
+                  <label htmlFor="cartao-fechamento" className="mb-1 block text-sm font-medium text-texto-suave">
                     Dia de fechamento
                   </label>
                   <input
@@ -366,12 +366,12 @@ export default function Cartao() {
                     onChange={(event) => setDiaFechamento(event.target.value)}
                     required
                     placeholder="Ex.: 20"
-                    className="w-full rounded-lg border border-[#9DB4AB] px-3 py-2 outline-none focus:ring-2 focus:ring-[#2F4F4F]/30"
+                    className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="cartao-vencimento" className="mb-1 block text-sm font-medium text-gray-700">
+                  <label htmlFor="cartao-vencimento" className="mb-1 block text-sm font-medium text-texto-suave">
                     Dia de vencimento
                   </label>
                   <input
@@ -383,7 +383,7 @@ export default function Cartao() {
                     onChange={(event) => setDiaVencimento(event.target.value)}
                     required
                     placeholder="Ex.: 27"
-                    className="w-full rounded-lg border border-[#9DB4AB] px-3 py-2 outline-none focus:ring-2 focus:ring-[#2F4F4F]/30"
+                    className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                   />
                 </div>
               </div>
@@ -393,7 +393,7 @@ export default function Cartao() {
                   type="button"
                   onClick={fecharFormulario}
                   disabled={salvando}
-                  className="rounded-lg border border-gray-300 px-5 py-2.5 font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
+                  className="rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -401,7 +401,7 @@ export default function Cartao() {
                 <button
                   type="submit"
                   disabled={salvando}
-                  className="rounded-lg bg-[#2F4F4F] px-5 py-2.5 font-medium text-white transition hover:bg-[#243d3d] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {salvando ? "Salvando..." : cartaoEditando ? "Salvar alterações" : "Cadastrar cartão"}
                 </button>
@@ -414,9 +414,9 @@ export default function Cartao() {
       {cartaoExcluindo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-xl font-semibold text-[#2F4F4F]">Excluir cartão</h2>
+            <h2 className="text-xl font-semibold text-abismo">Excluir cartão</h2>
 
-            <p className="mt-3 text-gray-600">
+            <p className="mt-3 text-texto-suave">
               Tem certeza de que deseja excluir o cartão <strong>{cartaoExcluindo.nome}</strong>?
             </p>
 
@@ -424,7 +424,7 @@ export default function Cartao() {
               <button
                 type="button"
                 onClick={() => setCartaoExcluindo(null)}
-                className="rounded-lg border border-gray-300 px-5 py-2.5 font-medium text-gray-700 transition hover:bg-gray-100"
+                className="rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma"
               >
                 Cancelar
               </button>
@@ -432,7 +432,7 @@ export default function Cartao() {
               <button
                 type="button"
                 onClick={confirmarExclusao}
-                className="rounded-lg bg-red-600 px-5 py-2.5 font-medium text-white transition hover:bg-red-700"
+                className="rounded-lg bg-despesa px-5 py-2.5 font-medium text-white transition hover:brightness-90"
               >
                 Confirmar exclusão
               </button>

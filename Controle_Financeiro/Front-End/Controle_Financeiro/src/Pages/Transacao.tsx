@@ -28,6 +28,7 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import { classeTextoDoTipo } from "../theme/coresDoTipo";
 
 function mensagemErroApi(error: unknown, mensagemPadrao: string) {
   if (axios.isAxiosError<{ mensagem?: unknown }>(error)) {
@@ -144,7 +145,7 @@ export default function Transacao() {
   const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
 
   const classeCampo =
-    "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#52796F] focus:ring-4 focus:ring-[#52796F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
+    "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
   async function carregarDados() {
     try {
@@ -766,22 +767,22 @@ export default function Transacao() {
     <div className="mx-auto w-full max-w-7xl space-y-8 px-3 pb-10 sm:px-5 lg:px-8">
       {/* FORMULÁRIO ÚNICO */}
 
-      <section className="mx-auto w-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
-        <div className="mb-7 flex flex-col gap-2 border-b border-slate-100 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <section className="mx-auto w-full rounded-2xl border border-borda/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        <div className="mb-7 flex flex-col gap-2 border-b border-borda pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#648879]">Lançamentos</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-tinta">Lançamentos</p>
 
-            <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Adicionar transação</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-abismo sm:text-3xl">Adicionar transação</h2>
 
-            <p className="mt-1 text-sm text-slate-500">Registre receitas, despesas e compras parceladas.</p>
+            <p className="mt-1 text-sm text-texto-suave">Registre receitas, despesas e compras parceladas.</p>
           </div>
 
-          <span className="w-fit rounded-full bg-[#E8EFED] px-3 py-1.5 text-xs font-semibold text-[#2F4F4F]">Novo lançamento</span>
+          <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-abismo">Novo lançamento</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="descricao" className="mb-2 block text-sm font-semibold text-slate-700">
+            <label htmlFor="descricao" className="mb-2 block text-sm font-semibold text-texto-suave">
               Descrição
             </label>
 
@@ -789,7 +790,7 @@ export default function Transacao() {
           </div>
 
           <div>
-            <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-slate-700">
+            <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-texto-suave">
               Valor total
             </label>
 
@@ -804,7 +805,7 @@ export default function Transacao() {
           </div>
 
           <div>
-            <label htmlFor="data" className="mb-2 block text-sm font-semibold text-slate-700">
+            <label htmlFor="data" className="mb-2 block text-sm font-semibold text-texto-suave">
               Data da compra/transação
             </label>
 
@@ -812,7 +813,7 @@ export default function Transacao() {
           </div>
 
           <div>
-            <label htmlFor="tipo" className="mb-2 block text-sm font-semibold text-slate-700">
+            <label htmlFor="tipo" className="mb-2 block text-sm font-semibold text-texto-suave">
               Tipo
             </label>
 
@@ -858,7 +859,7 @@ export default function Transacao() {
 
           {tipoSelecionado === "despesa" && (
             <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-semibold text-slate-700">Como você pagou?</label>
+              <label className="mb-2 block text-sm font-semibold text-texto-suave">Como você pagou?</label>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -872,8 +873,8 @@ export default function Transacao() {
                   }}
                   className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                     formaPagamento === "dinheiro"
-                      ? "border-[#52796F] bg-[#E8EFED] text-[#2F4F4F] ring-2 ring-[#52796F]/20"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                      : "border-borda bg-white text-texto-suave hover:border-borda"
                   }`}
                 >
                   Dinheiro / Débito / Pix
@@ -884,8 +885,8 @@ export default function Transacao() {
                   onClick={() => setFormaPagamento("cartao")}
                   className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                     formaPagamento === "cartao"
-                      ? "border-[#52796F] bg-[#E8EFED] text-[#2F4F4F] ring-2 ring-[#52796F]/20"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                      : "border-borda bg-white text-texto-suave hover:border-borda"
                   }`}
                 >
                   Cartão de crédito
@@ -896,7 +897,7 @@ export default function Transacao() {
 
           {tipo === 2 && usaCartao && (
             <div>
-              <label htmlFor="parcelas" className="mb-2 block text-sm font-semibold text-slate-700">
+              <label htmlFor="parcelas" className="mb-2 block text-sm font-semibold text-texto-suave">
                 Parcelas
               </label>
 
@@ -914,7 +915,7 @@ export default function Transacao() {
 
           {tipo !== 2 && (
             <div>
-              <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-slate-700">
+              <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
                 Categoria
               </label>
 
@@ -938,7 +939,7 @@ export default function Transacao() {
           {tipo === 2 && (
             <>
               <div>
-                <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-slate-700">
+                <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
                   Categoria
                 </label>
 
@@ -960,7 +961,7 @@ export default function Transacao() {
 
               {usaCartao && (
                 <div>
-                  <label htmlFor="cartao" className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="cartao" className="mb-2 block text-sm font-semibold text-texto-suave">
                     Cartão de crédito
                   </label>
 
@@ -984,29 +985,29 @@ export default function Transacao() {
           )}
 
           {ehParcelada && tipo === 2 && valor !== "" && Number(valor.replace(",", ".")) > 0 && (
-            <div className="md:col-span-2 rounded-2xl border border-[#C8D6D1] bg-linear-to-br from-[#F5F9F7] to-white p-5">
-              <p className="font-semibold text-slate-800">Resumo do parcelamento</p>
+            <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-white p-5">
+              <p className="font-semibold text-abismo">Resumo do parcelamento</p>
 
               <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                <span className="rounded-xl bg-white px-3 py-3 text-slate-600 shadow-sm">
-                  Valor total<strong className="mt-1 block text-lg text-slate-900">{formatarMoeda(Number(valor.replace(",", ".")))}</strong>
+                <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
+                  Valor total<strong className="mt-1 block text-lg text-abismo">{formatarMoeda(Number(valor.replace(",", ".")))}</strong>
                 </span>
 
-                <span className="rounded-xl bg-white px-3 py-3 text-slate-600 shadow-sm">
+                <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
                   Valor aproximado por parcela
-                  <strong className="mt-1 block text-lg text-slate-900">
+                  <strong className="mt-1 block text-lg text-abismo">
                     {formatarMoeda(Number(valor.replace(",", ".")) / Number(quantidadeParcelas))}
                   </strong>
                 </span>
               </div>
 
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="text-xs text-texto-suave mt-2">
                 O valor exato de cada parcela será calculado pelo back-end, com os centavos distribuídos corretamente.
               </p>
             </div>
           )}
 
-          <div className="md:col-span-2 border-t border-slate-100 pt-5">
+          <div className="md:col-span-2 border-t border-borda pt-5">
             <Button
               onClick={CriarTransacao}
               label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Criar Compra Parcelada" : "Criar Transação"}
@@ -1019,17 +1020,17 @@ export default function Transacao() {
 
       {/* LISTAGEM UNIFICADA */}
 
-      <section className="mx-auto w-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
-        <div className="mb-6 flex flex-col gap-2 border-b border-slate-100 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <section className="mx-auto w-full rounded-2xl border border-borda/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        <div className="mb-6 flex flex-col gap-2 border-b border-borda pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#648879]">Visão geral</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-tinta">Visão geral</p>
 
-            <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Suas transações</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-abismo sm:text-3xl">Suas transações</h2>
 
-            <p className="mt-1 text-sm text-slate-500">Pesquise, filtre e gerencie seus lançamentos.</p>
+            <p className="mt-1 text-sm text-texto-suave">Pesquise, filtre e gerencie seus lançamentos.</p>
           </div>
 
-          <span className="w-fit rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+          <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
             {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
           </span>
         </div>
@@ -1046,8 +1047,8 @@ export default function Transacao() {
               key={aba.value}
               type="button"
               onClick={() => setTipoLancamento(aba.value as TipoLancamento)}
-              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#52796F]/20 ${
-                tipoLancamento === aba.value ? "bg-[#2F4F4F] text-white" : "bg-[#E2E8E6] text-[#2F4F4F] hover:bg-[#D0DFDA]"
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
+                tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-abismo hover:bg-borda"
               }`}
             >
               {aba.label}
@@ -1055,14 +1056,14 @@ export default function Transacao() {
           ))}
         </div>
 
-        <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-700">
+        <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
           <img src={filtro} alt="Filtros" className="w-5 h-5 mr-2" />
           Filtros
         </div>
 
-        <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Descrição</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Descrição</label>
 
             <input
               className={classeCampo}
@@ -1073,7 +1074,7 @@ export default function Transacao() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Tipo</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Tipo</label>
 
             <select className={classeCampo} value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value === "" ? "" : Number(e.target.value))}>
               <option value="">Todos</option>
@@ -1087,7 +1088,7 @@ export default function Transacao() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Categoria</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
 
             <select
               className={classeCampo}
@@ -1106,7 +1107,7 @@ export default function Transacao() {
 
           <button
             type="button"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#52796F]/20"
+            className="rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
             onClick={() => {
               setFiltroDescricao("");
 
@@ -1124,13 +1125,13 @@ export default function Transacao() {
         {transacoesPaginadas.map((t, index) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_180px] items-center gap-3 rounded-xl border border-slate-200 px-4 py-4 mb-2 transition-colors ${
-                index % 2 === 0 ? "bg-white" : "bg-[#F5F7F6]"
-              } hover:bg-[#E8EFED]`}
+              className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_180px] items-center gap-3 rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
+                index % 2 === 0 ? "bg-white" : "bg-espuma"
+              } hover:bg-tinta/5`}
             >
-              <div className="font-medium text-[#2F4F4F] wrap-break-word">{t.descricao}</div>
+              <div className="font-medium text-abismo wrap-break-word">{t.descricao}</div>
 
-              <div>{formatarValor(t.valor, t.tipo)}</div>
+              <div className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</div>
 
               <div>{formatarData(t.data)}</div>
 
@@ -1150,14 +1151,14 @@ export default function Transacao() {
               </div>
             </div>
 
-            <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md md:hidden">
-              <div className="font-semibold text-lg text-[#2F4F4F] mb-3">{t.descricao}</div>
+            <div className="mb-3 rounded-2xl border border-borda bg-white p-4 shadow-sm transition-shadow hover:shadow-md md:hidden">
+              <div className="font-semibold text-lg text-abismo mb-3">{t.descricao}</div>
 
-              <div className="space-y-2 text-[#2F4F4F]">
+              <div className="space-y-2 text-abismo">
                 <div className="flex justify-between gap-4">
                   <span>Valor</span>
 
-                  <span>{formatarValor(t.valor, t.tipo)}</span>
+                  <span className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</span>
                 </div>
 
                 <div className="flex justify-between gap-4">
@@ -1194,8 +1195,8 @@ export default function Transacao() {
         ))}
 
         {transacoesOrdenadas.length > 0 && tipoLancamento !== "parceladas" && (
-          <div className="mb-8 mt-4 flex flex-col items-center justify-between gap-3 border-b border-slate-100 pb-6 sm:flex-row">
-            <p className="text-sm text-slate-500">
+          <div className="mb-8 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 sm:flex-row">
+            <p className="text-sm text-texto-suave">
               Mostrando {Math.min((paginaTransacoes - 1) * TRANSACOES_POR_PAGINA + 1, transacoesOrdenadas.length)}–
               {Math.min(paginaTransacoes * TRANSACOES_POR_PAGINA, transacoesOrdenadas.length)} de {transacoesOrdenadas.length} transações
             </p>
@@ -1204,18 +1205,18 @@ export default function Transacao() {
                 type="button"
                 onClick={() => setPaginaTransacoes((p) => Math.max(1, p - 1))}
                 disabled={paginaTransacoes === 1}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-[#2F4F4F] hover:bg-[#E8EFED] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Anterior
               </button>
-              <span className="min-w-20 text-center text-sm text-slate-600">
+              <span className="min-w-20 text-center text-sm text-texto-suave">
                 Página {paginaTransacoes} de {Math.max(1, totalPaginasTransacoes)}
               </span>
               <button
                 type="button"
                 onClick={() => setPaginaTransacoes((p) => Math.min(Math.max(1, totalPaginasTransacoes), p + 1))}
                 disabled={paginaTransacoes >= totalPaginasTransacoes}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-[#2F4F4F] hover:bg-[#E8EFED] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Próxima
               </button>
@@ -1237,59 +1238,59 @@ export default function Transacao() {
           return (
             <article
               key={`compra-${compra.id}`}
-              className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+              className="mb-4 overflow-hidden rounded-2xl border border-borda bg-white shadow-sm transition-shadow hover:shadow-md"
             >
               <div className="p-5 sm:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-lg text-[#2F4F4F] wrap-break-word">{compra.descricao}</h3>
+                      <h3 className="font-semibold text-lg text-abismo wrap-break-word">{compra.descricao}</h3>
 
-                      <span className="rounded-full bg-[#E8EFED] px-3 py-1 text-xs font-semibold text-[#2F4F4F]">Compra parcelada</span>
+                      <span className="rounded-full bg-espuma px-3 py-1 text-xs font-semibold text-abismo">Compra parcelada</span>
                     </div>
 
-                    <p className="mt-1 text-sm text-gray-600">
+                    <p className="mt-1 text-sm text-texto-suave">
                       Compra em {formatarData(compra.dataCompra)} · {cartao?.nome ?? "Cartão"}
                     </p>
                   </div>
 
                   <div className="text-left md:text-right">
-                    <p className="font-semibold text-lg text-[#2F4F4F]">{formatarMoeda(compra.valorTotal)}</p>
+                    <p className="font-semibold text-lg text-abismo">{formatarMoeda(compra.valorTotal)}</p>
 
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-texto-suave">
                       {compra.quantidadeParcelas} parcelas de aproximadamente {formatarMoeda(compra.valorTotal / compra.quantidadeParcelas)}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                    <p className="text-gray-600">Parcelas pagas</p>
+                  <div className="rounded-xl border border-borda bg-espuma p-4">
+                    <p className="text-texto-suave">Parcelas pagas</p>
 
-                    <p className="font-semibold text-[#2F4F4F]">
+                    <p className="font-semibold text-abismo">
                       {pagas} de {compra.parcelas.length}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                    <p className="text-gray-600">Parcelas em aberto</p>
+                  <div className="rounded-xl border border-borda bg-espuma p-4">
+                    <p className="text-texto-suave">Parcelas em aberto</p>
 
-                    <p className="font-semibold text-[#2F4F4F]">{compra.parcelas.length - pagas}</p>
+                    <p className="font-semibold text-abismo">{compra.parcelas.length - pagas}</p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                    <p className="text-gray-600">Saldo em aberto</p>
+                  <div className="rounded-xl border border-borda bg-espuma p-4">
+                    <p className="text-texto-suave">Saldo em aberto</p>
 
-                    <p className="font-semibold text-[#2F4F4F]">{formatarMoeda(valorEmAberto)}</p>
+                    <p className="font-semibold text-abismo">{formatarMoeda(valorEmAberto)}</p>
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-borda pt-4">
                   <button
                     type="button"
                     onClick={() => abrirModalEditarCompra(compra)}
                     disabled={loadingEditar || compra.parcelas.some((parcela) => parcela.paga)}
-                    className="rounded-lg bg-[#7A9D8F] px-4 py-2 text-sm font-medium text-white hover:bg-[#648879] disabled:opacity-50"
+                    className="rounded-lg bg-tinta px-4 py-2 text-sm font-medium text-white hover:bg-tinta-escura disabled:opacity-50"
                     title={compra.parcelas.some((parcela) => parcela.paga) ? "Não é possível editar uma compra com parcelas pagas" : "Editar compra"}
                   >
                     Editar compra
@@ -1298,7 +1299,7 @@ export default function Transacao() {
                   <button
                     type="button"
                     onClick={() => alternarExpansao(compra.id)}
-                    className="rounded-lg bg-[#2F4F4F] px-4 py-2 text-sm font-medium text-white hover:bg-[#243d3d]"
+                    className="rounded-lg bg-abismo px-4 py-2 text-sm font-medium text-white hover:bg-oceano"
                   >
                     {expandida ? "Ocultar parcelas" : "Ver parcelas"}
                   </button>
@@ -1307,7 +1308,7 @@ export default function Transacao() {
                     type="button"
                     onClick={() => excluirCompraParcelada(compra)}
                     disabled={deletingCompraId === compra.id}
-                    className="rounded-lg bg-[#B36A60] px-4 py-2 text-sm font-medium text-white hover:bg-[#98564D] disabled:opacity-60"
+                    className="rounded-lg bg-despesa px-4 py-2 text-sm font-medium text-white hover:brightness-90 disabled:opacity-60"
                   >
                     {deletingCompraId === compra.id ? "Excluindo..." : "Excluir compra"}
                   </button>
@@ -1315,8 +1316,8 @@ export default function Transacao() {
               </div>
 
               {expandida && (
-                <div className="border-t border-slate-200 bg-slate-50/80 p-4 sm:p-5">
-                  <h4 className="font-semibold text-[#2F4F4F] mb-3">Parcelas</h4>
+                <div className="border-t border-borda bg-espuma/80 p-4 sm:p-5">
+                  <h4 className="font-semibold text-abismo mb-3">Parcelas</h4>
 
                   <div className="space-y-2">
                     {compra.parcelas
@@ -1328,22 +1329,22 @@ export default function Transacao() {
                       .map((parcela) => (
                         <div
                           key={parcela.id}
-                          className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-3 rounded-xl border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div>
-                            <p className="font-medium text-[#2F4F4F]">
+                            <p className="font-medium text-abismo">
                               Parcela {parcela.numero}/{compra.quantidadeParcelas}
                             </p>
 
-                            <p className="text-sm text-gray-600">Vencimento: {formatarData(parcela.dataVencimento)}</p>
+                            <p className="text-sm text-texto-suave">Vencimento: {formatarData(parcela.dataVencimento)}</p>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-3">
-                            <span className="font-semibold text-[#2F4F4F]">{formatarMoeda(parcela.valor)}</span>
+                            <span className="font-semibold text-abismo">{formatarMoeda(parcela.valor)}</span>
 
                             <span
                               className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                parcela.paga ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
+                                parcela.paga ? "bg-receita/10 text-receita" : "bg-amber-100 text-amber-800"
                               }`}
                             >
                               {parcela.paga ? "Paga" : "Em aberto"}
@@ -1354,7 +1355,7 @@ export default function Transacao() {
                               disabled={parcelasProcessando.includes(parcela.id)}
                               onClick={() => alternarPagamento(parcela.id, parcela.paga)}
                               className={`rounded-lg px-3 py-2 text-sm font-medium text-white disabled:opacity-60 ${
-                                parcela.paga ? "bg-[#7A9D8F] hover:bg-[#648879]" : "bg-[#2F4F4F] hover:bg-[#243d3d]"
+                                parcela.paga ? "bg-tinta hover:bg-tinta-escura" : "bg-abismo hover:bg-oceano"
                               }`}
                             >
                               {parcelasProcessando.includes(parcela.id) ? "Salvando..." : parcela.paga ? "Reabrir parcela" : "Marcar como paga"}
@@ -1370,8 +1371,8 @@ export default function Transacao() {
         })}
 
         {comprasParceladasOrdenadas.length > 0 && tipoLancamento !== "normais" && (
-          <div className="mb-4 mt-4 flex flex-col items-center justify-between gap-3 border-b border-slate-100 pb-6 sm:flex-row">
-            <p className="text-sm text-slate-500">
+          <div className="mb-4 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 sm:flex-row">
+            <p className="text-sm text-texto-suave">
               Mostrando {Math.min((paginaParceladas - 1) * PARCELADAS_POR_PAGINA + 1, comprasParceladasOrdenadas.length)}–
               {Math.min(paginaParceladas * PARCELADAS_POR_PAGINA, comprasParceladasOrdenadas.length)} de {comprasParceladasOrdenadas.length} compras
               parceladas
@@ -1381,18 +1382,18 @@ export default function Transacao() {
                 type="button"
                 onClick={() => setPaginaParceladas((p) => Math.max(1, p - 1))}
                 disabled={paginaParceladas === 1}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-[#2F4F4F] hover:bg-[#E8EFED] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Anterior
               </button>
-              <span className="min-w-20 text-center text-sm text-slate-600">
+              <span className="min-w-20 text-center text-sm text-texto-suave">
                 Página {paginaParceladas} de {Math.max(1, totalPaginasParceladas)}
               </span>
               <button
                 type="button"
                 onClick={() => setPaginaParceladas((p) => Math.min(Math.max(1, totalPaginasParceladas), p + 1))}
                 disabled={paginaParceladas >= totalPaginasParceladas}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-[#2F4F4F] hover:bg-[#E8EFED] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Próxima
               </button>
@@ -1401,19 +1402,19 @@ export default function Transacao() {
         )}
 
         {transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8EFED] text-[#52796F]">
+          <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
               <span className="text-xl">⌕</span>
             </div>
 
-            <p className="font-semibold text-slate-700">Nenhum lançamento encontrado</p>
+            <p className="font-semibold text-texto-suave">Nenhum lançamento encontrado</p>
 
-            <p className="mt-1 text-sm text-slate-500">Tente ajustar os filtros ou cadastre uma nova transação.</p>
+            <p className="mt-1 text-sm text-texto-suave">Tente ajustar os filtros ou cadastre uma nova transação.</p>
           </div>
         )}
 
         {comprasParceladas.length > 0 && tipoLancamento !== "normais" && (
-          <p className="mt-4 text-sm text-gray-600">
+          <p className="mt-4 text-sm text-texto-suave">
             Progresso geral das parcelas: {totalParcelasPagas} de {totalParcelas} pagas.
           </p>
         )}
@@ -1424,14 +1425,14 @@ export default function Transacao() {
       {showModal &&
         (transacaoSelecionada || compraParceladaSelecionada) &&
         createPortal(
-          <div className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-5">
+          <div className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 backdrop-blur-sm sm:p-5">
             <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
-              <h2 className="mb-2 text-2xl font-bold tracking-tight text-slate-800">
+              <h2 className="mb-2 text-2xl font-bold tracking-tight text-abismo">
                 {compraParceladaSelecionada ? "Editar Compra Parcelada" : "Editar Transação"}
               </h2>
 
               <div className="mb-4">
-                <label htmlFor="input-descricao" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label htmlFor="input-descricao" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                   Descrição
                 </label>
 
@@ -1439,7 +1440,7 @@ export default function Transacao() {
               </div>
 
               <div className="mb-4">
-                <label htmlFor="input-valor" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label htmlFor="input-valor" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                   {compraParceladaSelecionada ? "Valor total" : "Valor"}
                 </label>
 
@@ -1453,7 +1454,7 @@ export default function Transacao() {
               </div>
 
               <div className="mb-4">
-                <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                   {compraParceladaSelecionada ? "Data da compra" : "Data"}
                 </label>
 
@@ -1463,7 +1464,7 @@ export default function Transacao() {
               {compraParceladaSelecionada ? (
                 <>
                   <div className="mb-4">
-                    <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                       Quantidade de parcelas
                     </label>
 
@@ -1482,7 +1483,7 @@ export default function Transacao() {
                   </div>
 
                   <div className="mb-4">
-                    <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                       Cartão de crédito
                     </label>
 
@@ -1502,12 +1503,12 @@ export default function Transacao() {
                     </select>
                   </div>
 
-                  <p className="mb-4 text-xs text-gray-500">Compras com parcelas pagas não podem ser editadas.</p>
+                  <p className="mb-4 text-xs text-texto-suave">Compras com parcelas pagas não podem ser editadas.</p>
                 </>
               ) : (
                 <>
                   <div className="mb-4">
-                    <label htmlFor="tipo-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label htmlFor="tipo-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                       Tipo
                     </label>
 
@@ -1538,7 +1539,7 @@ export default function Transacao() {
                   </div>
 
                   <div className="mb-4">
-                    <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                       Categoria
                     </label>
 
@@ -1560,7 +1561,7 @@ export default function Transacao() {
 
                   {tipoEdit === 2 && (
                     <div className="mb-4">
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">Como você pagou?</label>
+                      <label className="mb-2 block text-sm font-semibold text-texto-suave">Como você pagou?</label>
 
                       <div className="grid grid-cols-2 gap-3">
                         <button
@@ -1574,8 +1575,8 @@ export default function Transacao() {
                           }}
                           className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                             formaPagamentoEdit === "dinheiro"
-                              ? "border-[#52796F] bg-[#E8EFED] text-[#2F4F4F] ring-2 ring-[#52796F]/20"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                              ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                              : "border-borda bg-white text-texto-suave hover:border-borda"
                           }`}
                         >
                           Dinheiro / Débito / Pix
@@ -1586,8 +1587,8 @@ export default function Transacao() {
                           onClick={() => setFormaPagamentoEdit("cartao")}
                           className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                             formaPagamentoEdit === "cartao"
-                              ? "border-[#52796F] bg-[#E8EFED] text-[#2F4F4F] ring-2 ring-[#52796F]/20"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                              ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                              : "border-borda bg-white text-texto-suave hover:border-borda"
                           }`}
                         >
                           Cartão de crédito
@@ -1599,7 +1600,7 @@ export default function Transacao() {
                   {tipoEdit === 2 && formaPagamentoEdit === "cartao" && (
                     <>
                       <div className="mb-4">
-                        <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                        <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                           Parcelas
                         </label>
 
@@ -1618,11 +1619,11 @@ export default function Transacao() {
                           ))}
                         </select>
 
-                        <p className="mt-1 text-xs text-slate-500">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
+                        <p className="mt-1 text-xs text-texto-suave">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
                       </div>
 
                       <div className="mb-4">
-                        <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                        <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                           Cartão de crédito
                         </label>
 

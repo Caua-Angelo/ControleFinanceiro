@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+/* Fonte da marca Octapod: arquivo versionado no projeto (licença em assets/fonts/OFL.txt) */
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Paleta Octapod: manter igual a src/theme/cores.ts */
+@theme {
+  --font-sans: "Sora", system-ui, sans-serif;
+
+  --color-abismo: #0B1D33;
+  --color-oceano: #13385E;
+  --color-tinta: #6D4AFF;
+  --color-tinta-escura: #5A38E6;
+  --color-tinta-clara: #B9A8FF;
+  --color-espuma: #F2F6FA;
+  --color-borda: #D5DFEA;
+  --color-texto-suave: #4A5D73;
+  --color-receita: #187A4F;
+  --color-receita-clara: #4ADE9A;
+  --color-despesa: #C93A3A;
+  --color-despesa-clara: #FF7B7B;
+  --color-investimento: #2563A8;
+}
+
 /* reset essencial */
 html,
 body,
