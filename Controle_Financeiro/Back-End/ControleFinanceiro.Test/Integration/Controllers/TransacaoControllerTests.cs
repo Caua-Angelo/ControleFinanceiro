@@ -59,6 +59,44 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
         return categoria;
     }
 
+    private async Task<Categoria> CriarCategoriaPrivadaAsync(
+        string emailProprietario,
+        string descricao,
+        FinalidadeCategoria finalidade)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        var usuario = db.Usuario.Single(u => u.Email == emailProprietario);
+        var categoria = new Categoria(descricao, finalidade)
+        {
+            UsuarioId = usuario.Id
+        };
+
+        db.Categoria.Add(categoria);
+        await db.SaveChangesAsync();
+
+        return categoria;
+    }
+
+    private async Task<int> CriarCartaoAsync(string emailProprietario)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        var usuario = db.Usuario.Single(u => u.Email == emailProprietario);
+
+        var cartao = new Cartao(
+            "Nubank",
+            "cartao-roxo",
+            10,
+            17,
+            usuario
+        );
+        db.Cartao.Add(cartao);
+
+        await db.SaveChangesAsync();
+        return cartao.Id;
+    }
+
     [Fact]
     public async Task Get_SemToken_DeveRetornar401()
     {
@@ -107,6 +145,179 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
         body.Should().NotBeNull();
         body!.Descricao.Should().Be("Salario");
         body.Valor.Should().Be(3000);
+    }
+
+    [Fact]
+    public async Task Investimento_CriarEditarEConsultar_DeveRetornarTipoInvestimento()
+    {
+        var token = await CriarUsuarioEObterTokenAsync(
+            "investimento_criar@teste.com"
+        );
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        var categoria = await CriarCategoriaAsync(
+            "Acoes",
+            FinalidadeCategoria.Investimento
+        );
+
+        var criarDto = new TransacaoCriarDTO
+        {
+            Descricao = "Aporte mensal",
+            Valor = 250,
+            Tipo = TipoTransacao.Investimento,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var criarResponse = await _client.PostAsJsonAsync(
+            "/api/transacoes",
+            criarDto
+        );
+
+        criarResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var criada = await criarResponse.Content
+            .ReadFromJsonAsync<TransacaoConsultarDTO>();
+        criada.Should().NotBeNull();
+        criada!.Tipo.Should().Be(TipoTransacao.Investimento);
+        criada.FinalidadeCategoria.Should().Be(FinalidadeCategoria.Investimento);
+
+        var atualizarDto = new TransacaoAtualizarDTO
+        {
+            Descricao = "Aporte atualizado",
+            Valor = 300,
+            Tipo = TipoTransacao.Investimento,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var atualizarResponse = await _client.PutAsJsonAsync(
+            $"/api/transacoes/{criada.Id}",
+            atualizarDto
+        );
+
+        atualizarResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var consultaResponse = await _client.GetAsync(
+            $"/api/transacoes/{criada.Id}"
+        );
+        consultaResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var consultada = await consultaResponse.Content
+            .ReadFromJsonAsync<TransacaoConsultarDTO>();
+        consultada.Should().NotBeNull();
+        consultada!.Tipo.Should().Be(TipoTransacao.Investimento);
+        consultada.Descricao.Should().Be("Aporte atualizado");
+
+        var listaResponse = await _client.GetAsync("/api/transacoes");
+        listaResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var lista = await listaResponse.Content
+            .ReadFromJsonAsync<IEnumerable<TransacaoConsultarDTO>>();
+        lista.Should().Contain(t =>
+            t.Id == criada.Id && t.Tipo == TipoTransacao.Investimento);
+    }
+
+    [Theory]
+    [InlineData(TipoTransacao.Receita, FinalidadeCategoria.Receita)]
+    [InlineData(TipoTransacao.Investimento, FinalidadeCategoria.Investimento)]
+    public async Task Post_CartaoEmTipoDiferenteDeDespesa_DeveRetornar400(
+        TipoTransacao tipo,
+        FinalidadeCategoria finalidade)
+    {
+        var email = $"cartao_tipo_{Guid.NewGuid():N}@teste.com";
+        var token = await CriarUsuarioEObterTokenAsync(email);
+        var cartaoId = await CriarCartaoAsync(email);
+        var categoria = await CriarCategoriaAsync("Categoria valida", finalidade);
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Movimentacao com cartao",
+            Valor = 100,
+            Tipo = tipo,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            CartaoId = cartaoId
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData(TipoTransacao.Receita, FinalidadeCategoria.Receita)]
+    [InlineData(TipoTransacao.Despesa, FinalidadeCategoria.Despesa)]
+    [InlineData(TipoTransacao.Investimento, FinalidadeCategoria.Investimento)]
+    public async Task Post_DataFutura_DeveRetornar400(
+        TipoTransacao tipo,
+        FinalidadeCategoria finalidade)
+    {
+        var email = $"data_futura_{Guid.NewGuid():N}@teste.com";
+        var token = await CriarUsuarioEObterTokenAsync(email);
+        var categoria = await CriarCategoriaAsync("Categoria valida", finalidade);
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Movimentacao futura",
+            Valor = 100,
+            Tipo = tipo,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today.AddDays(1))
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Post_CategoriaPrivadaDeOutraConta_DeveBloquearMasCategoriaGlobalPodeSerUsada()
+    {
+        var emailProprietario = $"categoria_owner_{Guid.NewGuid():N}@teste.com";
+        var emailOutroUsuario = $"categoria_user_{Guid.NewGuid():N}@teste.com";
+        await CriarUsuarioEObterTokenAsync(emailProprietario);
+        var tokenOutroUsuario = await CriarUsuarioEObterTokenAsync(emailOutroUsuario);
+        var privada = await CriarCategoriaPrivadaAsync(
+            emailProprietario,
+            "Categoria privada",
+            FinalidadeCategoria.Receita
+        );
+        var global = await CriarCategoriaAsync(
+            "Categoria global",
+            FinalidadeCategoria.Receita
+        );
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokenOutroUsuario);
+
+        var requestPrivada = new TransacaoCriarDTO
+        {
+            Descricao = "Tentativa privada",
+            Valor = 100,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = privada.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var responsePrivada = await _client.PostAsJsonAsync(
+            "/api/transacoes",
+            requestPrivada
+        );
+        responsePrivada.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var responseGlobal = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Uso de categoria global",
+            Valor = 100,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = global.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today)
+        });
+
+        responseGlobal.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
     [Fact]

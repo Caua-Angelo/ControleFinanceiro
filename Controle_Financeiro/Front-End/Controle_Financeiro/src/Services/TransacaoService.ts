@@ -1,11 +1,12 @@
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import type { TipoTransacao } from "../Types/TipoTransacao";
 import { api } from "./ApiService";
 
 
 export interface TransacaoRequest {
   descricao: string;
   valor: number;
-  tipo: number;
+  tipo: TipoTransacao;
   categoriaId: number;
   usuarioId: number;
   data: string;
