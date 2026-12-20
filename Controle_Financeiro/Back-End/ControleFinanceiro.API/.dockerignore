@@ -16,3 +16,11 @@ TestResults/
 *.log
 
 README.md
+
+# Atenção: este arquivo só vale se o build usar ControleFinanceiro.API/ como contexto.
+# O Dockerfile atual usa Back-End/ como contexto; as regras efetivas estão em Back-End/.dockerignore.
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+.env
+.env.*

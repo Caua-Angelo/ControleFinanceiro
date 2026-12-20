@@ -1,0 +1,37 @@
+# O Dockerfile da API (ControleFinanceiro.API/Dockerfile) usa Back-End/ como contexto de build
+# (COPY ControleFinanceiro.API/...), e o Docker só lê o .dockerignore da raiz do contexto.
+# Por isso estas regras ficam aqui; o .dockerignore dentro de ControleFinanceiro.API não é aplicado.
+
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+.vs/
+**/.vs/
+.vscode/
+.idea/
+
+TestResults/
+**/TestResults/
+ControleFinanceiro.Test/
+
+.git/
+.gitignore
+
+*.user
+**/*.user
+*.suo
+*.log
+**/logs/
+
+# Configuração local e segredos: em produção tudo vem de variáveis de ambiente.
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.Testing.json
+**/secrets.json
+**/.env
+**/.env.*
+**/Properties/PublishProfiles/
+
+README.md
