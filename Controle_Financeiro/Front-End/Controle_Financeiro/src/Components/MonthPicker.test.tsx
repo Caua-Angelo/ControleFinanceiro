@@ -162,4 +162,27 @@ describe("MonthPicker", () => {
     act(() => involucro.blur());
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
+
+  it("sem permiteTodos, o painel não mostra a opção Todos os meses", async () => {
+    const user = userEvent.setup();
+    render(
+      <MonthPicker value="2026-12" onChange={vi.fn()} isMesDisponivel={disponivel} permiteAnoSeguinte={permiteAnoSeguinte} permiteTodos={false} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Dezembro de 2026/ }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Todos os meses" })).not.toBeInTheDocument();
+  });
+
+  it("usa o rótulo externo como nome do botão", () => {
+    render(
+      <div>
+        <span id="rotulo-teste">Mês da fatura</span>
+        <MonthPicker id="seletor-teste" value="2026-12" onChange={vi.fn()} isMesDisponivel={disponivel} permiteAnoSeguinte={permiteAnoSeguinte} ariaLabelledby="rotulo-teste" />
+      </div>,
+    );
+
+    expect(screen.getByRole("button", { name: "Mês da fatura Dezembro de 2026" })).toBeInTheDocument();
+  });
 });

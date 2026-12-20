@@ -18,6 +18,10 @@ interface MonthPickerProps {
   permiteAnoSeguinte: (ano: number) => boolean;
   id?: string;
   className?: string;
+  /** Mostra a opção "Todos os meses" no painel (padrão: sim). */
+  permiteTodos?: boolean;
+  /** Id do elemento que dá nome ao seletor. */
+  ariaLabelledby?: string;
 }
 
 function capitalizar(texto: string) {
@@ -34,7 +38,7 @@ function anoDoValor(valor: string) {
   return valor === TODOS_OS_MESES ? dayjs().year() : Number(valor.slice(0, 4));
 }
 
-export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguinte, id, className }: MonthPickerProps) {
+export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguinte, id, className, permiteTodos = true, ariaLabelledby }: MonthPickerProps) {
   const [aberto, setAberto] = useState(false);
 
   const [anoExibido, setAnoExibido] = useState(() => anoDoValor(value));
@@ -89,6 +93,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
         aria-haspopup="dialog"
         aria-expanded={aberto}
         aria-controls={aberto ? painelId : undefined}
+        aria-labelledby={ariaLabelledby ? `${ariaLabelledby} ${id ?? ""}`.trim() : undefined}
         className={
           className ??
           "flex min-w-40 items-center justify-between gap-2 rounded-lg border border-borda bg-espuma px-3 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
@@ -187,6 +192,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
             })}
           </div>
 
+          {permiteTodos && (
           <button
             type="button"
             onClick={() => escolher(TODOS_OS_MESES)}
@@ -197,6 +203,7 @@ export function MonthPicker({ value, onChange, isMesDisponivel, permiteAnoSeguin
           >
             Todos os meses
           </button>
+          )}
         </div>
       )}
     </div>

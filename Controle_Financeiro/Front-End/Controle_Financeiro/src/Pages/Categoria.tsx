@@ -4,6 +4,9 @@ import { criarCategoria, consultarCategoria, deletarCategoria, alterarCategoria 
 import { Finalidade } from "../Types/Finalidade";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Button } from "../Components/Button";
+import { CardSecao } from "../Components/CardSecao";
+import { IconeEtiqueta, IconeMais } from "../Components/IconesSecao";
+import { Pagina } from "../Components/Pagina";
 import axios from "axios";
 
 export default function Categoria() {
@@ -136,18 +139,15 @@ export default function Categoria() {
   }
 
   return (
-    <div className="">
-      <div className="flex flex-col">
+    <Pagina>
         {/* Card de Criar Categoria */}
-        <div className=" bg-espuma rounded-lg p-6 max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
-          <h2 className="text-3xl font-semibold mb-4 text-abismo">Adicionar Nova Categoria</h2>
-          <hr className="mb-4 border-borda"></hr>
+        <CardSecao titulo="Adicionar Nova Categoria" variante="formulario" icone={<IconeMais />}>
 
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Descrição */}
               <div>
-                <label htmlFor="input-descricao" className="text-xl text-abismo mb-2">
+                <label htmlFor="input-descricao" className="mb-1 block text-sm font-medium text-abismo">
                   Descrição
                 </label>
                 <input
@@ -162,7 +162,7 @@ export default function Categoria() {
 
               {/* Finalidade */}
               <div>
-                <label htmlFor="select-finalidade" className="text-xl text-abismo mb-2">
+                <label htmlFor="select-finalidade" className="mb-1 block text-sm font-medium text-abismo">
                   Finalidade
                 </label>
                 <select
@@ -187,21 +187,18 @@ export default function Categoria() {
               </div>
             </div>
           </div>
-        </div>
+        </CardSecao>
 
         {/* Card de Listar Categorias */}
-        <div className="mt-6 bg-espuma p-6 rounded-xl max-w-5xl mx-auto w-full shadow-[0_4px_14px_rgba(0,0,0,0.08)] border border-black/5 transition-shadow duration-200 ease-out hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
-          <h2 className="text-3xl font-semibold mb-4 text-abismo">Lista de Categorias</h2>
-
-          <hr className="mb-4 border-borda" />
+        <CardSecao titulo="Lista de Categorias" icone={<IconeEtiqueta />}>
 
           {/* CABEÇALHO DESKTOP */}
           <div className="hidden md:grid grid-cols-[1fr_1fr_180px] gap-4 mb-2 px-4">
-            <h3 className="text-xl text-abismo">Descrição</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Descrição</h3>
 
-            <h3 className="text-xl text-abismo">Finalidade</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Finalidade</h3>
 
-            <h3 className="text-xl text-left pl-10 text-abismo">Ações</h3>
+            <h3 className="pr-2 text-right text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Ações</h3>
           </div>
 
           {categorias.length > 0 ? (
@@ -231,12 +228,13 @@ export default function Categoria() {
 
                     {/* AÇÕES */}
                     <div className="flex justify-end gap-2 pr-2">
-                      <Button onClick={() => abrirModalEditar(categoria)} label="Editar" variant="edit" />
+                      <Button onClick={() => abrirModalEditar(categoria)} label="Editar" variant="acao" icone="editar" />
 
                       <Button
                         onClick={() => DeletarCategoria(categoria.id)}
                         label={deletingId === categoria.id ? "Excluindo..." : "Excluir"}
-                        variant="delete"
+                        variant="acaoPerigo"
+                        icone="excluir"
                         disabled={deletingId === categoria.id}
                       />
                     </div>
@@ -264,12 +262,13 @@ export default function Categoria() {
 
                     {/* AÇÕES */}
                     <div className="flex gap-2 mt-4">
-                      <Button onClick={() => abrirModalEditar(categoria)} label="Editar" variant="edit" />
+                      <Button onClick={() => abrirModalEditar(categoria)} label="Editar" variant="acao" icone="editar" />
 
                       <Button
                         onClick={() => DeletarCategoria(categoria.id)}
                         label={deletingId === categoria.id ? "Excluindo..." : "Excluir"}
-                        variant="delete"
+                        variant="acaoPerigo"
+                        icone="excluir"
                         disabled={deletingId === categoria.id}
                       />
                     </div>
@@ -292,7 +291,7 @@ export default function Categoria() {
               setPaginaAtual={setPaginaAtual}
             />
           </div>
-        </div>
+        </CardSecao>
 
         {/* Modal de Edição */}
         {showModal && (
@@ -337,7 +336,6 @@ export default function Categoria() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Pagina>
   );
 }

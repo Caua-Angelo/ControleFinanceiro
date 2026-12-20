@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
@@ -23,5 +23,55 @@ describe("Cartões: cores da paleta Octapod", () => {
 
     expect(await screen.findByText("Nubank")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+ Novo cartão" })).toHaveClass("bg-tinta");
+  });
+});
+
+describe("Cartões: layout dos cards", () => {
+  function renderizar() {
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+  }
+
+  it("usa o card branco padrão, com selo de ícone, dentro da página de 1600px", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([]);
+    renderizar();
+
+    const titulo = await screen.findByRole("heading", { level: 2, name: "Cartões" });
+    const secao = titulo.closest("section");
+    expect(secao).toHaveClass("bg-white");
+    expect(secao).not.toHaveClass("bg-espuma");
+    expect(titulo.closest(".max-w-400")).not.toBeNull();
+    expect(within(secao as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
+  });
+
+  it("mostra o ícone de cartão quando o cartão não tem imagem", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 2, nome: "Cartão sem imagem", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
+    renderizar();
+
+    const nome = await screen.findByRole("heading", { level: 3, name: "Cartão sem imagem" });
+    const card = nome.closest("article") as HTMLElement;
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.querySelector('[data-testid="icone-cartao"]')).not.toBeNull();
+  });
+
+  it("empilha imagem e nome no celular e põe lado a lado a partir de telas médias", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 3, nome: "Cartão Itaú Personnalité Visa Infinite", imagem: "", diaFechamento: 25, diaVencimento: 5 }]);
+    renderizar();
+
+    const nome = await screen.findByRole("heading", { level: 3, name: "Cartão Itaú Personnalité Visa Infinite" });
+    const blocoImagemENome = nome.parentElement?.parentElement as HTMLElement;
+    expect(blocoImagemENome).toHaveClass("flex-col", "sm:flex-row");
+    expect(nome.closest("article")).toHaveClass("flex-col", "sm:flex-row");
+  });
+
+  it("usa botões com contorno em Editar e Excluir", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 1, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 }]);
+    renderizar();
+
+    expect(await screen.findByRole("button", { name: "Editar" })).toHaveClass("border-tinta", "bg-white");
+    expect(screen.getByRole("button", { name: "Excluir" })).toHaveClass("border-despesa", "bg-white");
   });
 });

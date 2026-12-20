@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import toast from "react-hot-toast";
 
@@ -12,7 +12,12 @@ import "dayjs/locale/pt-br";
 
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
-import { BarChart, XAxis, Bar, Legend, YAxis, Tooltip, ResponsiveContainer, Line } from "recharts";
+import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { MesesDoGrafico } from "../Components/MesesDoGrafico";
+import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
+import { colunaClicada } from "../Utils/colunaClicada";
+import { useTelaPequena } from "../Utils/useTelaPequena";
+import { rolagemDoMes } from "../Utils/rolagemDoMes";
 
 import { listarTransacoes } from "../Services/TransacaoService";
 
@@ -35,6 +40,12 @@ import { cores } from "../theme/cores";
 import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
+import { IconeCartao } from "../Components/IconeCartao";
+import { CardSecao } from "../Components/CardSecao";
+import { IconeFatura, IconeGrafico, IconeRelogio } from "../Components/IconesSecao";
+import { Pagina } from "../Components/Pagina";
+import { formatarEixoMoeda } from "../Utils/eixoMoeda";
+import { LARGURA_MAXIMA_BARRA, partesDaBarra } from "../Utils/barraReceita";
 
 import nubank from "../assets/Cartoes/Cartao-Nubank.png";
 import santander from "../assets/Cartoes/Cartao-Santander.png";
@@ -69,6 +80,30 @@ const estilosDoLancamento: Record<GrupoLancamento, { rotulo: string; simbolo: st
   investimento: { rotulo: "Investimento", simbolo: "◇", sinal: "−", texto: "text-investimento", icone: "bg-investimento/10 text-investimento" },
 };
 
+// Largura mínima por mês nos gráficos: abaixo disso as barras ficam espremidas e o gráfico passa a rolar na horizontal.
+const LARGURA_MINIMA_MES = 46;
+// No computador o gráfico de evolução não estica até a largura toda: cada mês ocupa no máximo isto, com as colunas juntas.
+const LARGURA_MAXIMA_MES = 96;
+const LARGURA_EIXO_EVOLUCAO = 60;
+const LARGURA_MINIMA_MES_FATURA = 28;
+
+// Mês clicado num gráfico: pela posição do clique; se o gráfico não tem tamanho medido (testes), pelo mês que o Recharts marcou.
+function indiceDoClique(
+  evento: { clientX?: number; currentTarget?: EventTarget | null } | undefined,
+  indiceMarcado: unknown,
+  inicioColunas: number,
+  fimColunas: number,
+  quantidade: number,
+): number | null {
+  const alvo = evento?.currentTarget as HTMLElement | null | undefined;
+  const area = alvo?.getBoundingClientRect?.();
+  if (area && area.width > 0 && typeof evento?.clientX === "number") {
+    return colunaClicada({ clienteX: evento.clientX, esquerda: area.left, largura: area.width, inicioColunas, fimColunas, quantidade });
+  }
+  const indice = Number(indiceMarcado);
+  return Number.isInteger(indice) ? indice : null;
+}
+
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
 
@@ -96,6 +131,9 @@ export default function RelatorioFinanceiro() {
   const [animando, setAnimando] = useState(false);
 
   const [period, setPeriod] = useState<3 | 6 | 12>(6);
+
+  // No celular a dica do gráfico fica cortada dentro da rolagem; lá os dados do mês tocado aparecem abaixo do gráfico.
+  const telaPequena = useTelaPequena();
 
   useEffect(() => {
     async function carregarDados() {
@@ -339,6 +377,11 @@ export default function RelatorioFinanceiro() {
     if (valor !== TODOS_OS_MESES) setMesFaturaSelecionado(valor);
   };
 
+  // Clique numa coluna do gráfico Evolução financeira: escolhe aquele mês no Período (mês futuro sem lançamento não muda nada).
+  const escolherMesDoGrafico = (chave: string) => {
+    if (mesDisponivel(chave)) escolherMes(chave);
+  };
+
   const dadosPorMes = useMemo(() => {
     const mapa = new Map<string, { receita: number; despesa: number; investimento: number }>();
 
@@ -427,23 +470,34 @@ export default function RelatorioFinanceiro() {
 
       return {
         mes: chave,
+        chave: data.format("YYYY-MM"),
         receita: valores.receita,
         despesa: valores.despesa,
         investimento: valores.investimento,
       };
     });
 
-    let saldo = 0;
-
-    return dadosOrdenados.map((item) => {
-      saldo += item.receita - item.despesa - item.investimento;
-
-      return {
-        ...item,
-        saldoAcumulado: saldo,
-      };
-    });
+    return dadosOrdenados.map((item) => ({ ...item, ...partesDaBarra(item.receita, item.despesa) }));
   }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
+
+  // No celular o gráfico rola na horizontal: mostra o mês escolhido no meio (ou, sem mês escolhido, os mais recentes).
+  const rolagemEvolucaoRef = useRef<HTMLDivElement>(null);
+  const indiceMesNoGrafico = dadosPorMes.findIndex((item) => item.chave === mesSelecionado);
+  useEffect(() => {
+    const rolagem = rolagemEvolucaoRef.current;
+    if (!rolagem) return;
+
+    const posicionar = () => {
+      rolagem.scrollLeft = rolagemDoMes(indiceMesNoGrafico, dadosPorMes.length, rolagem.scrollWidth, rolagem.clientWidth);
+    };
+    posicionar();
+
+    // Se a largura da tela muda (girar o celular), reposiciona.
+    if (typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(posicionar);
+    observador.observe(rolagem);
+    return () => observador.disconnect();
+  }, [dadosPorMes, indiceMesNoGrafico]);
 
   function formatarValor(valor: number) {
     return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -615,7 +669,7 @@ export default function RelatorioFinanceiro() {
       if (mes) mes.total += Number(transacao.valor) || 0;
     });
 
-    return meses.map(({ mes, total }) => ({ mes, total }));
+    return meses.map(({ chave, mes, total }) => ({ chave, mes, total }));
   }, [period, comprasParceladas, transacoes, cartoes]);
 
   const totalFaturaAtual = useMemo(() => faturasPorCartao.reduce((total, fatura) => total + fatura.total, 0), [faturasPorCartao]);
@@ -630,13 +684,12 @@ export default function RelatorioFinanceiro() {
   const cartaoAtivoId = cartaoSelecionadoId ?? cartoes[0]?.id ?? null;
 
   return (
-    <main className="min-h-full w-full overflow-x-hidden bg-oceano px-3 py-4 text-abismo sm:px-4 lg:px-6">
-      <div className="mx-auto w-full max-w-400 space-y-4">
+    <Pagina className="text-abismo">
         {/* Cabeçalho, filtros e indicadores */}
-        <section className="rounded-2xl border border-borda bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Sua vida financeira, em perspectiva</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Sua vida financeira, em perspectiva</p>
               <h1 className="text-2xl font-bold tracking-tight text-abismo">Resumo financeiro</h1>
             </div>
 
@@ -675,34 +728,34 @@ export default function RelatorioFinanceiro() {
           </div>
 
           {/* Indicadores */}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-borda pt-4 lg:grid-cols-4">
-            <article className="flex items-center gap-3 rounded-xl border border-receita/60 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-receita/10 text-lg font-bold text-receita">↙</span>
+          <div data-testid="indicadores" className="mt-4 grid grid-cols-1 gap-2.5 border-t border-borda pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <article data-testid="indicador-receitas" className="flex items-center gap-3 rounded-xl border border-l-4 border-receita/30 border-l-receita bg-receita/6 p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-receita text-lg font-bold text-white">↙</span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-texto-suave">Receitas</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-receita sm:text-xl">{formatarValor(totalGeralReceitas)}</p>
+                <p className="whitespace-nowrap tabular-nums text-lg font-bold tracking-tight text-receita sm:text-xl">{formatarValor(totalGeralReceitas)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-despesa/30 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-despesa/10 text-lg font-bold text-despesa">↗</span>
+            <article data-testid="indicador-despesas" className="flex items-center gap-3 rounded-xl border border-l-4 border-despesa/30 border-l-despesa bg-despesa/6 p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-despesa text-lg font-bold text-white">↗</span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-texto-suave">Despesas</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-despesa sm:text-xl">{formatarValor(totalGeralDespesas)}</p>
+                <p className="whitespace-nowrap tabular-nums text-lg font-bold tracking-tight text-despesa sm:text-xl">{formatarValor(totalGeralDespesas)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-investimento/30 bg-white p-3 transition hover:shadow-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-investimento/10 text-lg font-bold text-investimento">◇</span>
+            <article data-testid="indicador-investimentos" className="flex items-center gap-3 rounded-xl border border-l-4 border-investimento/30 border-l-investimento bg-investimento/6 p-3 transition hover:shadow-sm">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-investimento text-lg font-bold text-white">◇</span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-texto-suave">Investimentos</p>
-                <p className="wrap-break-word text-lg font-bold tracking-tight text-investimento sm:text-xl">{formatarValor(totalGeralInvestimentos)}</p>
+                <p className="whitespace-nowrap tabular-nums text-lg font-bold tracking-tight text-investimento sm:text-xl">{formatarValor(totalGeralInvestimentos)}</p>
               </div>
             </article>
-            <article className="flex items-center gap-3 rounded-xl border border-abismo bg-abismo p-3 transition hover:shadow-sm">
+            <article data-testid="indicador-saldo" className="flex items-center gap-3 rounded-xl border border-l-4 border-abismo border-l-tinta bg-abismo p-3 transition hover:shadow-sm">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-lg font-bold text-white">=</span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-white/75">Saldo final</p>
                 <p
-                  className={`wrap-break-word text-lg font-bold tracking-tight sm:text-xl ${saldoGeralFinal >= 0 ? "text-receita-clara" : "text-despesa-clara"}`}
+                  className={`whitespace-nowrap tabular-nums text-lg font-bold tracking-tight sm:text-xl ${saldoGeralFinal >= 0 ? "text-receita-clara" : "text-despesa-clara"}`}
                 >
                   {formatarValor(saldoGeralFinal)}
                 </p>
@@ -711,16 +764,14 @@ export default function RelatorioFinanceiro() {
           </div>
         </section>
 
-        {/* Conteúdo principal em duas colunas */}
-        <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          {/* Coluna esquerda: evolução + últimas transações */}
-          <div className="flex min-w-0 flex-col gap-4">
-            <section className="rounded-2xl border border-borda bg-white p-4 shadow-sm">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Visão de longo prazo</p>
-                  <h2 className="text-lg font-bold text-abismo">Evolução financeira</h2>
-                </div>
+        {/* Linha 1: Evolução financeira e Últimas transações, cada uma com metade da largura e a mesma altura */}
+        <div data-testid="colunas-resumo" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+            <CardSecao
+              className="min-w-0"
+              sobretitulo="Visão de longo prazo"
+              titulo="Evolução financeira"
+              icone={<IconeGrafico />}
+              acoes={
                 <div className="inline-flex w-fit rounded-lg bg-espuma p-0.5" aria-label="Período do gráfico">
                   {[3, 6, 12].map((p) => (
                     <button
@@ -733,48 +784,117 @@ export default function RelatorioFinanceiro() {
                     </button>
                   ))}
                 </div>
+              }
+            >
+              {/* No celular, com muitos meses, o gráfico rola na horizontal em vez de espremer as barras.
+                  O eixo de valores fica fixo à esquerda, fora da rolagem, para continuar visível. */}
+              <div data-testid="area-evolucao" className="mx-auto flex w-full" style={{ maxWidth: LARGURA_EIXO_EVOLUCAO + dadosPorMes.length * LARGURA_MAXIMA_MES }}>
+                <div data-testid="eixo-evolucao" className="h-72 w-15 shrink-0 sm:h-48" aria-hidden="true">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dadosPorMes} barGap={4} barCategoryGap="12%" margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "transparent", fontSize: 11 }} />
+                      <YAxis
+                        tickFormatter={formatarEixoMoeda}
+                        width={60}
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: cores["texto-suave"], fontSize: 11 }}
+                      />
+                      <Bar dataKey="gasto" stackId="mes" fill="transparent" isAnimationActive={false} />
+                      <Bar dataKey="sobra" stackId="mes" fill="transparent" isAnimationActive={false} />
+                      <Bar dataKey="investimento" fill="transparent" isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div ref={rolagemEvolucaoRef} data-testid="rolagem-evolucao" className="min-w-0 flex-1 overflow-x-auto">
+                  <div data-testid="grafico-evolucao" className="h-72 w-full sm:h-48 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: dadosPorMes.length * LARGURA_MINIMA_MES }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={dadosPorMes}
+                        barGap={4}
+                        barCategoryGap="12%"
+                        margin={{ top: 8, right: 10, left: 0, bottom: 0 }}
+                        style={{ cursor: "pointer" }}
+                        onClick={(estado, evento) => {
+                          const indice = indiceDoClique(evento, estado?.activeIndex, 0, 10, dadosPorMes.length);
+                          const item = indice === null ? undefined : dadosPorMes[indice];
+                          if (item) escolherMesDoGrafico(item.chave);
+                        }}
+                      >
+                        <XAxis
+                          dataKey="mes"
+                          tickLine={false}
+                          axisLine={false}
+                          minTickGap={6}
+                          interval="preserveStartEnd"
+                          tick={{ fill: cores["texto-suave"], fontSize: 11 }}
+                        />
+                        <YAxis hide />
+                        {!telaPequena && <Tooltip content={<CustomTooltip />} />}
+                        {/* Uma coluna por mês com a altura da receita: o vermelho cobre, a partir da base, só a parte gasta com despesas
+                            e o verde é o que sobrou. Se a despesa passa da receita, a coluna fica toda vermelha, na altura da despesa. */}
+                        <Bar dataKey="gasto" name="Despesas" stackId="mes" fill={cores.despesa} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                          {dadosPorMes.map((item) => (
+                            <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
+                          ))}
+                        </Bar>
+                        <Bar dataKey="sobra" name="Receitas" stackId="mes" fill={cores.receita} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                          {dadosPorMes.map((item) => (
+                            <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
+                          ))}
+                        </Bar>
+                        {/* Investimento: barra azul ao lado, com a mesma largura da coluna de receita e despesa. */}
+                        <Bar dataKey="investimento" name="Investimentos" fill={cores.investimento} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                          {dadosPorMes.map((item) => (
+                            <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
               </div>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={dadosPorMes} barGap={6} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: cores["texto-suave"], fontSize: 12 }} />
-                    <YAxis
-                      tickFormatter={(valor) => `R$ ${valor}`}
-                      width={75}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: cores["texto-suave"], fontSize: 11 }}
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: 6 }} />
-                    <Bar dataKey="receita" name="Receitas" fill={cores.receita} radius={[5, 5, 0, 0]} />
-                    <Bar dataKey="despesa" name="Despesas" fill={cores.despesa} radius={[5, 5, 0, 0]} />
-                    <Bar dataKey="investimento" name="Investimentos" fill={cores.investimento} radius={[5, 5, 0, 0]} />
-                    <Line
-                      type="monotone"
-                      dataKey="saldoAcumulado"
-                      name="Saldo acumulado"
-                      stroke={cores.tinta}
-                      strokeWidth={3}
-                      dot={{ r: 3, fill: cores.tinta }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
+              {/* Legenda fora da rolagem, para continuar visível no celular */}
+              <MesesDoGrafico
+                testId="meses-evolucao"
+                rotulo="Escolher mês no gráfico Evolução financeira"
+                meses={dadosPorMes.map((item) => ({ chave: item.chave, disponivel: mesDisponivel(item.chave) }))}
+                selecionado={mesSelecionado}
+                onEscolher={escolherMesDoGrafico}
+              />
+              {(() => {
+                const mes = dadosPorMes.find((item) => item.chave === mesSelecionado);
+                if (!mes) return null;
+                return (
+                  <p data-testid="resumo-mes-grafico" className="mt-2 text-center text-xs text-texto-suave">
+                    <span className="font-bold text-abismo first-letter:uppercase inline-block">{dayjs(`${mes.chave}-01`).format("MMMM [de] YYYY")}</span>
+                    {": "}
+                    <span className="whitespace-nowrap font-semibold text-receita">Receitas {formatarValor(mes.receita)}</span>
+                    {" · "}
+                    <span className="whitespace-nowrap font-semibold text-despesa">Despesas {formatarValor(mes.despesa)}</span>
+                    {" · "}
+                    <span className="whitespace-nowrap font-semibold text-investimento">Investimentos {formatarValor(mes.investimento)}</span>
+                    {" · "}
+                    <span className="whitespace-nowrap font-semibold text-abismo">
+                      {mes.percentualGasto === null ? "sem receita no mês" : `${Math.round(mes.percentualGasto)}% da receita gasto`}
+                    </span>
+                  </p>
+                );
+              })()}
+              <ul data-testid="legenda-evolucao" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-medium">
+                <li className="flex items-center gap-1.5 text-receita"><span className="h-2.5 w-2.5 rounded-sm bg-receita" />Receitas</li>
+                <li className="flex items-center gap-1.5 text-despesa"><span className="h-2.5 w-2.5 rounded-sm bg-despesa" />Despesas (parte da receita gasta)</li>
+                <li className="flex items-center gap-1.5 text-investimento"><span className="h-2.5 w-2.5 rounded-sm bg-investimento" />Investimentos</li>
+              </ul>
+            </CardSecao>
 
             {/* Transações recentes */}
-            <section className="flex-1 overflow-hidden rounded-2xl border border-borda bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-borda px-4 py-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-receita" />
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-texto-suave">Atividade recente</p>
-                  </div>
-                  <h2 className="text-lg font-bold tracking-tight text-abismo">Últimas transações</h2>
-                </div>
-
+            <CardSecao
+              className="min-w-0"
+              sobretitulo="Atividade recente"
+              titulo="Últimas transações"
+              icone={<IconeRelogio />}
+              acoes={
                 <button
                   onClick={() => navigate("/transacao")}
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-borda bg-espuma/50 px-3 py-2 text-sm font-bold text-abismo transition duration-200 hover:border-tinta hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-tinta/20"
@@ -782,9 +902,10 @@ export default function RelatorioFinanceiro() {
                   Ver todas
                   <span>→</span>
                 </button>
-              </div>
-
-              <div className="p-3 sm:p-4">
+              }
+            >
+              <div className="lg:relative lg:min-h-64 lg:flex-1">
+                <div data-testid="lista-ultimas" className="lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1">
                 {loading ? (
                   <div className="space-y-2">
                     {[...Array(4)].map((_, i) => (
@@ -826,8 +947,8 @@ export default function RelatorioFinanceiro() {
                           key={t.id}
                           className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition duration-200 hover:shadow-sm ${
                             isMaiorTransacao
-                              ? "border-borda bg-espuma/40 hover:border-tinta"
-                              : "border-borda bg-white hover:border-borda"
+                              ? "border-tinta/40 bg-espuma hover:border-tinta"
+                              : "border-transparent bg-espuma hover:border-borda"
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
@@ -867,31 +988,33 @@ export default function RelatorioFinanceiro() {
                     })}
                   </div>
                 )}
-              </div>
-            </section>
-          </div>
-
-          {/* Coluna direita: fatura e cartões */}
-          <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-sm">
-            {/* Cabeçalho */}
-            <div className="bg-linear-to-br from-abismo to-oceano px-4 py-3 text-white">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-espuma">Cartões de crédito</p>
-                  <h2 className="text-lg font-bold leading-tight">Fatura do mês</h2>
-                  <p className="text-xs capitalize text-white/70">{mesFatura}</p>
                 </div>
+              </div>
+            </CardSecao>
+        </div>
 
-                <div className="flex items-end gap-2">
-                  <label className="flex flex-col gap-1 text-[11px] font-medium text-white/80">
-                    Mês da fatura
-                    <input
-                      type="month"
-                      value={mesFaturaSelecionado}
-                      onChange={(event) => setMesFaturaSelecionado(event.target.value)}
-                      className="rounded-lg border border-white/30 bg-white px-2.5 py-1.5 text-sm text-abismo outline-none transition focus:ring-4 focus:ring-white/20"
-                    />
-                  </label>
+          {/* Linha 2: Fatura e cartões, na largura toda */}
+          <CardSecao
+            variante="escura"
+            className="min-w-0"
+            sobretitulo="Cartões de crédito"
+            titulo="Fatura do mês"
+            icone={<IconeFatura />}
+            descricao={<span className="capitalize">{mesFatura}</span>}
+            acoes={
+              <>
+                <div className="flex flex-col gap-1 text-[11px] font-medium text-white/80">
+                  <span id="rotulo-mes-fatura">Mês da fatura</span>
+                  <MonthPicker
+                    id="select-mes-fatura"
+                    value={mesFaturaSelecionado}
+                    onChange={setMesFaturaSelecionado}
+                    isMesDisponivel={() => true}
+                    permiteAnoSeguinte={(ano) => ano < dayjs().year() + 5}
+                    permiteTodos={false}
+                    ariaLabelledby="rotulo-mes-fatura"
+                  />
+                </div>
                   <button
                     onClick={() => navigate("/transacao")}
                     className="inline-flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-bold text-abismo shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
@@ -899,22 +1022,22 @@ export default function RelatorioFinanceiro() {
                     Parceladas
                     <span className="ml-1.5">→</span>
                   </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-4 p-4">
+              </>
+            }
+          >
+            <div data-testid="conteudo-fatura" className="grid h-full grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-4">
               {/* Total de todos os cartões */}
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-espuma px-4 py-3">
+              <div className="flex flex-col gap-1 rounded-xl bg-espuma px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-abismo">Total gasto em todos os cartões neste mês</p>
 
-                  <p className="wrap-break-word text-2xl font-bold tracking-tight text-despesa">
+                  <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
                     {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual)}
                   </p>
                 </div>
 
-                <p className="shrink-0 text-right text-xs text-abismo/70">
+                <p className="shrink-0 text-xs text-abismo/70 sm:text-right">
                   {loadingFaturas
                     ? "Buscando faturas..."
                     : `${quantidadeItensFatura} ${quantidadeItensFatura === 1 ? "lançamento" : "lançamentos"} neste mês`}
@@ -927,22 +1050,44 @@ export default function RelatorioFinanceiro() {
                   <h3 className="text-sm font-bold text-abismo">Fatura total por mês</h3>
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Planejamento</p>
                 </div>
-                <div className="h-36 w-full">
+                <div className="w-full overflow-x-auto">
+                <div data-testid="grafico-fatura" className="h-44 w-full sm:h-40 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: historicoFaturas.length * LARGURA_MINIMA_MES_FATURA }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={historicoFaturas} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: cores["texto-suave"], fontSize: 11 }} />
+                    <BarChart
+                      data={historicoFaturas}
+                      margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                      style={{ cursor: "pointer" }}
+                      onClick={(estado, evento) => {
+                        const indice = indiceDoClique(evento, estado?.activeIndex, 66, 8, historicoFaturas.length);
+                        const item = indice === null ? undefined : historicoFaturas[indice];
+                        if (item) setMesFaturaSelecionado(item.chave);
+                      }}
+                    >
+                      <XAxis dataKey="mes" tickLine={false} axisLine={false} minTickGap={6} interval="preserveStartEnd" tick={{ fill: cores["texto-suave"], fontSize: 11 }} />
                       <YAxis
-                        tickFormatter={(valor) => `R$${valor}`}
-                        width={62}
+                        tickFormatter={formatarEixoMoeda}
+                        width={66}
                         tickLine={false}
                         axisLine={false}
                         tick={{ fill: cores["texto-suave"], fontSize: 11 }}
                       />
                       <Tooltip formatter={(valor) => formatarValor(Number(valor))} contentStyle={{ borderRadius: 12, borderColor: cores.borda }} />
-                      <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36} />
+                      <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36}>
+                        {historicoFaturas.map((item) => (
+                          <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesFaturaSelecionado)} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
+                </div>
+                <MesesDoGrafico
+                  testId="meses-fatura"
+                  rotulo="Escolher mês no gráfico Fatura total por mês"
+                  meses={historicoFaturas.map((item) => ({ chave: item.chave }))}
+                  selecionado={mesFaturaSelecionado}
+                  onEscolher={setMesFaturaSelecionado}
+                />
               </div>
 
               {/* Seletor de cartões */}
@@ -977,23 +1122,13 @@ export default function RelatorioFinanceiro() {
                               className="h-9 w-12 shrink-0 rounded-md object-contain"
                             />
                           ) : (
-                            <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-abismo to-oceano text-white">
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                className="h-5 w-5"
-                              >
-                                <rect x="2" y="5" width="20" height="14" rx="2" />
-                                <path d="M2 10h20" />
-                              </svg>
-                            </div>
+                            <IconeCartao />
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-abismo">{cartao.nome}</p>
+                            <p className="truncate text-sm font-bold text-abismo" title={cartao.nome}>
+                              {cartao.nome}
+                            </p>
 
                             <p className="text-xs text-texto-suave">{formatarValor(faturaCartao?.total ?? 0)}</p>
                           </div>
@@ -1027,9 +1162,12 @@ export default function RelatorioFinanceiro() {
                 )}
               </div>
 
+              </div>
+
+              <div className="flex min-h-0 min-w-0 flex-col gap-4">
               {/* Lançamentos do cartão selecionado */}
               {cartaoAtivoId !== null && (
-                <div className="flex min-h-0 flex-1 flex-col border-t border-borda pt-4">
+                <div className="flex min-h-0 flex-1 flex-col border-t border-borda pt-4 lg:border-t-0 lg:pt-0">
                   {(() => {
                     const cartao = cartoes.find((item) => item.id === cartaoAtivoId);
 
@@ -1143,16 +1281,15 @@ export default function RelatorioFinanceiro() {
                   Nenhuma compra pendente nas faturas de {mesFatura}.
                 </p>
               )}
+              </div>
             </div>
-          </article>
-        </div>
+          </CardSecao>
 
         {!loading && resumoPorUsuario.length === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-white p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>
         )}
-      </div>
-    </main>
+    </Pagina>
   );
 }

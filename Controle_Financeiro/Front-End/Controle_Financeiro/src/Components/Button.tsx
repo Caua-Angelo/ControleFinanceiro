@@ -1,10 +1,34 @@
-import trashCan from "../assets/trash.png";
-import pencil from "../assets/pencil.png";
+import type { ReactNode } from "react";
+
+const iconeEditar = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const iconeExcluir = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M19 6l-1 14H6L5 6" />
+  </svg>
+);
+
+const ICONES = { editar: iconeEditar, excluir: iconeExcluir } as const;
+
+// Ações das listas (Editar, Excluir, Ver parcelas): contorno e fundo branco.
+// O fundo roxo cheio fica só para a ação principal de cada tela.
+export const CLASSE_ACAO =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-tinta bg-white px-3 text-sm font-medium text-tinta transition hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-50";
+export const CLASSE_ACAO_PERIGO =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-white px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
 interface ButtonProps {
   label: string;
   onClick: () => void;
   className?: string;
-  variant?: "primary" | "edit" | "delete" | "saveModal" | "cancelModal" | "paginacao";
+  variant?: "primary" | "acao" | "acaoPerigo" | "saveModal" | "cancelModal" | "paginacao";
+  icone?: keyof typeof ICONES;
   // Props específicas para paginação
   totalPaginas?: number;
   paginaAtual?: number;
@@ -12,26 +36,25 @@ interface ButtonProps {
   disabled?: boolean;
 }
 
-export function Button({ label, onClick, className = "", variant = "primary", totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
+export function Button({ label, onClick, className = "", variant = "primary", icone, totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
+  const iconeDoBotao: ReactNode = icone ? ICONES[icone] : null;
+
+  if (variant === "acao" || variant === "acaoPerigo") {
+    return (
+      <button type="button" onClick={onClick} disabled={disabled} className={`${variant === "acao" ? CLASSE_ACAO : CLASSE_ACAO_PERIGO} ${className}`}>
+        {iconeDoBotao}
+        {label}
+      </button>
+    );
+  }
+
   const variantClass =
     {
       primary: "bg-tinta hover:bg-tinta-escura w-full h-11",
-      edit: "bg-tinta hover:bg-tinta-escura px-3 py-2",
-      delete: "bg-despesa hover:brightness-90 px-3 py-2",
       saveModal: "px-4 py-2 bg-tinta text-white rounded hover:bg-tinta-escura",
       cancelModal: "px-4 py-2 bg-borda text-abismo rounded hover:bg-espuma",
       paginacao: "w-fit mx-auto",
     }[variant] ?? "";
-
-  const variantIcon =
-    {
-      primary: null,
-      edit: pencil,
-      delete: trashCan,
-      cancelModal: null,
-      saveModal: null,
-      paginacao: null,
-    }[variant] ?? null;
 
   // Renderização especial para paginação
   if (variant === "paginacao" && totalPaginas && setPaginaAtual) {
@@ -61,7 +84,7 @@ export function Button({ label, onClick, className = "", variant = "primary", to
         disabled ? "opacity-50 cursor-not-allowed" : ""
       }`}
     >
-      {variantIcon && <img src={variantIcon} alt={label} className="w-5 h-5" />}
+      {iconeDoBotao}
       {label}
     </button>
   );
