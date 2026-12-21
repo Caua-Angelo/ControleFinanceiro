@@ -1,0 +1,34 @@
+# Design
+
+## Context
+
+`src/Pages/index.tsx` (~1300 linhas) carrega transações, compras parceladas e cartões e calcula totais, dados do gráfico e faturas. A tela nova reorganiza essa saída em abas sem mudar os cálculos. Referência visual: `prints/mockups/7-calendario-com-abas.png` (+ `.html`), com as cores e a fonte do tema existente (tinta `#6D4AFF`, abismo `#0B1D33`, oceano `#13385E`, Sora).
+
+## Goals / Non-Goals
+
+**Goals:** abas acessíveis, calendário do mês, coluna lateral resumida, versão de celular em lista, `index.tsx` menor.
+
+**Non-Goals:** mudar back-end, cálculos dos totais/fatura, as telas de Transações e Cartões.
+
+## Decisions
+
+1. **Abas com `?aba=`** (`visao-geral` padrão, `evolucao`, `transacoes`, `cartoes`) via `useSearchParams`; valor desconhecido volta para Visão geral. Componente `AbasResumo` com `role="tablist"/"tab"/"tabpanel"`, `aria-selected`, `tabIndex` itinerante e setas ←/→, Home e End (padrão WAI-ARIA, ativação automática). Só o painel ativo é renderizado.
+2. **Calendário puro em `src/Utils/calendario.ts`**: `semanasDoMes("YYYY-MM")` devolve semanas de 7 posições começando no domingo, com `null` nos dias de outros meses; `lancamentosDoMes` monta os itens do mês; `filtrarLancamentos`, `agruparPorDia` e `etiquetasDoDia` (no máximo 2 + restantes). Testável sem React.
+3. **Tipo da etiqueta**: investimento (tipo 3 ou categoria de investimento, mesma regra de `grupoDoLancamento`) → azul; receita → verde; despesa com cartão → roxo (tinta); outra despesa → vermelho. As transações entram pela data da compra (dia real em que aconteceram, não o mês da fatura). Compras parceladas entram no dia da compra como cartão, com o valor total e "(Nx)" na descrição, para a compra aparecer no calendário; as parcelas continuam somando só nos totais e na fatura, como hoje.
+4. **Filtro "Todos os tipos" da barra** continua filtrando totais, gráfico e listas como antes (inclusive o calendário). Os chips do calendário (Todos/Entradas/Saídas/Investimentos/Cartão) filtram só o calendário.
+5. **Dia selecionado**: começa em hoje se hoje está no mês; clicar num dia o seleciona e mostra abaixo a lista completa do dia. O estado do calendário reinicia quando o mês muda (`key` com o mês).
+6. **Celular (< 768px)**: `useTelaPequena` ganha um parâmetro de consulta; com `(max-width: 767px)` o calendário vira lista por dia (só dias com lançamento, sem "+N"). A grade de totais é `grid-cols-2` até `md`. A coluna lateral fica ao lado só a partir de `lg` (1024px); abaixo disso desce para baixo do calendário, porque 7 colunas + 400px não cabem bem em tablet.
+7. **Mini evolução** em HTML/CSS (sem Recharts): uma coluna por mês de `dadosPorMes` com altura proporcional, vermelho na parte gasta, verde na sobra e barra azul fina de investimento; cada mês é um botão que escolhe o Período (mês futuro sem lançamento desabilitado), com o mesmo seletor de período 3m/6m/12m do gráfico grande.
+8. **Extração**: o card Evolução financeira vira `CardEvolucao`, a Fatura do mês vira `CardFatura`, a lista de transações vira `ListaTransacoes`; novos `FaixaTotais`, `CalendarioMes`, `MiniEvolucao`, `ResumoFatura`, `UltimasTransacoes`, `AbasResumo`. `index.tsx` fica só com dados e composição.
+9. **Título "Resumo financeiro"** continua como `h1` só para leitores de tela (`sr-only`), já que o mockup não tem título visível.
+10. **Total na aba Cartões** usa a fatura do Mês da fatura (que acompanha o Período) sem centavos, ex.: "Cartões · R$ 1.210".
+
+11. **Caixinha do mês na Evolução** (escolha do Cauã, 21/12/2026: "adiciona aquele modal com as informações no card de evolução"; no projeto não existia modal de informações, só a dica do gráfico ao passar o mouse, e ele escolheu a caixinha com os dados do mês). Clicar, tocar ou usar Enter/Espaço num mês chama a mesma escolha do Período e, se o mês pode ser escolhido, abre `role="dialog"` dentro de `area-evolucao` (fora da rolagem, para não ser cortada): no celular presa à base da área do gráfico, no computador no canto de cima à direita com 16rem. O conteúdo é o mesmo da dica (`DadosDoMes`, extraído de `CustomTooltip.tsx`). Fecha com o botão "Fechar" (que recebe o foco ao abrir), Esc ou `pointerdown` fora da caixinha. A linha de texto `resumo-mes-grafico` sai. A dica ao passar o mouse continua no computador.
+12. **Caixinha também no mini card da Visão geral** (correção do Cauã: "estou falando do mini card de evolução, que aparece na visão geral"). A caixinha virou o componente `CaixaDoMes` (título, X, `DadosDoMes`, Esc e clique fora), usado pelo `CardEvolucao` e pelo `MiniEvolucao`. No mini card, clicar num mês continua chamando a escolha do Período (como já fazia) e abre a caixinha presa à base do card, na largura dele (`inset-x-2 bottom-2`), cobrindo o mini gráfico sem sair do card, no celular e no computador. O % da receita gasto vem de gasto ÷ receita; sem receita mostra "—".
+13. **Conferência no celular** (21/12/2026, 360, 390, 414 e 844x390 deitado, com dados de exemplo só no navegador). Utilidade Tailwind `alvo-toque` em `src/index.css`: um `::after` centralizado com `max(100%, 40px)` de largura e altura, para a área de toque passar de 40px sem mudar o desenho. Usada nos chips do calendário (com `gap-y-3` no celular para as áreas não se sobreporem), 3m/6m/12m e "Fatura de …", "Parceladas →", "Ver todas →" da coluna lateral, períodos da Evolução, "Parceladas" e "Gerenciar cartões" da aba Cartões, botão do menu do celular, paginação e "Entrar" do cadastro. O mini gráfico divide a largura entre os meses (`min-w-0 flex-1`, sem `min-w-7`) e cada mês ocupa a altura toda (`self-stretch`), cabendo a 360px sem rolagem. O eixo de valores usa `TickEixoMoeda` (um `<text>` sem quebra), porque o texto do Recharts quebrava "R$ 8 mil" em duas linhas no celular. O título da Fatura usa `first-letter:uppercase` no lugar de `capitalize`.
+14. **Setas de mês no `MonthPicker`** (pedido do Cauã: "coloca uma pequena setinha em cada lado do month picker, para trocar rapidamente o mês"). Botões "Mês anterior" (‹) e "Próximo mês" (›) à esquerda e à direita do botão do seletor, no mesmo componente, então valem no Período e no Mês da fatura. Chamam `onChange` com o mês vizinho, virando o ano quando preciso. "Próximo mês" segue o mesmo limite do painel (`isMesDisponivel`): desabilitado para mês futuro sem lançamento, com a dica "Nenhum lançamento neste mês ainda" no `title` do invólucro. "Mês anterior" não tem limite. Com "Todos os meses" as duas ficam desabilitadas, porque não há um mês de partida. Visual discreto (borda `borda`, fundo branco) e `alvo-toque` para 40px de toque.
+
+## Risks / Trade-offs
+
+- Testes antigos do Resumo procuravam Evolução e Fatura na mesma tela → passam a abrir a aba certa pela URL.
+- Usuários acostumados ao menu perdem um clique para Transações/Cartões → botões "Gerenciar" nas abas e "Ver todas" na Visão geral.

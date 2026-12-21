@@ -1,8 +1,17 @@
 import { formatarValor } from "../Utils/formatarValor";
+
+type DadosDoMes = {
+  receita?: number;
+  despesa?: number;
+  investimento?: number;
+  percentualGasto?: number | null;
+};
+
 type TooltipPayloadItem = {
   dataKey: string;
   value: number;
   name: string;
+  payload?: DadosDoMes;
 };
 
 type CustomTooltipProps = {
@@ -11,54 +20,74 @@ type CustomTooltipProps = {
   label?: string;
 };
 
+function formatarPercentual(valor: number) {
+  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+}
+
+interface DadosDoMesProps {
+  receita: number;
+  despesa: number;
+  investimento: number;
+  percentualGasto: number | null;
+}
+
+/** Receitas, Despesas, Investimentos e % da receita gasto de um mês: usado na dica do gráfico e na caixinha do mês clicado. */
+export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: DadosDoMesProps) {
+  const passouDaReceita = percentualGasto !== null && percentualGasto > 100;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-receita" />
+          <span className="text-sm text-receita">Receitas</span>
+        </div>
+        <span className="text-sm font-medium">{formatarValor(receita)}</span>
+      </div>
+
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-despesa" />
+          <span className="text-sm text-despesa">Despesas</span>
+        </div>
+        <span className="text-sm font-medium">{formatarValor(despesa)}</span>
+      </div>
+
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-investimento" />
+          <span className="text-sm text-investimento">Investimentos</span>
+        </div>
+        <span className="text-sm font-medium">{formatarValor(investimento)}</span>
+      </div>
+
+      <div className="border-t border-borda pt-2 flex items-center justify-between gap-4">
+        <span className="text-sm text-abismo">% da receita gasto</span>
+        <span data-testid="percentual-gasto" className={`text-sm font-bold ${passouDaReceita ? "text-despesa" : "text-abismo"}`}>
+          {percentualGasto === null ? "—" : formatarPercentual(percentualGasto)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// Dica do gráfico de evolução: receita, despesas, investimentos e quanto da receita foi gasto.
 export function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null;
   }
-  const receita = payload.find((item) => item.dataKey === "receita");
-  const despesa = payload.find((item) => item.dataKey === "despesa");
-  const investimento = payload.find((item) => item.dataKey === "investimento");
-  const saldo = payload.find((item) => item.dataKey === "saldoAcumulado");
-  const saldoValor = saldo?.value ?? 0;
+
+  const dados = payload[0].payload ?? {};
 
   return (
     <div className="bg-white border border-borda rounded-lg shadow-lg px-4 py-3 min-w-55">
       <p className="text-sm font-semibold text-texto-suave mb-3">{label}</p>
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-receita" />
-            <span className="text-sm text-receita">Receitas</span>
-          </div>
-          <span className="text-sm font-medium">{formatarValor(receita?.value ?? 0)}</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-despesa" />
-            <span className="text-sm text-despesa">Despesas</span>
-          </div>
-          <span className="text-sm font-medium">{formatarValor(despesa?.value ?? 0)}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-investimento" />
-            <span className="text-sm text-investimento">Investimentos</span>
-          </div>
-          <span className="text-sm font-medium">{formatarValor(investimento?.value ?? 0)}</span>
-        </div>
-
-        <div className="border-t pt-2  flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 mr-2 rounded-full ${saldoValor >= 0 ? "bg-receita" : "bg-despesa"}`} />
-
-            <span className={`text-sm mr-2  font-semibold ${saldoValor >= 0 ? "text-receita" : "text-despesa"}`}>Saldo acumulado</span>
-          </div>
-
-          <span className={`text-sm font-bold ${saldoValor >= 0 ? "text-receita" : "text-despesa"}`}>{formatarValor(saldoValor)}</span>
-        </div>
-      </div>
+      <DadosDoMes
+        receita={dados.receita ?? 0}
+        despesa={dados.despesa ?? 0}
+        investimento={dados.investimento ?? 0}
+        percentualGasto={dados.percentualGasto ?? null}
+      />
     </div>
   );
 }

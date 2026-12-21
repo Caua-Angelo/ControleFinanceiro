@@ -162,4 +162,79 @@ describe("MonthPicker", () => {
     act(() => involucro.blur());
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
+
+  it("sem permiteTodos, o painel não mostra a opção Todos os meses", async () => {
+    const user = userEvent.setup();
+    render(
+      <MonthPicker value="2026-12" onChange={vi.fn()} isMesDisponivel={disponivel} permiteAnoSeguinte={permiteAnoSeguinte} permiteTodos={false} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Dezembro de 2026/ }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Todos os meses" })).not.toBeInTheDocument();
+  });
+
+  it("usa o rótulo externo como nome do botão", () => {
+    render(
+      <div>
+        <span id="rotulo-teste">Mês da fatura</span>
+        <MonthPicker id="seletor-teste" value="2026-12" onChange={vi.fn()} isMesDisponivel={disponivel} permiteAnoSeguinte={permiteAnoSeguinte} ariaLabelledby="rotulo-teste" />
+      </div>,
+    );
+
+    expect(screen.getByRole("button", { name: "Mês da fatura Dezembro de 2026" })).toBeInTheDocument();
+  });
+});
+
+describe("MonthPicker: setas de mês anterior e próximo", () => {
+  it("volta e avança um mês, virando o ano", async () => {
+    const { onChange, user } = renderizar("2026-01");
+
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    expect(onChange).toHaveBeenLastCalledWith("2025-12");
+
+    await user.click(screen.getByRole("button", { name: "Próximo mês" }));
+    expect(onChange).toHaveBeenLastCalledWith("2026-02");
+  });
+
+  it("avança de dezembro para janeiro do ano seguinte quando o mês tem lançamento", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MonthPicker value="2026-12" onChange={onChange} isMesDisponivel={() => true} permiteAnoSeguinte={() => true} />);
+
+    await user.click(screen.getByRole("button", { name: "Próximo mês" }));
+    expect(onChange).toHaveBeenCalledWith("2027-01");
+  });
+
+  it("desabilita a seta de próximo mês no limite, com a dica de mês sem lançamento", async () => {
+    const { onChange, user } = renderizar("2026-12");
+
+    const proximo = screen.getByRole("button", { name: "Próximo mês" });
+    expect(proximo).toBeDisabled();
+    expect(proximo.parentElement).toHaveAttribute("title", MENSAGEM_MES_SEM_LANCAMENTO);
+    await user.click(proximo);
+    expect(onChange).not.toHaveBeenCalled();
+    // Para o passado não há limite.
+    expect(screen.getByRole("button", { name: "Mês anterior" })).toBeEnabled();
+  });
+
+  it("desabilita as duas setas em Todos os meses", () => {
+    renderizar("todos");
+
+    expect(screen.getByRole("button", { name: "Mês anterior" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Próximo mês" })).toBeDisabled();
+  });
+
+  it("tem área de toque de 40px e fica dos dois lados do seletor", () => {
+    renderizar("2026-11");
+
+    const anterior = screen.getByRole("button", { name: "Mês anterior" });
+    const proximo = screen.getByRole("button", { name: "Próximo mês" });
+    expect(anterior).toHaveClass("alvo-toque");
+    expect(proximo).toHaveClass("alvo-toque");
+    const seletor = screen.getByRole("button", { name: /Novembro de 2026/ });
+    expect(anterior.compareDocumentPosition(seletor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(proximo.compareDocumentPosition(seletor) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
 });

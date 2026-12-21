@@ -1,6 +1,11 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import axios from "axios";
+import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
+import { CardSecao } from "../Components/CardSecao";
+import { IconeFatura } from "../Components/IconesSecao";
+import { IconeCartao } from "../Components/IconeCartao";
+import { Pagina } from "../Components/Pagina";
 import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
 import nubank from "../assets/Cartoes/Cartao-Nubank.png";
@@ -178,22 +183,21 @@ export default function Cartao() {
 
   return (
     <Fragment>
-      <main className="w-full px-4 py-6">
-        <section className="mx-auto w-full max-w-5xl rounded-lg border border-black/5 bg-espuma p-6 shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h1 className="mb-2 text-3xl font-semibold text-abismo">Cartões</h1>
-              <p className="text-sm text-texto-suave">Cadastre e gerencie seus cartões.</p>
-            </div>
-
+      <Pagina>
+        <CardSecao
+          titulo="Cartões"
+          descricao="Cadastre e gerencie seus cartões."
+          icone={<IconeFatura />}
+          acoes={
             <button
               type="button"
               onClick={abrirCadastro}
-              className="rounded-lg bg-tinta px-5 py-3 font-medium text-white transition hover:bg-tinta-escura"
+              className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
             >
               + Novo cartão
             </button>
-          </div>
+          }
+        >
 
           {carregando ? (
             <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
@@ -209,20 +213,24 @@ export default function Cartao() {
                   key={cartao.id}
                   className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma">
-                      <img
-                        src={obterImagem(cartao.imagem)}
-                        alt={`Cartão ${cartao.nome}`}
-                        className="h-full w-full object-contain"
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
-                        }}
-                      />
-                    </div>
+                  <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+                    {obterImagem(cartao.imagem) ? (
+                      <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
+                        <img
+                          src={obterImagem(cartao.imagem)}
+                          alt={`Cartão ${cartao.nome}`}
+                          className="h-full w-full object-contain"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <IconeCartao className="h-16 w-24 rounded-lg sm:h-20 sm:w-32" />
+                    )}
 
                     <div className="min-w-0">
-                      <h2 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h2>
+                      <h3 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h3>
                       <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
                       <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
                     </div>
@@ -232,7 +240,7 @@ export default function Cartao() {
                     <button
                       type="button"
                       onClick={() => abrirEdicao(cartao)}
-                      className="rounded-lg border border-abismo px-4 py-2 text-sm font-medium text-abismo transition hover:bg-tinta/5"
+                      className={CLASSE_ACAO}
                     >
                       Editar
                     </button>
@@ -240,7 +248,7 @@ export default function Cartao() {
                     <button
                       type="button"
                       onClick={() => setCartaoExcluindo(cartao)}
-                      className="rounded-lg border border-despesa/40 px-4 py-2 text-sm font-medium text-despesa transition hover:bg-despesa/10"
+                      className={CLASSE_ACAO_PERIGO}
                     >
                       Excluir
                     </button>
@@ -275,8 +283,8 @@ export default function Cartao() {
               </button>
             </div>
           )}
-        </section>
-      </main>
+        </CardSecao>
+      </Pagina>
 
       {modalFormularioAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">

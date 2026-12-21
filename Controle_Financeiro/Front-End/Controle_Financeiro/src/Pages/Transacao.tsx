@@ -41,7 +41,10 @@ function mensagemErroApi(error: unknown, mensagemPadrao: string) {
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
-import { Button } from "../Components/Button";
+import { Button, CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
+import { CardSecao } from "../Components/CardSecao";
+import { IconeLista, IconeMais } from "../Components/IconesSecao";
+import { Pagina } from "../Components/Pagina";
 
 import filtro from "../assets/filtro.png";
 
@@ -764,21 +767,17 @@ export default function Transacao() {
   const totalParcelas = comprasParceladas.reduce((total, compra) => total + compra.parcelas.length, 0);
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 px-3 pb-10 sm:px-5 lg:px-8">
+    <Pagina>
       {/* FORMULÁRIO ÚNICO */}
 
-      <section className="mx-auto w-full rounded-2xl border border-borda/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
-        <div className="mb-7 flex flex-col gap-2 border-b border-borda pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-tinta">Lançamentos</p>
-
-            <h2 className="text-2xl font-bold tracking-tight text-abismo sm:text-3xl">Adicionar transação</h2>
-
-            <p className="mt-1 text-sm text-texto-suave">Registre receitas, despesas e compras parceladas.</p>
-          </div>
-
-          <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-abismo">Novo lançamento</span>
-        </div>
+      <CardSecao
+        sobretitulo="Lançamentos"
+        titulo="Adicionar transação"
+        variante="formulario"
+        icone={<IconeMais />}
+        descricao="Registre receitas, despesas e compras parceladas."
+        acoes={<span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-abismo">Novo lançamento</span>}
+      >
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -1016,24 +1015,21 @@ export default function Transacao() {
             />
           </div>
         </div>
-      </section>
+      </CardSecao>
 
       {/* LISTAGEM UNIFICADA */}
 
-      <section className="mx-auto w-full rounded-2xl border border-borda/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
-        <div className="mb-6 flex flex-col gap-2 border-b border-borda pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-tinta">Visão geral</p>
-
-            <h2 className="text-2xl font-bold tracking-tight text-abismo sm:text-3xl">Suas transações</h2>
-
-            <p className="mt-1 text-sm text-texto-suave">Pesquise, filtre e gerencie seus lançamentos.</p>
-          </div>
-
+      <CardSecao
+        sobretitulo="Visão geral"
+        titulo="Suas transações"
+        icone={<IconeLista />}
+        descricao="Pesquise, filtre e gerencie seus lançamentos."
+        acoes={
           <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
             {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
           </span>
-        </div>
+        }
+      >
 
         <div className="flex flex-wrap gap-2 mb-5">
           {[
@@ -1137,15 +1133,18 @@ export default function Transacao() {
 
               <div>{obterDescricaoTipo(t.tipo)}</div>
 
-              <div>{obterNomeCartao(t)}</div>
+              <div className="min-w-0 truncate" title={obterNomeCartao(t)} data-testid="celula-cartao">
+                {obterNomeCartao(t)}
+              </div>
 
               <div className="flex justify-start gap-2">
-                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="edit" disabled={loadingEditar} />
+                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
 
                 <Button
                   onClick={() => DeletarTransacao(t.id)}
                   label={deletingId === t.id ? "Excluindo..." : "Excluir"}
-                  variant="delete"
+                  variant="acaoPerigo"
+                  icone="excluir"
                   disabled={deletingId === t.id}
                 />
               </div>
@@ -1176,17 +1175,18 @@ export default function Transacao() {
                 <div className="flex justify-between gap-4">
                   <span>Cartão</span>
 
-                  <span>{obterNomeCartao(t)}</span>
+                  <span className="min-w-0 text-right">{obterNomeCartao(t)}</span>
                 </div>
               </div>
 
               <div className="flex gap-2 mt-4">
-                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="edit" disabled={loadingEditar} />
+                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
 
                 <Button
                   onClick={() => DeletarTransacao(t.id)}
                   label={deletingId === t.id ? "Excluindo..." : "Excluir"}
-                  variant="delete"
+                  variant="acaoPerigo"
+                  icone="excluir"
                   disabled={deletingId === t.id}
                 />
               </div>
@@ -1290,7 +1290,7 @@ export default function Transacao() {
                     type="button"
                     onClick={() => abrirModalEditarCompra(compra)}
                     disabled={loadingEditar || compra.parcelas.some((parcela) => parcela.paga)}
-                    className="rounded-lg bg-tinta px-4 py-2 text-sm font-medium text-white hover:bg-tinta-escura disabled:opacity-50"
+                    className={CLASSE_ACAO}
                     title={compra.parcelas.some((parcela) => parcela.paga) ? "Não é possível editar uma compra com parcelas pagas" : "Editar compra"}
                   >
                     Editar compra
@@ -1299,7 +1299,7 @@ export default function Transacao() {
                   <button
                     type="button"
                     onClick={() => alternarExpansao(compra.id)}
-                    className="rounded-lg bg-abismo px-4 py-2 text-sm font-medium text-white hover:bg-oceano"
+                    className={CLASSE_ACAO}
                   >
                     {expandida ? "Ocultar parcelas" : "Ver parcelas"}
                   </button>
@@ -1308,7 +1308,7 @@ export default function Transacao() {
                     type="button"
                     onClick={() => excluirCompraParcelada(compra)}
                     disabled={deletingCompraId === compra.id}
-                    className="rounded-lg bg-despesa px-4 py-2 text-sm font-medium text-white hover:brightness-90 disabled:opacity-60"
+                    className={CLASSE_ACAO_PERIGO}
                   >
                     {deletingCompraId === compra.id ? "Excluindo..." : "Excluir compra"}
                   </button>
@@ -1418,7 +1418,7 @@ export default function Transacao() {
             Progresso geral das parcelas: {totalParcelasPagas} de {totalParcelas} pagas.
           </p>
         )}
-      </section>
+      </CardSecao>
 
       {/* MODAL DE EDIÇÃO */}
 
@@ -1666,6 +1666,6 @@ export default function Transacao() {
           </div>,
           document.body,
         )}
-    </div>
+    </Pagina>
   );
 }

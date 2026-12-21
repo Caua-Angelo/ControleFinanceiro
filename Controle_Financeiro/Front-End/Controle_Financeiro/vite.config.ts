@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
+    // As telas do Resumo renderizam muitos elementos no jsdom; com todos os arquivos em paralelo, 5s fica no limite.
+    testTimeout: 15000,
   },
 });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -77,5 +77,77 @@ describe("Transações: cores da paleta Octapod", () => {
     expect(await valorNaLista("Salário")).toHaveClass("text-receita");
     expect(await valorNaLista("Mercado")).toHaveClass("text-despesa");
     expect(await valorNaLista("Tesouro Direto")).toHaveClass("text-investimento");
+  });
+});
+
+describe("Transações: layout dos cards", () => {
+  const nomeLongo = "Cartão Itaú Personnalité Visa Infinite";
+
+  function renderizar() {
+    render(
+      <MemoryRouter>
+        <Transacao />
+      </MemoryRouter>,
+    );
+  }
+
+  it("mostra os dois cards com título de nível 2 dentro da página de 1600px", async () => {
+    renderizar();
+
+    const adicionar = await screen.findByRole("heading", { level: 2, name: "Adicionar transação" });
+    expect(screen.getByRole("heading", { level: 2, name: "Suas transações" })).toBeInTheDocument();
+    expect(adicionar.closest(".max-w-400")).not.toBeNull();
+  });
+
+  it("diferencia o formulário (faixa roxa no topo) da lista, os dois com selo de ícone", async () => {
+    renderizar();
+
+    const adicionar = (await screen.findByRole("heading", { level: 2, name: "Adicionar transação" })).closest("section");
+    const lista = screen.getByRole("heading", { level: 2, name: "Suas transações" }).closest("section");
+    expect(adicionar).toHaveAttribute("data-variante", "formulario");
+    expect(lista).toHaveAttribute("data-variante", "clara");
+    expect(within(adicionar as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
+    expect(within(lista as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
+  });
+
+  it("corta o nome longo do cartão com reticências e mostra o nome completo ao passar o mouse", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 11, nome: nomeLongo, imagem: "", diaFechamento: 25, diaVencimento: 5 }]);
+    vi.mocked(listarTransacoes).mockResolvedValue([{ ...transacao(2, "Cinema", 2, Finalidade.Despesa), cartaoId: 11 } as TransacaoResponse]);
+    renderizar();
+
+    const celula = await screen.findByTestId("celula-cartao");
+    await vi.waitFor(() => expect(celula).toHaveTextContent(nomeLongo));
+    expect(celula).toHaveClass("truncate");
+    expect(celula).toHaveAttribute("title", nomeLongo);
+  });
+
+  it("usa botões com contorno nas ações da lista e mantém Editar compra desabilitado com parcela paga", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValue([
+      {
+        id: 1,
+        descricao: "Notebook",
+        valorTotal: 300,
+        quantidadeParcelas: 2,
+        dataCompra: "2026-11-05T00:00:00",
+        cartaoId: 11,
+        categoriaId: 2,
+        parcelas: [
+          { id: 1, numero: 1, valor: 150, dataVencimento: "2026-12-10T00:00:00", paga: true },
+          { id: 2, numero: 2, valor: 150, dataVencimento: "2027-01-10T00:00:00", paga: false },
+        ],
+      },
+    ]);
+    renderizar();
+
+    const [editar] = await screen.findAllByRole("button", { name: "Editar" });
+    const [excluir] = screen.getAllByRole("button", { name: "Excluir" });
+    expect(editar).toHaveClass("border-tinta", "bg-white");
+    expect(excluir).toHaveClass("border-despesa", "bg-white");
+
+    const editarCompra = await screen.findByRole("button", { name: "Editar compra" });
+    expect(editarCompra).toHaveClass("border-tinta", "bg-white");
+    expect(editarCompra).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ver parcelas" })).toHaveClass("border-tinta", "bg-white");
+    expect(screen.getByRole("button", { name: "Excluir compra" })).toHaveClass("border-despesa", "bg-white");
   });
 });

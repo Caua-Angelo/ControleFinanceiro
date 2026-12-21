@@ -1,0 +1,112 @@
+import { useState } from "react";
+
+import dayjs from "dayjs";
+import "dayjs/locale/pt-br";
+
+import { CaixaDoMes } from "./CaixaDoMes";
+import { formatarValor } from "../Utils/formatarValor";
+
+export interface MesDaMiniEvolucao {
+  /** YYYY-MM */
+  chave: string;
+  receita: number;
+  /** Parte da receita gasta com despesas (vermelho). */
+  gasto: number;
+  /** O que sobrou da receita (verde). */
+  sobra: number;
+  investimento: number;
+}
+
+interface MiniEvolucaoProps {
+  dados: MesDaMiniEvolucao[];
+  selecionado: string;
+  periodo: 3 | 6 | 12;
+  onPeriodo: (periodo: 3 | 6 | 12) => void;
+  onEscolher: (chave: string) => void;
+  mesDisponivel: (chave: string) => boolean;
+}
+
+const ALTURA_MAXIMA = 104;
+
+/** Mini gráfico de evolução da Visão geral: a coluna é a receita com a parte gasta preenchida de vermelho, investimento ao lado. */
+export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel }: MiniEvolucaoProps) {
+  const maior = Math.max(1, ...dados.map((m) => Math.max(m.gasto + m.sobra, m.investimento)));
+  const altura = (valor: number) => (valor > 0 ? Math.max(4, Math.round((valor / maior) * ALTURA_MAXIMA)) : 0);
+
+  // Caixinha com os dados do mês clicado: abre junto com a escolha do mês e fecha com o X, Esc ou clique fora.
+  const [caixaAberta, setCaixaAberta] = useState(false);
+  const mesDaCaixa = caixaAberta ? dados.find((mes) => mes.chave === selecionado) : undefined;
+  const clicarMes = (chave: string) => {
+    onEscolher(chave);
+    setCaixaAberta(true);
+  };
+
+  return (
+    <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-abismo">Evolução · {periodo} meses</h2>
+        <div className="flex gap-2 text-xs font-bold sm:gap-1" role="group" aria-label="Período do mini gráfico">
+          {([3, 6, 12] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={periodo === p}
+              onClick={() => onPeriodo(p)}
+              className={`alvo-toque rounded-md px-1.5 py-0.5 transition ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
+            >
+              {p}m
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div data-testid="colunas-mini" className="flex items-end justify-between gap-0.5 pb-1" style={{ minHeight: ALTURA_MAXIMA + 24 }}>
+        {dados.map((mes) => {
+          const ativo = mes.chave === selecionado;
+          const disponivel = mesDisponivel(mes.chave);
+          const nome = dayjs(`${mes.chave}-01`).locale("pt-br");
+          return (
+            <button
+              key={mes.chave}
+              type="button"
+              data-testid="mini-mes"
+              disabled={!disponivel}
+              aria-pressed={ativo}
+              aria-label={`${nome.format("MMMM [de] YYYY")}: receitas ${formatarValor(mes.receita)}, investimentos ${formatarValor(mes.investimento)}`}
+              onClick={() => clicarMes(mes.chave)}
+              className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
+            >
+              <span className={`flex items-end gap-0.5 ${ativo ? "" : "opacity-45 group-enabled:group-hover:opacity-80"}`}>
+                <span className="flex w-4 flex-col-reverse overflow-hidden rounded-t sm:w-5">
+                  <span data-parte="gasto" className="block bg-despesa" style={{ height: altura(mes.gasto) }} />
+                  <span data-parte="sobra" className="block bg-receita" style={{ height: mes.sobra > 0 ? altura(mes.gasto + mes.sobra) - altura(mes.gasto) : 0 }} />
+                </span>
+                <span data-parte="investimento" className="block w-1.5 rounded-t bg-investimento" style={{ height: altura(mes.investimento) }} />
+              </span>
+              <span className={`text-[11px] ${ativo ? "font-bold text-abismo" : "text-texto-suave"}`}>{nome.format("MMM")}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-texto-suave">
+        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-receita" />receita</li>
+        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-despesa" />parte gasta</li>
+        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-investimento" />investido</li>
+      </ul>
+
+      {mesDaCaixa && (
+        // Presa à base do mini card, na largura dele, para não ficar cortada nem no celular.
+        <CaixaDoMes
+          chave={mesDaCaixa.chave}
+          receita={mesDaCaixa.receita}
+          despesa={mesDaCaixa.gasto}
+          investimento={mesDaCaixa.investimento}
+          percentualGasto={mesDaCaixa.receita > 0 ? (mesDaCaixa.gasto / mesDaCaixa.receita) * 100 : null}
+          onFechar={() => setCaixaAberta(false)}
+          className="inset-x-2 bottom-2"
+        />
+      )}
+    </section>
+  );
+}

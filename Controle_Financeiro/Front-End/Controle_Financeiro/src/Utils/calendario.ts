@@ -1,0 +1,124 @@
+import dayjs from "dayjs";
+
+import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { grupoDoLancamento } from "../theme/coresDoTipo";
+import { cartaoIdDaTransacao, lerData, type TransacaoComCartao } from "./mesesLancamento";
+
+/** Tipo da etiqueta no calendário: cada um tem a sua cor. */
+export type TipoEtiqueta = "entrada" | "saida" | "investimento" | "cartao";
+
+/** Filtro dos chips do calendário. */
+export type FiltroCalendario = "todos" | TipoEtiqueta;
+
+export interface LancamentoDoDia {
+  /** Chave única (transações e compras parceladas podem ter o mesmo id). */
+  chave: string;
+  descricao: string;
+  valor: number;
+  tipo: TipoEtiqueta;
+  /** "YYYY-MM-DD" */
+  data: string;
+}
+
+interface CompraDoCalendario {
+  id: number;
+  descricao: string;
+  valorTotal: number;
+  quantidadeParcelas: number;
+  dataCompra: string;
+}
+
+/**
+ * Semanas do mês ("YYYY-MM") começando no domingo. Cada semana tem 7 posições:
+ * a data "YYYY-MM-DD" do dia ou null quando a posição é de outro mês.
+ */
+export function semanasDoMes(chaveMes: string): (string | null)[][] {
+  const inicio = dayjs(`${chaveMes}-01`);
+  const totalDias = inicio.daysInMonth();
+  const posicoes: (string | null)[] = Array.from({ length: inicio.day() }, () => null);
+
+  for (let dia = 1; dia <= totalDias; dia++) posicoes.push(inicio.date(dia).format("YYYY-MM-DD"));
+  while (posicoes.length % 7 !== 0) posicoes.push(null);
+
+  const semanas: (string | null)[][] = [];
+  for (let i = 0; i < posicoes.length; i += 7) semanas.push(posicoes.slice(i, i + 7));
+  return semanas;
+}
+
+/** Tipo da etiqueta de uma transação: investimento segue a mesma regra das cores do Resumo. */
+export function tipoDaEtiqueta(transacao: TransacaoComCartao): TipoEtiqueta {
+  const grupo = grupoDoLancamento(transacao.tipo, transacao.finalidadeCategoria);
+  if (grupo === "investimento") return "investimento";
+  if (grupo === "receita") return "entrada";
+  return cartaoIdDaTransacao(transacao) != null ? "cartao" : "saida";
+}
+
+/**
+ * Lançamentos do mês pela data em que aconteceram: transações pelo dia da transação e
+ * compras parceladas pelo dia da compra (como compra no cartão, com o valor total).
+ */
+export function lancamentosDoMes(
+  transacoes: TransacaoResponse[],
+  compras: CompraDoCalendario[],
+  chaveMes: string,
+): LancamentoDoDia[] {
+  const itens: LancamentoDoDia[] = [];
+
+  transacoes.forEach((transacao) => {
+    const data = lerData(transacao.data);
+    if (!data || data.format("YYYY-MM") !== chaveMes) return;
+    itens.push({
+      chave: `t-${transacao.id}`,
+      descricao: transacao.descricao,
+      valor: Number(transacao.valor) || 0,
+      tipo: tipoDaEtiqueta(transacao),
+      data: data.format("YYYY-MM-DD"),
+    });
+  });
+
+  compras.forEach((compra) => {
+    const data = lerData(compra.dataCompra);
+    if (!data || data.format("YYYY-MM") !== chaveMes) return;
+    itens.push({
+      chave: `p-${compra.id}`,
+      descricao: compra.quantidadeParcelas > 1 ? `${compra.descricao} (${compra.quantidadeParcelas}x)` : compra.descricao,
+      valor: Number(compra.valorTotal) || 0,
+      tipo: "cartao",
+      data: data.format("YYYY-MM-DD"),
+    });
+  });
+
+  return itens.sort((a, b) => a.data.localeCompare(b.data));
+}
+
+export function filtrarLancamentos(lancamentos: LancamentoDoDia[], filtro: FiltroCalendario): LancamentoDoDia[] {
+  return filtro === "todos" ? lancamentos : lancamentos.filter((item) => item.tipo === filtro);
+}
+
+/** Lançamentos agrupados pela data "YYYY-MM-DD", na ordem em que vieram. */
+export function agruparPorDia(lancamentos: LancamentoDoDia[]): Map<string, LancamentoDoDia[]> {
+  const mapa = new Map<string, LancamentoDoDia[]>();
+  lancamentos.forEach((item) => {
+    const lista = mapa.get(item.data) ?? [];
+    lista.push(item);
+    mapa.set(item.data, lista);
+  });
+  return mapa;
+}
+
+/** No quadrinho do dia cabem `maximo` etiquetas; o resto vira "+N". */
+export function etiquetasDoDia(lancamentos: LancamentoDoDia[], maximo = 2) {
+  return { visiveis: lancamentos.slice(0, maximo), restantes: Math.max(lancamentos.length - maximo, 0) };
+}
+
+/** Sinal de cada tipo: só entrada soma. */
+export function sinalDoTipo(tipo: TipoEtiqueta) {
+  return tipo === "entrada" ? "+" : "−";
+}
+
+/** Valor curto da etiqueta: "+6.200" ou "−95,50" (centavos só quando há). */
+export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">) {
+  const valor = Math.abs(item.valor);
+  const casas = Number.isInteger(valor) ? 0 : 2;
+  return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
+}
