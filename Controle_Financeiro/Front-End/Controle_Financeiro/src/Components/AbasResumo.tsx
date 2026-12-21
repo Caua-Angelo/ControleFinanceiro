@@ -43,7 +43,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
   }
 
   return (
-    <div role="tablist" aria-label={rotulo} className="grid grid-cols-2 gap-1 rounded-xl bg-espuma p-1 sm:flex sm:w-fit">
+    <div role="tablist" aria-label={rotulo} className="flex flex-wrap gap-1 rounded-xl bg-espuma p-1 sm:w-fit sm:flex-nowrap">
       {abas.map((aba, indice) => {
         const selecionada = aba.id === ativa;
         return (
@@ -60,7 +60,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
             tabIndex={selecionada ? 0 : -1}
             onClick={() => onTrocar(aba.id)}
             onKeyDown={(evento) => aoTeclar(evento, indice)}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4 ${
+            className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold sm:flex-none sm:text-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4 ${
               selecionada ? "bg-abismo text-white shadow-sm" : "text-texto-suave hover:bg-white hover:text-abismo"
             }`}
           >

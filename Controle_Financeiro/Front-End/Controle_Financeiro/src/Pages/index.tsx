@@ -30,7 +30,10 @@ import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesCom
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
 import { Pagina } from "../Components/Pagina";
-import { partesDaBarra } from "../Utils/barraReceita";
+import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
+import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import { ModalEvolucao } from "../Components/ModalEvolucao";
+import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
@@ -340,102 +343,18 @@ export default function RelatorioFinanceiro() {
     if (mesDisponivel(chave)) escolherMes(chave);
   };
 
+  // Gráfico de evolução expandido (modal aberto pelo mini card): período livre, só dele, que começa com os meses do mini card.
+  const [periodoExpandido, setPeriodoExpandido] = useState<PeriodoEvolucao | null>(null);
+  const abrirEvolucaoExpandida = () => setPeriodoExpandido(periodoDoAtalho(period, dayjs(), mesDisponivel));
+
+  const dadosExpandidos = useMemo(
+    () => (periodoExpandido ? evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoExpandido }) : []),
+    [transacoes, comprasParceladas, cartoes, tipoSelecionado, periodoExpandido],
+  );
+
   const dadosPorMes = useMemo(() => {
-    const mapa = new Map<string, { receita: number; despesa: number; investimento: number }>();
-
-    const garantirMes = (data: dayjs.Dayjs) => {
-      const chave = data.format("MM/YY");
-
-      if (!mapa.has(chave)) {
-        mapa.set(chave, {
-          receita: 0,
-          despesa: 0,
-          investimento: 0,
-        });
-      }
-
-      return mapa.get(chave)!;
-    };
-
-    const inicioPeriodo = dayjs()
-      .subtract(period - 1, "month")
-      .startOf("month");
-
-    const fimPeriodo = dayjs().add(4, "month").endOf("month");
-
-    // Transações comuns
-    transacoes.forEach((transacao) => {
-      if (tipoSelecionado !== "todos" && transacao.tipo !== Number(tipoSelecionado)) {
-        return;
-      }
-
-      // Compras no cartão entram no mês da fatura.
-      const dataCompetencia = mesCompetenciaTransacao(transacao, cartoes);
-
-      if (!dataCompetencia) return;
-
-      if (dataCompetencia.isBefore(inicioPeriodo, "month") || dataCompetencia.isAfter(fimPeriodo, "month")) {
-        return;
-      }
-
-      const item = garantirMes(dataCompetencia);
-
-      if (transacao.finalidadeCategoria === Finalidade.Investimento) {
-        item.investimento += transacao.valor;
-      } else if (transacao.tipo === 1) {
-        item.receita += transacao.valor;
-      } else if (transacao.tipo === 2) {
-        item.despesa += transacao.valor;
-      }
-    });
-
-    // Compras parceladas: cada parcela entra no mês do vencimento.
-    comprasParceladas.forEach((compra) => {
-      const dados = compra as CompraParceladaResponse & {
-        parcelas?: Array<{
-          valor: number;
-          dataVencimento?: string;
-        }>;
-      };
-
-      (dados.parcelas ?? []).forEach((parcela) => {
-        if (!parcela.dataVencimento) return;
-
-        const dataVencimento = dayjs(parcela.dataVencimento);
-
-        if (!dataVencimento.isValid()) return;
-
-        if (dataVencimento.isBefore(inicioPeriodo, "month") || dataVencimento.isAfter(fimPeriodo, "month")) {
-          return;
-        }
-
-        garantirMes(dataVencimento).despesa += Number(parcela.valor) || 0;
-      });
-    });
-
-    const dadosOrdenados = Array.from({ length: period + 4 }).map((_, indice) => {
-      const data = dayjs()
-        .subtract(period - 1, "month")
-        .add(indice, "month");
-
-      const chave = data.format("MM/YY");
-
-      const valores = mapa.get(chave) ?? {
-        receita: 0,
-        despesa: 0,
-        investimento: 0,
-      };
-
-      return {
-        mes: chave,
-        chave: data.format("YYYY-MM"),
-        receita: valores.receita,
-        despesa: valores.despesa,
-        investimento: valores.investimento,
-      };
-    });
-
-    return dadosOrdenados.map((item) => ({ ...item, ...partesDaBarra(item.receita, item.despesa) }));
+    const { de, ate } = periodoDoMiniCard(period, dayjs());
+    return evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, de, ate });
   }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
 
   const faturasPorCartao = useMemo(() => {
@@ -626,22 +545,10 @@ export default function RelatorioFinanceiro() {
 
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
-    { id: "evolucao", rotulo: "Evolução" },
     { id: "transacoes", rotulo: "Transações" },
     { id: "cartoes", rotulo: loadingFaturas ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual)}` },
   ];
 
-  const cardEvolucao = (
-    <CardEvolucao
-      dadosPorMes={dadosPorMes}
-      period={period}
-      setPeriod={setPeriod}
-      mesSelecionado={mesSelecionado}
-      escolherMesDoGrafico={escolherMesDoGrafico}
-      mesDisponivel={mesDisponivel}
-      telaPequena={telaPequena}
-    />
-  );
 
   return (
     <Pagina className="text-abismo">
@@ -707,6 +614,7 @@ export default function RelatorioFinanceiro() {
                   onPeriodo={setPeriod}
                   onEscolher={escolherMesDoGrafico}
                   mesDisponivel={mesDisponivel}
+                  onExpandir={abrirEvolucaoExpandida}
                 />
                 <ResumoFatura
                   mes={mesFaturaCurto}
@@ -721,8 +629,6 @@ export default function RelatorioFinanceiro() {
             </div>
           </>
         )}
-
-        {aba === "evolucao" && cardEvolucao}
 
         {aba === "transacoes" && (
           <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={() => setVersaoDados((v) => v + 1)} />
@@ -749,6 +655,26 @@ export default function RelatorioFinanceiro() {
           </div>
         )}
       </div>
+      {periodoExpandido && (
+        <ModalEvolucao onFechar={() => setPeriodoExpandido(null)}>
+          <CardEvolucao
+            dadosPorMes={dadosExpandidos}
+            controles={
+              <PeriodoEvolucaoControles
+                periodo={periodoExpandido}
+                onPeriodo={setPeriodoExpandido}
+                mesDisponivel={mesDisponivel}
+                permiteAnoSeguinte={permiteAnoSeguinte}
+                mesesComLancamento={mesesComLancamentos}
+              />
+            }
+            mesSelecionado={mesSelecionado}
+            escolherMesDoGrafico={escolherMesDoGrafico}
+            mesDisponivel={mesDisponivel}
+            telaPequena={telaPequena}
+          />
+        </ModalEvolucao>
+      )}
     </Pagina>
   );
 }

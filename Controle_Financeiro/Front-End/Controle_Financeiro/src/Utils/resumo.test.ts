@@ -8,7 +8,9 @@ describe("regras do Resumo", () => {
   it("lê a aba da URL e volta para Visão geral com valor desconhecido", () => {
     expect(abaDaUrl(null)).toBe("visao-geral");
     expect(abaDaUrl("cartoes")).toBe("cartoes");
-    expect(abaDaUrl("evolucao")).toBe("evolucao");
+    expect(abaDaUrl("transacoes")).toBe("transacoes");
+    // A aba Evolução saiu: o link antigo cai na Visão geral.
+    expect(abaDaUrl("evolucao")).toBe("visao-geral");
     expect(abaDaUrl("qualquer")).toBe("visao-geral");
     expect(idDaAba("cartoes")).toBe("aba-cartoes");
     expect(idDoPainel("cartoes")).toBe("painel-cartoes");

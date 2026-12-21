@@ -331,7 +331,9 @@ export default function Cartao() {
 
                     const cartaoSelecionado = CARTOES_DISPONIVEIS.find((cartao) => cartao.imagem === event.target.value);
 
-                    if (cartaoSelecionado && !cartaoEditando) {
+                    // Sugere o nome do banco só se o campo está vazio ou ainda tem o nome sugerido antes: não apaga o que a pessoa digitou.
+                    const nomeFoiSugerido = nome.trim() === "" || CARTOES_DISPONIVEIS.some((cartao) => cartao.nome === nome);
+                    if (cartaoSelecionado && !cartaoEditando && nomeFoiSugerido) {
                       setNome(cartaoSelecionado.nome);
                     }
                   }}

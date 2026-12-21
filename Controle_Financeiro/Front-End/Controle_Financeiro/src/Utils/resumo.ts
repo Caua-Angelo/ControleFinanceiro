@@ -1,8 +1,9 @@
 // Regras pequenas do Resumo (abas, totais e fatura), fora dos componentes para poderem ser testadas sozinhas.
 
-export type IdAbaResumo = "visao-geral" | "evolucao" | "transacoes" | "cartoes";
+export type IdAbaResumo = "visao-geral" | "transacoes" | "cartoes";
 
-const ABAS_VALIDAS: IdAbaResumo[] = ["visao-geral", "evolucao", "transacoes", "cartoes"];
+// A antiga aba "evolucao" virou o gráfico expandido do mini card: o link antigo cai na Visão geral.
+const ABAS_VALIDAS: IdAbaResumo[] = ["visao-geral", "transacoes", "cartoes"];
 
 /** Aba do Resumo lida da URL (?aba=); sem valor ou com valor desconhecido, Visão geral. */
 export function abaDaUrl(valor: string | null): IdAbaResumo {

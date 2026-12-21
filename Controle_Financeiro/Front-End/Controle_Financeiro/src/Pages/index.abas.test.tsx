@@ -109,9 +109,8 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { name: "Fatura do mês" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("tab", { name: "Evolução" }));
-    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=evolucao");
-    expect(screen.getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=transacoes");
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     expect(screen.getByTestId("endereco")).toHaveTextContent(/^\/$/);
@@ -123,9 +122,88 @@ describe("Resumo com abas", () => {
     screen.getByRole("tab", { name: "Visão geral" }).focus();
     await user.keyboard("{ArrowRight}");
 
-    expect(screen.getByRole("tab", { name: "Evolução" })).toHaveFocus();
-    expect(screen.getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Transações" })).toHaveFocus();
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
+  });
+
+  it("tem só três abas e o link antigo da aba Evolução cai na Visão geral", async () => {
+    await renderizar("/?aba=evolucao");
+
+    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.replace(/\s/g, " "))).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210"]);
+    expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tab", { name: "Evolução" })).not.toBeInTheDocument();
+  });
+
+  it("abre o gráfico expandido pelo mini card: clicar num mês troca o Período e mostra a caixinha com o modal aberto", async () => {
+    const user = await renderizar();
+
+    await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
+    expect(within(modal).getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
+
+    within(within(modal).getByTestId("meses-evolucao")).getByRole("button", { name: "Ver novembro de 2026" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
+    expect(within(modal).getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
+
+    // Primeiro Esc fecha só a caixinha; o segundo fecha o modal e devolve o foco ao botão de expandir.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Evolução financeira" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Evolução financeira" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).toHaveFocus();
+  });
+
+  it("com o seletor do De aberto, o Esc fecha só o seletor e o modal continua aberto", async () => {
+    const user = await renderizar();
+    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+
+    await user.click(document.getElementById("evolucao-de") as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Escolher mês e ano" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Escolher mês e ano" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Evolução financeira" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Evolução financeira" })).not.toBeInTheDocument();
+  });
+
+  it("o período do gráfico expandido é livre e não muda o mini card", async () => {
+    const user = await renderizar();
+    expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    const modal = () => screen.getByRole("dialog", { name: "Evolução financeira" });
+    const colunas = () => within(within(modal()).getByTestId("meses-evolucao")).getAllByRole("button");
+    // Abre com os meses do mini card: julho/2026 até janeiro/2027 (última parcela futura).
+    expect(within(modal()).getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
+    expect(colunas()).toHaveLength(7);
+
+    await user.click(within(modal()).getByRole("button", { name: "24m" }));
+    expect(within(modal()).getByRole("button", { name: "24m" })).toHaveAttribute("aria-pressed", "true");
+    expect(colunas()).toHaveLength(25);
+
+    // De: janeiro de 2024 (três anos atrás) pelo seletor de mês; Até: dezembro de 2026.
+    await user.click(document.getElementById("evolucao-de") as HTMLElement);
+    const painel = screen.getByRole("dialog", { name: "Escolher mês e ano" });
+    await user.click(within(painel).getByRole("button", { name: "Ano anterior" }));
+    await user.click(within(painel).getByRole("button", { name: "janeiro de 2024" }));
+    await user.click(document.getElementById("evolucao-ate") as HTMLElement);
+    // O Até estava em janeiro/2027: volta um ano no painel.
+    await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: "Ano anterior" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: "dezembro de 2026" }));
+    expect(colunas()).toHaveLength(36);
+    expect(within(modal()).queryByRole("button", { name: "24m", pressed: true })).not.toBeInTheDocument();
+
+    await user.click(within(modal()).getByRole("button", { name: "Tudo" }));
+    // Primeiro lançamento em dezembro/2026 e última parcela em janeiro/2027.
+    expect(colunas()).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Fechar gráfico expandido" }));
+    expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
   });
 
   it("mostra na Visão geral os totais com o % da receita, o calendário e a coluna lateral", async () => {

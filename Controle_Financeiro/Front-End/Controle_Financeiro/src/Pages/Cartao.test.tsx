@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
@@ -73,5 +74,32 @@ describe("Cartões: layout dos cards", () => {
 
     expect(await screen.findByRole("button", { name: "Editar" })).toHaveClass("border-tinta", "bg-white");
     expect(screen.getByRole("button", { name: "Excluir" })).toHaveClass("border-despesa", "bg-white");
+  });
+});
+
+describe("Cartões: nome sugerido pela imagem", () => {
+  it("escolher a imagem não apaga o nome que a pessoa já digitou, mas sugere o nome quando o campo está vazio", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "+ Novo cartão" }));
+    const nome = screen.getByLabelText("Nome do cartão");
+    const imagem = screen.getByLabelText("Imagem do cartão");
+
+    await user.selectOptions(imagem, "santander.png");
+    expect(nome).toHaveValue("Santander");
+    // Trocar a imagem com o nome ainda sugerido atualiza a sugestão.
+    await user.selectOptions(imagem, "inter.png");
+    expect(nome).toHaveValue("Inter");
+
+    await user.clear(nome);
+    await user.type(nome, "Nubank da Ana");
+    await user.selectOptions(imagem, "nubank.png");
+    expect(nome).toHaveValue("Nubank da Ana");
   });
 });

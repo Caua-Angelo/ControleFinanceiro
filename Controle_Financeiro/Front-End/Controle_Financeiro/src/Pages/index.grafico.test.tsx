@@ -26,6 +26,17 @@ import { LARGURA_MAXIMA_BARRA } from "../Utils/barraReceita";
 
 const base = { usuarioId: 1, usuarioNome: "Cauã", categoriaId: 1, categoriaDescricao: "Categoria" };
 
+// A aba Evolução saiu: o gráfico grande abre num modal pelo botão do mini card da Visão geral.
+async function abrirGraficoExpandido() {
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <RelatorioFinanceiro />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("tab", { name: /^Cartões · / });
+  fireEvent.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+}
+
 describe("gráfico Evolução financeira", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -44,11 +55,7 @@ describe("gráfico Evolução financeira", () => {
   });
 
   it("desenha a coluna de receita/despesa e a barra de investimento com a mesma largura", async () => {
-    render(
-      <MemoryRouter initialEntries={["/?aba=evolucao"]}>
-        <RelatorioFinanceiro />
-      </MemoryRouter>,
-    );
+    await abrirGraficoExpandido();
 
     const grafico = await screen.findByTestId("grafico-evolucao");
     await waitFor(() => expect(grafico.querySelectorAll(".recharts-bar-rectangle path").length).toBe(3));
@@ -61,25 +68,22 @@ describe("gráfico Evolução financeira", () => {
   }, 20000);
 
   it("escolhe o mês no Período ao clicar na coluna do gráfico", async () => {
-    render(
-      <MemoryRouter initialEntries={["/?aba=evolucao"]}>
-        <RelatorioFinanceiro />
-      </MemoryRouter>,
-    );
+    await abrirGraficoExpandido();
 
     const grafico = await screen.findByTestId("grafico-evolucao");
     await waitFor(() => expect(grafico.querySelectorAll(".recharts-bar-rectangle path").length).toBe(3));
 
-    // 6 meses + 4 futuros = 10 colunas em 800px (80px cada, a partir da margem esquerda de 0): a 6ª é dezembro/2026,
-    // a 5ª (x entre 320 e 400) é novembro/2026.
+    // Sem lançamento no futuro, o gráfico expandido vai de julho a dezembro/2026: 6 colunas em 800px (~133px cada,
+    // a partir da margem esquerda de 0); a 5ª (x entre 533 e 667) é novembro/2026.
     const superficie = grafico.querySelector(".recharts-wrapper") as HTMLElement;
-    fireEvent.mouseMove(superficie, { clientX: 360, clientY: 150 });
+    fireEvent.mouseMove(superficie, { clientX: 600, clientY: 150 });
     // O Recharts marca o mês sob o mouse no quadro seguinte; o clique vem depois.
     await new Promise((fim) => setTimeout(fim, 100));
-    fireEvent.click(superficie, { clientX: 360, clientY: 150 });
+    fireEvent.click(superficie, { clientX: 600, clientY: 150 });
 
     await waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026"));
-    // O clique também abre a caixinha com os dados de novembro dentro do card.
+    // O clique também abre a caixinha com os dados de novembro, e o modal continua aberto.
     expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
+    expect(screen.getByRole("dialog", { name: "Evolução financeira" })).toBeInTheDocument();
   }, 20000);
 });
