@@ -7,7 +7,6 @@ import { AbasResumo } from "./AbasResumo";
 
 const ABAS = [
   { id: "visao-geral", rotulo: "Visão geral" },
-  { id: "evolucao", rotulo: "Evolução" },
   { id: "transacoes", rotulo: "Transações" },
   { id: "cartoes", rotulo: "Cartões · R$ 1.210" },
 ];
@@ -28,11 +27,19 @@ describe("AbasResumo", () => {
 
     expect(screen.getByRole("tablist", { name: "Seções do resumo" })).toBeInTheDocument();
     const abas = screen.getAllByRole("tab");
-    expect(abas.map((aba) => aba.textContent)).toEqual(["Visão geral", "Evolução", "Transações", "Cartões · R$ 1.210"]);
+    expect(abas.map((aba) => aba.textContent)).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210"]);
     expect(abas[0]).toHaveAttribute("aria-selected", "true");
     expect(abas[0]).toHaveAttribute("tabindex", "0");
     expect(abas[1]).toHaveAttribute("tabindex", "-1");
-    expect(abas[3]).toHaveAttribute("aria-controls", "painel-cartoes");
+    expect(abas[2]).toHaveAttribute("aria-controls", "painel-cartoes");
+  });
+
+  it("no celular as três abas dividem a largura numa linha (quebrando só se não couberem)", () => {
+    render(<Abas />);
+
+    expect(screen.getByRole("tablist")).toHaveClass("flex", "flex-wrap", "sm:flex-nowrap");
+    expect(screen.getByRole("tablist")).not.toHaveClass("grid-cols-2");
+    for (const aba of screen.getAllByRole("tab")) expect(aba).toHaveClass("flex-1", "whitespace-nowrap", "sm:flex-none");
   });
 
   it("troca de aba ao clicar", async () => {
@@ -51,8 +58,8 @@ describe("AbasResumo", () => {
     screen.getByRole("tab", { name: "Visão geral" }).focus();
 
     await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Evolução" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Evolução" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Transações" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Transações" })).toHaveFocus();
 
     await user.keyboard("{ArrowLeft}{ArrowLeft}");
     expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");

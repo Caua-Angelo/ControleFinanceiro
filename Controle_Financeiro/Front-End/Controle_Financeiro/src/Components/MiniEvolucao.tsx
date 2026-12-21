@@ -26,12 +26,14 @@ interface MiniEvolucaoProps {
   onPeriodo: (periodo: 3 | 6 | 12) => void;
   onEscolher: (chave: string) => void;
   mesDisponivel: (chave: string) => boolean;
+  /** Abre o gráfico de evolução expandido num modal. */
+  onExpandir?: () => void;
 }
 
 const ALTURA_MAXIMA = 104;
 
 /** Mini gráfico de evolução da Visão geral: a coluna é a receita com a parte gasta preenchida de vermelho, investimento ao lado. */
-export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel }: MiniEvolucaoProps) {
+export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel, onExpandir }: MiniEvolucaoProps) {
   const maior = Math.max(1, ...dados.map((m) => Math.max(m.gasto + m.sobra, m.investimento)));
   const altura = (valor: number) => (valor > 0 ? Math.max(4, Math.round((valor / maior) * ALTURA_MAXIMA)) : 0);
 
@@ -39,6 +41,9 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   // No celular (só toque) o toque escolhe o mês e abre a caixinha, que fecha com o X, Esc ou toque fora.
   const temHover = useTemHover();
   const idDica = useId();
+  // Mais de 10 colunas (12 meses + os futuros) num card estreito: barras finas e nome de um mês sim, um não.
+  const denso = dados.length > 10;
+  const indiceSelecionado = Math.max(0, dados.findIndex((mes) => mes.chave === selecionado));
   const [mesDaDica, setMesDaDica] = useState<string | null>(null);
   const [caixaAberta, setCaixaAberta] = useState(false);
   const mesDaCaixa = caixaAberta && !temHover ? dados.find((mes) => mes.chave === selecionado) : undefined;
@@ -64,25 +69,42 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   return (
     <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-abismo">Evolução · {periodo} meses</h2>
-        <div className="flex gap-2 text-xs font-bold sm:gap-1" role="group" aria-label="Período do mini gráfico">
-          {([3, 6, 12] as const).map((p) => (
+        <h2 className="whitespace-nowrap text-[15px] font-bold text-abismo sm:text-base">Evolução · {periodo} meses</h2>
+        <div className="flex items-center gap-1">
+          <div className="flex gap-1 text-xs font-bold" role="group" aria-label="Período do mini gráfico">
+            {([3, 6, 12] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={periodo === p}
+                onClick={() => onPeriodo(p)}
+                className={`alvo-toque rounded-md px-1 py-0.5 transition sm:px-1.5 ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
+              >
+                {p}m
+              </button>
+            ))}
+          </div>
+          {onExpandir && (
             <button
-              key={p}
               type="button"
-              aria-pressed={periodo === p}
-              onClick={() => onPeriodo(p)}
-              className={`alvo-toque rounded-md px-1.5 py-0.5 transition ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
+              aria-label="Expandir gráfico de evolução"
+              title="Expandir gráfico de evolução"
+              onClick={onExpandir}
+              className="alvo-toque flex h-7 w-7 sm:ml-1 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
-              {p}m
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
             </button>
-          ))}
+          )}
         </div>
       </div>
 
       <div data-testid="colunas-mini" className="flex items-end justify-between gap-0.5 pb-1" style={{ minHeight: ALTURA_MAXIMA + 24 }}>
-        {dados.map((mes) => {
+        {dados.map((mes, indice) => {
           const ativo = mes.chave === selecionado;
+          // Com muitos meses (12m + futuros) não cabe o nome de todos: mostra um sim, um não, sempre com o mês escolhido.
+          const nomeVisivel = !denso || Math.abs(indice - indiceSelecionado) % 2 === 0;
           const disponivel = mesDisponivel(mes.chave);
           const nome = dayjs(`${mes.chave}-01`).locale("pt-br");
           return (
@@ -102,13 +124,15 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
             >
               <span className={`flex items-end gap-0.5 ${ativo ? "" : "opacity-45 group-enabled:group-hover:opacity-80"}`}>
-                <span className="flex w-4 flex-col-reverse overflow-hidden rounded-t sm:w-5">
+                <span className={`flex flex-col-reverse overflow-hidden rounded-t ${denso ? "w-2.5" : "w-4 sm:w-5"}`}>
                   <span data-parte="gasto" className="block bg-despesa" style={{ height: altura(mes.gasto) }} />
                   <span data-parte="sobra" className="block bg-receita" style={{ height: mes.sobra > 0 ? altura(mes.gasto + mes.sobra) - altura(mes.gasto) : 0 }} />
                 </span>
-                <span data-parte="investimento" className="block w-1.5 rounded-t bg-investimento" style={{ height: altura(mes.investimento) }} />
+                <span data-parte="investimento" className={`block rounded-t bg-investimento ${denso ? "w-1" : "w-1.5"}`} style={{ height: altura(mes.investimento) }} />
               </span>
-              <span className={`text-[11px] ${ativo ? "font-bold text-abismo" : "text-texto-suave"}`}>{nome.format("MMM")}</span>
+              <span data-testid="nome-mini-mes" className={`text-[11px] ${ativo ? "font-bold text-abismo" : "text-texto-suave"} ${nomeVisivel ? "" : "invisible"}`}>
+                {nome.format("MMM")}
+              </span>
             </button>
           );
         })}

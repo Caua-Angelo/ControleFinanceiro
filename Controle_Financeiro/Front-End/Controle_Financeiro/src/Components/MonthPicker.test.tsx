@@ -219,6 +219,12 @@ describe("MonthPicker: setas de mês anterior e próximo", () => {
     expect(screen.getByRole("button", { name: "Mês anterior" })).toBeEnabled();
   });
 
+  it("desabilita a seta de mês anterior quando o mês anterior não pode ser escolhido", () => {
+    render(<MonthPicker value="2026-03" onChange={vi.fn()} isMesDisponivel={(chave) => chave >= "2026-03" && chave <= "2026-12"} permiteAnoSeguinte={permiteAnoSeguinte} />);
+
+    expect(screen.getByRole("button", { name: "Mês anterior" })).toBeDisabled();
+  });
+
   it("desabilita as duas setas em Todos os meses", () => {
     renderizar("todos");
 

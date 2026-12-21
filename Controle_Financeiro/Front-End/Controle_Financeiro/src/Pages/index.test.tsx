@@ -89,13 +89,14 @@ function mockarDados({ transacoes = transacoesPadrao, compras = comprasPadrao } 
   vi.mocked(consultarCartoes).mockResolvedValue(cartoes);
 }
 
+// "evolucao" abre o gráfico de evolução expandido, pelo botão do mini card da Visão geral (a aba Evolução saiu).
 type Aba = "visao-geral" | "evolucao" | "transacoes" | "cartoes";
 
 async function renderizarTela(aba: Aba = "visao-geral") {
   const user = userEvent.setup();
 
   render(
-    <MemoryRouter initialEntries={[aba === "visao-geral" ? "/" : `/?aba=${aba}`]}>
+    <MemoryRouter initialEntries={[aba === "visao-geral" || aba === "evolucao" ? "/" : `/?aba=${aba}`]}>
       <RelatorioFinanceiro />
     </MemoryRouter>,
   );
@@ -103,8 +104,12 @@ async function renderizarTela(aba: Aba = "visao-geral") {
   // Espera os dados carregarem (a aba Cartões passa a mostrar o total da fatura).
   await esperarCarregar();
 
+  if (aba === "evolucao") await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+
   return user;
 }
+
+const modalEvolucao = () => screen.getByTestId("modal-evolucao");
 
 async function esperarCarregar() {
   await screen.findByRole("tab", { name: /^Cartões · / });
@@ -404,9 +409,9 @@ describe("Resumo financeiro: layout dos cards", () => {
     const largura6 = parseInt(area.style.maxWidth, 10);
     expect(largura6).toBeGreaterThan(0);
 
-    // Área de toque de 40px nos botões de período.
-    for (const nome of ["3 meses", "6 meses", "12 meses"]) expect(screen.getByRole("button", { name: nome })).toHaveClass("alvo-toque");
-    await user.click(screen.getByRole("button", { name: "12 meses" }));
+    // Área de toque de 40px nos atalhos de período do gráfico expandido.
+    for (const nome of ["3m", "6m", "12m", "24m", "Tudo"]) expect(within(modalEvolucao()).getByRole("button", { name: nome })).toHaveClass("alvo-toque");
+    await user.click(within(modalEvolucao()).getByRole("button", { name: "12m" }));
     expect(parseInt(screen.getByTestId("area-evolucao").style.maxWidth, 10)).toBeGreaterThan(largura6);
   });
 
@@ -424,6 +429,7 @@ describe("Resumo financeiro: layout dos cards", () => {
 
     expect(selo("Evolução financeira")).toBeInTheDocument();
 
+    await user.keyboard("{Escape}");
     await abrirAba(user, "Transações");
     await screen.findByRole("heading", { level: 2, name: "Transações" });
     expect(selo("Transações")).toBeInTheDocument();
@@ -466,10 +472,11 @@ describe("Resumo financeiro: layout dos cards", () => {
   it("dá mais altura aos gráficos no celular", async () => {
     const user = await renderizarTela("evolucao");
 
-    // Mais alto no celular; no computador, 25% mais baixo que antes (h-64 → h-48).
-    expect(screen.getByTestId("grafico-evolucao")).toHaveClass("h-72", "sm:h-48");
-    expect(screen.getByTestId("eixo-evolucao")).toHaveClass("h-72", "sm:h-48");
+    // Mais alto no celular e, no gráfico expandido, também no computador.
+    expect(screen.getByTestId("grafico-evolucao")).toHaveClass("h-72", "sm:h-80");
+    expect(screen.getByTestId("eixo-evolucao")).toHaveClass("h-72", "sm:h-80");
 
+    await user.keyboard("{Escape}");
     await abrirAba(user, /^Cartões/);
     expect(screen.getByTestId("grafico-fatura")).toHaveClass("h-44");
   });
@@ -493,7 +500,7 @@ describe("Resumo financeiro: layout dos cards", () => {
     const larguraCom6 = parseInt(screen.getByTestId("grafico-evolucao").style.minWidth, 10);
     expect(larguraCom6).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole("button", { name: "12 meses" }));
+    await user.click(within(modalEvolucao()).getByRole("button", { name: "12m" }));
     const larguraCom12 = parseInt(screen.getByTestId("grafico-evolucao").style.minWidth, 10);
     expect(larguraCom12).toBeGreaterThan(larguraCom6);
   });
@@ -534,6 +541,7 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
     expect(within(meses).getByRole("button", { name: "Ver novembro de 2026" })).toHaveAttribute("aria-pressed", "true");
 
     // A fatura acompanha o mês escolhido, como no seletor de Período.
+    await user.keyboard("{Escape}");
     await abrirAba(user, /^Cartões/);
     expect(cabecalhoFatura()).toBe("novembro de 2026");
   });
@@ -572,22 +580,14 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
     expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
   });
 
-  it("não abre a caixinha para um mês futuro sem lançamento", async () => {
-    const user = await renderizarTela("evolucao");
-
-    const abril = within(screen.getByTestId("meses-evolucao")).getByRole("button", { name: "Ver abril de 2027" });
-    expect(abril).toBeDisabled();
-    await user.click(abril);
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-  });
-
-  it("não deixa escolher pelo gráfico um mês futuro sem lançamento", async () => {
+  it("o gráfico expandido vai até o último mês futuro com lançamento, sem mês futuro vazio", async () => {
     await renderizarTela("evolucao");
 
     const meses = screen.getByTestId("meses-evolucao");
-    // Março/2027 tem parcela; abril/2027 não tem nada.
+    // Março/2027 tem parcela; abril/2027 não tem nada e fica de fora do período do gráfico.
     expect(within(meses).getByRole("button", { name: "Ver março de 2027" })).toBeEnabled();
-    expect(within(meses).getByRole("button", { name: "Ver abril de 2027" })).toBeDisabled();
+    expect(within(meses).queryByRole("button", { name: "Ver abril de 2027" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
   });
 
   it("escolhe o Mês da fatura pelo gráfico de planejamento, sem mudar o Período", async () => {

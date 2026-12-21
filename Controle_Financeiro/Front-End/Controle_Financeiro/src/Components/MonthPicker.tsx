@@ -97,7 +97,8 @@ export function MonthPicker({
   const ehMes = value !== TODOS_OS_MESES;
   const mesAnterior = ehMes ? dayjs(`${value}-01`).subtract(1, "month").format("YYYY-MM") : null;
   const proximoMes = ehMes ? dayjs(`${value}-01`).add(1, "month").format("YYYY-MM") : null;
-  const anteriorHabilitado = mesAnterior !== null;
+  // No Período o passado sempre pode; no "Até" do gráfico expandido não pode ficar antes do "De".
+  const anteriorHabilitado = mesAnterior !== null && isMesDisponivel(mesAnterior);
   const proximoHabilitado = proximoMes !== null && isMesDisponivel(proximoMes);
   const dicaProximo = proximoMes !== null && !proximoHabilitado ? MENSAGEM_MES_SEM_LANCAMENTO : undefined;
   const classeSeta =

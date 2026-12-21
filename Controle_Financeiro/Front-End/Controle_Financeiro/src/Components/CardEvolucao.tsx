@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
@@ -34,8 +34,8 @@ export interface MesDaEvolucao {
 
 interface CardEvolucaoProps {
   dadosPorMes: MesDaEvolucao[];
-  period: 3 | 6 | 12;
-  setPeriod: (periodo: 3 | 6 | 12) => void;
+  /** Controles de período no cabeçalho do card (De, Até e atalhos no gráfico expandido). */
+  controles?: ReactNode;
   mesSelecionado: string;
   escolherMesDoGrafico: (chave: string) => void;
   mesDisponivel: (chave: string) => boolean;
@@ -44,7 +44,7 @@ interface CardEvolucaoProps {
 }
 
 /** Card Evolução financeira: receita com a parte gasta, investimento ao lado; clicar num mês escolhe o Período. */
-export function CardEvolucao({ dadosPorMes, period, setPeriod, mesSelecionado, escolherMesDoGrafico, mesDisponivel, telaPequena }: CardEvolucaoProps) {
+export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherMesDoGrafico, mesDisponivel, telaPequena }: CardEvolucaoProps) {
   // No celular o gráfico rola na horizontal: mostra o mês escolhido no meio (ou, sem mês escolhido, os mais recentes).
   const rolagemEvolucaoRef = useRef<HTMLDivElement>(null);
   const indiceMesNoGrafico = dadosPorMes.findIndex((item) => item.chave === mesSelecionado);
@@ -81,25 +81,12 @@ export function CardEvolucao({ dadosPorMes, period, setPeriod, mesSelecionado, e
           sobretitulo="Visão de longo prazo"
           titulo="Evolução financeira"
           icone={<IconeGrafico />}
-          acoes={
-            <div className="inline-flex w-fit rounded-lg bg-espuma p-0.5" aria-label="Período do gráfico">
-              {[3, 6, 12].map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPeriod(p as 3 | 6 | 12)}
-                  aria-pressed={period === p}
-                  className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${period === p ? "bg-white text-abismo shadow-sm" : "text-texto-suave hover:text-abismo"}`}
-                >
-                  {p} meses
-                </button>
-              ))}
-            </div>
-          }
+          acoes={controles}
         >
           {/* No celular, com muitos meses, o gráfico rola na horizontal em vez de espremer as barras.
               O eixo de valores fica fixo à esquerda, fora da rolagem, para continuar visível. */}
           <div data-testid="area-evolucao" className="relative mx-auto flex w-full" style={{ maxWidth: LARGURA_EIXO_EVOLUCAO + dadosPorMes.length * LARGURA_MAXIMA_MES }}>
-            <div data-testid="eixo-evolucao" className="h-72 w-15 shrink-0 sm:h-48" aria-hidden="true">
+            <div data-testid="eixo-evolucao" className="h-72 w-15 shrink-0 sm:h-80" aria-hidden="true">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dadosPorMes} barGap={4} barCategoryGap="12%" margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                   <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "transparent", fontSize: 11 }} />
@@ -116,7 +103,7 @@ export function CardEvolucao({ dadosPorMes, period, setPeriod, mesSelecionado, e
               </ResponsiveContainer>
             </div>
             <div ref={rolagemEvolucaoRef} data-testid="rolagem-evolucao" className="min-w-0 flex-1 overflow-x-auto">
-              <div data-testid="grafico-evolucao" className="h-72 w-full sm:h-48 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: dadosPorMes.length * LARGURA_MINIMA_MES }}>
+              <div data-testid="grafico-evolucao" className="h-72 w-full sm:h-80 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: dadosPorMes.length * LARGURA_MINIMA_MES }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={dadosPorMes}

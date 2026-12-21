@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MiniEvolucao } from "./MiniEvolucao";
@@ -88,6 +89,50 @@ describe("MiniEvolucao", () => {
     expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
     // O foco vai para o X, para fechar com Enter também.
     expect(screen.getByRole("button", { name: "Fechar" })).toHaveFocus();
+  });
+});
+
+describe("MiniEvolucao: gráfico expandido", () => {
+  it("tem o botão de expandir com área de toque de 40px, que avisa o Resumo", async () => {
+    const onExpandir = vi.fn();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} onExpandir={onExpandir} />);
+
+    const botao = screen.getByRole("button", { name: "Expandir gráfico de evolução" });
+    expect(botao).toHaveClass("alvo-toque");
+    await userEvent.click(botao);
+    expect(onExpandir).toHaveBeenCalledTimes(1);
+  });
+
+  it("no celular de 360px o título não quebra linha: fonte um pouco menor e botões mais juntos", () => {
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} onExpandir={vi.fn()} />);
+
+    expect(screen.getByRole("heading", { name: "Evolução · 12 meses" })).toHaveClass("whitespace-nowrap", "text-[15px]", "sm:text-base");
+    const grupo = screen.getByRole("group", { name: "Período do mini gráfico" });
+    expect(grupo).toHaveClass("gap-1");
+    expect(grupo).not.toHaveClass("gap-2");
+    for (const botao of within(grupo).getAllByRole("button")) expect(botao).toHaveClass("px-1", "sm:px-1.5");
+    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).not.toHaveClass("ml-1");
+  });
+});
+
+describe("MiniEvolucao com 12 meses", () => {
+  it("com mais de 10 colunas usa barras finas e mostra o nome de um mês sim, um não, sempre com o mês escolhido", () => {
+    const meses = Array.from({ length: 16 }, (_, i) => {
+      const data = dayjs("2026-01-01").add(i, "month");
+      return { ...MESES[0], mes: data.format("MM/YY"), chave: data.format("YYYY-MM") };
+    });
+    render(<MiniEvolucao dados={meses} selecionado="2026-12" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    const nomes = screen.getAllByTestId("nome-mini-mes");
+    const visiveis = nomes.filter((nome) => !nome.classList.contains("invisible")).map((nome) => nome.textContent);
+    expect(visiveis).toEqual(["fev", "abr", "jun", "ago", "out", "dez", "fev", "abr"]);
+    expect(screen.getAllByTestId("mini-mes")[11].querySelector("[data-parte=gasto]")?.parentElement).toHaveClass("w-2.5");
+  });
+
+  it("com até 10 colunas mostra o nome de todos os meses", () => {
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    expect(screen.getAllByTestId("nome-mini-mes").every((nome) => !nome.classList.contains("invisible"))).toBe(true);
   });
 });
 
