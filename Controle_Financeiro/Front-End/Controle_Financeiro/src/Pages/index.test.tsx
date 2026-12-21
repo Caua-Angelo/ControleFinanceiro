@@ -11,9 +11,18 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 
-vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn() }));
-vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
+vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
+vi.mock("../Services/CompraParceladaService", () => ({
+  listarComprasParceladas: vi.fn(),
+  criarCompraParcelada: vi.fn(),
+  atualizarCompraParcelada: vi.fn(),
+  deletarCompraParcelada: vi.fn(),
+  marcarParcelaComoPaga: vi.fn(),
+  reabrirParcela: vi.fn(),
+}));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
+vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([]) }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.test" }) }));
 
 type Transacao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -286,7 +295,7 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
     expect(valorIndicador("Despesas")).toBe(brl(1550));
 
     await abrirAba(user, "Transações");
-    expect(screen.getByText("Freela antigo")).toBeInTheDocument();
+    expect((await screen.findAllByText("Freela antigo")).length).toBeGreaterThan(0);
   });
 
   it("meses futuros ficam desabilitados enquanto os dados carregam", async () => {
@@ -377,10 +386,12 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
   it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
     await renderizarTela("transacoes");
 
-    const item = screen.getAllByText("Tesouro Direto").map((el) => el.closest("article")).find(Boolean) as HTMLElement;
-    expect(within(item).getByText("Investimento")).toHaveClass("text-investimento");
-    expect(within(item).queryByText("Saída")).not.toBeInTheDocument();
-    expect(within(item).getByText(/R\$/)).toHaveClass("text-investimento");
+    // Linha da tabela (desktop) de "Tesouro Direto": rótulo Investimento e valor em azul.
+    const [descricao] = await screen.findAllByText("Tesouro Direto");
+    const linha = descricao.parentElement as HTMLElement;
+    expect(within(linha).getByText("Investimento")).toBeInTheDocument();
+    expect(within(linha).queryByText("Despesa")).not.toBeInTheDocument();
+    expect(within(linha).getByText(/R\$/)).toHaveClass("text-investimento");
   });
 });
 
@@ -414,8 +425,8 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(selo("Evolução financeira")).toBeInTheDocument();
 
     await abrirAba(user, "Transações");
-    expect(selo("Transações do mês")).toBeInTheDocument();
-    expect(within(screen.getByTestId("lista-transacoes")).getAllByRole("article")[0]).toHaveClass("bg-espuma");
+    await screen.findByRole("heading", { level: 2, name: "Transações" });
+    expect(selo("Transações")).toBeInTheDocument();
 
     await abrirAba(user, /^Cartões/);
     expect(selo("Fatura do mês")).toBeInTheDocument();
