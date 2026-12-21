@@ -189,5 +189,30 @@ namespace ControleFinanceiro.Test.Unit.Domain
                 .Throw<DomainExceptionValidation>()
                 .WithMessage("A senha não pode ser vazia.");
         }
-    }
+    
+        [Fact]
+        public void RedefinirSenha_TrocaHashEIncrementaVersaoSessao()
+        {
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+            usuario.VersaoSessao.Should().Be(0);
+
+            usuario.RedefinirSenha("novoHash");
+            usuario.RedefinirSenha("outroHash");
+
+            usuario.HashSenha.Should().Be("outroHash");
+            usuario.VersaoSessao.Should().Be(2);
+        }
+
+        [Fact]
+        public void RedefinirSenha_HashVazio_NaoMudaVersao()
+        {
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+
+            Action act = () => usuario.RedefinirSenha("");
+
+            act.Should().Throw<DomainExceptionValidation>();
+            usuario.VersaoSessao.Should().Be(0);
+            usuario.HashSenha.Should().Be("hash");
+        }
+}
 }

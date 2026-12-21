@@ -1,5 +1,7 @@
-using ControleFinanceiro.API.Logging;
+﻿using ControleFinanceiro.API.Logging;
 using ControleFinanceiro.API.Middlewares;
+using ControleFinanceiro.API.Seguranca;
+using ControleFinanceiro.API.Workers;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Application.Services;
@@ -8,6 +10,7 @@ using ControleFinanceiro.Infra.Data.Repositories;
 using ControleFinanceiro.Infra.Data.Services;
 using ControleFinanceiro.Infraestructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -43,6 +46,32 @@ builder.Services.AddScoped<ICompraParceladaService, CompraParceladaService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
+// Recuperação de senha
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(new RecuperacaoSenhaOpcoes
+{
+    FrontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? "http://localhost:5173",
+});
+builder.Services.AddScoped<ITokenRecuperacaoSenhaRepository, TokenRecuperacaoSenhaRepository>();
+builder.Services.AddScoped<IRecuperacaoSenhaService, RecuperacaoSenhaService>();
+builder.Services.AddSingleton<FilaRecuperacaoSenha>();
+builder.Services.AddHostedService<ProcessadorRecuperacaoSenha>();
+if (EmailSenderFactory.UsaSmtp(builder.Configuration))
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+else
+    builder.Services.AddScoped<IEmailSender, LogEmailSender>();
+
+builder.Services.AddLimitesRecuperacaoSenha(builder.Configuration);
+
+// O Render fica na frente da API: o IP real vem no último valor de X-Forwarded-For.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var jwtKey = builder.Configuration["Jwt:Key"]!;
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -58,6 +87,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwtKey))
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = VersaoSessaoJwt.ValidarAsync
         };
     });
 
@@ -114,6 +147,8 @@ builder.Host.UseSerilog();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 app.Use(async (context, next) =>
 {
     context.Request.EnableBuffering();
@@ -130,6 +165,8 @@ if (!app.Environment.IsProduction())
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ControleFinanceiro.Test.Integration.Migrations;
 
+[Collection(PostgresMigrationCollection.Nome)]
 public sealed class InvestimentoMigrationTests
 {
     [Fact]
@@ -36,11 +37,11 @@ public sealed class InvestimentoMigrationTests
         var fixture = new PostgresMigrationFixture();
         await using var context = await fixture.CreateContextAsync();
 
-        var usuario = new Usuario("Usuario Teste", new DateOnly(1990, 1, 1), "migration@test.local", "hash");
+        var usuario = await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "migration@test.local");
         var categoriaInvestimento = new Categoria("Investimento", FinalidadeCategoria.Investimento);
         var categoriaDespesa = new Categoria("Despesa", FinalidadeCategoria.Despesa);
         var cartao = new Cartao("Cartao teste", "teste.png", 3, 10, usuario);
-        context.AddRange(usuario, categoriaInvestimento, categoriaDespesa, cartao);
+        context.AddRange(categoriaInvestimento, categoriaDespesa, cartao);
         await context.SaveChangesAsync();
 
         // Dados legados (despesa com categoria de investimento) são inválidos para o domínio atual,

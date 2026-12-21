@@ -16,6 +16,7 @@ namespace ControleFinanceiro.Infraestructure.Data
         public DbSet<Cartao> Cartao { get; set; }
         public DbSet<CompraParcelada> CompraParcelada { get; set; }
         public DbSet<Parcela> Parcela { get; set; }
+        public DbSet<TokenRecuperacaoSenha> TokenRecuperacaoSenha { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -28,6 +29,7 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.ApplyConfiguration(new ConfigurationCartao());
             builder.ApplyConfiguration(new ConfigurationCompraParcelada());
             builder.ApplyConfiguration(new ConfigurationParcela());
+            builder.ApplyConfiguration(new ConfigurationTokenRecuperacaoSenha());
 
             base.OnModelCreating(builder);
         }
