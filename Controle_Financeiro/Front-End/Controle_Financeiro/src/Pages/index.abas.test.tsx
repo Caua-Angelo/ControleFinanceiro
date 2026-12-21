@@ -4,16 +4,25 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
-import { listarTransacoes } from "../Services/TransacaoService";
+import { alterarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 
-vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn() }));
-vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
+vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
+vi.mock("../Services/CompraParceladaService", () => ({
+  listarComprasParceladas: vi.fn(),
+  criarCompraParcelada: vi.fn(),
+  atualizarCompraParcelada: vi.fn(),
+  deletarCompraParcelada: vi.fn(),
+  marcarParcelaComoPaga: vi.fn(),
+  reabrirParcela: vi.fn(),
+}));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
+vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 2 }]) }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.test" }) }));
 
 type Transacao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -58,7 +67,6 @@ async function renderizar(rota = "/") {
     <MemoryRouter initialEntries={[rota]}>
       <Routes>
         <Route path="/" element={<RelatorioFinanceiro />} />
-        <Route path="/transacao" element={<p>Tela de Transações</p>} />
         <Route path="/cartao" element={<p>Tela de Cartões</p>} />
       </Routes>
       <Endereco />
@@ -151,18 +159,95 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-03")).queryByText("Notebook (2x)")).not.toBeInTheDocument();
   });
 
-  it("Ver todas abre a aba Transações, que lista o mês e leva à tela de transações", async () => {
+  it("Ver todas abre a aba Transações, que é a tela única de transações do mês", async () => {
     const user = await renderizar();
 
     await user.click(screen.getByRole("button", { name: "Ver todas →" }));
 
     expect(screen.getByRole("tab", { name: "Transações" })).toHaveAttribute("aria-selected", "true");
-    const lista = screen.getByTestId("lista-transacoes");
-    expect(within(lista).getAllByRole("article")).toHaveLength(5);
-    expect(within(lista).getByText("Investimento")).toHaveClass("text-investimento");
+    const painel = screen.getByRole("tabpanel");
+    expect(await within(painel).findByRole("heading", { level: 2, name: "Transações" })).toBeInTheDocument();
+    for (const descricao of ["Salário", "Mercado", "Aluguel", "Tesouro Selic", "Jantar"]) {
+      expect((await within(painel).findAllByText(descricao)).length).toBeGreaterThan(0);
+    }
+    // Compra parcelada com parcela vencendo em dezembro.
+    expect(within(painel).getAllByText("Notebook").length).toBeGreaterThan(0);
+    // Sem o atalho para a página antiga; o cadastro fica no modal.
+    expect(screen.queryByRole("button", { name: /^Gerenciar transações/ })).not.toBeInTheDocument();
+    expect(within(painel).getByRole("button", { name: "+ Nova transação" })).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole("button", { name: /^Gerenciar transações/ }));
-    expect(screen.getByText("Tela de Transações")).toBeInTheDocument();
+  it("a aba Transações segue o tipo da barra e guarda o seletor em ?lista=", async () => {
+    const user = await renderizar("/?aba=transacoes");
+    const painel = screen.getByRole("tabpanel");
+    expect((await within(painel).findAllByText("Mercado")).length).toBeGreaterThan(0);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    expect(within(painel).getAllByText("Salário").length).toBeGreaterThan(0);
+    expect(within(painel).queryByText("Mercado")).not.toBeInTheDocument();
+
+    await user.click(within(painel).getByRole("button", { name: "Parceladas" }));
+    expect(screen.getByTestId("endereco")).toHaveTextContent("lista=parceladas");
+  });
+
+  it("excluir pela aba Transações recarrega o Resumo e atualiza os totais", async () => {
+    const user = await renderizar();
+    const despesas = () => Number(screen.getByTestId("valor-despesas").textContent!.replace(/[^\d,]/g, "").replace(",", "."));
+    const antes = despesas();
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    const painel = screen.getByRole("tabpanel");
+    await within(painel).findAllByText("Mercado");
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    vi.mocked(listarTransacoes).mockResolvedValue(transacoes.filter((t) => t.descricao !== "Mercado"));
+    const linha = within(painel).getAllByText("Mercado")[0].parentElement as HTMLElement;
+    await user.click(within(linha).getByRole("button", { name: "Excluir" }));
+
+    expect(deletarTransacao).toHaveBeenCalledWith(2);
+    await vi.waitFor(() => expect(within(painel).queryByText("Mercado")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    await vi.waitFor(() => expect(despesas()).toBeCloseTo(antes - 700));
+  });
+
+  it("editar pela aba Transações salva, fecha o modal e recarrega o Resumo", async () => {
+    const user = await renderizar();
+    const despesas = () => Number(screen.getByTestId("valor-despesas").textContent!.replace(/[^\d,]/g, "").replace(",", "."));
+    const antes = despesas();
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    const painel = screen.getByRole("tabpanel");
+    await within(painel).findAllByText("Mercado");
+
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    vi.mocked(listarTransacoes).mockResolvedValue(transacoes.map((t) => (t.descricao === "Mercado" ? { ...t, valor: 900 } : t)));
+    const linha = within(painel).getAllByText("Mercado")[0].parentElement as HTMLElement;
+    await user.click(within(linha).getByRole("button", { name: "Editar" }));
+    const valor = await screen.findByLabelText(/Valor/, { selector: "#input-valor" });
+    await user.clear(valor);
+    await user.type(valor, "900");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalledWith(2, expect.objectContaining({ valor: 900 })));
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument());
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    await vi.waitFor(() => expect(despesas()).toBeCloseTo(antes + 200));
+  });
+
+  it("Parceladas, na aba Cartões, abre a aba Transações já em Parceladas", async () => {
+    const user = await renderizar("/?aba=cartoes");
+
+    await user.click(screen.getByRole("button", { name: /^Parceladas/ }));
+
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=transacoes&lista=parceladas");
+    expect(await within(screen.getByRole("tabpanel")).findByRole("button", { name: "Parceladas" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("Parceladas, no resumo da fatura da Visão geral, abre a aba Transações já em Parceladas", async () => {
+    const user = await renderizar();
+
+    await user.click(within(screen.getByTestId("resumo-fatura")).getByRole("button", { name: /^Parceladas/ }));
+
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=transacoes&lista=parceladas");
   });
 
   it("Gerenciar cartões, na aba Cartões, abre a tela de cartões", async () => {
@@ -198,6 +283,22 @@ describe("Resumo com abas", () => {
     expect(dia("2026-11-01")).toBeInTheDocument();
     // E abre a caixinha com os dados de novembro dentro do mini card.
     expect(within(screen.getByTestId("mini-evolucao")).getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
+  });
+
+  it("no computador (com mouse) escolher um mês no mini gráfico muda o Período sem abrir a caixinha", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((consulta: string) => ({ matches: consulta.includes("hover: hover"), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    const user = await renderizar();
+
+    const novembro = within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: /^novembro de 2026/ });
+    await user.hover(novembro);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/novembro de 2026/i);
+    await user.click(novembro);
+
+    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {

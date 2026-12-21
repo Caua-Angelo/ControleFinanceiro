@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Inicial from "./Pages/index.tsx";
 import Categoria from "./Pages/Categoria.tsx";
-import Transacao from "./Pages/Transacao.tsx";
+import { RedirecionaTransacao } from "./routes/RedirecionaTransacao";
 import Layout from "./Components/layout.tsx";
 import { LoginPage } from "./Pages/LoginPage.tsx";
 import { PrivateRoute } from "./routes/PrivateRoute";
@@ -26,7 +26,7 @@ function App() {
         >
           <Route index element={<Inicial />} />
           <Route path="categoria" element={<Categoria />} />
-          <Route path="transacao" element={<Transacao />} />
+          <Route path="transacao" element={<RedirecionaTransacao />} />
           <Route path="cartao" element={<Cartao />} />
         </Route>
       </Routes>

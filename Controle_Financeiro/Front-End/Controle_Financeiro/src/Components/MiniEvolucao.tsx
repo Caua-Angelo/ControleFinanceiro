@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
 import { CaixaDoMes } from "./CaixaDoMes";
+import { DadosDoMes } from "./CustomTooltip";
+import { useTemHover } from "../Utils/useTemHover";
 import { formatarValor } from "../Utils/formatarValor";
 
 export interface MesDaMiniEvolucao {
@@ -33,13 +35,31 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   const maior = Math.max(1, ...dados.map((m) => Math.max(m.gasto + m.sobra, m.investimento)));
   const altura = (valor: number) => (valor > 0 ? Math.max(4, Math.round((valor / maior) * ALTURA_MAXIMA)) : 0);
 
-  // Caixinha com os dados do mês clicado: abre junto com a escolha do mês e fecha com o X, Esc ou clique fora.
+  // No computador (com mouse) os dados do mês aparecem numa dica ao passar o mouse ou pôr o foco, e o clique só escolhe o mês.
+  // No celular (só toque) o toque escolhe o mês e abre a caixinha, que fecha com o X, Esc ou toque fora.
+  const temHover = useTemHover();
+  const idDica = useId();
+  const [mesDaDica, setMesDaDica] = useState<string | null>(null);
   const [caixaAberta, setCaixaAberta] = useState(false);
-  const mesDaCaixa = caixaAberta ? dados.find((mes) => mes.chave === selecionado) : undefined;
+  const mesDaCaixa = caixaAberta && !temHover ? dados.find((mes) => mes.chave === selecionado) : undefined;
+  const indiceDaDica = mesDaDica === null ? -1 : dados.findIndex((mes) => mes.chave === mesDaDica);
+  const dica = indiceDaDica >= 0 ? dados[indiceDaDica] : undefined;
+  // A dica abre logo abaixo do mini card, sem cobrir as colunas, presa à borda do lado do mês.
+  const ladoDaDica = indiceDaDica < dados.length / 2 ? "left-2" : "right-2";
+
   const clicarMes = (chave: string) => {
     onEscolher(chave);
-    setCaixaAberta(true);
+    if (!temHover) setCaixaAberta(true);
   };
+
+  useEffect(() => {
+    if (mesDaDica === null) return;
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") setMesDaDica(null);
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [mesDaDica]);
 
   return (
     <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
@@ -72,6 +92,11 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               data-testid="mini-mes"
               disabled={!disponivel}
               aria-pressed={ativo}
+              aria-describedby={temHover && mesDaDica === mes.chave ? idDica : undefined}
+              onMouseEnter={temHover && disponivel ? () => setMesDaDica(mes.chave) : undefined}
+              onMouseLeave={temHover ? () => setMesDaDica(null) : undefined}
+              onFocus={temHover ? () => setMesDaDica(mes.chave) : undefined}
+              onBlur={temHover ? () => setMesDaDica(null) : undefined}
               aria-label={`${nome.format("MMMM [de] YYYY")}: receitas ${formatarValor(mes.receita)}, investimentos ${formatarValor(mes.investimento)}`}
               onClick={() => clicarMes(mes.chave)}
               className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
@@ -94,6 +119,24 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
         <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-despesa" />parte gasta</li>
         <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-investimento" />investido</li>
       </ul>
+
+      {temHover && dica && (
+        // Dica sem receber o mouse (pointer-events-none), por cima do card de baixo, para não esconder o gráfico.
+        <div
+          id={idDica}
+          role="tooltip"
+          data-testid="dica-mini-mes"
+          className={`pointer-events-none absolute top-full z-20 mt-2 w-64 rounded-xl border border-borda bg-white px-4 py-3 shadow-lg shadow-abismo/25 ${ladoDaDica}`}
+        >
+          <p className="mb-3 text-sm font-bold text-abismo first-letter:uppercase">{dayjs(`${dica.chave}-01`).locale("pt-br").format("MMMM [de] YYYY")}</p>
+          <DadosDoMes
+            receita={dica.receita}
+            despesa={dica.gasto}
+            investimento={dica.investimento}
+            percentualGasto={dica.receita > 0 ? (dica.gasto / dica.receita) * 100 : null}
+          />
+        </div>
+      )}
 
       {mesDaCaixa && (
         // Presa à base do mini card, na largura dele, para não ficar cortada nem no celular.

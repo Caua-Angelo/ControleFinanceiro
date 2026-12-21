@@ -29,8 +29,6 @@ import { Finalidade } from "../Types/Finalidade";
 import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
-import { CardSecao } from "../Components/CardSecao";
-import { IconeRelogio } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
 import { partesDaBarra } from "../Utils/barraReceita";
 import { lancamentosDoMes } from "../Utils/calendario";
@@ -40,7 +38,8 @@ import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
 import { CardFatura } from "../Components/CardFatura";
 import { FaixaTotais } from "../Components/FaixaTotais";
-import { ListaTransacoes } from "../Components/ListaTransacoes";
+import { GestaoTransacoes } from "../Components/GestaoTransacoes";
+import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
 import { ResumoFatura } from "../Components/ResumoFatura";
 import { UltimasTransacoes } from "../Components/UltimasTransacoes";
@@ -49,15 +48,31 @@ dayjs.extend(customParseFormat);
 
 dayjs.locale("pt-br");
 
-const BOTAO_GERENCIAR =
-  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus:ring-4 focus:ring-tinta/30";
-
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
 
   const [parametros, setParametros] = useSearchParams();
 
   const aba = abaDaUrl(parametros.get("aba"));
+
+  // Seletor Todas / À vista / Parceladas da aba Transações, guardado em ?lista= (o link "Parceladas →" abre direto nele).
+  const listaDaUrl = parametros.get("lista");
+  const lista: TipoLancamento = TIPOS_DE_LANCAMENTO.includes(listaDaUrl as TipoLancamento) ? (listaDaUrl as TipoLancamento) : "todos";
+  const trocarLista = (nova: TipoLancamento) => {
+    setParametros(
+      (atuais) => {
+        const proximos = new URLSearchParams(atuais);
+        if (nova === "todos") proximos.delete("lista");
+        else proximos.set("lista", nova);
+        return proximos;
+      },
+      { replace: true },
+    );
+  };
+  const abrirParceladas = () => setParametros({ aba: "transacoes", lista: "parceladas" });
+
+  // Muda quando a aba Transações cria, edita ou exclui algo: o Resumo recarrega os totais.
+  const [versaoDados, setVersaoDados] = useState(0);
 
   const trocarAba = (nova: IdAbaResumo) => {
     setParametros(
@@ -92,8 +107,6 @@ export default function RelatorioFinanceiro() {
   const [loadingFaturas, setLoadingFaturas] = useState(true);
 
   const [mesFaturaSelecionado, setMesFaturaSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
-
-  const [animando, setAnimando] = useState(false);
 
   const [period, setPeriod] = useState<3 | 6 | 12>(6);
 
@@ -154,7 +167,7 @@ export default function RelatorioFinanceiro() {
     }
 
     carregarDados();
-  }, []);
+  }, [versaoDados]);
 
   const transacoesFiltradas = useMemo(() => {
     let resultados = [...transacoes];
@@ -173,14 +186,6 @@ export default function RelatorioFinanceiro() {
 
     return resultados;
   }, [mesSelecionado, tipoSelecionado, transacoes]);
-
-  useEffect(() => {
-    setAnimando(true);
-
-    const timeout = setTimeout(() => setAnimando(false), 200);
-
-    return () => clearTimeout(timeout);
-  }, [mesSelecionado, tipoSelecionado]);
 
   useEffect(() => {
     localStorage.setItem(
@@ -619,9 +624,6 @@ export default function RelatorioFinanceiro() {
 
   const mesFaturaCurto = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMM/YY");
 
-  const nomeMesSelecionado =
-    mesSelecionado === TODOS_OS_MESES ? "Todos os meses" : dayjs(`${mesSelecionado}-01`).locale("pt-br").format("MMMM [de] YYYY");
-
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "evolucao", rotulo: "Evolução" },
@@ -711,7 +713,7 @@ export default function RelatorioFinanceiro() {
                   total={totalFaturaAtual}
                   faturas={faturasPorCartao}
                   carregando={loadingFaturas}
-                  onParceladas={() => navigate("/transacao")}
+                  onParceladas={abrirParceladas}
                   onVerFatura={() => trocarAba("cartoes")}
                 />
                 <UltimasTransacoes transacoes={transacoesFiltradas} carregando={loading} onVerTodas={() => trocarAba("transacoes")} />
@@ -723,20 +725,7 @@ export default function RelatorioFinanceiro() {
         {aba === "evolucao" && cardEvolucao}
 
         {aba === "transacoes" && (
-          <CardSecao
-            className="min-w-0"
-            sobretitulo="Atividade do mês"
-            titulo="Transações do mês"
-            icone={<IconeRelogio />}
-            descricao={<span className="first-letter:uppercase inline-block">{nomeMesSelecionado}</span>}
-            acoes={
-              <button onClick={() => navigate("/transacao")} className={BOTAO_GERENCIAR}>
-                Gerenciar transações <span>→</span>
-              </button>
-            }
-          >
-            <ListaTransacoes transacoes={transacoesFiltradas} loading={loading} animando={animando} filtrosAtivos={filtrosAtivos} limparFiltros={limparFiltros} />
-          </CardSecao>
+          <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={() => setVersaoDados((v) => v + 1)} />
         )}
 
         {aba === "cartoes" && (
@@ -749,7 +738,7 @@ export default function RelatorioFinanceiro() {
             loadingFaturas={loadingFaturas}
             totalFaturaAtual={totalFaturaAtual}
             quantidadeItensFatura={quantidadeItensFatura}
-            onParceladas={() => navigate("/transacao")}
+            onParceladas={abrirParceladas}
             onGerenciarCartoes={() => navigate("/cartao")}
           />
         )}

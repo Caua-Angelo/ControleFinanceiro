@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import Transacao from "./Transacao";
+import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
@@ -70,7 +71,7 @@ describe("Transações: cores da paleta Octapod", () => {
   it("mostra receita em verde, despesa em vermelho e investimento em azul na lista", async () => {
     render(
       <MemoryRouter>
-        <Transacao />
+        <GestaoTransacoes mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
       </MemoryRouter>,
     );
 
@@ -86,24 +87,28 @@ describe("Transações: layout dos cards", () => {
   function renderizar() {
     render(
       <MemoryRouter>
-        <Transacao />
+        <GestaoTransacoes mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
       </MemoryRouter>,
     );
   }
 
-  it("mostra os dois cards com título de nível 2 dentro da página de 1600px", async () => {
+  it("mostra a lista com título de nível 2 e abre o cadastro num modal pelo + Nova transação", async () => {
     renderizar();
 
-    const adicionar = await screen.findByRole("heading", { level: 2, name: "Adicionar transação" });
-    expect(screen.getByRole("heading", { level: 2, name: "Suas transações" })).toBeInTheDocument();
-    expect(adicionar.closest(".max-w-400")).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 2, name: "Transações" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Adicionar transação" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "+ Nova transação" }));
+    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+    expect(within(modal).getByRole("heading", { level: 2, name: "Adicionar transação" })).toBeInTheDocument();
   });
 
   it("diferencia o formulário (faixa roxa no topo) da lista, os dois com selo de ícone", async () => {
     renderizar();
 
-    const adicionar = (await screen.findByRole("heading", { level: 2, name: "Adicionar transação" })).closest("section");
-    const lista = screen.getByRole("heading", { level: 2, name: "Suas transações" }).closest("section");
+    const lista = (await screen.findByRole("heading", { level: 2, name: "Transações" })).closest("section");
+    await userEvent.click(screen.getByRole("button", { name: "+ Nova transação" }));
+    const adicionar = screen.getByRole("heading", { level: 2, name: "Adicionar transação" }).closest("section");
     expect(adicionar).toHaveAttribute("data-variante", "formulario");
     expect(lista).toHaveAttribute("data-variante", "clara");
     expect(within(adicionar as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();

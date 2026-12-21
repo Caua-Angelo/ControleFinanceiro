@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MiniEvolucao } from "./MiniEvolucao";
 import { ResumoFatura } from "./ResumoFatura";
@@ -88,6 +88,76 @@ describe("MiniEvolucao", () => {
     expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
     // O foco vai para o X, para fechar com Enter também.
     expect(screen.getByRole("button", { name: "Fechar" })).toHaveFocus();
+  });
+});
+
+describe("MiniEvolucao no computador (com mouse)", () => {
+  const comMouse = () =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("mostra a dica com os dados do mês ao passar o mouse e esconde ao tirar", async () => {
+    comMouse();
+    const user = userEvent.setup();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    const novembro = screen.getByRole("button", { name: /^novembro de 2026/ });
+    await user.hover(novembro);
+    const dica = screen.getByRole("tooltip");
+    expect(dica).toHaveTextContent(/novembro de 2026/i);
+    expect(dica).toHaveTextContent("Receitas");
+    expect(dica).toHaveTextContent("Despesas");
+    expect(dica).toHaveTextContent("Investimentos");
+    expect(within(dica).getByTestId("percentual-gasto")).toHaveTextContent("47%");
+    expect(novembro).toHaveAttribute("aria-describedby", dica.id);
+    // Presa ao mini card, logo abaixo dele (sem cobrir as colunas) e sem receber o mouse.
+    expect(screen.getByTestId("mini-evolucao")).toContainElement(dica);
+    expect(dica).toHaveClass("pointer-events-none", "top-full");
+
+    await user.unhover(novembro);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("mostra a dica no foco, esconde com Esc e fica presa à borda do lado do mês", async () => {
+    comMouse();
+    const user = userEvent.setup();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    // Primeira coluna (outubro): dica presa à esquerda.
+    screen.getByRole("button", { name: /^outubro de 2026/ }).focus();
+    expect(await screen.findByRole("tooltip")).toHaveClass("left-2");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    // Última coluna (janeiro): dica presa à direita.
+    screen.getByRole("button", { name: /^janeiro de 2027/ }).focus();
+    expect(await screen.findByRole("tooltip")).toHaveClass("right-2");
+  });
+
+  it("no computador o clique só escolhe o mês, sem abrir a caixinha", async () => {
+    comMouse();
+    const onEscolher = vi.fn();
+    const user = userEvent.setup();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={() => true} />);
+
+    await user.click(screen.getByRole("button", { name: /^outubro de 2026/ }));
+    expect(onEscolher).toHaveBeenCalledWith("2026-10");
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+  });
+
+  it("no celular (sem mouse) não mostra dica e o toque abre a caixinha", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    const user = userEvent.setup();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    const novembro = screen.getByRole("button", { name: /^novembro de 2026/ });
+    await user.hover(novembro);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await user.click(novembro);
+    expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
   });
 });
 
