@@ -1,3 +1,4 @@
+﻿using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infraestructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -5,10 +6,20 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ControleFinanceiro.Test.Fixtures;
 
+/// <summary>
+/// Os testes de migration recriam o schema do mesmo banco; rodam um de cada vez.
+/// </summary>
+[CollectionDefinition(Nome, DisableParallelization = true)]
+public sealed class PostgresMigrationCollection
+{
+    public const string Nome = "Migrations no Postgres";
+}
+
 public sealed class PostgresMigrationFixture
 {
     public const string PreviousMigration = "20261014214234_AdicionarCategoriaCompraParcelada";
     public const string InvestmentMigration = "20261213090000_ConverterDespesasParaInvestimentos";
+    public const string RecuperacaoSenhaMigration = "20261221085538_AdicionaRecuperacaoSenha";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 
@@ -49,5 +60,30 @@ public sealed class PostgresMigrationFixture
         await context.Database.ExecuteSqlRawAsync("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
         await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
         return context;
+    }
+
+    /// <summary>
+    /// Insere um usuário por SQL, só com as colunas que existiam antes das migrations novas,
+    /// e devolve a entidade anexada ao contexto (sem nova inserção) para montar os outros dados.
+    /// </summary>
+    public static async Task<Usuario> InserirUsuarioLegadoAsync(ApplicationDBContext context, string email)
+    {
+        var connection = context.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+            await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO public."Usuario" ("Nome", "Email", "HashSenha", "DataNascimento")
+            VALUES ('Usuario Teste', @email, 'hash', DATE '1990-01-01')
+            RETURNING "Id";
+            """;
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("email", email));
+        var id = Convert.ToInt32(await command.ExecuteScalarAsync());
+
+        var usuario = new Usuario("Usuario Teste", new DateOnly(1990, 1, 1), email, "hash");
+        typeof(Usuario).GetProperty(nameof(Usuario.Id))!.SetValue(usuario, id);
+        context.Attach(usuario);
+        return usuario;
     }
 }

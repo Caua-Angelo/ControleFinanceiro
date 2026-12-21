@@ -160,6 +160,41 @@ namespace ControleFinanceiro.Infra.Data.Migrations
                     b.ToTable("Parcela", "public");
                 });
 
+            modelBuilder.Entity("ControleFinanceiro.Domain.Models.TokenRecuperacaoSenha", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HashToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HashToken")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "CriadoEm");
+
+                    b.ToTable("TokenRecuperacaoSenha", "public");
+                });
+
             modelBuilder.Entity("ControleFinanceiro.Domain.Models.Transacao", b =>
                 {
                     b.Property<int>("Id")
@@ -226,6 +261,9 @@ namespace ControleFinanceiro.Infra.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("VersaoSessao")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.ToTable("Usuario", "public");
@@ -288,6 +326,17 @@ namespace ControleFinanceiro.Infra.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("CompraParcelada");
+                });
+
+            modelBuilder.Entity("ControleFinanceiro.Domain.Models.TokenRecuperacaoSenha", b =>
+                {
+                    b.HasOne("ControleFinanceiro.Domain.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Domain.Models.Transacao", b =>

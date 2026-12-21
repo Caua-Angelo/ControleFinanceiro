@@ -1,0 +1,32 @@
+using System.Security.Claims;
+using ControleFinanceiro.Domain.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+
+namespace ControleFinanceiro.API.Seguranca
+{
+    /// <summary>
+    /// Recusa JWT emitidos antes da última troca de senha: a claim "sv" precisa ser igual
+    /// à versão de sessão atual do usuário. Token sem "sv" (emitido antes desta mudança) conta como 0.
+    /// </summary>
+    public static class VersaoSessaoJwt
+    {
+        public const string Claim = "sv";
+
+        public static async Task ValidarAsync(TokenValidatedContext context)
+        {
+            var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(id, out var usuarioId))
+            {
+                context.Fail("Sessão inválida.");
+                return;
+            }
+
+            var versaoToken = int.TryParse(context.Principal!.FindFirstValue(Claim), out var sv) ? sv : 0;
+            var repositorio = context.HttpContext.RequestServices.GetRequiredService<IUsuarioRepository>();
+            var versaoAtual = await repositorio.GetVersaoSessaoAsync(usuarioId);
+
+            if (versaoAtual is null || versaoAtual.Value != versaoToken)
+                context.Fail("Sessão encerrada.");
+        }
+    }
+}

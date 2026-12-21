@@ -25,3 +25,12 @@ export async function Register(nome: string, dataNascimento: string, email: stri
 export function logout() {
   localStorage.removeItem("token");
 }
+
+export async function pedirRecuperacaoSenha(email: string): Promise<string> {
+  const response = await api.post("/auth/esqueci-senha", { email });
+  return response.data.mensagem;
+}
+
+export async function redefinirSenha(token: string, novaSenha: string): Promise<void> {
+  await api.post("/auth/redefinir-senha", { token, novaSenha });
+}

@@ -1,0 +1,58 @@
+using ControleFinanceiro.Domain.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace ControleFinanceiro.Test.Support;
+
+public sealed class ListaLogger<T> : ILogger<T>
+{
+    public List<string> Mensagens { get; } = new();
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        lock (Mensagens)
+            Mensagens.Add(formatter(state, exception));
+    }
+
+    public string Tudo
+    {
+        get { lock (Mensagens) return string.Join("\n", Mensagens); }
+    }
+}
+
+public sealed class RelogioFixo : TimeProvider
+{
+    public DateTimeOffset Agora { get; set; }
+
+    public RelogioFixo(DateTimeOffset agora) => Agora = agora;
+
+    public override DateTimeOffset GetUtcNow() => Agora;
+
+    public void Avancar(TimeSpan tempo) => Agora = Agora.Add(tempo);
+}
+
+public sealed class EmailSenderFalso : IEmailSender
+{
+    public List<(string Destinatario, string Nome, string Link)> Enviados { get; } = new();
+    public bool Falhar { get; set; }
+
+    public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
+    {
+        if (Falhar)
+            throw new System.Net.Mail.SmtpException("provedor fora do ar");
+        lock (Enviados)
+            Enviados.Add((destinatario, nome, link));
+        return Task.CompletedTask;
+    }
+
+    public string UltimoToken()
+    {
+        lock (Enviados)
+        {
+            var link = Enviados[^1].Link;
+            return link[(link.IndexOf("token=", StringComparison.Ordinal) + 6)..];
+        }
+    }
+}

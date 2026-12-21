@@ -1,0 +1,125 @@
+using System.Net;
+using System.Net.Mail;
+using ControleFinanceiro.Domain.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace ControleFinanceiro.Infra.Data.Services
+{
+    public static class EmailRecuperacaoSenha
+    {
+        public const string Assunto = "Recuperação de senha – Octapod";
+
+        public static string Corpo(string nome, string link) =>
+            $"""
+            Olá, {nome}!
+
+            Recebemos um pedido para criar uma nova senha na sua conta do Octapod.
+            Para criar a nova senha, abra o link abaixo. Ele vale por 30 minutos e só pode ser usado uma vez:
+
+            {link}
+
+            Se não foi você que pediu, pode ignorar este e-mail: a sua senha continua a mesma.
+            """;
+
+        public static string MascararEmail(string email)
+        {
+            var arroba = email.IndexOf('@');
+            if (arroba <= 0) return "***";
+            return $"{email[0]}***{email[arroba..]}";
+        }
+
+        public static string MascararLink(string link)
+        {
+            var inicio = link.IndexOf("token=", StringComparison.Ordinal);
+            if (inicio < 0) return link;
+            var token = link[(inicio + 6)..];
+            var final = token.Length > 4 ? token[^4..] : string.Empty;
+            return $"{link[..(inicio + 6)]}…{final}";
+        }
+    }
+
+    /// <summary>
+    /// Envia por SMTP (Brevo em produção). Com Email:PickupDirectory, grava o e-mail como arquivo .eml
+    /// nessa pasta em vez de enviar, para testes locais.
+    /// </summary>
+    public class SmtpEmailSender : IEmailSender
+    {
+        private readonly IConfiguration _config;
+
+        public SmtpEmailSender(IConfiguration config)
+        {
+            _config = config;
+        }
+
+        public MailMessage MontarMensagem(string destinatario, string nome, string link)
+        {
+            var remetente = _config["Email:From"]
+                ?? throw new InvalidOperationException("Email:From não configurado.");
+            var nomeRemetente = _config["Email:FromName"] ?? "Octapod";
+
+            var mensagem = new MailMessage
+            {
+                From = new MailAddress(remetente, nomeRemetente),
+                Subject = EmailRecuperacaoSenha.Assunto,
+                Body = EmailRecuperacaoSenha.Corpo(nome, link),
+                IsBodyHtml = false,
+                BodyEncoding = System.Text.Encoding.UTF8,
+                SubjectEncoding = System.Text.Encoding.UTF8,
+            };
+            mensagem.To.Add(destinatario);
+            return mensagem;
+        }
+
+        public async Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
+        {
+            using var mensagem = MontarMensagem(destinatario, nome, link);
+            using var cliente = new SmtpClient();
+
+            var pasta = _config["Email:PickupDirectory"];
+            if (!string.IsNullOrWhiteSpace(pasta))
+            {
+                Directory.CreateDirectory(pasta);
+                cliente.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
+                cliente.PickupDirectoryLocation = Path.GetFullPath(pasta);
+            }
+            else
+            {
+                cliente.Host = _config["Email:Host"]!;
+                cliente.Port = int.TryParse(_config["Email:Port"], out var porta) ? porta : 587;
+                cliente.EnableSsl = true;
+                cliente.Credentials = new NetworkCredential(_config["Email:User"], _config["Email:Password"]);
+            }
+
+            await cliente.SendMailAsync(mensagem, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Usado quando não há SMTP configurado: não envia nada e registra só dados mascarados.
+    /// </summary>
+    public class LogEmailSender : IEmailSender
+    {
+        private readonly ILogger<LogEmailSender> _logger;
+
+        public LogEmailSender(ILogger<LogEmailSender> logger)
+        {
+            _logger = logger;
+        }
+
+        public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
+        {
+            _logger.LogWarning(
+                "E-mail de recuperação de senha não enviado (SMTP não configurado). Destinatário {Destinatario}, link {Link}.",
+                EmailRecuperacaoSenha.MascararEmail(destinatario),
+                EmailRecuperacaoSenha.MascararLink(link));
+            return Task.CompletedTask;
+        }
+    }
+
+    public static class EmailSenderFactory
+    {
+        public static bool UsaSmtp(IConfiguration config) =>
+            !string.IsNullOrWhiteSpace(config["Email:Host"]) || !string.IsNullOrWhiteSpace(config["Email:PickupDirectory"]);
+    }
+}

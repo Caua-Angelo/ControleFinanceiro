@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
 import { login } from "../Services/AuthService";
 import toast from "react-hot-toast";
@@ -10,6 +10,8 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const mensagem = (location.state as { mensagem?: string } | null)?.mensagem;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +35,12 @@ export function LoginPage() {
           <h2 className="text-xl font-semibold text-abismo">Entrar no Sistema</h2>
           <p className="text-texto-suave text-sm">Acesse sua conta para continuar</p>
         </div>
+
+        {mensagem && (
+          <p role="status" className="mb-4 rounded-lg bg-receita/10 px-3 py-2 text-sm text-receita">
+            {mensagem}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
@@ -59,6 +67,15 @@ export function LoginPage() {
               className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
+            <div className="mt-1 text-right">
+              <button
+                type="button"
+                onClick={() => navigate("/esqueci-senha")}
+                className="alvo-toque text-sm font-semibold text-tinta hover:underline"
+              >
+                Esqueci minha senha
+              </button>
+            </div>
           </div>
 
           {/* Botão */}

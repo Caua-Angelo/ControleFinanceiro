@@ -64,5 +64,13 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
+    
+        public async Task<int?> GetVersaoSessaoAsync(int id)
+        {
+            return await _context.Usuario
+                .Where(u => u.Id == id)
+                .Select(u => (int?)u.VersaoSessao)
+                .FirstOrDefaultAsync();
+        }
     }
 }

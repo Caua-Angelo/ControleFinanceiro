@@ -41,6 +41,8 @@ namespace ControleFinanceiro.Infra.Data.Services
                 new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
                 new Claim(ClaimTypes.Email, usuario.Email),
                 new Claim(ClaimTypes.Name, usuario.Nome),
+                // versão da sessão: muda quando a senha é redefinida e derruba os tokens antigos
+                new Claim("sv", usuario.VersaoSessao.ToString()),
             };
 
             // monta o token com todas as informações:

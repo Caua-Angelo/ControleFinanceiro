@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Marca } from "../Components/Marca";
+import { pedirRecuperacaoSenha } from "../Services/AuthService";
+
+const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MENSAGEM_NEUTRA = "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.";
+
+export function EsqueciSenhaPage() {
+  const [email, setEmail] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [enviado, setEnviado] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErro(null);
+
+    if (!EMAIL_VALIDO.test(email.trim())) {
+      setErro("Informe um e-mail válido.");
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      const mensagem = await pedirRecuperacaoSenha(email.trim());
+      setEnviado(mensagem || MENSAGEM_NEUTRA);
+    } catch (error) {
+      const mensagem = axios.isAxiosError(error) ? error.response?.data?.mensagem : undefined;
+      setErro(mensagem ?? "Não foi possível enviar o pedido. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+        <div className="text-center mb-6">
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <h2 className="text-xl font-semibold text-abismo">Esqueci minha senha</h2>
+          <p className="text-texto-suave text-sm">Informe o e-mail da sua conta para receber um link de nova senha</p>
+        </div>
+
+        {enviado ? (
+          <div role="status" className="space-y-3 text-sm text-abismo">
+            <p>{enviado}</p>
+            <p className="text-texto-suave">O link vale por 30 minutos. Se não chegar em alguns minutos, olhe a caixa de spam.</p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <div>
+              <label htmlFor="email-recuperacao" className="block text-sm text-abismo mb-1">
+                Email
+              </label>
+              <input
+                id="email-recuperacao"
+                type="email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
+                required
+              />
+            </div>
+
+            {erro && (
+              <p role="alert" className="text-sm text-despesa">
+                {erro}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={enviando}
+            >
+              {enviando ? "Enviando..." : "Enviar link"}
+            </button>
+          </form>
+        )}
+
+        <p className="text-center text-sm text-texto-suave mt-4">
+          <button type="button" onClick={() => navigate("/login")} className="alvo-toque font-semibold text-tinta hover:underline">
+            Voltar para o login
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}

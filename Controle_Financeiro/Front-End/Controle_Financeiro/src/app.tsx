@@ -8,6 +8,8 @@ import { PrivateRoute } from "./routes/PrivateRoute";
 import { Toaster } from "react-hot-toast";
 import { RegisterPage } from "./Pages/RegisterPage.tsx";
 import Cartao from "./Pages/Cartao.tsx";
+import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
+import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
 
 function App() {
   return (
@@ -15,6 +17,8 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
 
         <Route
           path="/"

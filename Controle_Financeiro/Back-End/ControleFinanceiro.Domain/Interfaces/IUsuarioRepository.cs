@@ -14,6 +14,8 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task SaveAsync();
 
         Task<Usuario?> GetByEmailAsync(string email);
+
+        Task<int?> GetVersaoSessaoAsync(int id);
         
     }
 }

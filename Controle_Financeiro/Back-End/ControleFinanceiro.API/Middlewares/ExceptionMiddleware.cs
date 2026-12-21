@@ -2,6 +2,7 @@
 using ControleFinanceiro.Domain.Validation;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.API.Middlewares
 {
@@ -120,7 +121,51 @@ namespace ControleFinanceiro.API.Middlewares
             }
         }
 
-        private static string DeserializarBody(string body) => body;
+        private static readonly HashSet<string> CamposSensiveis = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "senha", "novaSenha", "confirmacaoSenha", "token", "email", "hashSenha",
+        };
+
+        /// <summary>
+        /// Devolve o corpo da requisição com senha, token e e-mail mascarados.
+        /// Corpo que não é JSON é registrado só pelo tamanho.
+        /// </summary>
+        public static string DeserializarBody(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body))
+                return string.Empty;
+
+            try
+            {
+                var json = JsonNode.Parse(body);
+                Mascarar(json);
+                return json?.ToJsonString() ?? string.Empty;
+            }
+            catch (JsonException)
+            {
+                return $"[corpo não JSON com {body.Length} caracteres]";
+            }
+        }
+
+        private static void Mascarar(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject objeto:
+                    foreach (var chave in objeto.Select(p => p.Key).ToList())
+                    {
+                        if (CamposSensiveis.Contains(chave))
+                            objeto[chave] = "***";
+                        else
+                            Mascarar(objeto[chave]);
+                    }
+                    break;
+                case JsonArray lista:
+                    foreach (var item in lista)
+                        Mascarar(item);
+                    break;
+            }
+        }
 
         private static async Task HandleExceptionAsync(HttpContext context, HttpStatusCode statusCode, string mensagem)
         {

@@ -17,6 +17,8 @@ namespace ControleFinanceiro.Domain.Models
 
         public string HashSenha { get; private set; } = null!;
 
+        public int VersaoSessao { get; private set; }
+
         public ICollection<Categoria> Categorias { get; private set; } = new List<Categoria>();
 
         protected Usuario() { }
@@ -37,6 +39,12 @@ namespace ControleFinanceiro.Domain.Models
                 "A senha não pode ser vazia.");
 
             HashSenha = novaSenhaHash;
+        }
+
+        public void RedefinirSenha(string novaSenhaHash)
+        {
+            AlterarSenha(novaSenhaHash);
+            VersaoSessao++;
         }
 
 

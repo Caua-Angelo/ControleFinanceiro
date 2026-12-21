@@ -45,22 +45,29 @@ function redirecionarParaLogin(): void {
   }
 }
 
-function ehRequisicaoDeLogin(url?: string): boolean {
+const ROTAS_PUBLICAS_DE_AUTH = ["/auth/login", "/auth/register", "/auth/esqueci-senha", "/auth/redefinir-senha"];
+
+// Rotas de autenticação que funcionam sem login: não levam o token salvo
+// e um erro nelas não manda para a tela de login.
+export function ehRotaPublicaDeAuth(url?: string): boolean {
   if (!url) return false;
 
+  let caminho: string;
   try {
-    const urlCompleta = new URL(url, api.defaults.baseURL || window.location.origin);
-    return urlCompleta.pathname.replace(/\/+$/, "").endsWith("/auth/login");
+    caminho = new URL(url, api.defaults.baseURL || window.location.origin).pathname;
   } catch {
-    return url.includes("/auth/login");
+    caminho = url;
   }
+
+  caminho = caminho.replace(/\/+$/, "").toLowerCase();
+  return ROTAS_PUBLICAS_DE_AUTH.some((rota) => caminho.endsWith(rota));
 }
 
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
 
-    if (!token) {
+    if (!token || ehRotaPublicaDeAuth(config.url)) {
       return config;
     }
 
@@ -80,7 +87,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401 && !ehRequisicaoDeLogin(error.config?.url)) {
+    if (error.response?.status === 401 && !ehRotaPublicaDeAuth(error.config?.url)) {
       redirecionarParaLogin();
     }
 
