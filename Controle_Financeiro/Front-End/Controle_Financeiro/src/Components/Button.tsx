@@ -66,7 +66,7 @@ export function Button({ label, onClick, className = "", variant = "primary", ic
             <button
               key={pagina}
               onClick={() => setPaginaAtual(pagina)}
-              className={`px-3 py-1 rounded ${paginaAtual === pagina ? "bg-tinta text-white" : "bg-espuma hover:bg-borda text-abismo"}`}
+              className={`alvo-toque px-3 py-1 rounded ${paginaAtual === pagina ? "bg-tinta text-white" : "bg-espuma hover:bg-borda text-abismo"}`}
             >
               {pagina}
             </button>

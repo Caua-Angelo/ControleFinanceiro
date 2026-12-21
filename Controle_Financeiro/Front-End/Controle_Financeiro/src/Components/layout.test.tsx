@@ -42,24 +42,35 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
   });
 
+  it("mostra no menu do computador só Categorias e Sair, sem Resumo, Transações e Cartões", () => {
+    renderizar();
+
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByRole("link", { name: "Categorias" })).toBeInTheDocument();
+    expect(within(banner).getByRole("button", { name: "Sair" })).toBeInTheDocument();
+    for (const nome of ["Resumo", "Transações", "Cartões"]) {
+      expect(within(banner).queryByRole("link", { name: nome })).not.toBeInTheDocument();
+    }
+  });
+
   it("tem no menu do celular os mesmos destinos do menu do computador", async () => {
     renderizar();
 
+    // Área de toque de 40px no botão do menu do celular.
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveClass("alvo-toque");
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const menu = screen.getByTestId("menu-mobile");
 
-    for (const nome of ["Resumo", "Categorias", "Transações", "Cartões"]) {
-      expect(within(menu).getByRole("link", { name: nome })).toBeInTheDocument();
-    }
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Categorias"]);
     expect(within(menu).getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
-  it("abre a tela de cartões pelo menu do celular", async () => {
-    renderizar();
+  it("abre a tela de categorias pelo menu do celular", async () => {
+    renderizar("/");
 
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Cartões" }));
+    await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Categorias" }));
 
-    expect(screen.getByText("Tela de Cartões")).toBeInTheDocument();
+    expect(screen.getByText("Tela de Categorias")).toBeInTheDocument();
   });
 });

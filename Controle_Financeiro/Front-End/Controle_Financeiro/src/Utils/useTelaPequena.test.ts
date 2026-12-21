@@ -35,4 +35,12 @@ describe("useTelaPequena", () => {
     const { result } = renderHook(() => useTelaPequena());
     expect(result.current).toBe(false);
   });
+
+  it("usa a consulta de mídia passada, como a de 768px do calendário", () => {
+    simularTela(true);
+    const { result } = renderHook(() => useTelaPequena("(max-width: 767px)"));
+
+    expect(result.current).toBe(true);
+    expect(window.matchMedia).toHaveBeenCalledWith("(max-width: 767px)");
+  });
 });

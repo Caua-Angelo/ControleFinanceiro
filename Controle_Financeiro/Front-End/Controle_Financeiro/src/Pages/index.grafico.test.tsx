@@ -45,7 +45,7 @@ describe("gráfico Evolução financeira", () => {
 
   it("desenha a coluna de receita/despesa e a barra de investimento com a mesma largura", async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/?aba=evolucao"]}>
         <RelatorioFinanceiro />
       </MemoryRouter>,
     );
@@ -62,7 +62,7 @@ describe("gráfico Evolução financeira", () => {
 
   it("escolhe o mês no Período ao clicar na coluna do gráfico", async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/?aba=evolucao"]}>
         <RelatorioFinanceiro />
       </MemoryRouter>,
     );
@@ -79,5 +79,7 @@ describe("gráfico Evolução financeira", () => {
     fireEvent.click(superficie, { clientX: 360, clientY: 150 });
 
     await waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026"));
+    // O clique também abre a caixinha com os dados de novembro dentro do card.
+    expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
   }, 20000);
 });

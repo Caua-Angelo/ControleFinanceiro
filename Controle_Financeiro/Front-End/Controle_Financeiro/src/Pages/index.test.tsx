@@ -80,19 +80,29 @@ function mockarDados({ transacoes = transacoesPadrao, compras = comprasPadrao } 
   vi.mocked(consultarCartoes).mockResolvedValue(cartoes);
 }
 
-async function renderizarTela() {
+type Aba = "visao-geral" | "evolucao" | "transacoes" | "cartoes";
+
+async function renderizarTela(aba: Aba = "visao-geral") {
   const user = userEvent.setup();
 
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[aba === "visao-geral" ? "/" : `/?aba=${aba}`]}>
       <RelatorioFinanceiro />
     </MemoryRouter>,
   );
 
-  // Espera os dados carregarem (o card da fatura sai de "Carregando...").
-  await screen.findByText(/lançamentos? neste mês/);
+  // Espera os dados carregarem (a aba Cartões passa a mostrar o total da fatura).
+  await esperarCarregar();
 
   return user;
+}
+
+async function esperarCarregar() {
+  await screen.findByRole("tab", { name: /^Cartões · / });
+}
+
+async function abrirAba(user: ReturnType<typeof userEvent.setup>, nome: "Visão geral" | "Evolução" | "Transações" | RegExp) {
+  await user.click(screen.getByRole("tab", { name: nome }));
 }
 
 const normalizar = (texto: string | null | undefined) => (texto ?? "").replace(/\s/g, " ");
@@ -101,10 +111,14 @@ function brl(valor: number) {
   return normalizar(valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 }
 
-function valorIndicador(nome: "Receitas" | "Despesas" | "Investimentos" | "Saldo final") {
-  const rotulo = screen.getAllByText(nome, { selector: "p" })[0];
+const ID_DO_INDICADOR = { Receitas: "receitas", Despesas: "despesas", Investimentos: "investimentos", "Saldo final": "saldo" } as const;
 
-  return normalizar(rotulo.nextElementSibling?.textContent);
+function elementoDoValor(nome: keyof typeof ID_DO_INDICADOR) {
+  return screen.getByTestId(`valor-${ID_DO_INDICADOR[nome]}`);
+}
+
+function valorIndicador(nome: keyof typeof ID_DO_INDICADOR) {
+  return normalizar(elementoDoValor(nome).textContent);
 }
 
 function totalFatura() {
@@ -163,17 +177,20 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+
 describe("Resumo financeiro: caracterização dos totais", () => {
   it("dezembro de 2026 soma despesa comum, despesa no cartão após o fechamento e parcela", async () => {
     localStorage.setItem("filtros-dashboard", JSON.stringify({ mes: "2026-12", tipo: "todos" }));
 
-    await renderizarTela();
+    const user = await renderizarTela();
 
     expect(valorIndicador("Receitas")).toBe(brl(5000));
     // 300 (Mercado) + 200 (cartão de novembro após o fechamento) + 150 (parcela).
     expect(valorIndicador("Despesas")).toBe(brl(650));
     expect(valorIndicador("Investimentos")).toBe(brl(1000));
     expect(valorIndicador("Saldo final")).toBe(brl(3350));
+
+    await abrirAba(user, /^Cartões/);
 
     expect(cabecalhoFatura()).toBe("dezembro de 2026");
     // 200 (cartão de novembro) + 150 (parcela de dezembro).
@@ -267,6 +284,8 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
     expect(valorIndicador("Receitas")).toBe(brl(5700));
     // 300 + 200 + 400 (transações) + 150 * 3 + 100 * 2 (parcelas).
     expect(valorIndicador("Despesas")).toBe(brl(1550));
+
+    await abrirAba(user, "Transações");
     expect(screen.getByText("Freela antigo")).toBeInTheDocument();
   });
 
@@ -292,7 +311,7 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
 
     liberarTransacoes(transacoesPadrao);
 
-    await screen.findByText(/lançamentos? neste mês/);
+    await esperarCarregar();
 
     expect(within(painel).getByRole("button", { name: "Próximo ano" })).toBeEnabled();
   });
@@ -300,7 +319,7 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
 
 describe("Resumo financeiro: fatura acompanha o seletor", () => {
   it("fatura acompanha o mês escolhido no seletor", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("cartoes");
 
     await escolherMes(user, 2027, "março");
 
@@ -310,7 +329,7 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
   });
 
   it("Todos os meses não muda o mês da fatura", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("cartoes");
 
     await escolherTodosOsMeses(user);
 
@@ -319,7 +338,7 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
   });
 
   it("trocar o Mês da fatura não muda o seletor principal", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("cartoes");
 
     await user.click(screen.getByRole("button", { name: /^Mês da fatura/ }));
     const painel = screen.getByRole("dialog", { name: "Escolher mês e ano" });
@@ -334,10 +353,6 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
 });
 
 describe("Resumo financeiro: cores da paleta Octapod", () => {
-  function elementoDoValor(nome: "Receitas" | "Despesas" | "Investimentos" | "Saldo final") {
-    return screen.getAllByText(nome, { selector: "p" })[0].nextElementSibling as HTMLElement;
-  }
-
   it("mostra receitas em verde, despesas em vermelho e investimentos em azul", async () => {
     await renderizarTela();
 
@@ -359,8 +374,8 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
     expect(elementoDoValor("Saldo final")).toHaveClass("text-despesa-clara");
   });
 
-  it("mostra investimento nas últimas transações como Investimento, na cor de investimento", async () => {
-    await renderizarTela();
+  it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
+    await renderizarTela("transacoes");
 
     const item = screen.getAllByText("Tesouro Direto").map((el) => el.closest("article")).find(Boolean) as HTMLElement;
     expect(within(item).getByText("Investimento")).toHaveClass("text-investimento");
@@ -371,106 +386,85 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
 
 describe("Resumo financeiro: layout dos cards", () => {
   it("junta as colunas da evolução: a área do gráfico tem largura máxima pelo número de meses e fica centralizada", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("evolucao");
 
     const area = screen.getByTestId("area-evolucao");
     expect(area).toHaveClass("mx-auto");
     const largura6 = parseInt(area.style.maxWidth, 10);
     expect(largura6).toBeGreaterThan(0);
 
+    // Área de toque de 40px nos botões de período.
+    for (const nome of ["3 meses", "6 meses", "12 meses"]) expect(screen.getByRole("button", { name: nome })).toHaveClass("alvo-toque");
     await user.click(screen.getByRole("button", { name: "12 meses" }));
     expect(parseInt(screen.getByTestId("area-evolucao").style.maxWidth, 10)).toBeGreaterThan(largura6);
   });
 
-  it("dá a cada indicador o fundo tingido e a faixa da própria cor, com o saldo escuro", async () => {
+  it("mostra o saldo final em bloco escuro e os totais em grade 2x2 no celular", async () => {
     await renderizarTela();
 
-    expect(screen.getByTestId("indicador-receitas")).toHaveClass("bg-receita/6", "border-l-4", "border-l-receita");
-    expect(screen.getByTestId("indicador-despesas")).toHaveClass("bg-despesa/6", "border-l-4", "border-l-despesa");
-    expect(screen.getByTestId("indicador-investimentos")).toHaveClass("bg-investimento/6", "border-l-4", "border-l-investimento");
     expect(screen.getByTestId("indicador-saldo")).toHaveClass("bg-abismo");
+    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
 
-  it("dá selo de ícone aos três cards, cabeçalho escuro à Fatura e linhas em espuma às Últimas transações", async () => {
-    await renderizarTela();
+  it("dá selo de ícone aos cards de Evolução, Transações e Fatura, cabeçalho escuro à Fatura e linhas em espuma na lista", async () => {
+    const user = await renderizarTela("evolucao");
 
-    for (const nome of ["Evolução financeira", "Últimas transações", "Fatura do mês"]) {
-      const secao = screen.getByRole("heading", { level: 2, name: nome }).closest("section") as HTMLElement;
-      expect(within(secao).getByTestId("selo-card")).toBeInTheDocument();
-    }
+    const selo = (nome: string) => within(screen.getByRole("heading", { level: 2, name: nome }).closest("section") as HTMLElement).getByTestId("selo-card");
+
+    expect(selo("Evolução financeira")).toBeInTheDocument();
+
+    await abrirAba(user, "Transações");
+    expect(selo("Transações do mês")).toBeInTheDocument();
+    expect(within(screen.getByTestId("lista-transacoes")).getAllByRole("article")[0]).toHaveClass("bg-espuma");
+
+    await abrirAba(user, /^Cartões/);
+    expect(selo("Fatura do mês")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Fatura do mês" }).closest("section")).toHaveAttribute("data-variante", "escura");
-    const linha = within(screen.getByTestId("lista-ultimas")).getAllByRole("article")[0];
-    expect(linha).toHaveClass("bg-espuma");
   });
 
-  it("fica dentro da página de 1280px com os títulos das seções", async () => {
+  it("fica dentro da página de 1600px com o título do Resumo para leitores de tela", async () => {
     await renderizarTela();
 
-    for (const titulo of ["Evolução financeira", "Últimas transações", "Fatura do mês"]) {
-      expect(screen.getByRole("heading", { level: 2, name: titulo })).toBeInTheDocument();
-    }
-    expect(screen.getByRole("heading", { level: 1, name: "Resumo financeiro" }).closest(".max-w-400")).not.toBeNull();
+    const titulo = screen.getByRole("heading", { level: 1, name: "Resumo financeiro" });
+    expect(titulo).toHaveClass("sr-only");
+    expect(titulo.closest(".max-w-400")).not.toBeNull();
   });
 
-  it("mostra os indicadores um por linha no celular e com o valor sem quebra", async () => {
+  it("mostra os totais com o valor sem quebra", async () => {
     await renderizarTela();
 
-    expect(screen.getByTestId("indicadores")).toHaveClass("grid-cols-1", "sm:grid-cols-2", "lg:grid-cols-4");
-    for (const nome of ["Receitas", "Despesas", "Investimentos", "Saldo final"]) {
-      const valor = screen.getAllByText(nome, { selector: "p" })[0].nextElementSibling as HTMLElement;
-      expect(valor).toHaveClass("whitespace-nowrap");
-      expect(valor).not.toHaveClass("wrap-break-word");
+    for (const nome of ["Receitas", "Despesas", "Investimentos", "Saldo final"] as const) {
+      expect(elementoDoValor(nome)).toHaveClass("whitespace-nowrap");
+      expect(elementoDoValor(nome)).not.toHaveClass("wrap-break-word");
     }
   });
 
-  it("mostra o total da fatura sem quebra", async () => {
-    await renderizarTela();
+  it("mostra o total da fatura sem quebra e o conteúdo da fatura em duas colunas", async () => {
+    await renderizarTela("cartoes");
 
     expect(screen.getByTestId("total-fatura")).toHaveClass("whitespace-nowrap");
-  });
-
-  it("põe Evolução financeira e Últimas transações lado a lado, cada uma com metade, e a Fatura do mês embaixo na largura toda", async () => {
-    await renderizarTela();
-
-    const linha = screen.getByTestId("colunas-resumo");
-    expect(linha).toHaveClass("items-stretch", "lg:grid-cols-2");
-    expect(linha).toContainElement(screen.getByRole("heading", { name: "Evolução financeira" }));
-    expect(linha).toContainElement(screen.getByRole("heading", { name: "Últimas transações" }));
-    expect(linha).not.toContainElement(screen.getByRole("heading", { name: "Fatura do mês" }));
-
-    const fatura = screen.getByRole("heading", { name: "Fatura do mês" }).closest("section");
-    expect(fatura?.className).not.toMatch(/col-span/);
-  });
-
-  it("rola a lista de Últimas transações dentro do card no computador, sem sobrar bloco vazio", async () => {
-    await renderizarTela();
-
-    expect(screen.getByTestId("lista-ultimas")).toHaveClass("lg:absolute", "lg:inset-0", "lg:overflow-y-auto");
-  });
-
-  it("divide o conteúdo da fatura em duas colunas para a fatura ficar mais baixa", async () => {
-    await renderizarTela();
-
     expect(screen.getByTestId("conteudo-fatura")).toHaveClass("lg:grid-cols-2");
   });
 
   it("não mostra mais o saldo acumulado no gráfico de evolução", async () => {
-    await renderizarTela();
+    await renderizarTela("evolucao");
 
     expect(screen.queryByText("Saldo acumulado")).not.toBeInTheDocument();
   });
 
   it("dá mais altura aos gráficos no celular", async () => {
-    await renderizarTela();
+    const user = await renderizarTela("evolucao");
 
     // Mais alto no celular; no computador, 25% mais baixo que antes (h-64 → h-48).
     expect(screen.getByTestId("grafico-evolucao")).toHaveClass("h-72", "sm:h-48");
     expect(screen.getByTestId("eixo-evolucao")).toHaveClass("h-72", "sm:h-48");
+
+    await abrirAba(user, /^Cartões/);
     expect(screen.getByTestId("grafico-fatura")).toHaveClass("h-44");
   });
 
   it("mostra a legenda (receitas, despesas como parte da receita e investimentos) fora da rolagem", async () => {
-    await renderizarTela();
+    await renderizarTela("evolucao");
 
     const legenda = screen.getByTestId("legenda-evolucao");
     expect(within(legenda).getByText("Receitas")).toBeInTheDocument();
@@ -481,7 +475,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   });
 
   it("faz o gráfico de evolução rolar na horizontal em vez de espremer as barras", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("evolucao");
 
     expect(screen.getByTestId("rolagem-evolucao")).toHaveClass("overflow-x-auto");
     expect(screen.getByTestId("rolagem-evolucao")).not.toContainElement(screen.getByTestId("eixo-evolucao"));
@@ -494,7 +488,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   });
 
   it("usa o mesmo seletor de mês no Mês da fatura, sem campo de data do navegador", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("cartoes");
 
     expect(document.querySelector('input[type="month"]')).toBeNull();
 
@@ -509,7 +503,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   });
 
   it("mostra o nome completo do cartão ao passar o mouse no seletor de cartões", async () => {
-    await renderizarTela();
+    await renderizarTela("cartoes");
 
     const nomes = screen.getAllByText("Nubank", { selector: "p" });
     expect(nomes.some((nome) => nome.getAttribute("title") === "Nubank")).toBe(true);
@@ -518,7 +512,7 @@ describe("Resumo financeiro: layout dos cards", () => {
 
 describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
   it("escolhe o mês no Período pelo gráfico Evolução financeira, também pelo teclado (Tab e Enter)", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("evolucao");
 
     const meses = screen.getByTestId("meses-evolucao");
     const novembro = within(meses).getByRole("button", { name: "Ver novembro de 2026" });
@@ -526,26 +520,58 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
     await user.keyboard("{Enter}");
 
     expect(seletorPeriodo()).toHaveTextContent("Novembro de 2026");
-    // A fatura acompanha o mês escolhido, como no seletor de Período.
-    expect(cabecalhoFatura()).toBe("novembro de 2026");
     expect(within(meses).getByRole("button", { name: "Ver novembro de 2026" })).toHaveAttribute("aria-pressed", "true");
+
+    // A fatura acompanha o mês escolhido, como no seletor de Período.
+    await abrirAba(user, /^Cartões/);
+    expect(cabecalhoFatura()).toBe("novembro de 2026");
   });
 
-  it("mostra abaixo do gráfico os dados do mês escolhido", async () => {
-    const user = await renderizarTela();
+  it("abre a caixinha com os dados do mês ao escolher um mês no gráfico e fecha com Esc, com o botão e clicando fora", async () => {
+    const user = await renderizarTela("evolucao");
+    const abrirDezembro = async () => {
+      within(screen.getByTestId("meses-evolucao")).getByRole("button", { name: "Ver dezembro de 2026" }).focus();
+      await user.keyboard("{Enter}");
+      return screen.getByRole("dialog", { name: /dezembro de 2026/i });
+    };
 
-    // Dezembro/2026 no gráfico: receita 5000 e despesa 650 (mercado, compra no cartão e parcela) → 13% da receita gasto.
-    expect(screen.getByTestId("resumo-mes-grafico")).toHaveTextContent(/dezembro de 2026/i);
-    expect(screen.getByTestId("resumo-mes-grafico")).toHaveTextContent(`Receitas ${brl(5000)}`);
-    expect(screen.getByTestId("resumo-mes-grafico")).toHaveTextContent("13% da receita gasto");
+    // Fechada até escolher um mês no gráfico; a linha de texto abaixo do gráfico não existe mais.
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("resumo-mes-grafico")).not.toBeInTheDocument();
 
-    within(screen.getByTestId("meses-evolucao")).getByRole("button", { name: "Ver novembro de 2026" }).focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByTestId("resumo-mes-grafico")).toHaveTextContent(/novembro de 2026/i);
+    // Dezembro/2026 no gráfico: receita 5000, despesa 650 (mercado, compra no cartão e parcela), investimento 1000 → 13%.
+    const caixa = await abrirDezembro();
+    expect(caixa).toHaveTextContent(`Receitas${brl(5000)}`);
+    expect(caixa).toHaveTextContent(`Despesas${brl(650)}`);
+    expect(caixa).toHaveTextContent(`Investimentos${brl(1000)}`);
+    expect(within(caixa).getByTestId("percentual-gasto")).toHaveTextContent("13%");
+    // Dentro da área do gráfico, sem ficar cortada pela rolagem.
+    expect(screen.getByTestId("area-evolucao")).toContainElement(caixa);
+    expect(screen.getByTestId("rolagem-evolucao")).not.toContainElement(caixa);
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: /dezembro de 2026/i })).not.toBeInTheDocument();
+
+    await abrirDezembro();
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+
+    await abrirDezembro();
+    await user.click(screen.getByRole("heading", { name: "Evolução financeira" }));
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+  });
+
+  it("não abre a caixinha para um mês futuro sem lançamento", async () => {
+    const user = await renderizarTela("evolucao");
+
+    const abril = within(screen.getByTestId("meses-evolucao")).getByRole("button", { name: "Ver abril de 2027" });
+    expect(abril).toBeDisabled();
+    await user.click(abril);
+    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
   });
 
   it("não deixa escolher pelo gráfico um mês futuro sem lançamento", async () => {
-    await renderizarTela();
+    await renderizarTela("evolucao");
 
     const meses = screen.getByTestId("meses-evolucao");
     // Março/2027 tem parcela; abril/2027 não tem nada.
@@ -554,7 +580,7 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
   });
 
   it("escolhe o Mês da fatura pelo gráfico de planejamento, sem mudar o Período", async () => {
-    const user = await renderizarTela();
+    const user = await renderizarTela("cartoes");
 
     const janeiro = within(screen.getByTestId("meses-fatura")).getByRole("button", { name: "Ver janeiro de 2027" });
     janeiro.focus();

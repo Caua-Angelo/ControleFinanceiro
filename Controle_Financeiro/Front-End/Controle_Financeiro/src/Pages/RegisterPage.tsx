@@ -110,7 +110,7 @@ export function RegisterPage() {
           </div>
           <p className="text-center text-sm text-texto-suave mt-4">
             Já possui uma conta?{" "}
-            <button type="button" onClick={() => navigate("/login")} className="font-semibold text-tinta hover:underline">
+            <button type="button" onClick={() => navigate("/login")} className="alvo-toque font-semibold text-tinta hover:underline">
               Entrar
             </button>
           </p>

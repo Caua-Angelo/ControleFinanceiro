@@ -24,3 +24,21 @@ export function colunaClicada({ clienteX, esquerda, largura, inicioColunas, fimC
 
   return Math.floor((x / larguraColunas) * quantidade);
 }
+
+
+// Mês clicado num gráfico: pela posição do clique; se o gráfico não tem tamanho medido (testes), pelo mês que o Recharts marcou.
+export function indiceDoClique(
+  evento: { clientX?: number; currentTarget?: EventTarget | null } | undefined,
+  indiceMarcado: unknown,
+  inicioColunas: number,
+  fimColunas: number,
+  quantidade: number,
+): number | null {
+  const alvo = evento?.currentTarget as HTMLElement | null | undefined;
+  const area = alvo?.getBoundingClientRect?.();
+  if (area && area.width > 0 && typeof evento?.clientX === "number") {
+    return colunaClicada({ clienteX: evento.clientX, esquerda: area.left, largura: area.width, inicioColunas, fimColunas, quantidade });
+  }
+  const indice = Number(indiceMarcado);
+  return Number.isInteger(indice) ? indice : null;
+}

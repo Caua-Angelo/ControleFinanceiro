@@ -1,19 +1,11 @@
 import { Link, Outlet } from "react-router-dom";
 import { useState } from "react";
 
-import category from "../assets/category.png";
-import Finance from "../assets/finance.png";
-import transaction from "../assets/transaction.png";
-import creditCard from "../assets/credit-card.png";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 
-const destinos = [
-  { para: "/", rotulo: "Resumo", icone: Finance },
-  { para: "/categoria", rotulo: "Categorias", icone: category },
-  { para: "/transacao", rotulo: "Transações", icone: transaction },
-  { para: "/cartao", rotulo: "Cartões", icone: creditCard },
-];
+// O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
+const destinos = [{ para: "/categoria", rotulo: "Categorias" }];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,18 +34,17 @@ export default function Layout() {
             <div className="hidden md:flex items-center gap-2">
               {destinos.map((d) => (
                 <Link key={d.para} to={d.para} className={menuLink}>
-                  <img src={d.icone} alt="" className="w-6 h-6" />
                   {d.rotulo}
                 </Link>
               ))}
 
-              <button onClick={logout} className={`${menuLink} ml-2`}>
+              <button onClick={logout} className={menuLink}>
                 Sair
               </button>
             </div>
 
             {/* Botão mobile */}
-            <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-white text-2xl px-2" aria-label="Abrir menu">
+            <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label="Abrir menu">
               ☰
             </button>
           </div>
@@ -63,7 +54,6 @@ export default function Layout() {
             <div className="md:hidden mt-4 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
               {destinos.map((d) => (
                 <Link key={d.para} to={d.para} onClick={closeMenu} className={menuLink}>
-                  <img src={d.icone} alt="" className="w-6 h-6" />
                   {d.rotulo}
                 </Link>
               ))}
@@ -87,4 +77,4 @@ export default function Layout() {
   );
 }
 
-const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-white hover:bg-oceano transition-colors";
+const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white/85 hover:bg-oceano hover:text-white transition-colors";

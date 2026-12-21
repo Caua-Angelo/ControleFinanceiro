@@ -37,3 +37,18 @@ body,
   height: 100%;
   width: 100%;
 }
+
+/* Área de toque de pelo menos 40x40px para botões e links pequenos (celular), sem mudar o desenho deles. */
+@utility alvo-toque {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}

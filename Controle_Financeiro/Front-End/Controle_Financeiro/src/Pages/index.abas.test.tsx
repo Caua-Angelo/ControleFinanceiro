@@ -1,0 +1,215 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import RelatorioFinanceiro from "./index";
+import { listarTransacoes } from "../Services/TransacaoService";
+import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
+import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
+import { Finalidade } from "../Types/Finalidade";
+
+vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn() }));
+vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
+vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
+
+type Transacao = TransacaoResponse & { cartaoId?: number | null };
+
+const base = { usuarioId: 1, usuarioNome: "Cauã", categoriaId: 1, categoriaDescricao: "Categoria" };
+
+// Hoje: 20/12/2026.
+const transacoes: Transacao[] = [
+  { ...base, id: 1, descricao: "Salário", valor: 6200, tipo: 1, finalidadeCategoria: Finalidade.Receita, data: "2026-12-05T00:00:00" },
+  { ...base, id: 2, descricao: "Mercado", valor: 700, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-12-09T00:00:00" },
+  { ...base, id: 3, descricao: "Aluguel", valor: 1800, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-12-10T00:00:00" },
+  // Despesa antiga com categoria de investimento: aparece como Investimento.
+  { ...base, id: 4, descricao: "Tesouro Selic", valor: 500, tipo: 2, finalidadeCategoria: Finalidade.Investimento, data: "2026-12-20T00:00:00" },
+  { ...base, id: 5, descricao: "Jantar", valor: 210.15, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-12-12T00:00:00", cartaoId: 10 },
+];
+
+const compras: CompraParceladaResponse[] = [
+  {
+    id: 1,
+    descricao: "Notebook",
+    valorTotal: 2000,
+    quantidadeParcelas: 2,
+    dataCompra: "2026-12-03T00:00:00",
+    cartaoId: 10,
+    categoriaId: 1,
+    parcelas: [
+      { id: 11, numero: 1, valor: 1000, dataVencimento: "2026-12-10T00:00:00", paga: false },
+      { id: 12, numero: 2, valor: 1000, dataVencimento: "2027-01-10T00:00:00", paga: false },
+    ],
+  },
+];
+
+const cartoes: CartaoResponse[] = [{ id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 28, diaVencimento: 5 }];
+
+function Endereco() {
+  const local = useLocation();
+  return <p data-testid="endereco">{local.pathname + local.search}</p>;
+}
+
+async function renderizar(rota = "/") {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <Routes>
+        <Route path="/" element={<RelatorioFinanceiro />} />
+        <Route path="/transacao" element={<p>Tela de Transações</p>} />
+        <Route path="/cartao" element={<p>Tela de Cartões</p>} />
+      </Routes>
+      <Endereco />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("tab", { name: /^Cartões · / });
+  return user;
+}
+
+const dia = (data: string) => document.querySelector(`[data-data="${data}"]`) as HTMLElement;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 20, 12, 0, 0));
+  vi.mocked(listarTransacoes).mockResolvedValue(transacoes);
+  vi.mocked(listarComprasParceladas).mockResolvedValue(compras);
+  vi.mocked(consultarCartoes).mockResolvedValue(cartoes);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe("Resumo com abas", () => {
+  it("abre na Visão geral, com o total da fatura sem centavos na aba Cartões", async () => {
+    await renderizar();
+
+    expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+    // Fatura de dezembro: Jantar 210,15 + parcela do notebook 1.000.
+    expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "aba-visao-geral");
+  });
+
+  it("abre direto na aba da URL e guarda a aba escolhida na URL", async () => {
+    const user = await renderizar("/?aba=cartoes");
+
+    expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Fatura do mês" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Evolução" }));
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=evolucao");
+    expect(screen.getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    expect(screen.getByTestId("endereco")).toHaveTextContent(/^\/$/);
+  });
+
+  it("troca de aba pelo teclado com as setas", async () => {
+    const user = await renderizar();
+
+    screen.getByRole("tab", { name: "Visão geral" }).focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(screen.getByRole("tab", { name: "Evolução" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
+    expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
+  });
+
+  it("mostra na Visão geral os totais com o % da receita, o calendário e a coluna lateral", async () => {
+    await renderizar();
+
+    // Despesas: 700 + 1.800 + 210,15 (cartão) + 1.000 (parcela) = 3.710,15 → 60% de 6.200.
+    expect(screen.getByText("Despesas · 60%")).toBeInTheDocument();
+    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 lançamentos · 60% da receita gasta");
+
+    const grade = screen.getByTestId("grade-visao-geral");
+    expect(grade).toContainElement(screen.getByTestId("calendario"));
+    expect(grade).toContainElement(screen.getByTestId("coluna-lateral"));
+    for (const id of ["mini-evolucao", "resumo-fatura", "ultimas-transacoes"]) {
+      expect(within(screen.getByTestId("coluna-lateral")).getByTestId(id)).toBeInTheDocument();
+    }
+
+    // Calendário de dezembro: hoje marcado, investimento em azul e compra parcelada no dia da compra.
+    expect(dia("2026-12-20")).toHaveAttribute("aria-current", "date");
+    expect(within(dia("2026-12-20")).getByText("Tesouro Selic").closest("[data-tipo]")).toHaveAttribute("data-tipo", "investimento");
+    expect(within(dia("2026-12-03")).getByText("Notebook (2x)").closest("[data-tipo]")).toHaveAttribute("data-tipo", "cartao");
+    expect(within(screen.getByTestId("lista-do-dia")).getByText("Investimento")).toBeInTheDocument();
+  });
+
+  it("o filtro de tipo da barra também vale para o calendário", async () => {
+    const user = await renderizar();
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Tipo de lançamento" }), "1");
+
+    expect(within(dia("2026-12-05")).getByText("Salário")).toBeInTheDocument();
+    expect(within(dia("2026-12-09")).queryByText("Mercado")).not.toBeInTheDocument();
+    expect(within(dia("2026-12-03")).queryByText("Notebook (2x)")).not.toBeInTheDocument();
+  });
+
+  it("Ver todas abre a aba Transações, que lista o mês e leva à tela de transações", async () => {
+    const user = await renderizar();
+
+    await user.click(screen.getByRole("button", { name: "Ver todas →" }));
+
+    expect(screen.getByRole("tab", { name: "Transações" })).toHaveAttribute("aria-selected", "true");
+    const lista = screen.getByTestId("lista-transacoes");
+    expect(within(lista).getAllByRole("article")).toHaveLength(5);
+    expect(within(lista).getByText("Investimento")).toHaveClass("text-investimento");
+
+    await user.click(screen.getByRole("button", { name: /^Gerenciar transações/ }));
+    expect(screen.getByText("Tela de Transações")).toBeInTheDocument();
+  });
+
+  it("Gerenciar cartões, na aba Cartões, abre a tela de cartões", async () => {
+    const user = await renderizar("/?aba=cartoes");
+
+    // "Novembro de 2026": só a primeira letra maiúscula, sem "De" (antes era capitalize).
+    const mesDoTitulo = screen.getByTestId("mes-fatura-titulo");
+    expect(mesDoTitulo).toHaveClass("first-letter:uppercase");
+    expect(mesDoTitulo).not.toHaveClass("capitalize");
+    // Área de toque de 40px nos botões da aba Cartões.
+    expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("alvo-toque");
+    expect(screen.getByRole("button", { name: /^Parceladas/ })).toHaveClass("alvo-toque");
+
+    await user.click(screen.getByRole("button", { name: /^Gerenciar cartões/ }));
+
+    expect(screen.getByText("Tela de Cartões")).toBeInTheDocument();
+  });
+
+  it("clicar no título da fatura na Visão geral abre a aba Cartões", async () => {
+    const user = await renderizar();
+
+    await user.click(within(screen.getByTestId("resumo-fatura")).getByRole("button", { name: "Fatura de dez/26" }));
+
+    expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("escolher um mês no mini gráfico muda o Período e o calendário", async () => {
+    const user = await renderizar();
+
+    await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: /^novembro de 2026/ }));
+
+    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
+    expect(dia("2026-11-01")).toBeInTheDocument();
+    // E abre a caixinha com os dados de novembro dentro do mini card.
+    expect(within(screen.getByTestId("mini-evolucao")).getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
+  });
+
+  it("no celular mostra o calendário como lista por dia", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((consulta: string) => ({ matches: consulta.includes("767px") || consulta.includes("639px"), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+
+    await renderizar();
+
+    expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
+    const dias = within(screen.getByTestId("calendario-lista")).getAllByTestId("dia-lista");
+    expect(dias.map((d) => d.querySelector("h3")?.textContent)).toEqual(["qui, 03/12", "sáb, 05/12", "qua, 09/12", "qui, 10/12", "sáb, 12/12", "dom, 20/12Hoje"]);
+  });
+});

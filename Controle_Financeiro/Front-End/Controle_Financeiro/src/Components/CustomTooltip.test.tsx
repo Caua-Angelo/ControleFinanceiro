@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CustomTooltip } from "./CustomTooltip";
+import { CustomTooltip, DadosDoMes } from "./CustomTooltip";
 
 function renderizar(dados: { receita: number; despesa: number; investimento?: number; percentualGasto: number | null }) {
   const payload = [{ dataKey: "gasto", value: dados.despesa, name: "Gasto com despesas", payload: dados }];
@@ -29,5 +29,16 @@ describe("CustomTooltip", () => {
     renderizar({ receita: 0, despesa: 300, percentualGasto: null });
 
     expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("—");
+  });
+});
+
+describe("DadosDoMes", () => {
+  it("mostra os quatro dados do mês", () => {
+    render(<DadosDoMes receita={1000} despesa={600} investimento={100} percentualGasto={60} />);
+
+    expect(screen.getByText("Receitas")).toBeInTheDocument();
+    expect(screen.getByText("Despesas")).toBeInTheDocument();
+    expect(screen.getByText("Investimentos")).toBeInTheDocument();
+    expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("60%");
   });
 });
