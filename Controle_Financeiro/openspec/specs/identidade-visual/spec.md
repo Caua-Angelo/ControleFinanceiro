@@ -70,11 +70,12 @@ Todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e t
 - **THEN** o texto dos links tem contraste de pelo menos 4,5:1 com o fundo do cabeçalho
 
 ### Requirement: Mesmos destinos no menu do computador e do celular
-O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Resumo, Categorias, Transações, Cartões e Sair.
+O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Categorias e Sair. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo.
 
 #### Scenario: Cartões no celular
 - **WHEN** o usuário abre o menu em uma tela estreita
-- **THEN** o link "Cartões" aparece e abre a tela de cartões
+- **THEN** aparecem "Categorias" e "Sair", e não aparecem "Resumo", "Transações" nem "Cartões"
+- **AND** a tela de cartões é aberta pela aba "Cartões" do Resumo, no botão "Gerenciar cartões →"
 
 ### Requirement: Idioma da página
 A página SHALL declarar o idioma português do Brasil (`pt-BR`).
