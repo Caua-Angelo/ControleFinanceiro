@@ -29,6 +29,8 @@ import { Finalidade } from "../Types/Finalidade";
 import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
+import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Pagina } from "../Components/Pagina";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
 import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
@@ -540,13 +542,14 @@ export default function RelatorioFinanceiro() {
   }, [transacoes, comprasParceladas, mesSelecionado, tipoSelecionado]);
 
   const hoje = dayjs().format("YYYY-MM-DD");
+  const { oculto } = useValoresVisiveis();
 
   const mesFaturaCurto = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMM/YY");
 
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
-    { id: "cartoes", rotulo: loadingFaturas ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual)}` },
+    { id: "cartoes", rotulo: loadingFaturas ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
   ];
 
 
@@ -563,6 +566,7 @@ export default function RelatorioFinanceiro() {
             Período
           </span>
           <MonthPicker id="select-mes" value={mesSelecionado} onChange={escolherMes} isMesDisponivel={mesDisponivel} permiteAnoSeguinte={permiteAnoSeguinte} />
+          <BotaoOcultarValores />
           <label className="sr-only" htmlFor="select-tipo">
             Tipo de lançamento
           </label>

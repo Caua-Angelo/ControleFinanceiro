@@ -25,6 +25,7 @@ describe("regras do Resumo", () => {
   it("escreve o total da aba Cartões sem centavos", () => {
     expect(normalizar(valorSemCentavos(1210.15))).toBe("R$ 1.210");
     expect(normalizar(valorSemCentavos(0))).toBe("R$ 0");
+    expect(valorSemCentavos(1210.15, { oculto: true })).toBe("R$ ••••");
   });
 
   it("junta os nomes das compras da fatura sem repetir", () => {

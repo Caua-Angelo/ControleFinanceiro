@@ -1,4 +1,5 @@
-import { formatarValor } from "../Utils/formatarValor";
+import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 type DadosDoMes = {
   receita?: number;
@@ -20,10 +21,6 @@ type CustomTooltipProps = {
   label?: string;
 };
 
-function formatarPercentual(valor: number) {
-  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
-}
-
 interface DadosDoMesProps {
   receita: number;
   despesa: number;
@@ -33,7 +30,8 @@ interface DadosDoMesProps {
 
 /** Receitas, Despesas, Investimentos e % da receita gasto de um mês: usado na dica do gráfico e na caixinha do mês clicado. */
 export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: DadosDoMesProps) {
-  const passouDaReceita = percentualGasto !== null && percentualGasto > 100;
+  const { oculto } = useValoresVisiveis();
+  const passouDaReceita = !oculto && percentualGasto !== null && percentualGasto > 100;
 
   return (
     <div className="space-y-2">
@@ -42,7 +40,7 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
           <div className="w-2 h-2 rounded-full bg-receita" />
           <span className="text-sm text-receita">Receitas</span>
         </div>
-        <span className="text-sm font-medium">{formatarValor(receita)}</span>
+        <span className="text-sm font-medium">{formatarValor(receita, { oculto })}</span>
       </div>
 
       <div className="flex items-center justify-between gap-4">
@@ -50,7 +48,7 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
           <div className="w-2 h-2 rounded-full bg-despesa" />
           <span className="text-sm text-despesa">Despesas</span>
         </div>
-        <span className="text-sm font-medium">{formatarValor(despesa)}</span>
+        <span className="text-sm font-medium">{formatarValor(despesa, { oculto })}</span>
       </div>
 
       <div className="flex items-center justify-between gap-4">
@@ -58,13 +56,13 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
           <div className="w-2 h-2 rounded-full bg-investimento" />
           <span className="text-sm text-investimento">Investimentos</span>
         </div>
-        <span className="text-sm font-medium">{formatarValor(investimento)}</span>
+        <span className="text-sm font-medium">{formatarValor(investimento, { oculto })}</span>
       </div>
 
       <div className="border-t border-borda pt-2 flex items-center justify-between gap-4">
         <span className="text-sm text-abismo">% da receita gasto</span>
         <span data-testid="percentual-gasto" className={`text-sm font-bold ${passouDaReceita ? "text-despesa" : "text-abismo"}`}>
-          {percentualGasto === null ? "—" : formatarPercentual(percentualGasto)}
+          {percentualGasto === null ? "—" : formatarPercentual(percentualGasto, { oculto })}
         </span>
       </div>
     </div>

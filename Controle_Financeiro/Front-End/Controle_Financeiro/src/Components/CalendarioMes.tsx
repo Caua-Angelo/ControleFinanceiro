@@ -13,6 +13,7 @@ import {
   type LancamentoDoDia,
   type TipoEtiqueta,
 } from "../Utils/calendario";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 interface CalendarioMesProps {
   /** Mês no formato YYYY-MM. */
@@ -47,16 +48,18 @@ function descreverQuantidade(quantidade: number) {
 
 function Etiqueta({ item }: { item: LancamentoDoDia }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
+  const { oculto } = useValoresVisiveis();
   return (
     <span data-tipo={item.tipo} className={`block min-w-0 rounded-md px-1.5 py-1 text-left text-[11px] leading-tight font-semibold ${estilo.etiqueta}`}>
       <span className="block truncate text-abismo">{item.descricao}</span>
-      <span className="block whitespace-nowrap tabular-nums font-bold">{valorCurto(item)}</span>
+      <span className="block whitespace-nowrap tabular-nums font-bold">{valorCurto(item, { oculto })}</span>
     </span>
   );
 }
 
 function LinhaLancamento({ item }: { item: LancamentoDoDia }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
+  const { oculto } = useValoresVisiveis();
   return (
     <li data-tipo={item.tipo} className="flex items-center justify-between gap-3 py-2 text-sm">
       <span className="flex min-w-0 items-center gap-2">
@@ -64,7 +67,7 @@ function LinhaLancamento({ item }: { item: LancamentoDoDia }) {
         <span className="truncate text-abismo">{item.descricao}</span>
         <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
       </span>
-      <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item)}</span>
+      <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
     </li>
   );
 }

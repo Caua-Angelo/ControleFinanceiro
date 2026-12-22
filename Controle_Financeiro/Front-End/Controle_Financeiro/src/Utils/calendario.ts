@@ -116,8 +116,9 @@ export function sinalDoTipo(tipo: TipoEtiqueta) {
   return tipo === "entrada" ? "+" : "−";
 }
 
-/** Valor curto da etiqueta: "+6.200" ou "−95,50" (centavos só quando há). */
-export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">) {
+/** Valor curto da etiqueta: "+6.200" ou "−95,50" (centavos só quando há); escondido, "+••••". */
+export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">, { oculto = false }: { oculto?: boolean } = {}) {
+  if (oculto) return `${sinalDoTipo(item.tipo)}••••`;
   const valor = Math.abs(item.valor);
   const casas = Number.isInteger(valor) ? 0 : 2;
   return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;

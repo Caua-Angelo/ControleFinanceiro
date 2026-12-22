@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { formatarEixoMoeda } from "./eixoMoeda";
 
 describe("formatarEixoMoeda", () => {
+  it("fica sem números quando os valores estão escondidos", () => {
+    expect(formatarEixoMoeda(8000, { oculto: true })).toBe("");
+  });
+
   it("mostra valores abaixo de mil sem casas decimais", () => {
     expect(formatarEixoMoeda(0)).toBe("R$ 0");
     expect(formatarEixoMoeda(350)).toBe("R$ 350");

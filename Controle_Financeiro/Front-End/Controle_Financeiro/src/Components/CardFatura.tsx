@@ -15,6 +15,7 @@ import { TickEixoMoeda } from "./TickEixoMoeda";
 import { cores } from "../theme/cores";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
 
 import nubank from "../assets/Cartoes/Cartao-Nubank.png";
@@ -88,6 +89,7 @@ export function CardFatura({
   onParceladas,
   onGerenciarCartoes,
 }: CardFaturaProps) {
+  const { oculto } = useValoresVisiveis();
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState<number | null>(null);
 
   const mesFatura = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMMM [de] YYYY");
@@ -142,7 +144,7 @@ export function CardFatura({
             <p className="text-xs font-medium text-abismo">Total gasto em todos os cartões neste mês</p>
 
             <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
-              {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual)}
+              {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual, { oculto })}
             </p>
           </div>
 
@@ -179,7 +181,7 @@ export function CardFatura({
                   axisLine={false}
                   tick={<TickEixoMoeda />}
                 />
-                <Tooltip formatter={(valor) => formatarValor(Number(valor))} contentStyle={{ borderRadius: 12, borderColor: cores.borda }} />
+                <Tooltip formatter={(valor) => formatarValor(Number(valor), { oculto })} contentStyle={{ borderRadius: 12, borderColor: cores.borda }} />
                 <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36}>
                   {historicoFaturas.map((item) => (
                     <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesFaturaSelecionado)} />
@@ -238,7 +240,7 @@ export function CardFatura({
                         {cartao.nome}
                       </p>
 
-                      <p className="text-xs text-texto-suave">{formatarValor(faturaCartao?.total ?? 0)}</p>
+                      <p className="text-xs text-texto-suave">{formatarValor(faturaCartao?.total ?? 0, { oculto })}</p>
                     </div>
 
                     <div
@@ -302,7 +304,7 @@ export function CardFatura({
                     <div className="shrink-0 text-right">
                       <p className="text-[11px] font-medium text-abismo/65">Total da fatura</p>
 
-                      <p className="text-xl font-bold tracking-tight text-abismo">{formatarValor(fatura?.total ?? 0)}</p>
+                      <p className="text-xl font-bold tracking-tight text-abismo">{formatarValor(fatura?.total ?? 0, { oculto })}</p>
                     </div>
                   </div>
 
@@ -364,7 +366,7 @@ export function CardFatura({
                                   </div>
                                 </div>
 
-                                <p className="shrink-0 text-sm font-bold text-abismo">{formatarValor(compra.valor)}</p>
+                                <p className="shrink-0 text-sm font-bold text-abismo">{formatarValor(compra.valor, { oculto })}</p>
                               </div>
                             );
                           })}

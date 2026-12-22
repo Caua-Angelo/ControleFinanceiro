@@ -30,6 +30,8 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
+import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
 function mensagemErroApi(error: unknown, mensagemPadrao: string) {
@@ -70,6 +72,7 @@ interface GestaoTransacoesProps {
 
 /** Tela única de transações (aba Transações do Resumo): lista do mês com filtros, cadastro em modal, edição, exclusão e parcelas. */
 export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento, onLista: setTipoLancamento, onAlterou }: GestaoTransacoesProps) {
+  const { oculto } = useValoresVisiveis();
   const [descricao, setDescricao] = useState("");
 
   const [valor, setValor] = useState("");
@@ -696,25 +699,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     }
   }
 
+  // A lista e as compras parceladas respeitam o olhinho; as prévias do formulário mostram sempre o que se digita.
   function formatarValor(valor: number, tipo: number) {
     const sinal = tipo === 1 ? "+ " : "- ";
-
-    return (
-      sinal +
-      valor.toLocaleString("pt-BR", {
-        style: "currency",
-
-        currency: "BRL",
-      })
-    );
+    return sinal + formatarMoedaComum(valor, { oculto });
   }
 
-  function formatarMoeda(valor: number) {
-    return valor.toLocaleString("pt-BR", {
-      style: "currency",
-
-      currency: "BRL",
-    });
+  function formatarMoeda(valor: number, opcoes: { oculto?: boolean } = { oculto }) {
+    return formatarMoedaComum(valor, opcoes);
   }
 
   function formatarData(dataISO: string) {
@@ -1694,13 +1686,13 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
               <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
-                  Valor total<strong className="mt-1 block text-lg text-abismo">{formatarMoeda(Number(valor.replace(",", ".")))}</strong>
+                  Valor total<strong className="mt-1 block text-lg text-abismo">{formatarMoeda(Number(valor.replace(",", ".")), { oculto: false })}</strong>
                 </span>
 
                 <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
                   Valor aproximado por parcela
                   <strong className="mt-1 block text-lg text-abismo">
-                    {formatarMoeda(Number(valor.replace(",", ".")) / Number(quantidadeParcelas))}
+                    {formatarMoeda(Number(valor.replace(",", ".")) / Number(quantidadeParcelas), { oculto: false })}
                   </strong>
                 </span>
               </div>

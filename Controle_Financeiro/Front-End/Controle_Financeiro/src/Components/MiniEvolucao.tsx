@@ -7,6 +7,7 @@ import { CaixaDoMes } from "./CaixaDoMes";
 import { DadosDoMes } from "./CustomTooltip";
 import { useTemHover } from "../Utils/useTemHover";
 import { formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 export interface MesDaMiniEvolucao {
   /** YYYY-MM */
@@ -44,6 +45,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   // Mais de 10 colunas (12 meses + os futuros) num card estreito: barras finas e nome de um mês sim, um não.
   const denso = dados.length > 10;
   const indiceSelecionado = Math.max(0, dados.findIndex((mes) => mes.chave === selecionado));
+  const { oculto } = useValoresVisiveis();
   const [mesDaDica, setMesDaDica] = useState<string | null>(null);
   const [caixaAberta, setCaixaAberta] = useState(false);
   const mesDaCaixa = caixaAberta && !temHover ? dados.find((mes) => mes.chave === selecionado) : undefined;
@@ -119,7 +121,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               onMouseLeave={temHover ? () => setMesDaDica(null) : undefined}
               onFocus={temHover ? () => setMesDaDica(mes.chave) : undefined}
               onBlur={temHover ? () => setMesDaDica(null) : undefined}
-              aria-label={`${nome.format("MMMM [de] YYYY")}: receitas ${formatarValor(mes.receita)}, investimentos ${formatarValor(mes.investimento)}`}
+              aria-label={`${nome.format("MMMM [de] YYYY")}: receitas ${formatarValor(mes.receita, { oculto })}, investimentos ${formatarValor(mes.investimento, { oculto })}`}
               onClick={() => clicarMes(mes.chave)}
               className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
             >

@@ -125,6 +125,8 @@ describe("etiquetasDoDia e valorCurto", () => {
   it("escreve o valor curto com sinal e centavos só quando há", () => {
     expect(valorCurto({ valor: 6200, tipo: "entrada" })).toBe("+6.200");
     expect(valorCurto({ valor: 1800, tipo: "saida" })).toBe("−1.800");
+    expect(valorCurto({ valor: 6200, tipo: "entrada" }, { oculto: true })).toBe("+••••");
+    expect(valorCurto({ valor: 95.5, tipo: "saida" }, { oculto: true })).toBe("−••••");
     expect(valorCurto({ valor: 95.5, tipo: "cartao" })).toBe("−95,50");
     expect(valorCurto({ valor: 500, tipo: "investimento" })).toBe("−500");
   });
