@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { grupoDoLancamento, type GrupoLancamento } from "../theme/coresDoTipo";
 import { formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { lerData } from "../Utils/mesesLancamento";
 
 interface UltimasTransacoesProps {
@@ -20,6 +21,7 @@ const ESTILO: Record<GrupoLancamento, { sinal: string; texto: string; rotulo: st
 
 /** As transações mais recentes do mês, na coluna da Visão geral. */
 export function UltimasTransacoes({ transacoes, quantidade = 4, carregando = false, onVerTodas }: UltimasTransacoesProps) {
+  const { oculto } = useValoresVisiveis();
   const ultimas = [...transacoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()).slice(0, quantidade);
 
   return (
@@ -48,7 +50,7 @@ export function UltimasTransacoes({ transacoes, quantidade = 4, carregando = fal
                 </span>
                 <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>
                   {estilo.sinal}
-                  {formatarValor(t.valor).replace(/^R\$\s?/, "")}
+                  {formatarValor(t.valor, { oculto }).replace(/^R\$\s?/, "")}
                 </span>
               </li>
             );

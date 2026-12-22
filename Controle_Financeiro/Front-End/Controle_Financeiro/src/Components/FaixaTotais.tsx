@@ -1,4 +1,5 @@
-import { formatarValor } from "../Utils/formatarValor";
+import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { percentualDaReceita } from "../Utils/resumo";
 
 interface FaixaTotaisProps {
@@ -10,11 +11,12 @@ interface FaixaTotaisProps {
 }
 
 function Total({ id, rotulo, valor, cor }: { id: string; rotulo: string; valor: number; cor: string }) {
+  const { oculto } = useValoresVisiveis();
   return (
     <div data-testid={`indicador-${id}`} className="min-w-0 rounded-xl bg-espuma px-3 py-2.5 md:bg-transparent md:px-0 md:py-0">
       <p className="text-xs font-medium text-texto-suave">{rotulo}</p>
       <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-lg font-bold tracking-tight md:text-xl xl:text-2xl ${cor}`}>
-        {formatarValor(valor)}
+        {formatarValor(valor, { oculto })}
       </p>
     </div>
   );
@@ -22,7 +24,9 @@ function Total({ id, rotulo, valor, cor }: { id: string; rotulo: string; valor: 
 
 /** Faixa de totais da Visão geral: no celular, grade 2x2; no computador, em linha com o saldo em bloco escuro. */
 export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantidadeLancamentos }: FaixaTotaisProps) {
-  const percentual = percentualDaReceita(receitas, despesas);
+  const { oculto } = useValoresVisiveis();
+  const numero = percentualDaReceita(receitas, despesas);
+  const percentual = numero === null ? null : formatarPercentual(numero, { oculto });
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
 
   return (
@@ -35,13 +39,13 @@ export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantida
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Resumo do mês</p>
         <p data-testid="resumo-lancamentos" className="mt-1 text-sm text-texto-suave">
           {lancamentos}
-          {percentual !== null && ` · ${percentual}% da receita gasta`}
+          {percentual !== null && ` · ${percentual} da receita gasta`}
         </p>
       </div>
 
       <div data-testid="grade-totais" className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-6 xl:gap-9">
         <Total id="receitas" rotulo="Receitas" valor={receitas} cor="text-receita" />
-        <Total id="despesas" rotulo={percentual === null ? "Despesas" : `Despesas · ${percentual}%`} valor={despesas} cor="text-despesa" />
+        <Total id="despesas" rotulo={percentual === null ? "Despesas" : `Despesas · ${percentual}`} valor={despesas} cor="text-despesa" />
         <Total id="investimentos" rotulo="Investimentos" valor={investimentos} cor="text-investimento" />
         <div data-testid="indicador-saldo" className="min-w-0 rounded-xl bg-abismo px-3 py-2.5 md:px-4 md:py-3">
           <p className="text-xs font-medium text-white/75">Saldo final</p>
@@ -49,7 +53,7 @@ export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantida
             data-testid="valor-saldo"
             className={`whitespace-nowrap tabular-nums text-lg font-bold tracking-tight md:text-xl xl:text-2xl ${saldo >= 0 ? "text-receita-clara" : "text-despesa-clara"}`}
           >
-            {formatarValor(saldo)}
+            {formatarValor(saldo, { oculto })}
           </p>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { formatarValor } from "../Utils/formatarValor";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { nomesDasCompras } from "../Utils/resumo";
 
 export interface FaturaDoCartao {
@@ -23,6 +24,7 @@ const PONTOS = ["bg-tinta", "bg-abismo", "bg-investimento", "bg-receita"];
 
 /** Fatura do mês na coluna da Visão geral: total, total por cartão e os nomes das compras. */
 export function ResumoFatura({ mes, total, faturas, carregando = false, onParceladas, onVerFatura }: ResumoFaturaProps) {
+  const { oculto } = useValoresVisiveis();
   return (
     <section data-testid="resumo-fatura" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="flex items-baseline justify-between gap-3 border-b border-borda pb-3">
@@ -32,7 +34,7 @@ export function ResumoFatura({ mes, total, faturas, carregando = false, onParcel
           </button>
         </h2>
         <p data-testid="total-resumo-fatura" className="whitespace-nowrap tabular-nums text-xl font-bold text-despesa">
-          {carregando ? "Carregando..." : formatarValor(total)}
+          {carregando ? "Carregando..." : formatarValor(total, { oculto })}
         </p>
       </div>
 
@@ -48,7 +50,7 @@ export function ResumoFatura({ mes, total, faturas, carregando = false, onParcel
                   {fatura.cartaoNome} · {fatura.quantidade} {fatura.quantidade === 1 ? "compra" : "compras"}
                 </span>
               </span>
-              <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-abismo">{formatarValor(fatura.total)}</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-abismo">{formatarValor(fatura.total, { oculto })}</span>
             </li>
           ))}
         </ul>

@@ -184,3 +184,35 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     expect(criarTransacao).not.toHaveBeenCalled();
   });
 });
+
+describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
+  beforeEach(() => localStorage.setItem("valores-visiveis", "0"));
+  afterEach(() => localStorage.clear());
+
+  it("esconde os valores da lista e das parceladas, mantendo o sinal", async () => {
+    renderizar({ mes: "2026-11" });
+
+    expect((await screen.findAllByText("Salário de novembro")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Notebook").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/R\$\s?\d/);
+    expect(screen.getAllByText("+ R$ ••••").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("- R$ ••••").length).toBeGreaterThan(0);
+  });
+
+  it("continua mostrando no formulário o valor digitado e a prévia das parcelas", async () => {
+    const user = userEvent.setup();
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
+    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+    await user.type(within(modal).getByLabelText("Valor total"), "3200");
+    await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
+    await user.click(within(modal).getByRole("button", { name: "Cartão de crédito" }));
+    await user.selectOptions(within(modal).getByLabelText(/Parcelas/), "8");
+
+    expect(within(modal).getByLabelText("Valor total")).toHaveValue("3200");
+    const texto = (modal.textContent ?? "").replace(/\s/g, " ");
+    expect(texto).toMatch(/R\$ 3\.200,00/);
+    expect(texto).toMatch(/R\$ 400,00/);
+  });
+});

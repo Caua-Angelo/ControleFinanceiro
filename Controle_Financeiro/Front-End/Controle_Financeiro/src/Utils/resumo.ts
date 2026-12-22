@@ -1,3 +1,5 @@
+import { VALOR_OCULTO, type OpcoesOcultar } from "./formatarValor";
+
 // Regras pequenas do Resumo (abas, totais e fatura), fora dos componentes para poderem ser testadas sozinhas.
 
 export type IdAbaResumo = "visao-geral" | "transacoes" | "cartoes";
@@ -14,7 +16,8 @@ export const idDaAba = (id: string) => `aba-${id}`;
 export const idDoPainel = (id: string) => `painel-${id}`;
 
 /** Total da fatura sem centavos, para caber no rótulo da aba: "R$ 1.210". */
-export function valorSemCentavos(valor: number) {
+export function valorSemCentavos(valor: number, { oculto = false }: OpcoesOcultar = {}) {
+  if (oculto) return VALOR_OCULTO;
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0, minimumFractionDigits: 0 });
 }
 
