@@ -13,7 +13,7 @@ export function BotaoOcultarValores() {
       aria-label={rotulo}
       title={rotulo}
       data-testid="botao-ocultar-valores"
-      className="alvo-toque flex items-center justify-center rounded-lg border border-borda bg-white px-3 py-2 text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+      className="alvo-toque flex items-center justify-center rounded-lg border border-borda bg-white px-2 py-2 text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 sm:px-3"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5">
         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

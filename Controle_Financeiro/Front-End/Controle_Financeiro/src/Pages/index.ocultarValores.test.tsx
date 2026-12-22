@@ -113,6 +113,22 @@ describe("Resumo com o olhinho fechado", () => {
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
   });
 
+  it("o olhinho vem antes do seletor de mês em todas as abas", async () => {
+    const user = await renderizar();
+
+    for (const aba of ["Visão geral", "Transações", /^Cartões/]) {
+      await user.click(screen.getByRole("tab", { name: aba }));
+      const botao = screen.getByRole("button", { name: "Esconder valores" });
+      const seletor = document.getElementById("select-mes")!;
+      expect(botao.compareDocumentPosition(seletor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // A seta de mês anterior também fica depois do olhinho.
+      expect(botao.parentElement?.querySelector("button")).toBe(botao);
+      // Os dois ficam num grupo que não quebra de linha no celular.
+      expect(botao.parentElement?.contains(seletor)).toBe(true);
+      expect(botao.parentElement).not.toHaveClass("flex-wrap");
+    }
+  });
+
   it("esconde os valores em todas as abas e no gráfico expandido, e volta ao abrir o olho", async () => {
     const user = await renderizar();
     await screen.findByText("Salário");
