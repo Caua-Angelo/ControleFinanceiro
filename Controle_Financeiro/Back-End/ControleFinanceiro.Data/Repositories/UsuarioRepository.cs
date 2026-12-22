@@ -2,6 +2,7 @@
 using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infraestructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ControleFinanceiro.Infra.Data.Repositories
 {
@@ -55,7 +56,19 @@ namespace ControleFinanceiro.Infra.Data.Repositories
 
         public async Task SaveAsync()
         {
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_Usuario_Email"
+            })
+            {
+                // Dois cadastros iguais no mesmo instante passam pela conferência; quem recusa o segundo é o banco.
+                throw new InvalidOperationException("E-mail já cadastrado.", ex);
+            }
         }
         public async Task<Usuario?> GetByEmailAsync(string email)
         {

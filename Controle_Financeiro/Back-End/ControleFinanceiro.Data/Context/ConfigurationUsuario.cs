@@ -28,6 +28,9 @@ namespace ControleFinanceiro.Infraestructure.Data
                    .WithOne(t => t.Usuario)
                    .HasForeignKey(t => t.UsuarioId)
                    .OnDelete(DeleteBehavior.Cascade);
+
+            // O e-mail é gravado normalizado (Usuario.NormalizarEmail), então o índice comum basta.
+            builder.HasIndex(u => u.Email).IsUnique();
         }
     }
 }
