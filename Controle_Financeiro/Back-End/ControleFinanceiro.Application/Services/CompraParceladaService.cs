@@ -136,7 +136,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new KeyNotFoundException("Parcela não encontrada.");
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
-                throw new UnauthorizedAccessException(
+                throw new ForbiddenException(
                     "Você não tem permissão para alterar esta parcela.");
 
             parcela.MarcarComoPaga();
@@ -154,7 +154,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new KeyNotFoundException("Parcela não encontrada.");
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
-                throw new UnauthorizedAccessException(
+                throw new ForbiddenException(
                     "Você não tem permissão para alterar esta parcela.");
 
             parcela.Reabrir();
