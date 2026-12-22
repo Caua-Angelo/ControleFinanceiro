@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
-import { criarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
@@ -127,6 +127,48 @@ describe("GestaoTransacoes: lista do mês", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "À vista / Normais" }));
     expect(onLista).toHaveBeenCalledWith("normais");
+  });
+});
+
+describe("GestaoTransacoes: paginação", () => {
+  const compras = (quantidade: number) =>
+    Array.from({ length: quantidade }, (_, i) => transacao(`Compra ${i + 1}`, `2026-11-${String(28 - i).padStart(2, "0")}`, 2, Finalidade.Despesa));
+
+  it("volta para a primeira página ao trocar um filtro", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue(compras(13));
+    renderizar({ lista: "normais" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByPlaceholderText(/descri/i), "Compra");
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+  });
+
+  it("volta para a primeira página ao trocar o mês", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue(compras(13));
+    const { rerender } = renderizar({ lista: "normais" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
+    rerender(<GestaoTransacoes mes="todos" tipo="todos" lista="normais" onLista={vi.fn()} />);
+
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+  });
+
+  it("mostra a última página que existe quando a lista encolhe", async () => {
+    const lista = compras(7);
+    vi.mocked(listarTransacoes).mockResolvedValueOnce(lista).mockResolvedValue(lista.slice(0, 6));
+    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+    renderizar({ lista: "normais" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole("button", { name: /excluir/i })[0]);
+
+    expect(await screen.findByText("Página 1 de 1")).toBeInTheDocument();
+    expect(screen.getAllByText("Compra 1").length).toBeGreaterThan(0);
   });
 });
 

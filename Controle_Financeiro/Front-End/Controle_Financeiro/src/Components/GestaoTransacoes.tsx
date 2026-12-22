@@ -88,10 +88,19 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     onAlterou?.();
   }
 
-  const [paginaTransacoes, setPaginaTransacoes] = useState(1);
-  const [paginaParceladas, setPaginaParceladas] = useState(1);
+  const [paginaTransacoesEscolhida, setPaginaTransacoes] = useState(1);
+  const [paginaParceladasEscolhida, setPaginaParceladas] = useState(1);
   const TRANSACOES_POR_PAGINA = 6;
   const PARCELADAS_POR_PAGINA = 3;
+
+  // Trocar qualquer filtro volta para a primeira página. Ajustar durante a renderização evita um efeito só para isso.
+  const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mes]);
+  const [filtrosAnteriores, setFiltrosAnteriores] = useState(filtros);
+  if (filtros !== filtrosAnteriores) {
+    setFiltrosAnteriores(filtros);
+    setPaginaTransacoes(1);
+    setPaginaParceladas(1);
+  }
 
   const [comprasExpandidas, setComprasExpandidas] = useState<number[]>([]);
 
@@ -135,37 +144,37 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const classeCampo =
     "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
-  async function carregarDados() {
-    try {
-      const [transacoesData, comprasData, categoriasData, usuarioData, cartoesData] = await Promise.all([
-        listarTransacoes(),
-
-        listarComprasParceladas(),
-
-        consultarCategoria(),
-
-        getUsuarioLogado(),
-
-        consultarCartoes(),
-      ]);
-
-      setTransacoes(transacoesData);
-
-      setComprasParceladas(comprasData);
-
-      setCategorias(categoriasData);
-
-      setUsuario(usuarioData);
-
-      setCartoes(cartoesData);
-    } catch (error) {
-      console.error(error);
-
-      toast.error("Erro ao carregar os dados financeiros.");
-    }
-  }
-
   useEffect(() => {
+    async function carregarDados() {
+      try {
+        const [transacoesData, comprasData, categoriasData, usuarioData, cartoesData] = await Promise.all([
+          listarTransacoes(),
+
+          listarComprasParceladas(),
+
+          consultarCategoria(),
+
+          getUsuarioLogado(),
+
+          consultarCartoes(),
+        ]);
+
+        setTransacoes(transacoesData);
+
+        setComprasParceladas(comprasData);
+
+        setCategorias(categoriasData);
+
+        setUsuario(usuarioData);
+
+        setCartoes(cartoesData);
+      } catch (error) {
+        console.error(error);
+
+        toast.error("Erro ao carregar os dados financeiros.");
+      }
+    }
+
     carregarDados();
   }, []);
 
@@ -599,24 +608,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
   const totalPaginasTransacoes = Math.ceil(transacoesOrdenadas.length / TRANSACOES_POR_PAGINA);
   const totalPaginasParceladas = Math.ceil(comprasParceladasOrdenadas.length / PARCELADAS_POR_PAGINA);
+  // Se a lista encolher (por exemplo, depois de excluir), mostra a última página que ainda existe.
+  const paginaTransacoes = Math.min(paginaTransacoesEscolhida, Math.max(1, totalPaginasTransacoes));
+  const paginaParceladas = Math.min(paginaParceladasEscolhida, Math.max(1, totalPaginasParceladas));
   const transacoesPaginadas = transacoesOrdenadas.slice((paginaTransacoes - 1) * TRANSACOES_POR_PAGINA, paginaTransacoes * TRANSACOES_POR_PAGINA);
   const comprasParceladasPaginadas = comprasParceladasOrdenadas.slice(
     (paginaParceladas - 1) * PARCELADAS_POR_PAGINA,
     paginaParceladas * PARCELADAS_POR_PAGINA,
   );
-
-  useEffect(() => {
-    setPaginaTransacoes(1);
-    setPaginaParceladas(1);
-  }, [filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mes]);
-
-  useEffect(() => {
-    setPaginaTransacoes((pagina) => Math.min(pagina, Math.max(1, totalPaginasTransacoes)));
-  }, [totalPaginasTransacoes]);
-
-  useEffect(() => {
-    setPaginaParceladas((pagina) => Math.min(pagina, Math.max(1, totalPaginasParceladas)));
-  }, [totalPaginasParceladas]);
 
   const nomeDoMes = mes === "todos" ? "Todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM [de] YYYY");
 
@@ -806,7 +805,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPaginaTransacoes((p) => Math.max(1, p - 1))}
+                onClick={() => setPaginaTransacoes(paginaTransacoes - 1)}
                 disabled={paginaTransacoes === 1}
                 className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -817,7 +816,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               </span>
               <button
                 type="button"
-                onClick={() => setPaginaTransacoes((p) => Math.min(Math.max(1, totalPaginasTransacoes), p + 1))}
+                onClick={() => setPaginaTransacoes(paginaTransacoes + 1)}
                 disabled={paginaTransacoes >= totalPaginasTransacoes}
                 className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -983,7 +982,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPaginaParceladas((p) => Math.max(1, p - 1))}
+                onClick={() => setPaginaParceladas(paginaParceladas - 1)}
                 disabled={paginaParceladas === 1}
                 className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -994,7 +993,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               </span>
               <button
                 type="button"
-                onClick={() => setPaginaParceladas((p) => Math.min(Math.max(1, totalPaginasParceladas), p + 1))}
+                onClick={() => setPaginaParceladas(paginaParceladas + 1)}
                 disabled={paginaParceladas >= totalPaginasParceladas}
                 className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
