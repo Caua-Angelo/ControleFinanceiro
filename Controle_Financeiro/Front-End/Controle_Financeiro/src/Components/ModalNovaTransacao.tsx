@@ -1,0 +1,516 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import dayjs from "dayjs";
+import toast from "react-hot-toast";
+
+import { criarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
+import { criarCompraParcelada } from "../Services/CompraParceladaService";
+import { consultarCategoria } from "../Services/CategoriaService";
+import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
+import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
+import type { CategoriaResponse } from "../Types/CategoriaResponse";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import { formatarValor } from "../Utils/formatarValor";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
+
+import { Button } from "./Button";
+import { CardSecao } from "./CardSecao";
+import { IconeMais } from "./IconesSecao";
+
+interface ModalNovaTransacaoProps {
+  aberto: boolean;
+  onFechar: () => void;
+  /** Avisado depois de cadastrar uma transação ou compra parcelada. */
+  onCriou: () => void;
+}
+
+/** Cadastro de transação ou compra parcelada em modal, usado na Visão geral e na aba Transações. */
+export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTransacaoProps) {
+  const dialogo = useRef<HTMLDivElement>(null);
+
+  const [descricao, setDescricao] = useState("");
+
+  const [valor, setValor] = useState("");
+
+  const [tipo, setTipo] = useState<TipoTransacao | "">("");
+
+  const [categoriaId, setCategoriaId] = useState<number | "">("");
+
+  const [data, setData] = useState("");
+
+  const [cartaoId, setCartaoId] = useState<number | "">("");
+
+  const [quantidadeParcelas, setQuantidadeParcelas] = useState("1");
+
+  const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
+
+  const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
+
+  const [usuario, setUsuario] = useState<UsuarioLogadoResponse | null>(null);
+
+  const [loadingCriar, setLoadingCriar] = useState(false);
+
+  const [tipoSelecionado, setTipoSelecionado] = useState<"" | "receita" | "despesa" | "investimento">("");
+
+  const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">("");
+
+  const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
+
+  const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
+
+  const classeCampo =
+    "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+
+  // Categorias, cartões e usuário são buscados a cada abertura, para não ficarem desatualizados.
+  useEffect(() => {
+    if (!aberto) return;
+    // Com o foco dentro do modal, o Esc funciona logo ao abrir.
+    dialogo.current?.focus();
+
+    let cancelado = false;
+    async function carregarOpcoes() {
+      try {
+        const [categoriasData, usuarioData, cartoesData] = await Promise.all([consultarCategoria(), getUsuarioLogado(), consultarCartoes()]);
+        if (cancelado) return;
+        setCategorias(categoriasData);
+        setUsuario(usuarioData);
+        setCartoes(cartoesData);
+      } catch (error) {
+        if (cancelado) return;
+        console.error(error);
+        toast.error("Erro ao carregar os dados do cadastro.");
+      }
+    }
+    carregarOpcoes();
+    return () => {
+      cancelado = true;
+    };
+  }, [aberto]);
+
+  const categoriasFiltradas = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
+    if (tipoSelecionado === "receita") return categoria.finalidade === Finalidade.Receita;
+
+    if (tipoSelecionado === "despesa") return categoria.finalidade === Finalidade.Despesa;
+
+    if (tipoSelecionado === "investimento") return categoria.finalidade === Finalidade.Investimento;
+
+    return false;
+  });
+
+  async function CriarTransacao() {
+    if (!descricao.trim() || valor === "" || tipo === "" || !data) {
+      toast.error("Preencha todos os campos obrigatórios.");
+
+      return;
+    }
+
+    if (tipoSelecionado === "despesa" && formaPagamento === "") {
+      toast.error("Selecione a forma de pagamento da despesa.");
+
+      return;
+    }
+
+    if (!usuario?.id) {
+      toast.error("Usuário não encontrado.");
+
+      return;
+    }
+
+    const valorNumerico = Number(valor.replace(",", "."));
+
+    if (ehParcelada && data > dayjs().format("YYYY-MM-DD")) {
+      toast.error("A data da compra parcelada não pode ser futura.");
+      return;
+    }
+
+    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+      toast.error("Informe um valor válido.");
+
+      return;
+    }
+
+    if (Number(tipo) !== 2) {
+      if (ehParcelada) {
+        toast.error("Receitas não podem ser cadastradas como compras parceladas.");
+
+        return;
+      }
+
+      if (categoriaId === "") {
+        toast.error("Selecione uma categoria.");
+
+        return;
+      }
+    }
+
+    if (Number(tipo) === 2 && usaCartao && cartaoId === "") {
+      toast.error("Selecione um cartão para registrar a despesa.");
+
+      return;
+    }
+
+    if (ehParcelada && categoriaId === "") {
+      toast.error("Selecione uma categoria para a compra parcelada.");
+
+      return;
+    }
+
+    try {
+      setLoadingCriar(true);
+
+      const dataFormatada = dayjs(data).format("YYYY-MM-DD");
+
+      if (ehParcelada) {
+        await criarCompraParcelada({
+          descricao: descricao.trim(),
+
+          valorTotal: valorNumerico,
+
+          quantidadeParcelas: Number(quantidadeParcelas),
+
+          dataCompra: dataFormatada,
+
+          cartaoId: Number(cartaoId),
+
+          categoriaId: Number(categoriaId),
+        });
+
+        toast.success("Compra parcelada cadastrada com sucesso!");
+        onFechar();
+
+        onCriou();
+      } else {
+        if (categoriaId === "") {
+          toast.error("Selecione uma categoria.");
+
+          return;
+        }
+
+        const payload: TransacaoRequest = {
+          descricao: descricao.trim(),
+
+          valor: valorNumerico,
+
+          tipo,
+
+          categoriaId: Number(categoriaId),
+
+          data: dataFormatada,
+
+          usuarioId: usuario.id,
+
+          cartaoId: Number(tipo) === 2 && usaCartao && cartaoId !== "" ? Number(cartaoId) : null,
+        };
+
+        await criarTransacao(payload);
+
+        toast.success("Transação cadastrada com sucesso!");
+        onFechar();
+
+        onCriou();
+      }
+
+      setDescricao("");
+
+      setValor("");
+
+      setTipo("");
+
+      setTipoSelecionado("");
+
+      setFormaPagamento("");
+
+      setCategoriaId("");
+
+      setData("");
+
+      setCartaoId("");
+
+      setQuantidadeParcelas("1");
+    } catch (error) {
+      console.error(error);
+
+      toast.error(mensagemErroApi(error, "Não foi possível cadastrar o lançamento."));
+    } finally {
+      setLoadingCriar(false);
+    }
+  }
+
+  if (!aberto) return null;
+
+  return createPortal(
+    <div
+      data-testid="modal-cadastro"
+      ref={dialogo}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nova transação"
+      onKeyDown={(evento) => {
+        if (evento.key === "Escape") onFechar();
+      }}
+      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+    >
+      <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl">
+        <button
+          type="button"
+          aria-label="Fechar cadastro"
+          onClick={() => onFechar()}
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <CardSecao
+          sobretitulo="Lançamentos"
+          titulo="Adicionar transação"
+          variante="formulario"
+          icone={<IconeMais />}
+          descricao="Registre receitas, despesas e compras parceladas."
+        >
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="descricao" className="mb-2 block text-sm font-semibold text-texto-suave">
+                Descrição
+              </label>
+
+              <input id="descricao" className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+            </div>
+
+            <div>
+              <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-texto-suave">
+                Valor total
+              </label>
+
+              <input
+                id="valor"
+                inputMode="decimal"
+                className={classeCampo}
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                placeholder="Ex.: 1200,00"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="data" className="mb-2 block text-sm font-semibold text-texto-suave">
+                Data da compra/transação
+              </label>
+
+              <input id="data" type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+            </div>
+
+            <div>
+              <label htmlFor="tipo" className="mb-2 block text-sm font-semibold text-texto-suave">
+                Tipo
+              </label>
+
+              <select
+                id="tipo"
+                className={classeCampo}
+                value={tipoSelecionado}
+                onChange={(e) => {
+                  const novoTipo = e.target.value as typeof tipoSelecionado;
+
+                  setTipoSelecionado(novoTipo);
+
+                  setFormaPagamento("");
+
+                  setTipo(
+                    novoTipo === "receita"
+                      ? TipoTransacao.Receita
+                      : novoTipo === "despesa"
+                        ? TipoTransacao.Despesa
+                        : novoTipo === "investimento"
+                          ? TipoTransacao.Investimento
+                          : "",
+                  );
+
+                  setCategoriaId("");
+
+                  if (novoTipo !== "despesa") {
+                    setCartaoId("");
+
+                    setQuantidadeParcelas("1");
+                  }
+                }}
+              >
+                <option value="">Selecione</option>
+
+                <option value="receita">Receita</option>
+
+                <option value="despesa">Despesa</option>
+
+                <option value="investimento">Investimento</option>
+              </select>
+            </div>
+
+            {tipoSelecionado === "despesa" && (
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-semibold text-texto-suave">Como você pagou?</label>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormaPagamento("dinheiro");
+
+                      setCartaoId("");
+
+                      setQuantidadeParcelas("1");
+                    }}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                      formaPagamento === "dinheiro"
+                        ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                        : "border-borda bg-white text-texto-suave hover:border-borda"
+                    }`}
+                  >
+                    Dinheiro / Débito / Pix
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormaPagamento("cartao")}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                      formaPagamento === "cartao"
+                        ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
+                        : "border-borda bg-white text-texto-suave hover:border-borda"
+                    }`}
+                  >
+                    Cartão de crédito
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tipo === 2 && usaCartao && (
+              <div>
+                <label htmlFor="parcelas" className="mb-2 block text-sm font-semibold text-texto-suave">
+                  Parcelas
+                </label>
+
+                <select id="parcelas" className={classeCampo} value={quantidadeParcelas} onChange={(e) => setQuantidadeParcelas(e.target.value)}>
+                  <option value="1">À vista</option>
+
+                  {Array.from({ length: 19 }, (_, i) => i + 2).map((qtd) => (
+                    <option key={qtd} value={qtd}>
+                      {qtd}x
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {tipo !== 2 && (
+              <div>
+                <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
+                  Categoria
+                </label>
+
+                <select
+                  id="categoria"
+                  className={classeCampo}
+                  value={categoriaId}
+                  onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+                >
+                  <option value="">Selecione</option>
+
+                  {categoriasFiltradas.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>
+                      {categoria.descricao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {tipo === 2 && (
+              <>
+                <div>
+                  <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
+                    Categoria
+                  </label>
+
+                  <select
+                    id="categoria"
+                    className={classeCampo}
+                    value={categoriaId}
+                    onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+                  >
+                    <option value="">Selecione uma categoria</option>
+
+                    {categoriasFiltradas.map((categoria) => (
+                      <option key={categoria.id} value={categoria.id}>
+                        {categoria.descricao}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {usaCartao && (
+                  <div>
+                    <label htmlFor="cartao" className="mb-2 block text-sm font-semibold text-texto-suave">
+                      Cartão de crédito
+                    </label>
+
+                    <select
+                      id="cartao"
+                      className={classeCampo}
+                      value={cartaoId}
+                      onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
+                    >
+                      <option value="">Selecione o cartão</option>
+
+                      {cartoes.map((cartao) => (
+                        <option key={cartao.id} value={cartao.id}>
+                          {cartao.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </>
+            )}
+
+            {ehParcelada && tipo === 2 && valor !== "" && Number(valor.replace(",", ".")) > 0 && (
+              <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-white p-5">
+                <p className="font-semibold text-abismo">Resumo do parcelamento</p>
+
+                <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
+                    Valor total<strong className="mt-1 block text-lg text-abismo">{formatarValor(Number(valor.replace(",", ".")))}</strong>
+                  </span>
+
+                  <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
+                    Valor aproximado por parcela
+                    <strong className="mt-1 block text-lg text-abismo">
+                      {formatarValor(Number(valor.replace(",", ".")) / Number(quantidadeParcelas))}
+                    </strong>
+                  </span>
+                </div>
+
+                <p className="text-xs text-texto-suave mt-2">
+                  O valor exato de cada parcela será calculado pelo back-end, com os centavos distribuídos corretamente.
+                </p>
+              </div>
+            )}
+
+            <div className="md:col-span-2 border-t border-borda pt-5">
+              <Button
+                onClick={CriarTransacao}
+                label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Criar Compra Parcelada" : "Criar Transação"}
+                variant="primary"
+                disabled={loadingCriar}
+              />
+            </div>
+          </div>
+        </CardSecao>
+      </div>
+    </div>,
+    document.body,
+  );
+}

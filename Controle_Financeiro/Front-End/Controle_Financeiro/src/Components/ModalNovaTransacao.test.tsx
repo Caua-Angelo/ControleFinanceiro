@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ModalNovaTransacao } from "./ModalNovaTransacao";
+import { criarTransacao } from "../Services/TransacaoService";
+import { criarCompraParcelada } from "../Services/CompraParceladaService";
+import { consultarCategoria } from "../Services/CategoriaService";
+import { consultarCartoes } from "../Services/CartaoService";
+import { getUsuarioLogado } from "../Services/UsuarioService";
+import { Finalidade } from "../Types/Finalidade";
+
+vi.mock("../Services/TransacaoService", () => ({ criarTransacao: vi.fn() }));
+vi.mock("../Services/CompraParceladaService", () => ({ criarCompraParcelada: vi.fn() }));
+vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
+vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
+
+const onCriou = vi.fn();
+
+function Tela() {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <button onClick={() => setAberto(true)}>Abrir</button>
+      <ModalNovaTransacao aberto={aberto} onFechar={() => setAberto(false)} onCriou={onCriou} />
+    </>
+  );
+}
+
+const modal = () => screen.queryByRole("dialog", { name: "Nova transação" });
+
+async function abrir() {
+  const user = userEvent.setup();
+  render(<Tela />);
+  await user.click(screen.getByRole("button", { name: "Abrir" }));
+  return user;
+}
+
+async function preencherReceita(user: ReturnType<typeof userEvent.setup>) {
+  const dentro = within(modal()!);
+  await user.type(dentro.getByLabelText("Descrição"), "Freela");
+  await user.type(dentro.getByLabelText("Valor total"), "1500,50");
+  await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
+  await user.selectOptions(dentro.getByLabelText("Tipo"), "receita");
+  await dentro.findByRole("option", { name: "Salário" });
+  await user.selectOptions(dentro.getByLabelText("Categoria"), "1");
+}
+
+beforeEach(() => {
+  vi.mocked(criarTransacao).mockResolvedValue(undefined as never);
+  vi.mocked(criarCompraParcelada).mockResolvedValue(undefined as never);
+  vi.mocked(consultarCategoria).mockResolvedValue([
+    { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
+    { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
+  ]);
+  vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
+  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.test" });
+});
+
+afterEach(() => vi.clearAllMocks());
+
+describe("ModalNovaTransacao", () => {
+  it("fechado não aparece nem busca dados", () => {
+    render(<Tela />);
+
+    expect(modal()).not.toBeInTheDocument();
+    expect(consultarCategoria).not.toHaveBeenCalled();
+    expect(getUsuarioLogado).not.toHaveBeenCalled();
+  });
+
+  it("cadastra uma transação, fecha, avisa e reabre com o formulário limpo", async () => {
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
+    expect(criarTransacao).toHaveBeenCalledWith({
+      descricao: "Freela",
+      valor: 1500.5,
+      tipo: 1,
+      categoriaId: 1,
+      data: "2026-11-20",
+      usuarioId: 1,
+      cartaoId: null,
+    });
+    expect(onCriou).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText("Descrição")).toHaveValue("");
+    expect(screen.getByLabelText("Valor total")).toHaveValue("");
+  });
+
+  it("cadastra uma compra parcelada no cartão", async () => {
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
+    await user.type(dentro.getByLabelText("Valor total"), "3200");
+    await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await dentro.findByRole("option", { name: "Nubank" });
+    await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    await user.click(dentro.getByRole("button", { name: "Criar Compra Parcelada" }));
+
+    await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
+    expect(criarCompraParcelada).toHaveBeenCalledWith({
+      descricao: "Geladeira",
+      valorTotal: 3200,
+      quantidadeParcelas: 8,
+      dataCompra: "2026-11-20",
+      cartaoId: 10,
+      categoriaId: 2,
+    });
+    expect(criarTransacao).not.toHaveBeenCalled();
+    expect(onCriou).toHaveBeenCalledTimes(1);
+  });
+
+  it("fecha com Esc logo ao abrir, sem cadastrar", async () => {
+    const user = await abrir();
+    await user.keyboard("{Escape}");
+
+    expect(modal()).not.toBeInTheDocument();
+    expect(criarTransacao).not.toHaveBeenCalled();
+    expect(onCriou).not.toHaveBeenCalled();
+  });
+
+  it("fecha pelo X sem cadastrar e mantém o que foi digitado ao reabrir", async () => {
+    const user = await abrir();
+    await user.type(screen.getByLabelText("Descrição"), "Rascunho");
+    await user.click(screen.getByRole("button", { name: "Fechar cadastro" }));
+    expect(modal()).not.toBeInTheDocument();
+    expect(criarTransacao).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Rascunho");
+  });
+
+  it("continua aberto com os dados quando a API falha", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(criarTransacao).mockRejectedValue(new Error("falhou"));
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Criar Transação" })).toBeEnabled());
+    expect(criarTransacao).toHaveBeenCalled();
+    expect(modal()).toBeInTheDocument();
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Freela");
+    expect(onCriou).not.toHaveBeenCalled();
+  });
+});

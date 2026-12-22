@@ -45,6 +45,7 @@ import { CardFatura } from "../Components/CardFatura";
 import { FaixaTotais } from "../Components/FaixaTotais";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
+import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
 import { ResumoFatura } from "../Components/ResumoFatura";
 import { UltimasTransacoes } from "../Components/UltimasTransacoes";
@@ -76,8 +77,12 @@ export default function RelatorioFinanceiro() {
   };
   const abrirParceladas = () => setParametros({ aba: "transacoes", lista: "parceladas" });
 
-  // Muda quando a aba Transações cria, edita ou exclui algo: o Resumo recarrega os totais.
+  // Muda quando algo é criado, editado ou excluído: o Resumo recarrega os totais.
   const [versaoDados, setVersaoDados] = useState(0);
+  const recarregarDados = () => setVersaoDados((v) => v + 1);
+
+  // Cadastro aberto pelo "+ Nova transação" da Visão geral.
+  const [cadastroAberto, setCadastroAberto] = useState(false);
 
   const trocarAba = (nova: IdAbaResumo) => {
     setParametros(
@@ -561,12 +566,31 @@ export default function RelatorioFinanceiro() {
       <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-white p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span id="rotulo-periodo" className="sr-only">
-            Período
-          </span>
-          <MonthPicker id="select-mes" value={mesSelecionado} onChange={escolherMes} isMesDisponivel={mesDisponivel} permiteAnoSeguinte={permiteAnoSeguinte} />
-          <BotaoOcultarValores />
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {aba === "visao-geral" && (
+            <button
+              type="button"
+              onClick={() => setCadastroAberto(true)}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:w-auto"
+            >
+              + Nova transação
+            </button>
+          )}
+          {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <BotaoOcultarValores />
+            <span id="rotulo-periodo" className="sr-only">
+              Período
+            </span>
+            <MonthPicker
+              id="select-mes"
+              value={mesSelecionado}
+              onChange={escolherMes}
+              isMesDisponivel={mesDisponivel}
+              permiteAnoSeguinte={permiteAnoSeguinte}
+              className="flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
+            />
+          </div>
           <label className="sr-only" htmlFor="select-tipo">
             Tipo de lançamento
           </label>
@@ -635,7 +659,7 @@ export default function RelatorioFinanceiro() {
         )}
 
         {aba === "transacoes" && (
-          <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={() => setVersaoDados((v) => v + 1)} />
+          <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={recarregarDados} />
         )}
 
         {aba === "cartoes" && (
@@ -659,6 +683,7 @@ export default function RelatorioFinanceiro() {
           </div>
         )}
       </div>
+      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregarDados} />
       {periodoExpandido && (
         <ModalEvolucao onFechar={() => setPeriodoExpandido(null)}>
           <CardEvolucao
