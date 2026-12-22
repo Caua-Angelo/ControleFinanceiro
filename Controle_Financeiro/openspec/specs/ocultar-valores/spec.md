@@ -76,3 +76,11 @@ Os formulários de cadastro e edição SHALL continuar mostrando o valor que a p
 - **WHEN** os valores estão escondidos e a pessoa digita o valor de uma compra parcelada no formulário
 - **THEN** o campo mostra o valor digitado
 - **AND** a prévia de valor total e de cada parcela aparece em reais
+
+### Requirement: Posição do olhinho na barra
+O botão de mostrar e esconder valores SHALL ficar imediatamente à esquerda do seletor de mês, na barra de abas e filtros do Resumo, em todas as abas. A ordem de foco do teclado MUST seguir a ordem visual.
+
+#### Scenario: Olhinho antes do seletor de mês
+- **WHEN** a pessoa abre o Resumo em qualquer aba
+- **THEN** o botão "Esconder valores" aparece à esquerda do seletor de mês
+- **AND** pelo teclado, o foco chega ao botão antes de chegar ao seletor de mês
