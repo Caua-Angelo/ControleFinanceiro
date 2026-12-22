@@ -35,7 +35,7 @@ namespace ControleFinanceiro.Application.Services
             _logger = logger;
         }
 
-        public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
+        public static string NormalizarEmail(string? email) => Usuario.NormalizarEmail(email);
 
         public static bool EmailValido(string email) => Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 

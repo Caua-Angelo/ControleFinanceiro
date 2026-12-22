@@ -59,10 +59,15 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         }
         public async Task<Usuario?> GetByEmailAsync(string email)
         {
+            var emailNormalizado = Usuario.NormalizarEmail(email);
+
+            // Minúsculas também na coluna, para achar contas antigas gravadas com maiúsculas.
+            // Se houver contas repetidas, vale sempre a mais antiga.
             return await _context.Usuario
                 .Include(u => u.Transacao)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Email == email);
+                .OrderBy(u => u.Id)
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
         }
     
         public async Task<int?> GetVersaoSessaoAsync(int id)
