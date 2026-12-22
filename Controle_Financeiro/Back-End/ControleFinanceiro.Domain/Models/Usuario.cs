@@ -48,6 +48,9 @@ namespace ControleFinanceiro.Domain.Models
         }
 
 
+        /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
+        public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
+
         private void ValidateDomain(string nome, DateOnly dataNascimento, string email)
         {
             nome = nome?.Trim() ?? string.Empty;
@@ -64,7 +67,7 @@ namespace ControleFinanceiro.Domain.Models
             DomainExceptionValidation.When(dataNascimento >= DateOnly.FromDateTime(DateTime.Today),
                 "A data de nascimento não pode ser uma data futura.");
 
-            email = email?.Trim() ?? string.Empty;
+            email = NormalizarEmail(email);
 
             DomainExceptionValidation.When(string.IsNullOrEmpty(email),
                 "O e-mail precisa ser preenchido.");
@@ -74,7 +77,7 @@ namespace ControleFinanceiro.Domain.Models
 
             Nome = nome;
             DataNascimento = dataNascimento;
-            Email = email.ToLower();
+            Email = email;
         }
     }
 }

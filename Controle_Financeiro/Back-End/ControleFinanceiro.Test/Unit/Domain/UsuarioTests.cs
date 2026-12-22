@@ -103,6 +103,23 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Fact]
+        public void InstanciarUsuario_GravaEmailNormalizado()
+        {
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), " Caua@Teste.COM ", "hash");
+
+            usuario.Email.Should().Be("caua@teste.com");
+        }
+
+        [Theory]
+        [InlineData(" ANA@Teste.com ", "ana@teste.com")]
+        [InlineData("ana@teste.com", "ana@teste.com")]
+        [InlineData(null, "")]
+        public void NormalizarEmail_TiraEspacosEMaiusculas(string? digitado, string esperado)
+        {
+            Usuario.NormalizarEmail(digitado).Should().Be(esperado);
+        }
+
+        [Fact]
         public void InstanciarUsuario_EmailInvalido_DeveRetornarExcecao()
         {
             Action action = () =>

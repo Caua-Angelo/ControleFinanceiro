@@ -170,4 +170,50 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         body!.Should().ContainKey("token");
         body["token"].Should().NotBeNullOrEmpty();
     }
+
+    [Fact]
+    public async Task Register_ComEmailExistenteEmMaiusculas_DeveRetornar409SemCriarOutraConta()
+    {
+        var original = new UsuarioIncluirDTO
+        {
+            Nome = "Ana",
+            DataNascimento = new DateOnly(1999, 1, 1),
+            Email = "ana.unica@teste.com",
+            Senha = "senha123"
+        };
+        var repetido = new UsuarioIncluirDTO
+        {
+            Nome = "Ana",
+            DataNascimento = new DateOnly(1999, 1, 1),
+            Email = " ANA.Unica@Teste.com ",
+            Senha = "senha123"
+        };
+
+        (await _client.PostAsJsonAsync("/api/auth/register", original)).StatusCode.Should().Be(HttpStatusCode.Created);
+        var response = await _client.PostAsJsonAsync("/api/auth/register", repetido);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        db.Usuario.Count(u => u.Email == "ana.unica@teste.com").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("LOGIN.Caixa@Teste.com", "senha123", HttpStatusCode.OK)]
+    [InlineData("  login.caixa@teste.com  ", "senha123", HttpStatusCode.OK)]
+    [InlineData("login.caixa@teste.com", "SENHA123", HttpStatusCode.Unauthorized)]
+    public async Task Login_IgnoraMaiusculasSoNoEmail(string email, string senha, HttpStatusCode esperado)
+    {
+        await _client.PostAsJsonAsync("/api/auth/register", new UsuarioIncluirDTO
+        {
+            Nome = "Login",
+            DataNascimento = new DateOnly(1999, 1, 1),
+            Email = "login.caixa@teste.com",
+            Senha = "senha123"
+        });
+
+        var response = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequestDto(email, senha));
+
+        response.StatusCode.Should().Be(esperado);
+    }
 }
