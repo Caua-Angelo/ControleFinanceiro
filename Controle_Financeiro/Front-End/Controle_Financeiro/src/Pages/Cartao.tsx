@@ -46,7 +46,6 @@ export default function Cartao() {
 
   async function carregarCartoes() {
     try {
-      setCarregando(true);
       const dados = await consultarCartoes();
       setCartoes(dados);
     } catch (error) {
@@ -63,7 +62,11 @@ export default function Cartao() {
   }
 
   useEffect(() => {
-    carregarCartoes();
+    async function carregarAoAbrir() {
+      await carregarCartoes();
+    }
+
+    carregarAoAbrir();
   }, []);
 
   function limparFormulario() {
@@ -139,6 +142,7 @@ export default function Cartao() {
 
       fecharFormulario();
       setPaginaAtual(1);
+      setCarregando(true);
       await carregarCartoes();
     } catch (error) {
       if (axios.isAxiosError(error)) {
