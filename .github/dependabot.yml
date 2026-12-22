@@ -1,0 +1,60 @@
+# Verificação automática de dependências. Os alertas de vulnerabilidade são ligados
+# em Settings > Advanced Security, não por este arquivo.
+version: 2
+
+updates:
+  # Back-end: a pasta da solução alcança os projetos dela.
+  - package-ecosystem: nuget
+    directory: /Controle_Financeiro/Back-End
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+    groups:
+      nuget-rotina:
+        applies-to: version-updates
+        patterns: ["*"]
+        # As versões major ficam fora do grupo e chegam em pull requests separados.
+        update-types: [minor, patch]
+      nuget-seguranca:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # Front-end: cada pasta com package.json precisa estar na lista.
+  - package-ecosystem: npm
+    directories:
+      - /Controle_Financeiro/Front-End
+      - /Controle_Financeiro/Front-End/Controle_Financeiro
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+    groups:
+      npm-rotina:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      npm-seguranca:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+    groups:
+      actions-rotina:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
