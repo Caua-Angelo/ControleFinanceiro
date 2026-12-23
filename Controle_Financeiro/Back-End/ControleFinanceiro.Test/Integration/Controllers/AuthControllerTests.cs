@@ -48,11 +48,11 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content
-            .ReadFromJsonAsync<Dictionary<string, string>>();
+            .ReadFromJsonAsync<Dictionary<string, object>>();
 
         body.Should().NotBeNull();
         body!.Should().ContainKey("token");
-        body["token"].Should().NotBeNullOrEmpty();
+        body["token"].ToString().Should().NotBeNullOrEmpty();
     }
 
     [Fact]
@@ -164,11 +164,11 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content
-            .ReadFromJsonAsync<Dictionary<string, string>>();
+            .ReadFromJsonAsync<Dictionary<string, object>>();
 
         body.Should().NotBeNull();
         body!.Should().ContainKey("token");
-        body["token"].Should().NotBeNullOrEmpty();
+        body["token"].ToString().Should().NotBeNullOrEmpty();
     }
 
     [Fact]

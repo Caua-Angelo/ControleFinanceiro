@@ -1,5 +1,6 @@
 ﻿using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.API.Seguranca;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -19,6 +20,7 @@ namespace ControleFinanceiro.API.Controllers
         }
 
         [HttpGet("me")]
+        [PermiteEmailNaoConfirmado]
         [SwaggerOperation(
         Summary = "Obtém os dados do usuário autenticado",
         Description = "Retorna as informações do usuário atualmente logado com base no token JWT.",
@@ -33,6 +35,7 @@ namespace ControleFinanceiro.API.Controllers
             var userId = int.Parse(userIdClaim.Value);
 
             var usuario = await _usuarioService.GetByIdAsync(userId);
+            usuario.EmailConfirmado = !User.HasClaim(c => c.Type == EmailNaoConfirmado.Claim);
             return Ok(usuario);
         }
 
@@ -53,6 +56,7 @@ namespace ControleFinanceiro.API.Controllers
             var userId = int.Parse(userIdClaim.Value);
 
             var usuario = await _usuarioService.UpdateAsync(userId, dto);
+            usuario.EmailConfirmado = true; // Sem confirmação, a requisição não chega aqui.
             return Ok(usuario);
         }
 

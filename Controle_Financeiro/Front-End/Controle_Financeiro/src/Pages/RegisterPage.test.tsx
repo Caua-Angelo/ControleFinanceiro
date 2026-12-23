@@ -1,14 +1,50 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { Register } from "../Services/AuthService";
+import { login, Register } from "../Services/AuthService";
 import { RegisterPage } from "./RegisterPage";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
 
+function LoginFalso() {
+  return <p>login: {(useLocation().state as { mensagem?: string } | null)?.mensagem}</p>;
+}
+
+function cadastrar() {
+  render(
+    <MemoryRouter initialEntries={["/register"]}>
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/transacao" element={<p>dentro do site</p>} />
+        <Route path="/login" element={<LoginFalso />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "ana@teste.com" } });
+  fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "senha1234" } });
+  fireEvent.submit(screen.getByRole("button", { name: "Registrar" }).closest("form")!);
+}
+
 describe("RegisterPage", () => {
+  it("depois do cadastro entra na conta", async () => {
+    vi.mocked(Register).mockResolvedValueOnce({} as never);
+    vi.mocked(login).mockResolvedValueOnce("jwt");
+    cadastrar();
+
+    expect(await screen.findByText("dentro do site")).toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith("ana@teste.com", "senha1234");
+  });
+
+  it("se o login depois do cadastro falhar, manda para a tela de login", async () => {
+    vi.mocked(Register).mockResolvedValueOnce({} as never);
+    vi.mocked(login).mockRejectedValueOnce(new Error("429"));
+    cadastrar();
+
+    expect(await screen.findByText("login: Conta criada. Entre com a sua senha.")).toBeInTheDocument();
+  });
+
   it("acima do limite mostra a mensagem de muitas tentativas", async () => {
     const erro = vi.spyOn(toast, "error");
     vi.mocked(Register).mockRejectedValueOnce(

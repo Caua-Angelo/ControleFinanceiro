@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
 import { AxiosError, AxiosHeaders } from "axios";
 import { api, ehRotaPublicaDeAuth } from "./ApiService";
+import { lerEmailPendente } from "../Utils/emailPendente";
+import { erroDaApi } from "../test/erroDaApi";
 
 function jwtVencido(): string {
   const payload = btoa(JSON.stringify({ exp: 1 })).replace(/=+$/, "");
@@ -24,6 +26,8 @@ describe("ApiService: rotas públicas de autenticação", () => {
     expect(ehRotaPublicaDeAuth("/auth/redefinir-senha")).toBe(true);
     expect(ehRotaPublicaDeAuth("/auth/esqueci-senha")).toBe(true);
     expect(ehRotaPublicaDeAuth("/auth/login")).toBe(true);
+    expect(ehRotaPublicaDeAuth("/auth/confirmar-email")).toBe(true);
+    expect(ehRotaPublicaDeAuth("/auth/enviar-confirmacao")).toBe(false);
     expect(ehRotaPublicaDeAuth("/categorias")).toBe(false);
   });
 
@@ -60,5 +64,31 @@ describe("ApiService: rotas públicas de autenticação", () => {
     ).rejects.toBeInstanceOf(AxiosError);
 
     expect(window.location.pathname).toBe("/redefinir-senha");
+  });
+});
+
+describe("ApiService: e-mail não confirmado", () => {
+  const jwtValido = `cabecalho.${btoa(JSON.stringify({ exp: Date.now() / 1000 + 3600 }))}.assinatura`;
+
+  it("abre o modal, mantém a sessão e não entrega o erro à tela", async () => {
+    localStorage.setItem("token", jwtValido);
+    const naTela = vi.fn();
+
+    api
+      .get("/categorias", { adapter: async () => Promise.reject(erroDaApi(403, "Confirme seu e-mail.", { codigo: "EMAIL_NAO_CONFIRMADO" })) })
+      .then(naTela, naTela);
+
+    await vi.waitFor(() => expect(lerEmailPendente()).toBe(true));
+    await Promise.resolve();
+    expect(naTela).not.toHaveBeenCalled();
+    expect(localStorage.getItem("token")).toBe(jwtValido);
+  });
+
+  it("outro 403 continua chegando à tela, sem modal", async () => {
+    localStorage.setItem("token", jwtValido);
+
+    await expect(api.get("/categorias", { adapter: async () => Promise.reject(erroDaApi(403, "Proibido.")) })).rejects.toBeInstanceOf(AxiosError);
+
+    expect(lerEmailPendente()).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { definirEmailPendente } from "../Utils/emailPendente";
 
 export async function login(email: string, senha: string) {
   const response = await api.post("/auth/login", {
@@ -9,6 +10,8 @@ export async function login(email: string, senha: string) {
   const token = response.data.token;
 
   localStorage.setItem("token", token);
+  // Só o "false" explícito mostra o modal: a API antiga não manda o campo.
+  definirEmailPendente(response.data.emailConfirmado === false);
 
   return token;
 }
@@ -24,6 +27,15 @@ export async function Register(nome: string, dataNascimento: string, email: stri
 
 export function logout() {
   localStorage.removeItem("token");
+  definirEmailPendente(false);
+}
+
+export async function confirmarEmail(token: string): Promise<void> {
+  await api.post("/auth/confirmar-email", { token });
+}
+
+export async function enviarConfirmacao(): Promise<void> {
+  await api.post("/auth/enviar-confirmacao");
 }
 
 export async function pedirRecuperacaoSenha(email: string): Promise<string> {

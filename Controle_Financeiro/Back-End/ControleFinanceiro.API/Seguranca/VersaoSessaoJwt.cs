@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.Domain.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
@@ -10,7 +11,7 @@ namespace ControleFinanceiro.API.Seguranca
     /// </summary>
     public static class VersaoSessaoJwt
     {
-        public const string Claim = "sv";
+        public const string ClaimVersao = "sv";
 
         public static async Task ValidarAsync(TokenValidatedContext context)
         {
@@ -21,12 +22,19 @@ namespace ControleFinanceiro.API.Seguranca
                 return;
             }
 
-            var versaoToken = int.TryParse(context.Principal!.FindFirstValue(Claim), out var sv) ? sv : 0;
+            var versaoToken = int.TryParse(context.Principal!.FindFirstValue(ClaimVersao), out var sv) ? sv : 0;
             var repositorio = context.HttpContext.RequestServices.GetRequiredService<IUsuarioRepository>();
-            var versaoAtual = await repositorio.GetVersaoSessaoAsync(usuarioId);
+            var sessao = await repositorio.GetSessaoAsync(usuarioId);
 
-            if (versaoAtual is null || versaoAtual.Value != versaoToken)
+            if (sessao is null || sessao.Versao != versaoToken)
+            {
                 context.Fail("Sessão encerrada.");
+                return;
+            }
+
+            var opcoes = context.HttpContext.RequestServices.GetRequiredService<ConfirmacaoEmailOpcoes>();
+            if (opcoes.Obrigatoria && !sessao.EmailConfirmado)
+                context.Principal!.AddIdentity(new ClaimsIdentity([new Claim(EmailNaoConfirmado.Claim, "1")]));
         }
     }
 }

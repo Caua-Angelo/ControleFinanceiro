@@ -231,5 +231,21 @@ namespace ControleFinanceiro.Test.Unit.Domain
             usuario.VersaoSessao.Should().Be(0);
             usuario.HashSenha.Should().Be("hash");
         }
+
+        [Fact]
+        public void ConfirmarEmail_ContaNovaNasceSemConfirmacao_EGuardaSoAPrimeiraData()
+        {
+            var agora = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+            usuario.EmailConfirmadoEm.Should().BeNull();
+            usuario.CriadoEm.Should().BeNull();
+
+            usuario.RegistrarCriacao(agora);
+            usuario.ConfirmarEmail(agora.AddHours(1));
+            usuario.ConfirmarEmail(agora.AddHours(2));
+
+            usuario.CriadoEm.Should().Be(agora);
+            usuario.EmailConfirmadoEm.Should().Be(agora.AddHours(1));
+        }
 }
 }

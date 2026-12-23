@@ -3,13 +3,10 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Marca } from "../Components/Marca";
 import { redefinirSenha } from "../Services/AuthService";
+import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 
 export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha.";
 const MENSAGEM_LINK_INVALIDO = "Link inválido ou expirado. Peça um novo.";
-
-function lerTokenDaUrl(): string {
-  return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") ?? "";
-}
 
 export function RedefinirSenhaPage() {
   const [token] = useState(lerTokenDaUrl);
@@ -19,12 +16,7 @@ export function RedefinirSenhaPage() {
   const [erro, setErro] = useState<string | null>(token ? null : MENSAGEM_LINK_INVALIDO);
   const navigate = useNavigate();
 
-  // O token não fica na barra de endereço nem no histórico depois de lido.
-  useEffect(() => {
-    if (window.location.hash) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    }
-  }, []);
+  useEffect(limparTokenDaUrl, []);
 
   const linkInvalido = erro === MENSAGEM_LINK_INVALIDO;
 

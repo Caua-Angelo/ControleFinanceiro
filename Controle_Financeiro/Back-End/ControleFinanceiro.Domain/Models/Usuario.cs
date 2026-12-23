@@ -19,6 +19,12 @@ namespace ControleFinanceiro.Domain.Models
 
         public int VersaoSessao { get; private set; }
 
+        /// <summary>Nulo enquanto falta confirmar o e-mail.</summary>
+        public DateTime? EmailConfirmadoEm { get; private set; }
+
+        /// <summary>Nulo nas contas criadas antes da confirmação de e-mail, que nunca são apagadas por falta dela.</summary>
+        public DateTime? CriadoEm { get; private set; }
+
         public ICollection<Categoria> Categorias { get; private set; } = new List<Categoria>();
 
         protected Usuario() { }
@@ -47,6 +53,9 @@ namespace ControleFinanceiro.Domain.Models
             VersaoSessao++;
         }
 
+        public void RegistrarCriacao(DateTime agora) => CriadoEm ??= agora;
+
+        public void ConfirmarEmail(DateTime agora) => EmailConfirmadoEm ??= agora;
 
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
         public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();

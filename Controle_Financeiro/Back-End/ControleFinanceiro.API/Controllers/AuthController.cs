@@ -1,11 +1,14 @@
 ﻿using ControleFinanceiro.Application.DTO.Auth;
+using ControleFinanceiro.Application.DTO.ConfirmacaoEmail;
 using ControleFinanceiro.Application.DTO.RecuperacaoSenha;
 using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.API.Seguranca;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 
 namespace ControleFinanceiro.API.Controllers
 {
@@ -16,16 +19,19 @@ namespace ControleFinanceiro.API.Controllers
     {
         private readonly IAuthService _authService;
         private readonly IRecuperacaoSenhaService _recuperacaoSenhaService;
-        private readonly FilaRecuperacaoSenha _filaRecuperacaoSenha;
+        private readonly IConfirmacaoEmailService _confirmacaoEmailService;
+        private readonly FilaEmail _filaEmail;
 
         public AuthController(
             IAuthService authService,
             IRecuperacaoSenhaService recuperacaoSenhaService,
-            FilaRecuperacaoSenha filaRecuperacaoSenha)
+            IConfirmacaoEmailService confirmacaoEmailService,
+            FilaEmail filaEmail)
         {
             _authService = authService;
             _recuperacaoSenhaService = recuperacaoSenhaService;
-            _filaRecuperacaoSenha = filaRecuperacaoSenha;
+            _confirmacaoEmailService = confirmacaoEmailService;
+            _filaEmail = filaEmail;
         }
 
         [HttpPost("login")]
@@ -53,7 +59,7 @@ namespace ControleFinanceiro.API.Controllers
                 return BadRequest(new { mensagem = "O e-mail informado não é válido." });
 
             // A busca da conta e o envio acontecem em segundo plano: a resposta é sempre a mesma.
-            _filaRecuperacaoSenha.Enfileirar(email);
+            _filaEmail.Enfileirar(TipoEmail.RecuperacaoSenha, email);
             return Ok(new { mensagem = RecuperacaoSenhaOpcoes.MensagemNeutra });
         }
 
@@ -63,6 +69,32 @@ namespace ControleFinanceiro.API.Controllers
         {
             await _recuperacaoSenhaService.RedefinirAsync(dto.Token, dto.NovaSenha);
             return NoContent();
+        }
+
+        [HttpPost("confirmar-email")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaConfirmacao)]
+        public async Task<IActionResult> ConfirmarEmail([FromBody] ConfirmarEmailRequestDTO dto)
+        {
+            await _confirmacaoEmailService.ConfirmarAsync(dto.Token);
+            return NoContent();
+        }
+
+        [Authorize]
+        [PermiteEmailNaoConfirmado]
+        [HttpPost("enviar-confirmacao")]
+        public async Task<IActionResult> EnviarConfirmacao()
+        {
+            var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Sem o cancelamento da requisição: desistir no meio do envio não pode descontar o e-mail do limite.
+            return await _confirmacaoEmailService.EnviarAsync(usuarioId) switch
+            {
+                ResultadoEnvioConfirmacao.MuitosPedidos => StatusCode(
+                    StatusCodes.Status429TooManyRequests, new { mensagem = ConfirmacaoEmailOpcoes.MensagemMuitosPedidos }),
+                ResultadoEnvioConfirmacao.Indisponivel => StatusCode(
+                    StatusCodes.Status429TooManyRequests, new { mensagem = ConfirmacaoEmailOpcoes.MensagemEnvioIndisponivel }),
+                _ => NoContent(),
+            };
         }
     }
 }

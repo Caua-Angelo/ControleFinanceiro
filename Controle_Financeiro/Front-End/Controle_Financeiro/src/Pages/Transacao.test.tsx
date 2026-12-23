@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.mocked(listarComprasParceladas).mockResolvedValue([]);
   vi.mocked(consultarCategoria).mockResolvedValue([]);
   vi.mocked(consultarCartoes).mockResolvedValue([]);
-  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.com" });
+  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.com", emailConfirmado: true });
 });
 
 afterEach(() => {

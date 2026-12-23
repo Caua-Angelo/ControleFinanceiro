@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const post = vi.fn();
 vi.mock("./ApiService", () => ({ api: { post: (...args: unknown[]) => post(...args) } }));
 
-import { pedirRecuperacaoSenha, redefinirSenha } from "./AuthService";
+import { confirmarEmail, enviarConfirmacao, login, logout, pedirRecuperacaoSenha, redefinirSenha } from "./AuthService";
+import { lerEmailPendente } from "../Utils/emailPendente";
 
 describe("AuthService: recuperação de senha", () => {
   beforeEach(() => {
@@ -22,5 +23,44 @@ describe("AuthService: recuperação de senha", () => {
 
     await redefinirSenha("tok123", "senhaNova123");
     expect(post).toHaveBeenCalledWith("/auth/redefinir-senha", { token: "tok123", novaSenha: "senhaNova123" });
+  });
+});
+
+describe("AuthService: confirmação de e-mail", () => {
+  beforeEach(() => {
+    post.mockReset();
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+    [undefined, false], // API antiga, que não manda o campo
+  ])("login com emailConfirmado %s guarda pendente = %s", async (emailConfirmado, pendente) => {
+    post.mockResolvedValue({ data: { token: "jwt", emailConfirmado } });
+
+    await login("ana@teste.com", "senha1234");
+
+    expect(localStorage.getItem("token")).toBe("jwt");
+    expect(lerEmailPendente()).toBe(pendente);
+  });
+
+  it("sair apaga o token e o aviso de e-mail pendente", async () => {
+    post.mockResolvedValue({ data: { token: "jwt", emailConfirmado: false } });
+    await login("ana@teste.com", "senha1234");
+
+    logout();
+
+    expect(localStorage.getItem("token")).toBeNull();
+    expect(lerEmailPendente()).toBe(false);
+  });
+
+  it("confirma e pede o link nas rotas certas", async () => {
+    post.mockResolvedValue({ data: null });
+
+    await confirmarEmail("tok123");
+    await enviarConfirmacao();
+
+    expect(post).toHaveBeenNthCalledWith(1, "/auth/confirmar-email", { token: "tok123" });
+    expect(post).toHaveBeenNthCalledWith(2, "/auth/enviar-confirmacao");
   });
 });

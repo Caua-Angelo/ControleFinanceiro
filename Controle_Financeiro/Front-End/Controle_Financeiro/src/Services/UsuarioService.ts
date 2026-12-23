@@ -9,6 +9,7 @@ export interface UsuarioLogadoResponse {
   nome: string;
   idade: number;
   email: string;
+  emailConfirmado: boolean;
 }
 
 export async function getUsuarioLogado() {

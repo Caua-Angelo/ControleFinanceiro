@@ -1,0 +1,97 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Modal até confirmar o e-mail
+Enquanto o e-mail da conta não estiver confirmado, o site SHALL mostrar nas telas com login um modal com o e-mail da conta, a orientação de olhar o spam e as ações "Enviar link", "Já confirmei" e "Sair". O modal MUST NOT fechar de outra forma, e as páginas MUST NOT carregar dados por trás dele. Isso SHALL valer para contas novas e para as que já existiam.
+
+#### Scenario: Login sem confirmação
+- **WHEN** a pessoa entra com a senha certa em uma conta sem e-mail confirmado
+- **THEN** o login é aceito e o modal aparece no lugar dos dados
+
+#### Scenario: Tentativa de fechar
+- **WHEN** a pessoa aperta Esc, clica fora do modal, recarrega a página ou abre outra tela com login
+- **THEN** o modal continua aparecendo
+
+#### Scenario: Confirmação em outro aparelho
+- **WHEN** a pessoa confirma pelo celular e volta para a aba do computador ou clica em "Já confirmei"
+- **THEN** o modal some e os dados carregam, sem novo login
+
+#### Scenario: Ainda não confirmou
+- **WHEN** a pessoa clica em "Já confirmei" sem ter confirmado
+- **THEN** o modal continua e avisa que o e-mail ainda não foi confirmado
+
+#### Scenario: Conta que já existia
+- **WHEN** a pessoa entra com uma conta criada antes desta mudança e confirma o e-mail
+- **THEN** todos os lançamentos dela continuam como estavam
+
+#### Scenario: Pessoa logada durante a publicação
+- **WHEN** a pessoa já estava logada e o site recebe da API o código `EMAIL_NAO_CONFIRMADO`
+- **THEN** o modal aparece e a sessão continua aberta
+
+### Requirement: API bloqueada até confirmar o e-mail
+Enquanto o e-mail da conta não estiver confirmado, a API SHALL responder 403 com o código `EMAIL_NAO_CONFIRMADO` em todas as rotas com login, menos a consulta da própria conta e o envio do link de confirmação. Nenhum dado SHALL ser lido ou gravado pelas rotas bloqueadas. A confirmação SHALL valer na requisição seguinte, com o mesmo JWT.
+
+#### Scenario: Chamada direta à API
+- **WHEN** alguém usa o JWT de uma conta sem confirmação para criar uma transação, sem passar pelo site
+- **THEN** a API responde 403 com o código `EMAIL_NAO_CONFIRMADO` e nada é gravado
+
+#### Scenario: Depois de confirmar
+- **WHEN** a mesma conta confirma o e-mail e repete a chamada com o mesmo JWT
+- **THEN** a API aceita
+
+### Requirement: Envio do link de confirmação
+O cadastro SHALL enviar o link de confirmação e entrar na conta com o modal aberto. O modal SHALL permitir enviar outro link, sempre para o e-mail da conta logada. O sistema SHALL enviar no máximo 3 e-mails de confirmação por hora para a mesma conta e, acima disso, responder 429 com "Você já pediu vários links. Olhe o spam ou tente de novo em uma hora.". Falha no envio MUST NOT desfazer o cadastro.
+
+#### Scenario: Cadastro novo
+- **WHEN** a pessoa se cadastra com um e-mail sem conta
+- **THEN** a conta é criada sem confirmação, o link é enviado e o modal aparece
+
+#### Scenario: Conta que já existia
+- **WHEN** a pessoa clica em "Enviar link" no modal
+- **THEN** o link chega ao e-mail da conta e o modal avisa que foi enviado
+
+#### Scenario: Muitos pedidos
+- **WHEN** a pessoa pede outro link depois de 3 e-mails na última hora
+- **THEN** a API responde 429, nenhum e-mail sai e o modal mostra a mensagem
+
+#### Scenario: Provedor fora do ar no cadastro
+- **WHEN** o envio falha durante o cadastro
+- **THEN** a conta continua criada, a falha vai para o log sem o token e sem o e-mail, e a pessoa pode pedir outro link
+
+### Requirement: Link de confirmação de uso único
+O link SHALL levar um token aleatório de pelo menos 256 bits no fragmento da URL, valer por 24 horas e deixar de valer depois de usado. O banco MUST guardar só o hash do token. Um link novo SHALL invalidar os anteriores da mesma conta. O e-mail SHALL dizer a validade e que a pessoa pode ignorar a mensagem se não fez o cadastro. A tela do link SHALL funcionar sem login.
+
+#### Scenario: Confirmação
+- **WHEN** a pessoa abre um link válido e clica em "Confirmar e-mail"
+- **THEN** o e-mail fica confirmado e a tela mostra "E-mail confirmado." com o botão para entrar no site
+
+#### Scenario: Link aberto sem clicar
+- **WHEN** um filtro de e-mail abre o link sem clicar no botão
+- **THEN** o e-mail continua sem confirmação e o link continua valendo
+
+#### Scenario: Link vencido, usado, substituído ou inexistente
+- **WHEN** alguém tenta confirmar com um desses links
+- **THEN** a API responde 400 com "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro." e a tela oferece ir para o login
+
+#### Scenario: Link de um fluxo usado no outro
+- **WHEN** alguém usa o token de confirmação na troca de senha, ou o de troca de senha na confirmação
+- **THEN** a API recusa e nada muda na conta
+
+### Requirement: Teto diário de e-mails de confirmação
+O sistema SHALL enviar no máximo 200 e-mails de confirmação a cada 24 horas, somando todas as contas. Atingir o teto MUST NOT impedir os e-mails de recuperação de senha e SHALL ser registrado no log.
+
+#### Scenario: Teto atingido
+- **WHEN** 200 e-mails de confirmação já saíram nas últimas 24 horas e alguém pede outro pelo modal
+- **THEN** a API responde 429 com "Não conseguimos enviar o link agora. Tente de novo mais tarde.", e um pedido de recuperação de senha continua sendo enviado
+
+### Requirement: Limpeza das contas novas abandonadas
+O sistema SHALL apagar as contas criadas depois desta mudança que passam mais de 7 dias sem confirmar, no processamento de um cadastro seguinte. Conta confirmada e conta criada antes desta mudança MUST NOT ser apagadas.
+
+#### Scenario: Conta nova abandonada
+- **WHEN** uma conta nova está há mais de 7 dias sem confirmar e chega outro cadastro
+- **THEN** ela é apagada e o e-mail dela pode ser cadastrado de novo
+
+#### Scenario: Conta antiga sem confirmação
+- **WHEN** uma conta criada antes da mudança passa mais de 7 dias sem confirmar
+- **THEN** ela e os lançamentos dela continuam existindo

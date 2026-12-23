@@ -65,7 +65,7 @@ public class RecuperacaoSenhaServiceTests : IDisposable
         var token = _email.UltimoToken();
         var registro = await _context.TokenRecuperacaoSenha.SingleAsync();
         token.Length.Should().BeGreaterThanOrEqualTo(43);
-        registro.HashToken.Should().NotBe(token).And.Be(RecuperacaoSenhaService.CalcularHash(token));
+        registro.HashToken.Should().NotBe(token).And.Be(TokenDeEmail.CalcularHash(token));
         registro.ExpiraEm.Should().Be(_relogio.Agora.UtcDateTime.AddMinutes(30));
     }
 
