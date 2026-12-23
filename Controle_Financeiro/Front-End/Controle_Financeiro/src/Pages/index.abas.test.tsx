@@ -268,6 +268,24 @@ describe("Resumo com abas", () => {
     expect(screen.getByTestId("endereco")).toHaveTextContent("lista=parceladas");
   });
 
+  it("a aba Transações vazia mostra uma mensagem só", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([]);
+    vi.mocked(listarComprasParceladas).mockResolvedValue([]);
+    await renderizar("/?aba=transacoes");
+
+    expect(await screen.findByText("Nenhum lançamento encontrado")).toBeInTheDocument();
+    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+  });
+
+  it("mês só com compra parcelada não mostra mensagem de lista vazia na aba Transações", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([]);
+    await renderizar("/?aba=transacoes");
+
+    expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+  });
+
   it("excluir pela aba Transações recarrega o Resumo e atualiza os totais", async () => {
     const user = await renderizar();
     const despesas = () => Number(screen.getByTestId("valor-despesas").textContent!.replace(/[^\d,]/g, "").replace(",", "."));

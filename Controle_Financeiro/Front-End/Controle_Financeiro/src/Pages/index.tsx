@@ -280,7 +280,8 @@ export default function RelatorioFinanceiro() {
   const totalGeralReceitas = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalReceitas, 0), [resumoPorUsuario]);
 
   const totalGeralDespesas = useMemo(() => {
-    if (tipoSelecionado === 1) return 0;
+    // Receitas e investimentos não têm despesas; as parcelas também são despesas.
+    if (tipoSelecionado !== "todos" && tipoSelecionado !== 2) return 0;
 
     let total = 0;
 
@@ -610,6 +611,7 @@ export default function RelatorioFinanceiro() {
             <option value="todos">Todos os tipos</option>
             <option value={1}>Receitas</option>
             <option value={2}>Despesas</option>
+            <option value={3}>Investimentos</option>
           </select>
           <button
             onClick={limparFiltros}
@@ -684,7 +686,8 @@ export default function RelatorioFinanceiro() {
           />
         )}
 
-        {!loading && aba !== "cartoes" && resumoPorUsuario.length === 0 && (
+        {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
+        {!loading && aba === "visao-geral" && resumoPorUsuario.length === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-white p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>

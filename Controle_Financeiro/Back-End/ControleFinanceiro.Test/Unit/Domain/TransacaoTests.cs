@@ -76,6 +76,16 @@ namespace ControleFinanceiro.Test.Unit.Domain
             act.Should().NotThrow();
         }
 
+        [Fact]
+        public void DescricaoComSinalDeMais_DeveSerAceitaAoCriarEEditar()
+        {
+            var transacao = new Transacao("Bolo + suco", 100, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje);
+            transacao.Descricao.Should().Be("Bolo + suco");
+
+            transacao.Update("Tesouro IPCA+ 2035", 100, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje);
+            transacao.Descricao.Should().Be("Tesouro IPCA+ 2035");
+        }
+
         [Theory]
         [InlineData("", 100, "A descrição da transação é obrigatória.")]
         [InlineData("Me", 100, "A descrição deve ter entre 3 e 100 caracteres.")]

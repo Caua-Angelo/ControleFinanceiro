@@ -250,6 +250,43 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
   });
 });
 
+describe("Resumo financeiro: filtro de investimentos", () => {
+  const comInvestimento = [
+    ...transacoesPadrao.filter((t) => t.id !== 3),
+    transacao({ id: 7, descricao: "Tesouro IPCA+", valor: 500, tipo: 3, finalidadeCategoria: Finalidade.Investimento, data: "2026-12-12T00:00:00" }),
+  ];
+
+  it("mostra só o investimento nos totais, no calendário e na lista, sem as parcelas", async () => {
+    mockarDados({ transacoes: comInvestimento });
+    const user = await renderizarTela();
+
+    await user.selectOptions(screen.getByRole("combobox"), "Investimentos");
+
+    expect(valorIndicador("Receitas")).toBe(brl(0));
+    expect(valorIndicador("Despesas")).toBe(brl(0));
+    expect(valorIndicador("Investimentos")).toBe(brl(500));
+    expect(valorIndicador("Saldo final")).toBe(brl(-500));
+    expect(document.querySelector('[data-data="2026-12-12"]')).toHaveTextContent("Tesouro IPCA+");
+    expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
+
+    await abrirAba(user, "Transações");
+
+    expect((await screen.findAllByText("Tesouro IPCA+")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Mercado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Notebook")).not.toBeInTheDocument();
+  });
+
+  it("Limpar tira o filtro de investimentos", async () => {
+    const user = await renderizarTela();
+
+    await user.selectOptions(screen.getByRole("combobox"), "Investimentos");
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+
+    expect(screen.getByRole("combobox")).toHaveValue("todos");
+    expect(valorIndicador("Despesas")).toBe(brl(650));
+  });
+});
+
 describe("Resumo financeiro: seletor de mês e ano", () => {
   it("mês futuro com parcela fica habilitado e, ao escolher, Despesas soma as parcelas", async () => {
     const user = await renderizarTela();
