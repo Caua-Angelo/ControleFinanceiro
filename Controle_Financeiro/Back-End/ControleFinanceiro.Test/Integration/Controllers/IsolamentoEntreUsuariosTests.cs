@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Cartao;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.CompraParcelada;
+using ControleFinanceiro.Application.DTO.Orcamento;
 using ControleFinanceiro.Application.DTO.Recorrencia;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Domain.Enums;
@@ -298,6 +299,53 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
         CartaoId = cartaoId,
         DiaDoMes = 1
     };
+
+    // Orçamentos
+
+    [Fact]
+    public async Task Orcamento_CategoriaDeOutraConta_Retorna409ENaoGrava()
+    {
+        var dona = await CriarContaAsync();
+        var outra = await CriarContaAsync();
+        await DefinirLimiteAsync(dona, dona.CategoriaId, 800m);
+
+        var response = await outra.Client.PutAsJsonAsync("/api/orcamentos", new[]
+        {
+            new OrcamentoDTO { CategoriaId = outra.CategoriaId, Valor = 100m },
+            new OrcamentoDTO { CategoriaId = dona.CategoriaId, Valor = 1m }
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await LimitesAsync(outra)).Should().BeEmpty();
+        (await LimitesAsync(dona)).Should().ContainSingle().Which.Valor.Should().Be(800m);
+    }
+
+    [Fact]
+    public async Task Orcamento_CategoriaBasica_CadaContaTemOSeuLimite()
+    {
+        var categoria = new Categoria("Transporte", FinalidadeCategoria.Despesa);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+            db.Categoria.Add(categoria);
+            await db.SaveChangesAsync();
+        }
+        var primeira = await CriarContaAsync();
+        var segunda = await CriarContaAsync();
+
+        await DefinirLimiteAsync(primeira, categoria.Id, 300m);
+        await DefinirLimiteAsync(segunda, categoria.Id, 150m);
+
+        (await LimitesAsync(primeira)).Should().ContainSingle().Which.Valor.Should().Be(300m);
+        (await LimitesAsync(segunda)).Should().ContainSingle().Which.Valor.Should().Be(150m);
+    }
+
+    private static async Task DefinirLimiteAsync(Conta conta, int categoriaId, decimal valor) =>
+        (await conta.Client.PutAsJsonAsync("/api/orcamentos", new[] { new OrcamentoDTO { CategoriaId = categoriaId, Valor = valor } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+    private static async Task<List<OrcamentoDTO>> LimitesAsync(Conta conta) =>
+        (await conta.Client.GetFromJsonAsync<List<OrcamentoDTO>>("/api/orcamentos"))!;
 
     private sealed record Conta(HttpClient Client, int CartaoId, int CategoriaId);
 

@@ -13,6 +13,7 @@ vi.mock("recharts", async (original) => {
     ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children, { width: 800, height: 300 } as never),
   };
 });
+vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
