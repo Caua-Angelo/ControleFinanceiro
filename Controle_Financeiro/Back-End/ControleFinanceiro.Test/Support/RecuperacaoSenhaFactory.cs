@@ -31,7 +31,7 @@ public class RecuperacaoSenhaFactory : CustomWebApplicationFactory
     public HttpClient ClienteComIp(string ip)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Add("X-Forwarded-For", ip);
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", ip);
         return client;
     }
 

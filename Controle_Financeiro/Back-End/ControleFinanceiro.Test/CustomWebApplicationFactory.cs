@@ -8,9 +8,21 @@ using Microsoft.Extensions.DependencyInjection;
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _dbName = Guid.NewGuid().ToString();
+
+    /// <summary>
+    /// Os testes entram e cadastram muitas vezes do mesmo IP. Só os testes do limite usam os valores reais.
+    /// </summary>
+    protected virtual bool UsarLimitesReais => false;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+
+        if (!UsarLimitesReais)
+        {
+            builder.UseSetting("LimitesAcesso:LoginsPorIp", "100000");
+            builder.UseSetting("LimitesAcesso:CadastrosPorIp", "100000");
+        }
 
         builder.ConfigureAppConfiguration((context, config) =>
         {

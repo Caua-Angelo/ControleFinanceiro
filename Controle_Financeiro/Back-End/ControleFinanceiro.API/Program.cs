@@ -61,12 +61,14 @@ if (EmailSenderFactory.UsaSmtp(builder.Configuration))
 else
     builder.Services.AddScoped<IEmailSender, LogEmailSender>();
 
-builder.Services.AddLimitesRecuperacaoSenha(builder.Configuration);
+builder.Services.AddLimitesAcesso(builder.Configuration);
 
-// O Render fica na frente da API: o IP real vem no último valor de X-Forwarded-For.
+// O Render usa a Cloudflare na frente da API, e ela manda o IP real em CF-Connecting-IP.
+// X-Forwarded-For não serve: o visitante pode escrever o começo, e o fim é um IP interno do Render.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.ForwardedForHeaderName = "CF-Connecting-IP";
     options.ForwardLimit = 1;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();

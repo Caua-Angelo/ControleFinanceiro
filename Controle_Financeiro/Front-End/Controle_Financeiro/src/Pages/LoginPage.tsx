@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
 import { login } from "../Services/AuthService";
 import toast from "react-hot-toast";
+import axios from "axios";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
@@ -20,8 +21,9 @@ export function LoginPage() {
     try {
       await login(email, password);
       navigate("/transacao");
-    } catch {
-      toast.error("Credenciais inválidas");
+    } catch (error) {
+      const passouDoLimite = axios.isAxiosError(error) && error.response?.status === 429;
+      toast.error(passouDoLimite ? "Muitas tentativas. Tente de novo em alguns minutos." : "Credenciais inválidas");
     } finally {
       setIsLoading(false);
     }
