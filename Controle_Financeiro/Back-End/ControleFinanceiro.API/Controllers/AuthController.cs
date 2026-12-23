@@ -29,6 +29,7 @@ namespace ControleFinanceiro.API.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaLogin)]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
         {
                 var result = await _authService.LoginAsync(dto);
@@ -36,6 +37,7 @@ namespace ControleFinanceiro.API.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaCadastro)]
         public async Task<IActionResult> Register([FromBody] UsuarioIncluirDTO dto)
         {
                 await _authService.RegisterAsync(dto);
@@ -43,7 +45,7 @@ namespace ControleFinanceiro.API.Controllers
         }
     
         [HttpPost("esqueci-senha")]
-        [EnableRateLimiting(LimitesRecuperacaoSenha.PoliticaPedido)]
+        [EnableRateLimiting(LimitesAcesso.PoliticaPedido)]
         public IActionResult EsqueciSenha([FromBody] EsqueciSenhaRequestDTO dto)
         {
             var email = RecuperacaoSenhaService.NormalizarEmail(dto.Email);
@@ -56,7 +58,7 @@ namespace ControleFinanceiro.API.Controllers
         }
 
         [HttpPost("redefinir-senha")]
-        [EnableRateLimiting(LimitesRecuperacaoSenha.PoliticaTroca)]
+        [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
         public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaRequestDTO dto)
         {
             await _recuperacaoSenhaService.RedefinirAsync(dto.Token, dto.NovaSenha);

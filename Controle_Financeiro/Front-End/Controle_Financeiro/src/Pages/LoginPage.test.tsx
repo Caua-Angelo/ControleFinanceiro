@@ -1,12 +1,44 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError } from "axios";
+import toast from "react-hot-toast";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { login } from "../Services/AuthService";
 import { LoginPage } from "./LoginPage";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
 
+function erroDaApi(status: number, mensagem: string) {
+  return new AxiosError(String(status), "ERR_BAD_REQUEST", undefined, null, {
+    data: { mensagem },
+    status,
+    statusText: "",
+    headers: {},
+    config: {} as never,
+  });
+}
+
 describe("LoginPage", () => {
+  it.each([
+    [429, "Muitas tentativas. Tente de novo em alguns minutos.", "Muitas tentativas. Tente de novo em alguns minutos."],
+    [401, "Credenciais inválidas.", "Credenciais inválidas"],
+  ])("erro %i mostra o aviso certo", async (status, mensagem, aviso) => {
+    const erro = vi.spyOn(toast, "error");
+    vi.mocked(login).mockRejectedValueOnce(erroDaApi(status, mensagem));
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await userEvent.type(screen.getByPlaceholderText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByPlaceholderText("••••••••"), "senha1234");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(erro).toHaveBeenLastCalledWith(aviso));
+  });
+
   it("mostra o logo e o nome Octapod no topo", () => {
     render(
       <MemoryRouter>
