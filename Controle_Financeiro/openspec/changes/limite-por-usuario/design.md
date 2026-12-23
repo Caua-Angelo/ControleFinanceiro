@@ -46,7 +46,7 @@ Pessoas na mesma rede não dividem o limite, e trocar de rede não o zera. A mes
 | Categorias próprias | 200 | |
 | Cartões | 30 | |
 
-Uma conta no limite máximo soma cerca de 41 mil linhas, contando 500 compras de 60 parcelas. A estimativa é de menos de 15 MB com índices, a conferir na implementação.
+Uma conta no limite máximo soma cerca de 41 mil linhas, contando 500 compras de 60 parcelas. Medido em um Postgres 16 local com as descrições no tamanho máximo, isso ocupa cerca de 6 MB com índices.
 
 Todos podem ser mudados por variável no Render, sem mexer no código: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Categorias` e `LimitesUso__Cartoes`.
 
@@ -57,7 +57,7 @@ Cada `AddAsync` conta os registros da conta e lança `OperacaoInvalidaException`
 O limitador responde 429 com `{ mensagem }`. As rotas com política por IP mantêm "Muitas tentativas. Tente de novo em alguns minutos."; as outras usam a mensagem nova. A resposta leva o cabeçalho `Retry-After`. No site, os pontos que hoje mostram só um erro genérico passam a usar `mensagemErroApi`.
 
 ### 8. Não carregar as transações junto com o usuário
-`GetByIdAsync` e `GetByEmailAsync` trazem todas as transações da conta com `Include`, a cada login e a cada lançamento. Com 10.000 transações, isso pesaria mais que o próprio limite evita. As duas consultas deixam de usar o `Include`.
+`GetByIdAsync` e `GetByEmailAsync` trazem todas as transações da conta com `Include`, a cada login e a cada lançamento. Com 10.000 transações, isso pesaria mais que o próprio limite evita. As duas consultas deixam de usar o `Include`. A busca de categoria tinha o mesmo problema, pior nas globais, que trazem as transações de todas as contas; a exclusão passa a só perguntar se existe alguma transação na categoria.
 
 ## Risks / Trade-offs
 

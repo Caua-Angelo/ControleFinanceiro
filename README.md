@@ -27,6 +27,7 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - Compras parceladas exigem um cartão do usuário e aceitam uma categoria global ou do próprio usuário; devem ter de 2 a 60 parcelas.
 - A descrição de uma transação deve ter de 3 a 100 caracteres; datas são obrigatórias.
 - O cadastro rejeita e-mails já existentes e exige senha com pelo menos 8 caracteres.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 200 categorias próprias e 30 cartões.
 
 ## 🛠️ Tecnologias
 
@@ -158,6 +159,8 @@ npm run lint
 
 - `appsettings.Example.json` é um modelo de configuração. Crie localmente `appsettings.Development.json` com valores próprios.
 - O frontend guarda o token JWT no `localStorage` e envia-o no cabeçalho `Authorization: Bearer` nas chamadas autenticadas.
+- Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
+- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Categorias` e `LimitesUso__Cartoes`.
 - Swagger é ativado fora de produção.
 - A documentação e as telas continuam em desenvolvimento; consulte os controllers e o Swagger para o contrato atualizado da API.
 

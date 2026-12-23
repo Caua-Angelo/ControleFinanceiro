@@ -11,7 +11,7 @@ Só login, cadastro e recuperação de senha têm limite de tentativas. Quem tem
 - Acima da velocidade, a API responde 429 e a tela mostra "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.".
 - Acima da quantidade, a API responde 409 e a tela diz qual limite foi atingido. Ver, editar e excluir continuam funcionando.
 - Uma conta que atinge o limite não atrapalha as outras.
-- Criar uma transação deixa de carregar do banco todas as transações da conta, o que hoje fica mais pesado a cada lançamento.
+- Criar uma transação deixa de carregar do banco todas as transações da conta e da categoria, o que hoje fica mais pesado a cada lançamento.
 
 ## Capabilities
 

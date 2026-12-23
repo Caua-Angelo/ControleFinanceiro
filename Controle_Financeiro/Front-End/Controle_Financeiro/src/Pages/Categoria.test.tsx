@@ -1,8 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Categoria from "./Categoria";
-import { consultarCategoria } from "../Services/CategoriaService";
+import { alterarCategoria, consultarCategoria, criarCategoria } from "../Services/CategoriaService";
+import { erroDaApi } from "../test/erroDaApi";
 import { Finalidade } from "../Types/Finalidade";
 
 vi.mock("../Services/CategoriaService", () => ({
@@ -71,5 +74,52 @@ describe("Categorias: layout dos cards", () => {
     expect(editar).not.toHaveClass("bg-tinta");
     expect(excluir).toHaveClass("border-despesa", "bg-white");
     expect(screen.getByRole("button", { name: "Criar Categoria" })).toHaveClass("bg-tinta");
+  });
+});
+
+describe("Categorias: limites da API", () => {
+  const LIMITE = "Você chegou ao limite de 200 categorias. Exclua alguma para criar outra.";
+  const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
+
+  it("mostra a mensagem da API ao criar e ao editar", async () => {
+    const user = userEvent.setup();
+    const erro = vi.spyOn(toast, "error");
+    vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Mercado", finalidade: Finalidade.Despesa }]);
+    vi.mocked(criarCategoria).mockRejectedValue(erroDaApi(409, LIMITE));
+    vi.mocked(alterarCategoria).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    const { container } = render(
+      <MemoryRouter>
+        <Categoria />
+      </MemoryRouter>,
+    );
+    await screen.findAllByText("Mercado");
+
+    const formulario = screen.getByRole("button", { name: "Criar Categoria" }).closest("section") as HTMLElement;
+    await user.type(within(formulario).getByRole("textbox"), "Farmácia");
+    await user.selectOptions(within(formulario).getByRole("combobox"), String(Finalidade.Despesa));
+    await user.click(screen.getByRole("button", { name: "Criar Categoria" }));
+    expect(erro).toHaveBeenLastCalledWith(LIMITE);
+
+    await user.click(screen.getAllByRole("button", { name: "Editar" })[0]);
+    const salvar = [...container.ownerDocument.querySelectorAll("button")].find((b) => /salvar/i.test(b.textContent ?? ""));
+    await user.click(salvar!);
+    expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES);
+  });
+
+  it("ao carregar, explica o limite e mantém o aviso de sempre nos outros erros", async () => {
+    const erro = vi.spyOn(toast, "error");
+    for (const [falha, mensagem] of [
+      [erroDaApi(429, MUITAS_ACOES), MUITAS_ACOES],
+      [erroDaApi(500, "Erro interno no servidor."), "Erro ao carregar categorias"],
+    ] as const) {
+      vi.mocked(consultarCategoria).mockRejectedValue(falha);
+      const { unmount } = render(
+        <MemoryRouter>
+          <Categoria />
+        </MemoryRouter>,
+      );
+      await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(mensagem));
+      unmount();
+    }
   });
 });

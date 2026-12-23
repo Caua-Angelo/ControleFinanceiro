@@ -63,6 +63,7 @@ if (EmailSenderFactory.UsaSmtp(builder.Configuration))
 else
     builder.Services.AddScoped<IEmailSender, LogEmailSender>();
 
+builder.Services.AddSingleton(builder.Configuration.GetSection(LimitesUsoOpcoes.Secao).Get<LimitesUsoOpcoes>() ?? new LimitesUsoOpcoes());
 builder.Services.AddLimitesAcesso(builder.Configuration);
 
 // O Render usa a Cloudflare na frente da API, e ela manda o IP real em CF-Connecting-IP.
@@ -172,9 +173,10 @@ app.UseHttpsRedirection();
 
 app.UseCors(ProtecoesHttp.PoliticaCors);
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
+
+// Depois da autenticação, porque o limite de uso é contado por conta.
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

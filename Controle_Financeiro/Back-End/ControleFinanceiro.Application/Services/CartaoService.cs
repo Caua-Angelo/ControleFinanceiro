@@ -11,14 +11,17 @@ namespace ControleFinanceiro.Application.Services
     public class CartaoService : ICartaoService
     {
         private readonly ICartaoRepository _cartaoRepository;
+        private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IMapper _mapper;
 
         public CartaoService(
             ICartaoRepository cartaoRepository,
             IUsuarioRepository usuarioRepository,
-            IMapper mapper)
+            IMapper mapper,
+            LimitesUsoOpcoes limites)
         {
+            _limites = limites;
             _cartaoRepository = cartaoRepository;
             _usuarioRepository = usuarioRepository;
             _mapper = mapper;
@@ -48,6 +51,8 @@ namespace ControleFinanceiro.Application.Services
 
             if (usuario == null)
                 throw new NaoEncontradoException("Usuário não encontrado.");
+
+            _limites.ConferirCartoes(await _cartaoRepository.ContarAsync(usuarioId));
 
             var cartao = new Cartao(
                 dto.Nome,

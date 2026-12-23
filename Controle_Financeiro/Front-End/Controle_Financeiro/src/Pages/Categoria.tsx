@@ -8,6 +8,7 @@ import { CardSecao } from "../Components/CardSecao";
 import { IconeEtiqueta, IconeMais } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
 import axios from "axios";
+import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 
 export default function Categoria() {
   const [descricao, setDescricao] = useState("");
@@ -48,7 +49,7 @@ export default function Categoria() {
       setFinalidade("");
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao criar categoria");
+      toast.error(mensagemErroApi(error, "Erro ao criar categoria"));
     } finally {
       setLoadingCriar(false);
     }
@@ -89,7 +90,7 @@ export default function Categoria() {
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           if (error.response?.status !== 401) {
-            toast.error("Erro ao carregar categorias");
+            toast.error(mensagemErroCarregar(error, "Erro ao carregar categorias"));
           }
         } else {
           console.error(error);
@@ -125,7 +126,7 @@ export default function Categoria() {
       toast.success("Categoria alterada com sucesso!");
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao alterar categoria");
+      toast.error(mensagemErroApi(error, "Erro ao alterar categoria"));
     } finally {
       setLoadingEditar(false);
     }

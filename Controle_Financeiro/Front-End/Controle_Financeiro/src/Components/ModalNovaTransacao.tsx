@@ -12,7 +12,7 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { formatarValor } from "../Utils/formatarValor";
-import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
@@ -79,7 +79,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
       } catch (error) {
         if (cancelado) return;
         console.error(error);
-        toast.error("Erro ao carregar os dados do cadastro.");
+        toast.error(mensagemErroCarregar(error, "Erro ao carregar os dados do cadastro."));
       }
     }
     carregarOpcoes();

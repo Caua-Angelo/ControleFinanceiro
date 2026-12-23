@@ -31,6 +31,11 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                     c.UsuarioId == usuarioId);
         }
 
+        public async Task<int> ContarAsync(int usuarioId)
+        {
+            return await _context.Set<Cartao>().CountAsync(x => x.UsuarioId == usuarioId);
+        }
+
         public async Task AddAsync(Cartao cartao)
         {
             await _context.Set<Cartao>().AddAsync(cartao);
