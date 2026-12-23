@@ -68,7 +68,7 @@ export default function RelatorioFinanceiro() {
 
   const aba = abaDaUrl(parametros.get("aba"));
 
-  // Seletor Todas / À vista / Parceladas da aba Transações, guardado em ?lista= (o link "Parceladas →" abre direto nele).
+  // Seletor Todas / À vista / Parceladas / Recorrentes da aba Transações, guardado em ?lista= (o link "Parceladas →" abre direto nele).
   const listaDaUrl = parametros.get("lista");
   const lista: TipoLancamento = TIPOS_DE_LANCAMENTO.includes(listaDaUrl as TipoLancamento) ? (listaDaUrl as TipoLancamento) : "todos";
   const trocarLista = (nova: TipoLancamento) => {

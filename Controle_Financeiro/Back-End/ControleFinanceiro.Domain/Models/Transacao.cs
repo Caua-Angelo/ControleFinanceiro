@@ -26,6 +26,10 @@ namespace ControleFinanceiro.Domain.Models
         public int? CartaoId { get; private set; }
         public Cartao? Cartao { get; private set; }
 
+        /// <summary>Preenchida quando a transação foi lançada por uma recorrência.</summary>
+        public int? RecorrenciaId { get; private set; }
+        public Recorrencia? Recorrencia { get; private set; }
+
         protected Transacao() { }
 
         public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
@@ -33,12 +37,21 @@ namespace ControleFinanceiro.Domain.Models
             ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao);
         }
 
+        /// <summary>Transação de uma recorrência no dia marcado.</summary>
+        public static Transacao DaRecorrencia(Recorrencia recorrencia, DateOnly data) =>
+            new(recorrencia.Descricao, recorrencia.Valor, recorrencia.Tipo, recorrencia.Categoria,
+                recorrencia.Usuario, data, recorrencia.Cartao)
+            {
+                Recorrencia = recorrencia
+            };
+
         public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
         {
             ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao);
         }
 
-        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao)
+        /// <summary>Regras que valem para a transação e para a recorrência que a lança. Devolve a descrição sem espaços nas pontas.</summary>
+        internal static string ValidarDados(string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Usuario usuario, Cartao? cartao)
         {
             descricao = descricao?.Trim() ?? string.Empty;
 
@@ -70,15 +83,6 @@ namespace ControleFinanceiro.Domain.Models
                 usuario is null,
                 "Usuário é obrigatório.");
 
-            DomainExceptionValidation.When(
-                data == default,
-                "A data da transação é obrigatória.");
-
-            var hoje = DateOnly.FromDateTime(DateTime.Today);
-            DomainExceptionValidation.When(
-                data > hoje,
-                "A data da transação não pode ser futura.");
-
             // A finalidade da categoria deve corresponder exatamente ao tipo.
             var finalidadeEsperada = tipo switch
             {
@@ -108,6 +112,22 @@ namespace ControleFinanceiro.Domain.Models
             DomainExceptionValidation.When(
                 cartao != null && cartao.UsuarioId != usuario.Id,
                 "O cartão deve pertencer ao usuário da transação.");
+
+            return descricao;
+        }
+
+        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao)
+        {
+            descricao = ValidarDados(descricao, valor, tipo, categoria, usuario, cartao);
+
+            DomainExceptionValidation.When(
+                data == default,
+                "A data da transação é obrigatória.");
+
+            var hoje = DateOnly.FromDateTime(DateTime.Today);
+            DomainExceptionValidation.When(
+                data > hoje,
+                "A data da transação não pode ser futura.");
 
             // Atribuições
             Descricao = descricao;

@@ -53,7 +53,11 @@ public sealed class InvestimentoMigrationTests
 
         var cartaoId = cartao.Id;
         await context.GetService<IMigrator>().MigrateAsync(PostgresMigrationFixture.InvestmentMigration);
-        var alvoComCartao = await context.Transacao.AsNoTracking().SingleAsync(t => t.Id == alvoId);
+        // Só as colunas que existiam nesta migration: o modelo atual já tem outras.
+        var alvoComCartao = await context.Transacao
+            .Where(t => t.Id == alvoId)
+            .Select(t => new { t.Tipo, t.CartaoId, t.Descricao, t.Valor, t.Data, t.CategoriaId, t.UsuarioId })
+            .SingleAsync();
 
         Assert.Equal(TipoTransacao.Investimento, alvoComCartao.Tipo);
         Assert.Null(alvoComCartao.CartaoId);
@@ -74,7 +78,7 @@ public sealed class InvestimentoMigrationTests
         await context.DisposeAsync();
         await using var emptyContext = await fixture.CreateContextAsync();
         await emptyContext.GetService<IMigrator>().MigrateAsync(PostgresMigrationFixture.InvestmentMigration);
-        Assert.Empty(await emptyContext.Transacao.ToListAsync());
+        Assert.Equal(0, await emptyContext.Transacao.CountAsync());
     }
 
     private static async Task<int> InserirTransacaoLegadaAsync(

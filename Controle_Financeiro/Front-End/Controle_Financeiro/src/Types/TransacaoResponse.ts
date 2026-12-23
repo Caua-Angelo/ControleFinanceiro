@@ -11,4 +11,6 @@ export interface TransacaoResponse {
   categoriaDescricao: string;
   finalidadeCategoria: number;
   data: string;
+  /** Preenchido quando a transação foi lançada por uma recorrência. */
+  recorrenciaId?: number | null;
 }

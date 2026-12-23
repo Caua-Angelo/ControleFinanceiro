@@ -11,10 +11,16 @@ namespace ControleFinanceiro.Application.Services
     {
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly LimitesUsoOpcoes _limites;
+        private readonly IRecorrenciaRepository _recorrenciaRepository;
         private readonly IMapper _mapper;
 
-        public CategoriaService(ICategoriaRepository categoriaRepository, IMapper mapper, LimitesUsoOpcoes limites)
+        public CategoriaService(
+            ICategoriaRepository categoriaRepository,
+            IRecorrenciaRepository recorrenciaRepository,
+            IMapper mapper,
+            LimitesUsoOpcoes limites)
         {
+            _recorrenciaRepository = recorrenciaRepository;
             _limites = limites;
             _categoriaRepository = categoriaRepository;
             _mapper = mapper;
@@ -84,6 +90,9 @@ namespace ControleFinanceiro.Application.Services
             {
                 throw new OperacaoInvalidaException("Categoria possui transações vinculadas");
             }
+
+            if (await _recorrenciaRepository.UsaCategoriaAsync(id))
+                throw new OperacaoInvalidaException("Há lançamentos recorrentes com esta categoria. Exclua ou altere eles antes.");
 
             await _categoriaRepository.DeleteAsync(categoria);
             await _categoriaRepository.SaveAsync();

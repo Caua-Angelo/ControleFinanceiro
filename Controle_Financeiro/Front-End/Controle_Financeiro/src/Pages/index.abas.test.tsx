@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +19,24 @@ vi.mock("../Services/CompraParceladaService", () => ({
   deletarCompraParcelada: vi.fn(),
   marcarParcelaComoPaga: vi.fn(),
   reabrirParcela: vi.fn(),
+}));
+vi.mock("../Services/RecorrenciaService", () => ({
+  listarRecorrencias: vi.fn().mockResolvedValue([
+    {
+      id: 1,
+      descricao: "Academia",
+      valor: 90,
+      tipo: 2,
+      categoriaId: 1,
+      categoriaDescricao: "Categoria",
+      cartaoId: null,
+      cartaoNome: null,
+      diaDoMes: 5,
+      proximaData: "2027-01-05",
+      mesFinal: null,
+      situacao: "ativa",
+    },
+  ]),
 }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 2 }]) }));
@@ -266,6 +284,19 @@ describe("Resumo com abas", () => {
 
     await user.click(within(painel).getByRole("button", { name: "Parceladas" }));
     expect(screen.getByTestId("endereco")).toHaveTextContent("lista=parceladas");
+  });
+
+  it("Recorrentes fica guardada em ?lista=recorrentes e abre direto pela URL", async () => {
+    const user = await renderizar("/?aba=transacoes");
+    await user.click(screen.getByRole("button", { name: "Recorrentes" }));
+
+    expect(screen.getByTestId("endereco")).toHaveTextContent("lista=recorrentes");
+    expect(await screen.findByText("Academia")).toBeInTheDocument();
+    cleanup();
+
+    await renderizar("/?aba=transacoes&lista=recorrentes");
+    expect(await screen.findByText("Academia")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recorrentes" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("a aba Transações vazia mostra uma mensagem só", async () => {

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Cartao;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.CompraParcelada;
+using ControleFinanceiro.Application.DTO.Recorrencia;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Domain.Enums;
 using ControleFinanceiro.Domain.Models;
@@ -233,6 +234,70 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
         criar.StatusCode.Should().Be(HttpStatusCode.Conflict);
         alterar.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
+
+    // Recorrências
+
+    [Theory]
+    [InlineData("PUT", "")]
+    [InlineData("DELETE", "")]
+    [InlineData("PATCH", "/pausar")]
+    [InlineData("PATCH", "/retomar")]
+    public async Task Recorrencia_DeOutraConta_Retorna403ENaoMuda(string metodo, string acao)
+    {
+        var dona = await CriarContaAsync();
+        var outra = await CriarContaAsync();
+        var criada = await CriarAsync<RecorrenciaConsultarDTO>(
+            dona.Client, "/api/recorrencias", NovaRecorrencia(dona.CategoriaId, null));
+
+        var response = await EnviarAsync(
+            outra, metodo, $"/api/recorrencias/{criada.Id}{acao}", AlteracaoDeRecorrencia(outra.CategoriaId, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await outra.Client.GetFromJsonAsync<List<RecorrenciaConsultarDTO>>("/api/recorrencias")).Should().BeEmpty();
+        (await dona.Client.GetFromJsonAsync<List<RecorrenciaConsultarDTO>>("/api/recorrencias"))
+            .Should().ContainSingle().Which.Should().BeEquivalentTo(criada);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Recorrencia_ComCartaoOuCategoriaDeOutraConta_Retorna409(bool cartaoAlheio, bool categoriaAlheia)
+    {
+        var dona = await CriarContaAsync();
+        var outra = await CriarContaAsync();
+        var criada = await CriarAsync<RecorrenciaConsultarDTO>(
+            outra.Client, "/api/recorrencias", NovaRecorrencia(outra.CategoriaId, null));
+        var cartaoId = cartaoAlheio ? dona.CartaoId : outra.CartaoId;
+        var categoriaId = categoriaAlheia ? dona.CategoriaId : outra.CategoriaId;
+
+        var criar = await outra.Client.PostAsJsonAsync("/api/recorrencias", NovaRecorrencia(categoriaId, cartaoId));
+        var alterar = await outra.Client.PutAsJsonAsync(
+            $"/api/recorrencias/{criada.Id}", AlteracaoDeRecorrencia(categoriaId, cartaoId));
+
+        criar.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        alterar.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await outra.Client.GetFromJsonAsync<List<RecorrenciaConsultarDTO>>("/api/recorrencias"))
+            .Should().ContainSingle().Which.Should().BeEquivalentTo(criada);
+    }
+
+    private static RecorrenciaCriarDTO NovaRecorrencia(int categoriaId, int? cartaoId) => new()
+    {
+        Descricao = "Academia",
+        Valor = 90m,
+        Tipo = TipoTransacao.Despesa,
+        CategoriaId = categoriaId,
+        CartaoId = cartaoId,
+        Data = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10)
+    };
+
+    private static RecorrenciaAtualizarDTO AlteracaoDeRecorrencia(int categoriaId, int? cartaoId) => new()
+    {
+        Descricao = "Invadida",
+        Valor = 1m,
+        CategoriaId = categoriaId,
+        CartaoId = cartaoId,
+        DiaDoMes = 1
+    };
 
     private sealed record Conta(HttpClient Client, int CartaoId, int CategoriaId);
 

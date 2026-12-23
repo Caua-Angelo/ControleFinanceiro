@@ -7,6 +7,7 @@ import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 import { alterarTransacao, criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
+import { listarRecorrencias } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
@@ -28,6 +29,14 @@ vi.mock("../Services/CompraParceladaService", () => ({
   deletarCompraParcelada: vi.fn(),
   marcarParcelaComoPaga: vi.fn(),
   reabrirParcela: vi.fn(),
+}));
+vi.mock("../Services/RecorrenciaService", () => ({
+  listarRecorrencias: vi.fn().mockResolvedValue([]),
+  criarRecorrencia: vi.fn(),
+  atualizarRecorrencia: vi.fn(),
+  pausarRecorrencia: vi.fn(),
+  retomarRecorrencia: vi.fn(),
+  deletarRecorrencia: vi.fn(),
 }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
@@ -335,5 +344,44 @@ describe("GestaoTransacoes: limites da API", () => {
 
     await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
     vi.restoreAllMocks();
+  });
+});
+
+describe("GestaoTransacoes: recorrentes", () => {
+  it("mostra a etiqueta só nas transações lançadas por uma recorrência", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([
+      { ...transacao("Aluguel", "2026-11-10", 2, Finalidade.Despesa), recorrenciaId: 5 },
+      { ...transacao("Mercado", "2026-11-09", 2, Finalidade.Despesa), recorrenciaId: null },
+    ]);
+    renderizar();
+
+    await screen.findAllByText("Aluguel");
+    // Uma linha do computador e um cartão do celular.
+    const etiquetas = screen.getAllByText("Recorrente");
+    expect(etiquetas).toHaveLength(2);
+    etiquetas.forEach((etiqueta) => expect(etiqueta.parentElement).toHaveTextContent("Aluguel"));
+  });
+
+  it("a lista Recorrentes troca as transações, os filtros e as parceladas pelas recorrências", async () => {
+    renderizar({ lista: "recorrentes" });
+
+    expect(await screen.findByText("Nenhum lançamento recorrente")).toBeInTheDocument();
+    expect(screen.queryByText("Salário de novembro")).not.toBeInTheDocument();
+    expect(screen.queryByText("Notebook")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Buscar por descrição")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
+    expect(screen.queryByText(/resultado\(s\)/)).not.toBeInTheDocument();
+  });
+
+  it("só busca as recorrências depois das transações, que é quando as vencidas são lançadas", async () => {
+    let responder!: (transacoes: TransacaoResponse[]) => void;
+    vi.mocked(listarTransacoes).mockReturnValue(new Promise((resolve) => (responder = resolve)));
+    renderizar({ lista: "recorrentes" });
+
+    await vi.waitFor(() => expect(listarTransacoes).toHaveBeenCalled());
+    expect(listarRecorrencias).not.toHaveBeenCalled();
+
+    responder([]);
+    await vi.waitFor(() => expect(listarRecorrencias).toHaveBeenCalledTimes(1));
   });
 });
