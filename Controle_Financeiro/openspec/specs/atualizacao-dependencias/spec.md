@@ -55,3 +55,28 @@ Pacotes usados só em testes MUST NOT ser referenciados pelos projetos de produ�
 #### Scenario: Pacote de teste em projeto de produção
 - **WHEN** alguém adiciona o FluentAssertions a um projeto que não é o de testes
 - **THEN** um teste automatizado falha
+
+### Requirement: Verificação de tipos e lint do site
+O build do site SHALL verificar os tipos antes de gerar os arquivos. O lint MUST usar uma versão do TypeScript aceita pelo typescript-eslint, mesmo que seja diferente da versão do build.
+
+#### Scenario: Erro de tipo
+- **WHEN** um arquivo do site tem um erro de tipo
+- **THEN** o build falha e o check `build` reprova o PR
+
+#### Scenario: Versão do TypeScript não aceita pelo lint
+- **WHEN** o build usa uma versão do TypeScript que o typescript-eslint não aceita
+- **THEN** o lint continua rodando com uma versão aceita
+
+### Requirement: MediatR fora do back-end
+Os projetos do back-end MUST NOT referenciar o MediatR, porque nenhum código o usa.
+
+#### Scenario: MediatR adicionado de novo
+- **WHEN** alguém adiciona o MediatR a um projeto do back-end
+- **THEN** um teste automatizado falha
+
+### Requirement: Versão mínima do Postgres
+A API SHALL gerar SQL compatível com o Postgres 14 ou mais novo. Uma atualização do Npgsql MUST NOT aumentar essa versão mínima sem uma mudança explícita no código.
+
+#### Scenario: Npgsql com outro padrão
+- **WHEN** uma versão nova do Npgsql muda a versão do Postgres que ele usa por padrão
+- **THEN** a API continua gerando SQL para o Postgres 14 ou mais novo
