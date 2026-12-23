@@ -9,3 +9,9 @@ export function mensagemErroApi(error: unknown, mensagemPadrao: string) {
 
   return mensagemPadrao;
 }
+
+/** Ao carregar dados, a mensagem da API só interessa quando o limite de uso foi atingido (429). */
+export function mensagemErroCarregar(error: unknown, mensagemPadrao: string) {
+  const passouDoLimite = axios.isAxiosError(error) && error.response?.status === 429;
+  return passouDoLimite ? mensagemErroApi(error, mensagemPadrao) : mensagemPadrao;
+}

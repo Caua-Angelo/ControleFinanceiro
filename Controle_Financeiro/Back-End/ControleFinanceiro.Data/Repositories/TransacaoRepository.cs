@@ -51,6 +51,11 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .ToListAsync();
         }
 
+        public async Task<int> ContarAsync(int usuarioId)
+        {
+            return await _context.Set<Transacao>().CountAsync(x => x.UsuarioId == usuarioId);
+        }
+
         public async Task AddAsync(Transacao transacao)
         {
             if (_context.Entry(transacao.Usuario).State == EntityState.Detached)

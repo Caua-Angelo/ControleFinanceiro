@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Categoria;
+using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Domain.Enums;
 using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infraestructure.Data;
@@ -128,6 +129,31 @@ public class CategoriaControllerTests : IClassFixture<CustomWebApplicationFactor
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Delete_CategoriaComTransacao_DeveRetornar409ENaoExcluir()
+    {
+        await AutorizarClienteAsync();
+        var criar = await _client.PostAsJsonAsync("/api/categorias", new CategoriaIncluirDTO
+        {
+            Descricao = "Mercado",
+            Finalidade = FinalidadeCategoria.Despesa
+        });
+        var categoria = await criar.Content.ReadFromJsonAsync<CategoriaConsultarDTO>();
+        (await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Feira",
+            Valor = 10m,
+            Tipo = TipoTransacao.Despesa,
+            CategoriaId = categoria!.Id,
+            Data = new DateOnly(2026, 1, 1)
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var response = await _client.DeleteAsync($"/api/categorias/{categoria.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await _client.GetAsync($"/api/categorias/{categoria.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

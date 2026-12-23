@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Enums;
 using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infra.Data.Repositories;
 using ControleFinanceiro.Infraestructure.Data;
@@ -38,8 +39,29 @@ public class UsuarioRepositoryTests
         encontrado!.Id.Should().Be(antiga.Id);
     }
 
+    [Fact]
+    public async Task BuscarUsuario_NaoCarregaAsTransacoes()
+    {
+        var banco = Guid.NewGuid().ToString();
+        int id;
+        await using (var context = CriarContexto(banco))
+        {
+            var usuario = Criar("ana@teste.com");
+            var categoria = new Categoria("Mercado", FinalidadeCategoria.Despesa);
+            context.Add(new Transacao("Feira", 10m, TipoTransacao.Despesa, categoria, usuario, new DateOnly(2026, 1, 1)));
+            await context.SaveChangesAsync();
+            id = usuario.Id;
+        }
+
+        await using var outro = CriarContexto(banco);
+        var repositorio = new UsuarioRepository(outro);
+
+        (await repositorio.GetByIdAsync(id))!.Transacao.Should().BeEmpty();
+        (await repositorio.GetByEmailAsync("ana@teste.com"))!.Transacao.Should().BeEmpty();
+    }
+
     private static Usuario Criar(string email) => new("Ana", new DateOnly(1999, 1, 1), email, "hash");
 
-    private static ApplicationDBContext CriarContexto() =>
-        new(new DbContextOptionsBuilder<ApplicationDBContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private static ApplicationDBContext CriarContexto(string? banco = null) =>
+        new(new DbContextOptionsBuilder<ApplicationDBContext>().UseInMemoryDatabase(banco ?? Guid.NewGuid().ToString()).Options);
 }

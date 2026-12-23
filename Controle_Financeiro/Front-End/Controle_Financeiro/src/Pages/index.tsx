@@ -12,6 +12,7 @@ import "dayjs/locale/pt-br";
 
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
+import { mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { useTelaPequena } from "../Utils/useTelaPequena";
 
 import { listarTransacoes } from "../Services/TransacaoService";
@@ -53,6 +54,12 @@ import { UltimasTransacoes } from "../Components/UltimasTransacoes";
 dayjs.extend(customParseFormat);
 
 dayjs.locale("pt-br");
+
+// Com a mensagem como id, as consultas recusadas juntas pelo limite de uso mostram um aviso só.
+function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
+  const mensagem = mensagemErroCarregar(error, mensagemPadrao);
+  toast.error(mensagem, { id: mensagem });
+}
 
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
@@ -142,7 +149,7 @@ export default function RelatorioFinanceiro() {
           const error = resultadoTransacoes.reason;
 
           if (axios.isAxiosError(error)) {
-            if (error.response?.status !== 401) toast.error("Erro ao carregar transações");
+            if (error.response?.status !== 401) avisarErroAoCarregar(error, "Erro ao carregar transações");
           } else {
             console.error(error);
 
@@ -156,7 +163,7 @@ export default function RelatorioFinanceiro() {
           const error = resultadoCompras.reason;
 
           if (axios.isAxiosError(error)) {
-            if (error.response?.status !== 401) toast.error("Erro ao carregar o valor da fatura");
+            if (error.response?.status !== 401) avisarErroAoCarregar(error, "Erro ao carregar o valor da fatura");
           } else {
             console.error(error);
 

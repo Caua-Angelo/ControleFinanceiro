@@ -25,10 +25,19 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public async Task<Categoria?> GetByIdAsync(int id, int usuarioId)
         {
             return await _context.Set<Categoria>()
-                .Include(c => c.Transacoes)
                 .FirstOrDefaultAsync(c =>
                     c.Id == id &&
                     (c.UsuarioId == null || c.UsuarioId == usuarioId));
+        }
+
+        public async Task<int> ContarAsync(int usuarioId)
+        {
+            return await _context.Set<Categoria>().CountAsync(x => x.UsuarioId == usuarioId);
+        }
+
+        public async Task<bool> PossuiTransacoesAsync(int id)
+        {
+            return await _context.Set<Transacao>().AnyAsync(t => t.CategoriaId == id);
         }
 
         public async Task AddAsync(Categoria categoria)

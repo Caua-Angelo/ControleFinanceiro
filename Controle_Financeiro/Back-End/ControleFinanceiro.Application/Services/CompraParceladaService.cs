@@ -9,6 +9,7 @@ namespace ControleFinanceiro.Application.Services
     public class CompraParceladaService : ICompraParceladaService
     {
         private readonly ICompraParceladaRepository _compraRepository;
+        private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ICartaoRepository _cartaoRepository;
         private readonly ICategoriaRepository _categoriaRepository;
@@ -17,8 +18,10 @@ namespace ControleFinanceiro.Application.Services
             ICompraParceladaRepository compraRepository,
             IUsuarioRepository usuarioRepository,
             ICartaoRepository cartaoRepository,
-            ICategoriaRepository categoriaRepository)
+            ICategoriaRepository categoriaRepository,
+            LimitesUsoOpcoes limites)
         {
+            _limites = limites;
             _compraRepository = compraRepository;
             _usuarioRepository = usuarioRepository;
             _cartaoRepository = cartaoRepository;
@@ -59,6 +62,8 @@ namespace ControleFinanceiro.Application.Services
             if (categoria == null)
                 throw new OperacaoInvalidaException(
                     "Categoria não encontrada para este usuário.");
+
+            _limites.ConferirComprasParceladas(await _compraRepository.ContarAsync(userId));
 
             var compra = new CompraParcelada(
                 dto.Descricao,

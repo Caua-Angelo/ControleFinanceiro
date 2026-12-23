@@ -11,6 +11,8 @@ namespace ControleFinanceiro.Domain.Interfaces
 
         Task<Parcela?> GetParcelaByIdAsync(int parcelaId);
 
+        Task<int> ContarAsync(int usuarioId);
+
         Task AddAsync(CompraParcelada compra);
 
         Task DeleteAsync(CompraParcelada compra);

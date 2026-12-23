@@ -31,7 +31,7 @@ import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -171,7 +171,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
       } catch (error) {
         console.error(error);
 
-        toast.error("Erro ao carregar os dados financeiros.");
+        toast.error(mensagemErroCarregar(error, "Erro ao carregar os dados financeiros."));
       }
     }
 
@@ -214,7 +214,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     } catch (error) {
       console.error(error);
 
-      toast.error("Erro ao atualizar a lista de transações.");
+      toast.error(mensagemErroCarregar(error, "Erro ao atualizar a lista de transações."));
     }
 
     avisarAlteracao();
@@ -236,7 +236,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     } catch (error) {
       console.error(error);
 
-      toast.error("Erro ao excluir transação.");
+      toast.error(mensagemErroApi(error, "Erro ao excluir transação."));
     } finally {
       setDeletingId(null);
     }
@@ -260,7 +260,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     } catch (error) {
       console.error(error);
 
-      toast.error("Erro ao excluir compra parcelada.");
+      toast.error(mensagemErroApi(error, "Erro ao excluir compra parcelada."));
     } finally {
       setDeletingCompraId(null);
     }
@@ -284,7 +284,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     } catch (error) {
       console.error(error);
 
-      toast.error("Não foi possível atualizar a parcela.");
+      toast.error(mensagemErroApi(error, "Não foi possível atualizar a parcela."));
     } finally {
       setParcelasProcessando((prev) => prev.filter((id) => id !== parcelaId));
     }
@@ -418,7 +418,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
       } catch (error) {
         console.error(error);
 
-        toast.error("Erro ao atualizar compra parcelada.");
+        toast.error(mensagemErroApi(error, "Erro ao atualizar compra parcelada."));
       } finally {
         setLoadingEditar(false);
       }
