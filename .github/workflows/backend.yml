@@ -31,3 +31,7 @@ jobs:
 
       - name: Rodar testes
         run: dotnet test --no-build --configuration Release --verbosity normal
+
+      # O Render publica a API por este Dockerfile. O build normal não pega falhas que só acontecem nele.
+      - name: Montar a imagem da API
+        run: docker build -f ControleFinanceiro.API/Dockerfile .

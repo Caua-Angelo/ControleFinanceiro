@@ -23,6 +23,20 @@ public class PacotesDoBackEndTests
             .Should().BeEmpty("o projeto só usa o Postgres");
     }
 
+    [Fact]
+    public void PacotesDeTeste_FicamSoNoProjetoDeTestes()
+    {
+        // O FluentAssertions 8.12.1 quebrou a publicação no Render: ele roda um passo no build que falha dentro do Docker.
+        string[] pacotesDeTeste = ["FluentAssertions", "xunit", "coverlet", "Microsoft.NET.Test.Sdk", "Mvc.Testing"];
+
+        Directory.EnumerateFiles(PastaDaSolucao(), "*.csproj", SearchOption.AllDirectories)
+            .Where(p => Path.GetFileName(p) != "ControleFinanceiro.Test.csproj")
+            .SelectMany(p => XDocument.Load(p).Descendants("PackageReference")
+                .Select(r => $"{Path.GetFileName(p)}: {r.Attribute("Include")?.Value}"))
+            .Where(r => pacotesDeTeste.Any(t => r.Contains(t, StringComparison.OrdinalIgnoreCase)))
+            .Should().BeEmpty("a API publicada não precisa deles");
+    }
+
     [Theory]
     [InlineData("Microsoft.Data.SqlClient.dll")]
     [InlineData("Microsoft.EntityFrameworkCore.SqlServer.dll")]
