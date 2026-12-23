@@ -2,83 +2,96 @@
 
 ## ADDED Requirements
 
-### Requirement: Cadastro pendente até confirmar o e-mail
-O cadastro SHALL criar a conta como pendente e enviar ao e-mail informado um link de confirmação. A tela SHALL avisar que o link foi enviado, sugerir olhar o spam e oferecer o reenvio. Falha no envio MUST NOT desfazer o cadastro.
+### Requirement: Modal até confirmar o e-mail
+Enquanto o e-mail da conta não estiver confirmado, o site SHALL mostrar nas telas com login um modal com o e-mail da conta, a orientação de olhar o spam e as ações "Enviar link", "Já confirmei" e "Sair". O modal MUST NOT fechar de outra forma, e as páginas MUST NOT carregar dados por trás dele. Isso SHALL valer para contas novas e para as que já existiam.
+
+#### Scenario: Login sem confirmação
+- **WHEN** a pessoa entra com a senha certa em uma conta sem e-mail confirmado
+- **THEN** o login é aceito e o modal aparece no lugar dos dados
+
+#### Scenario: Tentativa de fechar
+- **WHEN** a pessoa aperta Esc, clica fora do modal, recarrega a página ou abre outra tela com login
+- **THEN** o modal continua aparecendo
+
+#### Scenario: Confirmação em outro aparelho
+- **WHEN** a pessoa confirma pelo celular e volta para a aba do computador ou clica em "Já confirmei"
+- **THEN** o modal some e os dados carregam, sem novo login
+
+#### Scenario: Ainda não confirmou
+- **WHEN** a pessoa clica em "Já confirmei" sem ter confirmado
+- **THEN** o modal continua e avisa que o e-mail ainda não foi confirmado
+
+#### Scenario: Conta que já existia
+- **WHEN** a pessoa entra com uma conta criada antes desta mudança e confirma o e-mail
+- **THEN** todos os lançamentos dela continuam como estavam
+
+#### Scenario: Pessoa logada durante a publicação
+- **WHEN** a pessoa já estava logada e o site recebe da API o código `EMAIL_NAO_CONFIRMADO`
+- **THEN** o modal aparece e a sessão continua aberta
+
+### Requirement: API bloqueada até confirmar o e-mail
+Enquanto o e-mail da conta não estiver confirmado, a API SHALL responder 403 com o código `EMAIL_NAO_CONFIRMADO` em todas as rotas com login, menos a consulta da própria conta e o envio do link de confirmação. Nenhum dado SHALL ser lido ou gravado pelas rotas bloqueadas. A confirmação SHALL valer na requisição seguinte, com o mesmo JWT.
+
+#### Scenario: Chamada direta à API
+- **WHEN** alguém usa o JWT de uma conta sem confirmação para criar uma transação, sem passar pelo site
+- **THEN** a API responde 403 com o código `EMAIL_NAO_CONFIRMADO` e nada é gravado
+
+#### Scenario: Depois de confirmar
+- **WHEN** a mesma conta confirma o e-mail e repete a chamada com o mesmo JWT
+- **THEN** a API aceita
+
+### Requirement: Envio do link de confirmação
+O cadastro SHALL enviar o link de confirmação e entrar na conta com o modal aberto. O modal SHALL permitir enviar outro link, sempre para o e-mail da conta logada. O sistema SHALL enviar no máximo 3 e-mails de confirmação por hora para a mesma conta e, acima disso, responder 429 com "Você já pediu vários links. Olhe o spam ou tente de novo em uma hora.". Falha no envio MUST NOT desfazer o cadastro.
 
 #### Scenario: Cadastro novo
 - **WHEN** a pessoa se cadastra com um e-mail sem conta
-- **THEN** a API responde 201, a conta fica pendente, o link é enviado e a tela mostra o aviso com a opção de reenviar
+- **THEN** a conta é criada sem confirmação, o link é enviado e o modal aparece
 
-#### Scenario: Falha no envio
-- **WHEN** o provedor de e-mail está fora do ar durante o cadastro
-- **THEN** a conta fica pendente, a falha vai para o log sem o token e sem o e-mail, e a pessoa pode pedir o reenvio depois
+#### Scenario: Conta que já existia
+- **WHEN** a pessoa clica em "Enviar link" no modal
+- **THEN** o link chega ao e-mail da conta e o modal avisa que foi enviado
 
-### Requirement: Login só com e-mail confirmado
-A API MUST NOT emitir JWT para conta pendente. Com a senha certa, ela SHALL responder 403 com "Confirme seu e-mail para entrar. Enviamos um link para a sua caixa de entrada.", e a tela SHALL mostrar essa mensagem com a opção de reenviar. Com a senha errada, a resposta SHALL ser a mesma de qualquer login recusado.
+#### Scenario: Muitos pedidos
+- **WHEN** a pessoa pede outro link depois de 3 e-mails na última hora
+- **THEN** a API responde 429, nenhum e-mail sai e o modal mostra a mensagem
 
-#### Scenario: Conta pendente com a senha certa
-- **WHEN** a pessoa tenta entrar antes de confirmar, com a senha certa
-- **THEN** a API responde 403 sem token, e a tela mostra o aviso e a opção de reenviar o link
-
-#### Scenario: Conta pendente com a senha errada
-- **WHEN** alguém tenta entrar em uma conta pendente com a senha errada
-- **THEN** a API responde 401 com "Credenciais inválidas.", sem dizer que a conta está pendente
-
-### Requirement: Contas anteriores continuam liberadas
-As contas criadas antes desta mudança SHALL continuar entrando sem confirmar o e-mail e MUST NOT ser apagadas pela limpeza de contas pendentes.
-
-#### Scenario: Conta antiga
-- **WHEN** a pessoa entra com uma conta criada antes da mudança
-- **THEN** o login funciona como antes
+#### Scenario: Provedor fora do ar no cadastro
+- **WHEN** o envio falha durante o cadastro
+- **THEN** a conta continua criada, a falha vai para o log sem o token e sem o e-mail, e a pessoa pode pedir outro link
 
 ### Requirement: Link de confirmação de uso único
-O link SHALL levar um token aleatório de pelo menos 256 bits no fragmento da URL, valer por 24 horas e deixar de valer depois de usado. O banco MUST guardar só o hash do token. Um link novo SHALL invalidar os anteriores da mesma conta. O e-mail SHALL dizer a validade e que a pessoa pode ignorar a mensagem se não fez o cadastro.
+O link SHALL levar um token aleatório de pelo menos 256 bits no fragmento da URL, valer por 24 horas e deixar de valer depois de usado. O banco MUST guardar só o hash do token. Um link novo SHALL invalidar os anteriores da mesma conta. O e-mail SHALL dizer a validade e que a pessoa pode ignorar a mensagem se não fez o cadastro. A tela do link SHALL funcionar sem login.
 
 #### Scenario: Confirmação
 - **WHEN** a pessoa abre um link válido e clica em "Confirmar e-mail"
-- **THEN** a conta deixa de ser pendente e a pessoa vai para o login com "E-mail confirmado. Agora é só entrar."
+- **THEN** o e-mail fica confirmado e a tela mostra "E-mail confirmado." com o botão para entrar no site
 
 #### Scenario: Link aberto sem clicar
 - **WHEN** um filtro de e-mail abre o link sem clicar no botão
-- **THEN** a conta continua pendente e o link continua valendo
+- **THEN** o e-mail continua sem confirmação e o link continua valendo
 
 #### Scenario: Link vencido, usado, substituído ou inexistente
 - **WHEN** alguém tenta confirmar com um desses links
-- **THEN** a API responde 400 com "Link inválido, expirado ou já usado. Se você já confirmou, é só entrar.", e a tela oferece ir para o login ou pedir outro link
+- **THEN** a API responde 400 com "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro." e a tela oferece ir para o login
 
 #### Scenario: Link de um fluxo usado no outro
 - **WHEN** alguém usa o token de confirmação na troca de senha, ou o de troca de senha na confirmação
 - **THEN** a API recusa e nada muda na conta
 
-### Requirement: Reenvio do link de confirmação
-O pedido de reenvio SHALL responder sempre "Se houver um cadastro aguardando confirmação, você vai receber um novo link.", exista ou não a conta, esteja ela pendente ou não. A API SHALL aceitar no máximo 5 pedidos por IP a cada 15 minutos e responder 429 acima disso. O sistema SHALL enviar no máximo 3 e-mails de confirmação por hora para a mesma conta.
-
-#### Scenario: Conta pendente
-- **WHEN** a pessoa pede o reenvio para uma conta pendente
-- **THEN** recebe a mensagem neutra e um link novo, e o link anterior deixa de valer
-
-#### Scenario: Conta confirmada ou inexistente
-- **WHEN** alguém pede o reenvio para um e-mail confirmado ou sem conta
-- **THEN** a resposta é a mesma e nenhum e-mail é enviado
-
-#### Scenario: Muitos reenvios para a mesma conta
-- **WHEN** chega um pedido depois de 3 e-mails de confirmação enviados à conta na última hora
-- **THEN** a resposta continua neutra e nenhum e-mail é enviado
-
 ### Requirement: Teto diário de e-mails de confirmação
 O sistema SHALL enviar no máximo 200 e-mails de confirmação a cada 24 horas, somando todas as contas. Atingir o teto MUST NOT impedir os e-mails de recuperação de senha e SHALL ser registrado no log.
 
 #### Scenario: Teto atingido
-- **WHEN** 200 e-mails de confirmação já saíram nas últimas 24 horas e chega outro cadastro
-- **THEN** a conta fica pendente sem envio, o log registra o teto, e um pedido de recuperação de senha continua sendo enviado
+- **WHEN** 200 e-mails de confirmação já saíram nas últimas 24 horas e alguém pede outro pelo modal
+- **THEN** a API responde 429 com "Não conseguimos enviar o link agora. Tente de novo mais tarde.", e um pedido de recuperação de senha continua sendo enviado
 
-### Requirement: Limpeza das contas pendentes
-O sistema SHALL apagar as contas que passam mais de 7 dias sem confirmar, no processamento de um cadastro seguinte. Conta confirmada MUST NOT ser apagada.
+### Requirement: Limpeza das contas novas abandonadas
+O sistema SHALL apagar as contas criadas depois desta mudança que passam mais de 7 dias sem confirmar, no processamento de um cadastro seguinte. Conta confirmada e conta criada antes desta mudança MUST NOT ser apagadas.
 
-#### Scenario: Conta abandonada
-- **WHEN** uma conta está pendente há mais de 7 dias e chega outro cadastro
-- **THEN** a conta pendente é apagada e o e-mail dela pode ser cadastrado de novo
+#### Scenario: Conta nova abandonada
+- **WHEN** uma conta nova está há mais de 7 dias sem confirmar e chega outro cadastro
+- **THEN** ela é apagada e o e-mail dela pode ser cadastrado de novo
 
-#### Scenario: Conta pendente recente
-- **WHEN** uma conta está pendente há 6 dias
-- **THEN** ela continua existindo e pode ser confirmada com um link válido
+#### Scenario: Conta antiga sem confirmação
+- **WHEN** uma conta criada antes da mudança passa mais de 7 dias sem confirmar
+- **THEN** ela e os lançamentos dela continuam existindo
