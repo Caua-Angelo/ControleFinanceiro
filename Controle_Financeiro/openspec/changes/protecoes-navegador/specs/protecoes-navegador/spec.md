@@ -1,0 +1,50 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Política de conteúdo do site
+O site publicado SHALL aceitar apenas scripts do próprio endereço e SHALL enviar dados apenas para o próprio site, a API configurada e a API do GitHub.
+
+#### Scenario: Script injetado
+- **WHEN** um script escrito direto na página tenta rodar
+- **THEN** o navegador bloqueia
+
+#### Scenario: Envio de dados para fora
+- **WHEN** um código na página tenta mandar o login salvo para outro endereço
+- **THEN** o navegador bloqueia
+
+### Requirement: Site fora de molduras
+O site MUST NOT abrir dentro de outro site.
+
+#### Scenario: Outro site tenta abrir o Octapod
+- **WHEN** uma página de outro endereço carrega o Octapod em um iframe
+- **THEN** o navegador não mostra o conteúdo
+
+### Requirement: Cabeçalhos de proteção da API
+Toda resposta da API SHALL trazer cabeçalhos que impedem abri-la como página, guardá-la em cache ou adivinhar seu tipo, inclusive nas respostas de erro.
+
+#### Scenario: Resposta de erro
+- **WHEN** a API recusa um pedido
+- **THEN** a resposta traz os mesmos cabeçalhos das respostas normais
+
+### Requirement: Sites que podem chamar a API
+Em produção, a API SHALL liberar chamadas do navegador apenas para o endereço do site publicado. Endereços locais SHALL valer só fora da produção.
+
+#### Scenario: Endereço local em produção
+- **WHEN** uma página em `http://localhost:5173` chama a API de produção
+- **THEN** a API não libera a origem
+
+### Requirement: Mensagens de erro sem detalhe técnico
+A API SHALL mostrar ao usuário apenas mensagens escritas pelo próprio sistema. Para qualquer outro erro, ela SHALL responder "Erro interno no servidor." e guardar o detalhe no log.
+
+#### Scenario: Regra do sistema
+- **WHEN** um pedido desrespeita uma regra, como excluir uma categoria com transações
+- **THEN** a resposta traz a mensagem da regra
+
+#### Scenario: Erro inesperado
+- **WHEN** acontece um erro técnico
+- **THEN** a resposta é 500 com "Erro interno no servidor.", e o detalhe aparece só no log
+
+#### Scenario: JSON inválido
+- **WHEN** o corpo do pedido não pode ser lido
+- **THEN** a resposta é 400 sem nomes de classes internas

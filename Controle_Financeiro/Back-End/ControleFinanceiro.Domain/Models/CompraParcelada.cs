@@ -65,19 +65,19 @@ namespace ControleFinanceiro.Domain.Models
             if (string.IsNullOrWhiteSpace(descricao) ||
                 descricao.Length > 100)
             {
-                throw new ArgumentException(
+                throw new DadoInvalidoException(
                     "A descrição deve ter entre 1 e 100 caracteres.");
             }
 
             if (valorTotal <= 0)
             {
-                throw new ArgumentException(
+                throw new DadoInvalidoException(
                     "O valor total deve ser maior que zero.");
             }
 
             if (quantidadeParcelas < 2 || quantidadeParcelas > 60)
             {
-                throw new ArgumentException(
+                throw new DadoInvalidoException(
                     "A quantidade de parcelas deve estar entre 2 e 60.");
             }
 
@@ -86,7 +86,7 @@ namespace ControleFinanceiro.Domain.Models
 
             if (cartao.UsuarioId != UsuarioId)
             {
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "O cartão informado não pertence ao usuário.");
             }
 
@@ -95,7 +95,7 @@ namespace ControleFinanceiro.Domain.Models
             if (categoria.UsuarioId.HasValue &&
                 categoria.UsuarioId.Value != UsuarioId)
             {
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "A categoria informada não pertence ao usuário.");
             }
 

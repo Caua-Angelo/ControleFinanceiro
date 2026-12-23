@@ -1,4 +1,5 @@
-﻿using ControleFinanceiro.Application.DTO.CompraParcelada;
+﻿using ControleFinanceiro.Domain.Validation;
+using ControleFinanceiro.Application.DTO.CompraParcelada;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
@@ -31,16 +32,16 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByIdAsync(userId);
 
             if (usuario == null)
-                throw new InvalidOperationException("Usuário não encontrado.");
+                throw new OperacaoInvalidaException("Usuário não encontrado.");
 
             // Valida os dados da compra antes de consultar cartão e categoria,
             // para que dados inválidos retornem erro de validação (400).
             if (dto.ValorTotal <= 0)
-                throw new ArgumentException(
+                throw new DadoInvalidoException(
                     "O valor total deve ser maior que zero.");
 
             if (dto.QuantidadeParcelas < 2 || dto.QuantidadeParcelas > 60)
-                throw new ArgumentException(
+                throw new DadoInvalidoException(
                     "A quantidade de parcelas deve estar entre 2 e 60.");
 
             var cartao = await _cartaoRepository.GetByIdAsync(
@@ -48,7 +49,7 @@ namespace ControleFinanceiro.Application.Services
                 userId);
 
             if (cartao == null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Cartão não encontrado para este usuário.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(
@@ -56,7 +57,7 @@ namespace ControleFinanceiro.Application.Services
                 userId);
 
             if (categoria == null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Categoria não encontrada para este usuário.");
 
             var compra = new CompraParcelada(
@@ -117,7 +118,7 @@ namespace ControleFinanceiro.Application.Services
             var compra = await _compraRepository.GetByIdAsync(id);
 
             if (compra == null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)
@@ -133,7 +134,7 @@ namespace ControleFinanceiro.Application.Services
             var parcela = await _compraRepository.GetParcelaByIdAsync(parcelaId);
 
             if (parcela is null)
-                throw new KeyNotFoundException("Parcela não encontrada.");
+                throw new NaoEncontradoException("Parcela não encontrada.");
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
                 throw new ForbiddenException(
@@ -151,7 +152,7 @@ namespace ControleFinanceiro.Application.Services
             var parcela = await _compraRepository.GetParcelaByIdAsync(parcelaId);
 
             if (parcela is null)
-                throw new KeyNotFoundException("Parcela não encontrada.");
+                throw new NaoEncontradoException("Parcela não encontrada.");
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
                 throw new ForbiddenException(
@@ -170,14 +171,14 @@ namespace ControleFinanceiro.Application.Services
             var compra = await _compraRepository.GetByIdAsync(id);
 
             if (compra is null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
 
             if (compra.Parcelas.Any(p => p.Paga))
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Não é possível editar uma compra com parcelas pagas.");
 
             var cartao = await _cartaoRepository.GetByIdAsync(
@@ -185,7 +186,7 @@ namespace ControleFinanceiro.Application.Services
                 userId);
 
             if (cartao is null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Cartão não encontrado para este usuário.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(
@@ -193,7 +194,7 @@ namespace ControleFinanceiro.Application.Services
                 userId);
 
             if (categoria is null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Categoria não encontrada para este usuário.");
 
             compra.Atualizar(
@@ -245,7 +246,7 @@ namespace ControleFinanceiro.Application.Services
             var compra = await _compraRepository.GetByIdAsync(id);
 
             if (compra == null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)

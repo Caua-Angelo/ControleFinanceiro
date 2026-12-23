@@ -1,4 +1,5 @@
-﻿using ControleFinanceiro.Domain.Interfaces;
+﻿using ControleFinanceiro.Domain.Validation;
+using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infraestructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -67,7 +68,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             })
             {
                 // Dois cadastros iguais no mesmo instante passam pela conferência; quem recusa o segundo é o banco.
-                throw new InvalidOperationException("E-mail já cadastrado.", ex);
+                throw new OperacaoInvalidaException("E-mail já cadastrado.", ex);
             }
         }
         public async Task<Usuario?> GetByEmailAsync(string email)

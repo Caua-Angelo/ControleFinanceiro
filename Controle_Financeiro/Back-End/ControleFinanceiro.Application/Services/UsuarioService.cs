@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using ControleFinanceiro.Domain.Validation;
+using AutoMapper;
 using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Interfaces;
@@ -21,7 +22,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);
             if (usuario == null)
-                throw new KeyNotFoundException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 
             return _mapper.Map<UsuarioConsultarDTO>(usuario);
         }
@@ -31,7 +32,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var existente = await _usuarioRepository.GetByEmailAsync(dto.Email);
             if (existente != null)
-                throw new InvalidOperationException("Já existe um usuário cadastrado com este e-mail.");
+                throw new OperacaoInvalidaException("Já existe um usuário cadastrado com este e-mail.");
 
             var usuario = _mapper.Map<Usuario>(dto);
 
@@ -46,7 +47,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);
             if (usuario == null)
-                throw new KeyNotFoundException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 
             usuario.Update(dto.Nome,dto.DataNascimento); 
 
@@ -60,7 +61,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);
             if (usuario == null)
-                throw new KeyNotFoundException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 
             await _usuarioRepository.DeleteAsync(usuario);
             await _usuarioRepository.SaveAsync();
