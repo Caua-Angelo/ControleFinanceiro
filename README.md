@@ -3,7 +3,7 @@
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-06B6D4?logo=tailwindcss)
 
@@ -40,9 +40,10 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 
 ### 💻 Frontend
 
-- React 19, TypeScript 5.9 e Vite 7
+- React 19, TypeScript 7 e Vite 8
 - React Router, Axios e Day.js
 - Tailwind CSS 4, Recharts e React Hot Toast
+- Vitest e Testing Library para testes
 
 ## 🏗️ Arquitetura e estrutura
 
@@ -95,7 +96,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 ### 📦 Pré-requisitos
 
 - .NET 10 SDK
-- Node.js e npm
+- Node.js 22.12 ou mais novo e npm
 - PostgreSQL
 
 ### 🔧 Configurar e iniciar o backend
@@ -145,6 +146,13 @@ dotnet test ControleFinanceiro.sln
 ```
 
 Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
+
+A partir da pasta `Controle_Financeiro/Front-End/Controle_Financeiro`:
+
+```powershell
+npm test
+npm run lint
+```
 
 ## 🔐 Configurações e observações
 
