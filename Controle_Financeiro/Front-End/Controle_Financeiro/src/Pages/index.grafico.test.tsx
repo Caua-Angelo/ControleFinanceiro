@@ -88,3 +88,46 @@ describe("gráfico Evolução financeira", () => {
     expect(screen.getByRole("dialog", { name: "Evolução financeira" })).toBeInTheDocument();
   }, 20000);
 });
+
+describe("gráfico Fatura total por mês", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T12:00:00"));
+    vi.mocked(listarTransacoes).mockResolvedValue([]);
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 28, diaVencimento: 5 }]);
+    vi.mocked(listarComprasParceladas).mockResolvedValue([
+      {
+        id: 1,
+        descricao: "Notebook",
+        valorTotal: 2000,
+        quantidadeParcelas: 2,
+        dataCompra: "2026-11-03T00:00:00",
+        cartaoId: 10,
+        categoriaId: 1,
+        parcelas: [
+          { id: 11, numero: 1, valor: 1000, dataVencimento: "2026-11-10T00:00:00", paga: true },
+          { id: 12, numero: 2, valor: 1000, dataVencimento: "2026-12-10T00:00:00", paga: false },
+        ],
+      },
+    ]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("o mês já pago mostra a coluna com o valor cheio", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?aba=cartoes"]}>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+    const grafico = await screen.findByTestId("grafico-fatura");
+    // Novembro (paga) e dezembro (em aberto) têm o mesmo valor: duas colunas da mesma altura.
+    await waitFor(() => expect(grafico.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(2));
+    const alturas = [...grafico.querySelectorAll(".recharts-bar-rectangle path")].map((barra) => Number(barra.getAttribute("height")));
+    expect(alturas[0]).toBeGreaterThan(0);
+    expect(alturas[0]).toBe(alturas[1]);
+  }, 20000);
+});

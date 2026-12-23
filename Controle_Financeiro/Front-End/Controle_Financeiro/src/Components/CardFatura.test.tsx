@@ -1,0 +1,83 @@
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { CardFatura } from "./CardFatura";
+import { faturasDoMes, type CompraDaFatura } from "../Utils/fatura";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
+
+const NUBANK = { id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 };
+
+const item = (id: number, descricaoCompra: string, valor: number, extras: Partial<CompraDaFatura> = {}): CompraDaFatura => ({
+  id,
+  descricaoCompra,
+  valor,
+  mes: "2026-12",
+  dataCompra: "2026-12-01T00:00:00",
+  origem: "parcela",
+  paga: false,
+  cartaoId: 10,
+  ...extras,
+});
+
+const MERCADO = item(1, "Mercado", 280, { origem: "avista" });
+const NOTEBOOK = item(2, "Notebook", 120);
+const GELADEIRA = item(3, "Geladeira", 100, { paga: true });
+
+function renderizar(compras: CompraDaFatura[]) {
+  const faturas = faturasDoMes(compras, [NUBANK], "2026-12");
+  render(
+    <CardFatura
+      cartoes={[NUBANK]}
+      faturasPorCartao={faturas}
+      historicoFaturas={[{ chave: "2026-12", mes: "dez/26", total: faturas[0]?.total ?? 0 }]}
+      mesFaturaSelecionado="2026-12"
+      setMesFaturaSelecionado={vi.fn()}
+      loadingFaturas={false}
+      totalFaturaAtual={faturas[0]?.total ?? 0}
+      quantidadeItensFatura={compras.length}
+      onParceladas={vi.fn()}
+      onGerenciarCartoes={vi.fn()}
+    />,
+  );
+}
+
+const linha = (descricao: string) => screen.getByText(descricao).parentElement as HTMLElement;
+
+afterEach(() => {
+  act(() => definirValoresVisiveis(true));
+  localStorage.clear();
+});
+
+describe("CardFatura", () => {
+  it("mostra a parcela paga com a etiqueta e quanto do total já foi pago em parcelas", () => {
+    renderizar([MERCADO, NOTEBOOK, GELADEIRA]);
+
+    expect(screen.getByTestId("total-fatura")).toHaveTextContent(/R\$\s500,00/);
+    expect(screen.getByTestId("total-pago-fatura")).toHaveTextContent(/^R\$\s100,00 em parcelas já pagas$/);
+    expect(within(linha("Geladeira")).getByText("Paga")).toBeInTheDocument();
+    expect(within(linha("Notebook")).queryByText("Paga")).not.toBeInTheDocument();
+    expect(within(linha("Mercado")).queryByText("Paga")).not.toBeInTheDocument();
+  });
+
+  it("sem parcela paga, não mostra o valor já pago", () => {
+    renderizar([MERCADO, NOTEBOOK]);
+
+    expect(screen.queryByTestId("total-pago-fatura")).not.toBeInTheDocument();
+    expect(screen.queryByText("Paga")).not.toBeInTheDocument();
+  });
+
+  it("o olhinho esconde o valor já pago", () => {
+    renderizar([GELADEIRA]);
+    act(() => definirValoresVisiveis(false));
+
+    expect(screen.getByTestId("total-pago-fatura")).toHaveTextContent("R$ •••• em parcelas já pagas");
+  });
+
+  it("mês sem compra diz que não há compras, sem falar em pendentes", () => {
+    renderizar([]);
+
+    expect(screen.getByText("Não há compras neste cartão na fatura de dezembro de 2026.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma compra nas faturas de dezembro de 2026.")).toBeInTheDocument();
+    expect(screen.queryByText(/pendente/)).not.toBeInTheDocument();
+  });
+});
