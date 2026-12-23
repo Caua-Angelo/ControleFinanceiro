@@ -2,8 +2,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo";
-import { arquivoDeVersao } from "./ferramentas/versao";
+import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo.ts";
+import { arquivoDeVersao } from "./ferramentas/versao.ts";
 
 export default defineConfig({
   plugins: [
