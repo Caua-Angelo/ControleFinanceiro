@@ -21,6 +21,7 @@ public sealed class PostgresMigrationFixture
     public const string InvestmentMigration = "20261213090000_ConverterDespesasParaInvestimentos";
     public const string RecuperacaoSenhaMigration = "20261221085538_AdicionaRecuperacaoSenha";
     public const string EmailUnicoMigration = "20261222234113_IndiceUnicoEmailUsuario";
+    public const string ConfirmacaoEmailMigration = "20261223211159_AdicionaConfirmacaoEmail";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 

@@ -14,7 +14,7 @@ public static class AuthHelper
 
         response.EnsureSuccessStatusCode();
 
-        var body = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
-        return body!["token"];
+        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        return body.GetProperty("token").GetString()!;
     }
 }

@@ -39,6 +39,23 @@ namespace ControleFinanceiro.Infra.Data.Services
         }
     }
 
+    public static class EmailConfirmacao
+    {
+        public const string Assunto = "Confirme seu e-mail – Octapod";
+
+        public static string Corpo(string nome, string link) =>
+            $"""
+            Olá, {nome}!
+
+            Falta só confirmar o seu e-mail para usar o Octapod.
+            Abra o link abaixo e clique em "Confirmar e-mail". Ele vale por 24 horas e só pode ser usado uma vez:
+
+            {link}
+
+            Se não foi você que criou essa conta, pode ignorar este e-mail.
+            """;
+    }
+
     /// <summary>
     /// Envia por SMTP (Brevo em produção). Com Email:PickupDirectory, grava o e-mail como arquivo .eml
     /// nessa pasta em vez de enviar, para testes locais.
@@ -52,7 +69,7 @@ namespace ControleFinanceiro.Infra.Data.Services
             _config = config;
         }
 
-        public MailMessage MontarMensagem(string destinatario, string nome, string link)
+        public MailMessage MontarMensagem(string destinatario, string assunto, string corpo)
         {
             var remetente = _config["Email:From"]
                 ?? throw new InvalidOperationException("Email:From não configurado.");
@@ -61,8 +78,8 @@ namespace ControleFinanceiro.Infra.Data.Services
             var mensagem = new MailMessage
             {
                 From = new MailAddress(remetente, nomeRemetente),
-                Subject = EmailRecuperacaoSenha.Assunto,
-                Body = EmailRecuperacaoSenha.Corpo(nome, link),
+                Subject = assunto,
+                Body = corpo,
                 IsBodyHtml = false,
                 BodyEncoding = System.Text.Encoding.UTF8,
                 SubjectEncoding = System.Text.Encoding.UTF8,
@@ -71,9 +88,15 @@ namespace ControleFinanceiro.Infra.Data.Services
             return mensagem;
         }
 
-        public async Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
+        public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            EnviarAsync(destinatario, EmailRecuperacaoSenha.Assunto, EmailRecuperacaoSenha.Corpo(nome, link), cancellationToken);
+
+        public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            EnviarAsync(destinatario, EmailConfirmacao.Assunto, EmailConfirmacao.Corpo(nome, link), cancellationToken);
+
+        private async Task EnviarAsync(string destinatario, string assunto, string corpo, CancellationToken cancellationToken)
         {
-            using var mensagem = MontarMensagem(destinatario, nome, link);
+            using var mensagem = MontarMensagem(destinatario, assunto, corpo);
             using var cliente = new SmtpClient();
 
             var pasta = _config["Email:PickupDirectory"];
@@ -107,10 +130,17 @@ namespace ControleFinanceiro.Infra.Data.Services
             _logger = logger;
         }
 
-        public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
+        public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("recuperação de senha", destinatario, link);
+
+        public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("confirmação", destinatario, link);
+
+        private Task RegistrarAsync(string tipo, string destinatario, string link)
         {
             _logger.LogWarning(
-                "E-mail de recuperação de senha não enviado (SMTP não configurado). Destinatário {Destinatario}, link {Link}.",
+                "E-mail de {Tipo} não enviado (SMTP não configurado). Destinatário {Destinatario}, link {Link}.",
+                tipo,
                 EmailRecuperacaoSenha.MascararEmail(destinatario),
                 EmailRecuperacaoSenha.MascararLink(link));
             return Task.CompletedTask;

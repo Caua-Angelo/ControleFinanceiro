@@ -84,11 +84,11 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
         }
     
-        public async Task<int?> GetVersaoSessaoAsync(int id)
+        public async Task<SessaoUsuario?> GetSessaoAsync(int id)
         {
             return await _context.Usuario
                 .Where(u => u.Id == id)
-                .Select(u => (int?)u.VersaoSessao)
+                .Select(u => new SessaoUsuario(u.VersaoSessao, u.EmailConfirmadoEm != null))
                 .FirstOrDefaultAsync();
         }
     }

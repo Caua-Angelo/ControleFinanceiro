@@ -2,6 +2,9 @@
 
 namespace ControleFinanceiro.Domain.Interfaces
 {
+    /// <summary>O que a API confere no banco a cada requisição com login.</summary>
+    public record SessaoUsuario(int Versao, bool EmailConfirmado);
+
     public interface IUsuarioRepository
     {
         Task<IEnumerable<Usuario>> ListAsync();
@@ -15,7 +18,7 @@ namespace ControleFinanceiro.Domain.Interfaces
 
         Task<Usuario?> GetByEmailAsync(string email);
 
-        Task<int?> GetVersaoSessaoAsync(int id);
+        Task<SessaoUsuario?> GetSessaoAsync(int id);
         
     }
 }

@@ -56,8 +56,15 @@ builder.Services.AddSingleton(new RecuperacaoSenhaOpcoes
 });
 builder.Services.AddScoped<ITokenRecuperacaoSenhaRepository, TokenRecuperacaoSenhaRepository>();
 builder.Services.AddScoped<IRecuperacaoSenhaService, RecuperacaoSenhaService>();
-builder.Services.AddSingleton<FilaRecuperacaoSenha>();
-builder.Services.AddHostedService<ProcessadorRecuperacaoSenha>();
+builder.Services.AddSingleton<FilaEmail>();
+
+// Confirmação de e-mail
+var confirmacaoEmail = builder.Configuration.GetSection(ConfirmacaoEmailOpcoes.Secao).Get<ConfirmacaoEmailOpcoes>() ?? new ConfirmacaoEmailOpcoes();
+builder.Services.AddSingleton(confirmacaoEmail);
+builder.Services.AddScoped<ITokenConfirmacaoEmailRepository, TokenConfirmacaoEmailRepository>();
+builder.Services.AddScoped<IConfirmacaoEmailService, ConfirmacaoEmailService>();
+
+builder.Services.AddHostedService<ProcessadorEmail>();
 if (EmailSenderFactory.UsaSmtp(builder.Configuration))
     builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 else
@@ -150,6 +157,9 @@ builder.Host.UseSerilog();
 
 var app = builder.Build();
 
+if (app.Environment.IsProduction() && !confirmacaoEmail.Obrigatoria)
+    Log.Warning("Confirmação de e-mail desligada: contas sem e-mail confirmado têm acesso normal.");
+
 app.UseForwardedHeaders();
 
 app.Use(async (context, next) =>
@@ -177,6 +187,8 @@ app.UseRateLimiter();
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+app.UseBloqueioEmailNaoConfirmado();
 
 app.MapControllers();
 using (var scope = app.Services.CreateScope())

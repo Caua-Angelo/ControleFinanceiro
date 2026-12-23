@@ -54,7 +54,7 @@ public sealed class EmailUnicoMigrationTests
     {
         var fixture = new PostgresMigrationFixture();
         await using var context = await fixture.CreateContextAsync();
-        await context.GetService<IMigrator>().MigrateAsync(PostgresMigrationFixture.EmailUnicoMigration);
+        await context.GetService<IMigrator>().MigrateAsync();
         await using var outroContext = new ApplicationDBContext(
             new DbContextOptionsBuilder<ApplicationDBContext>().UseNpgsql(fixture.ConnectionString).Options);
         var primeiro = new UsuarioRepository(context);

@@ -14,9 +14,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     /// </summary>
     protected virtual bool UsarLimitesReais => false;
 
+    /// <summary>
+    /// Os testes cadastram e entram em seguida. Só os testes da confirmação de e-mail a deixam ligada.
+    /// </summary>
+    protected virtual bool ExigirConfirmacaoEmail => false;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+
+        if (!ExigirConfirmacaoEmail)
+            builder.UseSetting("ConfirmacaoEmail:Obrigatoria", "false");
 
         if (!UsarLimitesReais)
         {

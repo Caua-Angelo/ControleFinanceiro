@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
 import toast from "react-hot-toast";
-import { Register } from "../Services/AuthService";
+import { login, Register } from "../Services/AuthService";
 import axios from "axios";
 
 export function RegisterPage() {
@@ -22,6 +22,13 @@ export function RegisterPage() {
       await Register(nome, dataNascimento, email, senha);
 
       toast.success("Cadastro realizado com sucesso!");
+      try {
+        await login(email, senha);
+      } catch {
+        // A conta já existe; falta só entrar.
+        navigate("/login", { state: { mensagem: "Conta criada. Entre com a sua senha." } });
+        return;
+      }
       navigate("/transacao");
     } catch (error) {
       if (axios.isAxiosError(error)) {

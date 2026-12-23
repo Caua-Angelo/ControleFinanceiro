@@ -23,12 +23,12 @@
 
 ### 1. Bloqueio na API, com o modal como aviso
 O login emite o JWT mesmo sem confirmação. Nas rotas com login, a API responde 403 com `{ mensagem, codigo: "EMAIL_NAO_CONFIRMADO" }` enquanto falta confirmar. Ficam liberadas só `GET /api/usuarios/me` e o envio do link.
-- A regra é a política padrão de autorização, então rota nova já nasce bloqueada. As duas exceções são marcadas uma a uma.
+- A regra fica logo depois da autorização e vale para toda rota com `[Authorize]`, então rota nova já nasce bloqueada. As duas exceções são marcadas uma a uma, com `[PermiteEmailNaoConfirmado]`.
 - A consulta que confere a versão da sessão passa a trazer também a confirmação, sem ida extra ao banco. A confirmação não vai no JWT, então vale na hora, sem novo login.
 - **Alternativa descartada:** só o modal. Bastaria chamar a API por fora do site para usar a conta sem confirmar.
 
 ### 2. Quando o modal aparece
-A resposta do login passa a dizer se o e-mail está confirmado, e o site guarda isso junto com o token. Se não estiver, `PrivateRoute` mostra o modal e não carrega as páginas, para não encher a tela de erros. Uma resposta com o código `EMAIL_NAO_CONFIRMADO` também abre o modal, o que cobre quem já estava logado na hora do deploy.
+A resposta do login passa a dizer se o e-mail está confirmado, e o site guarda isso junto com o token. Se não estiver, `PrivateRoute` mostra o modal e não carrega as páginas, para não encher a tela de erros. Uma resposta com o código `EMAIL_NAO_CONFIRMADO` também abre o modal, o que cobre quem já estava logado na hora do deploy. O pedido que recebeu esse código fica sem resposta, para a tela que saiu do ar não mostrar um aviso de erro por cima do modal.
 
 O modal não tem X e não fecha com Esc nem com clique fora. Ele tem:
 - "Enviar link", que mostra a confirmação do envio ou a mensagem de limite;
@@ -56,10 +56,10 @@ O cadastro continua respondendo 409 "E-mail já cadastrado.". Se alguém cadastr
 ### 7. Envio
 - O cadastro grava a conta, põe o e-mail na fila e responde sem esperar o Brevo. A fila passa a levar o tipo do pedido (recuperação ou confirmação).
 - O envio pelo modal usa a conta do JWT, então ninguém dispara e-mail para um endereço qualquer.
-- Limites: 3 por hora por conta, contando o do cadastro, e 200 em 24 horas no total. Os dois são contados na tabela de tokens e não zeram quando a API reinicia. Sobram pelo menos 100 dos 300 do Brevo para a recuperação de senha. O total pode ser mudado por `ConfirmacaoEmail__LimiteDiario`.
+- Limites: 3 por hora por conta, contando o do cadastro, e 200 em 24 horas no total. Os dois são contados na tabela de tokens e não zeram quando a API reinicia. Se o provedor recusar o envio, o token é removido: a tentativa não conta no limite e o link anterior continua valendo. Sobram pelo menos 100 dos 300 do Brevo para a recuperação de senha. O total pode ser mudado por `ConfirmacaoEmail__LimiteDiario`.
 
 ### 8. Limpeza sem agendador
-Ao processar o e-mail de um cadastro, o worker apaga as contas sem confirmação com `CriadoEm` de mais de 7 dias. Essas contas não têm lançamentos, porque a API nunca deixou gravar.
+Ao processar o e-mail de um cadastro, o worker apaga as contas sem confirmação com `CriadoEm` de mais de 7 dias. Essas contas não têm lançamentos, porque a API nunca deixou gravar. Por segurança, a consulta também ignora conta que tenha algum dado, como a criada enquanto a chave da decisão 9 esteve desligada.
 - **Alternativa descartada:** tarefa agendada. O Render grátis desliga a API depois de 15 minutos parada, então o horário não seria garantido.
 
 ### 9. Chave `ConfirmacaoEmail:Obrigatoria`, ligada por padrão

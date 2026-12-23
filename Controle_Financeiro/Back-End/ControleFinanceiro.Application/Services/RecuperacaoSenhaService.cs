@@ -1,6 +1,3 @@
-using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Interfaces;
@@ -39,11 +36,6 @@ namespace ControleFinanceiro.Application.Services
 
         public static bool EmailValido(string email) => Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
-        public static string CalcularHash(string token) =>
-            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-
-        public static string GerarToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-
         public async Task SolicitarAsync(string email, CancellationToken cancellationToken = default)
         {
             var emailNormalizado = NormalizarEmail(email);
@@ -67,9 +59,9 @@ namespace ControleFinanceiro.Application.Services
 
             await _tokenRepository.InvalidarAbertosAsync(usuario.Id, agora);
 
-            var token = GerarToken();
+            var token = TokenDeEmail.Gerar();
             await _tokenRepository.AddAsync(new TokenRecuperacaoSenha(
-                usuario.Id, CalcularHash(token), agora, agora.AddMinutes(_opcoes.ValidadeMinutos)));
+                usuario.Id, TokenDeEmail.CalcularHash(token), agora, agora.AddMinutes(_opcoes.ValidadeMinutos)));
             await _tokenRepository.SaveAsync();
 
             var link = $"{_opcoes.FrontendBaseUrl.TrimEnd('/')}/redefinir-senha#token={token}";
@@ -93,7 +85,7 @@ namespace ControleFinanceiro.Application.Services
                 RecuperacaoSenhaOpcoes.MensagemLinkInvalido);
 
             var agora = _relogio.GetUtcNow().UtcDateTime;
-            var registro = await _tokenRepository.GetByHashAsync(CalcularHash(token.Trim()));
+            var registro = await _tokenRepository.GetByHashAsync(TokenDeEmail.CalcularHash(token.Trim()));
             if (registro is null || !registro.EstaValido(agora))
             {
                 _logger.LogWarning("Troca de senha recusada: link inválido ou expirado.");
@@ -101,6 +93,8 @@ namespace ControleFinanceiro.Application.Services
             }
 
             registro.Usuario.RedefinirSenha(BCrypt.Net.BCrypt.HashPassword(novaSenha));
+            // O link prova o acesso à caixa de entrada.
+            registro.Usuario.ConfirmarEmail(agora);
             registro.MarcarComoUsado(agora);
             await _tokenRepository.SaveAsync();
 

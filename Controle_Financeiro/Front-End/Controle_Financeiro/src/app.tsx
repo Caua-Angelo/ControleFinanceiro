@@ -10,6 +10,7 @@ import { RegisterPage } from "./Pages/RegisterPage.tsx";
 import Cartao from "./Pages/Cartao.tsx";
 import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
 import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
+import { ConfirmarEmailPage } from "./Pages/ConfirmarEmailPage.tsx";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
 import { VersaoPage } from "./Pages/VersaoPage.tsx";
 
@@ -21,6 +22,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
 
         <Route
           path="/"

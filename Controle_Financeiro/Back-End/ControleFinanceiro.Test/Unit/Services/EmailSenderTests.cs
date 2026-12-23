@@ -47,12 +47,32 @@ public class EmailSenderTests
             ["Email:FromName"] = "Octapod",
         }));
 
-        using var mensagem = sender.MontarMensagem("fulano@exemplo.com", "Fulano", Link);
+        using var mensagem = sender.MontarMensagem(
+            "fulano@exemplo.com", EmailRecuperacaoSenha.Assunto, EmailRecuperacaoSenha.Corpo("Fulano", Link));
 
         mensagem.From!.Address.Should().Be("remetente@exemplo.com");
         mensagem.To.Single().Address.Should().Be("fulano@exemplo.com");
         mensagem.Subject.Should().Be("Recuperação de senha – Octapod");
         mensagem.Body.Should().Contain(Link).And.Contain("30 minutos").And.Contain("pode ignorar");
+    }
+
+    [Fact]
+    public void EmailConfirmacao_TemLinkValidadeEAvisoParaIgnorar()
+    {
+        EmailConfirmacao.Assunto.Should().Be("Confirme seu e-mail – Octapod");
+        EmailConfirmacao.Corpo("Fulano", Link).Should()
+            .Contain("Fulano").And.Contain(Link).And.Contain("24 horas").And.Contain("pode ignorar");
+    }
+
+    [Fact]
+    public async Task LogEmailSender_Confirmacao_NaoRegistraTokenNemEmailInteiros()
+    {
+        var logger = new ListaLogger<LogEmailSender>();
+
+        await new LogEmailSender(logger).EnviarLinkConfirmacaoEmailAsync("fulano@exemplo.com", "Fulano", Link);
+
+        logger.Tudo.Should().Contain("confirmação").And.Contain("f***@exemplo.com");
+        logger.Tudo.Should().NotContain("AbCdEfGhIjKlMnOp").And.NotContain("fulano@exemplo.com");
     }
 
     [Fact]

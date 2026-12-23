@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { definirEmailPendente } from "../Utils/emailPendente";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -45,7 +46,7 @@ function redirecionarParaLogin(): void {
   }
 }
 
-const ROTAS_PUBLICAS_DE_AUTH = ["/auth/login", "/auth/register", "/auth/esqueci-senha", "/auth/redefinir-senha"];
+const ROTAS_PUBLICAS_DE_AUTH = ["/auth/login", "/auth/register", "/auth/esqueci-senha", "/auth/redefinir-senha", "/auth/confirmar-email"];
 
 // Rotas de autenticação que funcionam sem login: não levam o token salvo
 // e um erro nelas não manda para a tela de login.
@@ -86,9 +87,16 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  (error: AxiosError<{ codigo?: string }>) => {
     if (error.response?.status === 401 && !ehRotaPublicaDeAuth(error.config?.url)) {
       redirecionarParaLogin();
+    }
+
+    // Quem já estava logado: abre o modal e mantém a sessão. A tela que fez o pedido sai do ar,
+    // então ele fica sem resposta, para ela não mostrar um aviso de erro por cima do modal.
+    if (error.response?.status === 403 && error.response.data?.codigo === "EMAIL_NAO_CONFIRMADO") {
+      definirEmailPendente(true);
+      return new Promise<never>(() => {});
     }
 
     return Promise.reject(error);

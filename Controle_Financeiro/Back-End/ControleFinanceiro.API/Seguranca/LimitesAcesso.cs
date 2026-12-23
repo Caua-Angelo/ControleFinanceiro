@@ -15,6 +15,7 @@ namespace ControleFinanceiro.API.Seguranca
         public const string PoliticaCadastro = "cadastro";
         public const string PoliticaPedido = "recuperacao-pedido";
         public const string PoliticaTroca = "recuperacao-troca";
+        public const string PoliticaConfirmacao = "confirmacao-email";
 
         public static IServiceCollection AddLimitesAcesso(this IServiceCollection services, IConfiguration config)
         {
@@ -41,6 +42,7 @@ namespace ControleFinanceiro.API.Seguranca
                 options.AddPolicy(PoliticaCadastro, http => Particao(http, cadastros, janelaAcesso));
                 options.AddPolicy(PoliticaPedido, http => Particao(http, pedidos, janela));
                 options.AddPolicy(PoliticaTroca, http => Particao(http, trocas, janela));
+                options.AddPolicy(PoliticaConfirmacao, http => Particao(http, trocas, janela));
             });
 
             return services;

@@ -13,9 +13,20 @@ namespace ControleFinanceiro.Application.Services
 
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IJwtService _jwtService;
+        private readonly FilaEmail _filaEmail;
+        private readonly ConfirmacaoEmailOpcoes _confirmacaoEmail;
+        private readonly TimeProvider _relogio;
 
-        public AuthService(IUsuarioRepository usuarioRepository, IJwtService jwtService)
+        public AuthService(
+            IUsuarioRepository usuarioRepository,
+            IJwtService jwtService,
+            FilaEmail filaEmail,
+            ConfirmacaoEmailOpcoes confirmacaoEmail,
+            TimeProvider relogio)
         {
+            _filaEmail = filaEmail;
+            _confirmacaoEmail = confirmacaoEmail;
+            _relogio = relogio;
             _usuarioRepository = usuarioRepository;
             _jwtService = jwtService;
         }
@@ -27,7 +38,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoAutorizadoException("Credenciais inválidas.");
 
             var token = _jwtService.GenerateToken(usuario);
-            return new LoginResponseDto(token);
+            return new LoginResponseDto(token, usuario.EmailConfirmadoEm is not null || !_confirmacaoEmail.Obrigatoria);
         }
 
         public async Task RegisterAsync(UsuarioIncluirDTO dto)
@@ -43,8 +54,15 @@ namespace ControleFinanceiro.Application.Services
             var senhaHash = BCrypt.Net.BCrypt.HashPassword(dto.Senha);
             var usuario = new Usuario(dto.Nome, dto.DataNascimento, dto.Email, senhaHash);
 
+            // Sem a confirmação ligada, a conta fica sem data e por isso nunca é apagada por não ter confirmado.
+            if (_confirmacaoEmail.Obrigatoria)
+                usuario.RegistrarCriacao(_relogio.GetUtcNow().UtcDateTime);
+
             await _usuarioRepository.AddAsync(usuario);
             await _usuarioRepository.SaveAsync();
+
+            if (_confirmacaoEmail.Obrigatoria)
+                _filaEmail.Enfileirar(TipoEmail.Cadastro, usuario.Email);
         }
     }
 }

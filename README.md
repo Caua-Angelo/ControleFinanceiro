@@ -27,6 +27,7 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - Compras parceladas exigem um cartão do usuário e aceitam uma categoria global ou do próprio usuário; devem ter de 2 a 60 parcelas.
 - A descrição de uma transação deve ter de 3 a 100 caracteres; datas são obrigatórias.
 - O cadastro rejeita e-mails já existentes e exige senha com pelo menos 8 caracteres.
+- Só usa o site quem confirmou o e-mail. Até lá, o site mostra um modal que não fecha e a API recusa as rotas com login. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
 
 ## 🛠️ Tecnologias
 
@@ -83,7 +84,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 
 | Recurso | Rota base | Operações |
 | --- | --- | --- |
-| Autenticação | `/api/auth` | `POST /login`, `POST /register` |
+| Autenticação | `/api/auth` | `POST /login`, `POST /register`, `POST /esqueci-senha`, `POST /redefinir-senha`, `POST /confirmar-email`, `POST /enviar-confirmacao` (exige login) |
 | Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Categorias | `/api/categorias` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Cartões | `/api/Cartao` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
@@ -109,6 +110,11 @@ Copy-Item appsettings.Example.json appsettings.Development.json
 ```
 
 Edite `appsettings.Development.json` e informe `ConnectionStrings:DefaultConnection` e os valores de `Jwt:Key`, `Jwt:Issuer` e `Jwt:Audience`. Não compartilhe nem versione credenciais reais.
+
+O cadastro pede a confirmação do e-mail. Para testar sem SMTP, apague a seção `Email` do arquivo e escolha uma opção:
+
+- `"Email": { "From": "teste@exemplo.com", "PickupDirectory": "emails" }` grava cada e-mail como arquivo `.eml` na pasta, com o link dentro;
+- `"ConfirmacaoEmail": { "Obrigatoria": false }` desliga a confirmação.
 
 A partir da pasta `Controle_Financeiro/Back-End`, aplique as migrations e inicie a API:
 
@@ -158,6 +164,8 @@ npm run lint
 
 - `appsettings.Example.json` é um modelo de configuração. Crie localmente `appsettings.Development.json` com valores próprios.
 - O frontend guarda o token JWT no `localStorage` e envia-o no cabeçalho `Authorization: Bearer` nas chamadas autenticadas.
+- `ConfirmacaoEmail:Obrigatoria` (padrão `true`) exige o e-mail confirmado. Com `false`, ninguém é bloqueado; use em produção só se o envio de e-mails parar.
+- `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Swagger é ativado fora de produção.
 - A documentação e as telas continuam em desenvolvimento; consulte os controllers e o Swagger para o contrato atualizado da API.
 

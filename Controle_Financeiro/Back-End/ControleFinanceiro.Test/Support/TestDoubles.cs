@@ -47,6 +47,9 @@ public sealed class EmailSenderFalso : IEmailSender
         return Task.CompletedTask;
     }
 
+    public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+        EnviarLinkRecuperacaoSenhaAsync(destinatario, nome, link, cancellationToken);
+
     public string UltimoToken()
     {
         lock (Enviados)
