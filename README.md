@@ -1,7 +1,7 @@
 ﻿# 💰 Controle Financeiro
 
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
-![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
+![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql)
@@ -32,8 +32,8 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 
 ### ⚙️ Backend
 
-- .NET 10 e ASP.NET Core Web API
-- Entity Framework Core 10 e PostgreSQL (Npgsql)
+- .NET 11 e ASP.NET Core Web API
+- Entity Framework Core 11 e PostgreSQL (Npgsql)
 - JWT Bearer e BCrypt
 - AutoMapper, Serilog e Swagger
 - xUnit e ASP.NET Core WebApplicationFactory para testes
@@ -94,7 +94,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 
 ### 📦 Pré-requisitos
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js e npm
 - PostgreSQL
 

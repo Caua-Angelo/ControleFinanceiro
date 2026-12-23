@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 
 WORKDIR /src
 
@@ -17,7 +17,7 @@ RUN dotnet build "ControleFinanceiro.API.csproj" -c Release -o /app/build
 FROM build AS publish
 RUN dotnet publish "ControleFinanceiro.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
 WORKDIR /app
 
