@@ -10,6 +10,8 @@ import { RegisterPage } from "./Pages/RegisterPage.tsx";
 import Cartao from "./Pages/Cartao.tsx";
 import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
 import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
+import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
+import { VersaoPage } from "./Pages/VersaoPage.tsx";
 
 function App() {
   return (
@@ -33,6 +35,17 @@ function App() {
           <Route path="transacao" element={<RedirecionaTransacao />} />
           <Route path="cartao" element={<Cartao />} />
         </Route>
+
+        {/* Só a conta do dono vê a versão; a API responde 404 para as outras. */}
+        <Route
+          path="/versao"
+          element={
+            <PrivateRoute>
+              <VersaoPage />
+            </PrivateRoute>
+          }
+        />
+        <Route path="*" element={<NaoEncontradaPage />} />
       </Routes>
       <Toaster
         position="top-right"
