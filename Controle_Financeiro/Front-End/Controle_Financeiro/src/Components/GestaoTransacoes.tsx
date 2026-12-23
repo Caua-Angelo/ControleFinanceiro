@@ -38,6 +38,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
 import { Button, CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "./Button";
 import { CardSecao } from "./CardSecao";
+import { ListaRecorrentes } from "./ListaRecorrentes";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
 import { IconeLista } from "./IconesSecao";
 
@@ -55,11 +56,15 @@ interface GestaoTransacoesProps {
   mes: string;
   /** Tipo escolhido na barra do Resumo (1 receita, 2 despesa, 3 investimento) ou "todos". */
   tipo: number | "todos";
-  /** Seletor Todas / À vista / Parceladas, guardado na URL pelo Resumo. */
+  /** Seletor Todas / À vista / Parceladas / Recorrentes, guardado na URL pelo Resumo. */
   lista: TipoLancamento;
   onLista: (lista: TipoLancamento) => void;
   /** Avisado depois de criar, editar, excluir ou pagar parcela, para o Resumo recarregar os totais. */
   onAlterou?: () => void;
+}
+
+function EtiquetaRecorrente() {
+  return <span className="ml-2 inline-block rounded-full align-middle bg-tinta/10 px-2.5 py-0.5 text-xs font-semibold text-tinta">Recorrente</span>;
 }
 
 /** Tela única de transações (aba Transações do Resumo): lista do mês com filtros, cadastro em modal, edição, exclusão e parcelas. */
@@ -83,6 +88,11 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [filtroCategoriaId, setFiltroCategoriaId] = useState<number | "">("");
 
   const [cadastroAberto, setCadastroAberto] = useState(false);
+
+  const verRecorrentes = tipoLancamento === "recorrentes";
+
+  // 0 até a primeira carga: listar as transações é o que lança as recorrentes vencidas, então a lista de recorrentes vem depois.
+  const [versaoTransacoes, setVersaoTransacoes] = useState(0);
 
   function avisarAlteracao() {
     onAlterou?.();
@@ -179,6 +189,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         console.error(error);
 
         toast.error(mensagemErroCarregar(error, "Erro ao carregar os dados financeiros."));
+      } finally {
+        setVersaoTransacoes((versao) => versao + 1);
       }
     }
 
@@ -223,6 +235,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
       toast.error(mensagemErroCarregar(error, "Erro ao atualizar a lista de transações."));
     }
+
+    setVersaoTransacoes((versao) => versao + 1);
 
     avisarAlteracao();
   }
@@ -581,7 +595,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   }
 
   const transacoesFiltradas = transacoes.filter((t) => {
-    if (tipoLancamento === "parceladas") return false;
+    if (tipoLancamento === "parceladas" || verRecorrentes) return false;
 
     if (mes !== "todos" && dayjs(t.data).format("YYYY-MM") !== mes) return false;
 
@@ -599,7 +613,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   });
 
   const comprasParceladasFiltradas = comprasParceladas.filter((compra) => {
-    if (tipoLancamento === "normais") return false;
+    if (tipoLancamento === "normais" || verRecorrentes) return false;
 
     // Compra parcelada entra no mês em que alguma parcela vence.
     if (mes !== "todos" && !compra.parcelas.some((parcela) => dayjs(parcela.dataVencimento).format("YYYY-MM") === mes)) return false;
@@ -646,12 +660,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         sobretitulo="Atividade do mês"
         titulo="Transações"
         icone={<IconeLista />}
-        descricao={<span className="inline-block first-letter:uppercase">{nomeDoMes}</span>}
+        descricao={<span className="inline-block first-letter:uppercase">{verRecorrentes ? "Repetem todo mês, em qualquer período" : nomeDoMes}</span>}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
-              {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
-            </span>
+            {!verRecorrentes && (
+              <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
+                {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setCadastroAberto(true)}
@@ -670,6 +686,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             { value: "normais", label: "À vista / Normais" },
 
             { value: "parceladas", label: "Parceladas" },
+
+            { value: "recorrentes", label: "Recorrentes" },
           ].map((aba) => (
             <button
               key={aba.value}
@@ -685,53 +703,61 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           ))}
         </div>
 
-        <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
-          <img src={filtro} alt="Filtros" className="w-5 h-5 mr-2" />
-          Filtros
-        </div>
+        {verRecorrentes && versaoTransacoes > 0 && (
+          <ListaRecorrentes categorias={categorias} cartoes={cartoes} versao={versaoTransacoes} onAlterou={aoCriar} />
+        )}
 
-        <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Descrição</label>
+        {!verRecorrentes && (
+          <>
+            <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
+              <img src={filtro} alt="Filtros" className="w-5 h-5 mr-2" />
+              Filtros
+            </div>
 
-            <input
-              className={classeCampo}
-              value={filtroDescricao}
-              onChange={(e) => setFiltroDescricao(e.target.value)}
-              placeholder="Buscar por descrição"
-            />
-          </div>
+            <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Descrição</label>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+                <input
+                  className={classeCampo}
+                  value={filtroDescricao}
+                  onChange={(e) => setFiltroDescricao(e.target.value)}
+                  placeholder="Buscar por descrição"
+                />
+              </div>
 
-            <select
-              className={classeCampo}
-              value={filtroCategoriaId}
-              onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
-            >
-              <option value="">Todas</option>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
 
-              {categorias.map((categoria) => (
-                <option key={categoria.id} value={categoria.id}>
-                  {categoria.descricao}
-                </option>
-              ))}
-            </select>
-          </div>
+                <select
+                  className={classeCampo}
+                  value={filtroCategoriaId}
+                  onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+                >
+                  <option value="">Todas</option>
 
-          <button
-            type="button"
-            className="rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
-            onClick={() => {
-              setFiltroDescricao("");
+                  {categorias.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>
+                      {categoria.descricao}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              setFiltroCategoriaId("");
-            }}
-          >
-            Limpar filtros
-          </button>
-        </div>
+              <button
+                type="button"
+                className="rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+                onClick={() => {
+                  setFiltroDescricao("");
+
+                  setFiltroCategoriaId("");
+                }}
+              >
+                Limpar filtros
+              </button>
+            </div>
+          </>
+        )}
 
         {/* TRANSAÇÕES COMUNS */}
 
@@ -742,7 +768,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 index % 2 === 0 ? "bg-white" : "bg-espuma"
               } hover:bg-tinta/5`}
             >
-              <div className="font-medium text-abismo wrap-break-word">{t.descricao}</div>
+              <div className="font-medium text-abismo wrap-break-word">
+                {t.descricao}
+                {t.recorrenciaId != null && <EtiquetaRecorrente />}
+              </div>
 
               <div className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</div>
 
@@ -768,7 +797,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             </div>
 
             <div className="mb-3 rounded-2xl border border-borda bg-white p-4 shadow-sm transition-shadow hover:shadow-md md:hidden">
-              <div className="font-semibold text-lg text-abismo mb-3">{t.descricao}</div>
+              <div className="font-semibold text-lg text-abismo mb-3">
+                {t.descricao}
+                {t.recorrenciaId != null && <EtiquetaRecorrente />}
+              </div>
 
               <div className="space-y-2 text-abismo">
                 <div className="flex justify-between gap-4">
@@ -1018,7 +1050,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           </div>
         )}
 
-        {transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
+        {!verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
           <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
               <span className="text-xl">⌕</span>
@@ -1030,7 +1062,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           </div>
         )}
 
-        {comprasParceladas.length > 0 && tipoLancamento !== "normais" && (
+        {comprasParceladas.length > 0 && tipoLancamento !== "normais" && !verRecorrentes && (
           <p className="mt-4 text-sm text-texto-suave">
             Progresso geral das parcelas: {totalParcelasPagas} de {totalParcelas} pagas.
           </p>

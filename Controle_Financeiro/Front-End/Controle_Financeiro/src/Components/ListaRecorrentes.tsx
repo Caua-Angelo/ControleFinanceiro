@@ -1,0 +1,402 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import dayjs from "dayjs";
+import toast from "react-hot-toast";
+
+import {
+  atualizarRecorrencia,
+  deletarRecorrencia,
+  listarRecorrencias,
+  pausarRecorrencia,
+  retomarRecorrencia,
+} from "../Services/RecorrenciaService";
+import type { CartaoResponse } from "../Services/CartaoService";
+import type { CategoriaResponse } from "../Types/CategoriaResponse";
+import { Finalidade } from "../Types/Finalidade";
+import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import { classeTextoDoTipo } from "../theme/coresDoTipo";
+import { formatarValor } from "../Utils/formatarValor";
+import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+
+import { Button } from "./Button";
+
+const SITUACOES = {
+  ativa: { rotulo: "Ativa", classe: "bg-receita/10 text-receita" },
+  pausada: { rotulo: "Pausada", classe: "bg-amber-100 text-amber-800" },
+  encerrada: { rotulo: "Encerrada", classe: "bg-espuma text-texto-suave" },
+} as const;
+
+const NOME_DO_TIPO: Record<number, string> = {
+  [TipoTransacao.Receita]: "Receita",
+  [TipoTransacao.Despesa]: "Despesa",
+  [TipoTransacao.Investimento]: "Investimento",
+};
+
+const FINALIDADE_DO_TIPO: Record<number, number> = {
+  [TipoTransacao.Receita]: Finalidade.Receita,
+  [TipoTransacao.Despesa]: Finalidade.Despesa,
+  [TipoTransacao.Investimento]: Finalidade.Investimento,
+};
+
+interface ListaRecorrentesProps {
+  categorias: CategoriaResponse[];
+  cartoes: CartaoResponse[];
+  /** Muda quando as transações são recarregadas, para a lista buscar de novo as próximas datas. */
+  versao: number;
+  /** Avisado depois de editar, pausar, retomar ou excluir. Recarrega as transações e muda a `versao`. */
+  onAlterou: () => Promise<void>;
+}
+
+/** Recorrências da conta, sem depender do Período: situação, próxima data e ações. */
+export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: ListaRecorrentesProps) {
+  const { oculto } = useValoresVisiveis();
+
+  const [recorrencias, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const [processando, setProcessando] = useState<number | null>(null);
+  const [emEdicao, setEmEdicao] = useState<RecorrenciaResponse | null>(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    listarRecorrencias()
+      .then((dados) => {
+        if (cancelado) return;
+        setRecorrencias(dados);
+        setFalhou(false);
+      })
+      .catch((error) => {
+        if (cancelado) return;
+        console.error(error);
+        setFalhou(true);
+        toast.error(mensagemErroCarregar(error, "Erro ao carregar os lançamentos recorrentes."));
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [versao]);
+
+  async function executar(id: number, acao: () => Promise<void>, sucesso: string, erroPadrao: string) {
+    try {
+      setProcessando(id);
+      await acao();
+      toast.success(sucesso);
+      await onAlterou();
+    } catch (error) {
+      console.error(error);
+      toast.error(mensagemErroApi(error, erroPadrao));
+    } finally {
+      setProcessando(null);
+    }
+  }
+
+  function excluir(recorrencia: RecorrenciaResponse) {
+    if (!window.confirm(`Excluir a recorrência "${recorrencia.descricao}"? As transações já lançadas continuam na lista.`)) return;
+    executar(
+      recorrencia.id,
+      () => deletarRecorrencia(recorrencia.id),
+      "Recorrência excluída. As transações já lançadas continuam.",
+      "Erro ao excluir a recorrência.",
+    );
+  }
+
+  if (recorrencias === null) {
+    return (
+      <p className="py-8 text-center text-sm text-texto-suave">
+        {falhou ? "Não foi possível carregar os lançamentos recorrentes." : "Carregando recorrentes..."}
+      </p>
+    );
+  }
+
+  if (recorrencias.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
+        <p className="font-semibold text-texto-suave">Nenhum lançamento recorrente</p>
+        <p className="mt-1 text-sm text-texto-suave">
+          Para criar um, toque em "+ Nova transação" e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {recorrencias.map((recorrencia) => {
+          const situacao = SITUACOES[recorrencia.situacao];
+          const ocupada = processando === recorrencia.id;
+          const detalhes = [
+            NOME_DO_TIPO[recorrencia.tipo],
+            `Todo dia ${recorrencia.diaDoMes}`,
+            recorrencia.situacao === "ativa" && `próxima em ${dayjs(recorrencia.proximaData).format("DD/MM/YYYY")}`,
+            recorrencia.mesFinal && `até ${nomeDoMesFinal(recorrencia.mesFinal)}`,
+            recorrencia.cartaoNome,
+          ].filter(Boolean);
+
+          return (
+            <li
+              key={recorrencia.id}
+              aria-label={recorrencia.descricao}
+              className="grid gap-3 rounded-xl border border-borda bg-white p-4 md:grid-cols-[1fr_150px_290px] md:items-center"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="min-w-0 font-semibold text-abismo wrap-break-word">{recorrencia.descricao}</h3>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
+                </div>
+                <p className="mt-1 text-sm text-texto-suave">{detalhes.join(" · ")}</p>
+              </div>
+
+              <p className={`font-semibold ${classeTextoDoTipo(recorrencia.tipo)}`}>
+                {recorrencia.tipo === TipoTransacao.Receita ? "+ " : "- "}
+                {formatarValor(recorrencia.valor, { oculto })}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                <Button label="Editar" variant="acao" onClick={() => setEmEdicao(recorrencia)} disabled={ocupada} />
+                {recorrencia.situacao === "ativa" && (
+                  <Button
+                    label="Pausar"
+                    variant="acao"
+                    disabled={ocupada}
+                    onClick={() =>
+                      executar(
+                        recorrencia.id,
+                        () => pausarRecorrencia(recorrencia.id),
+                        "Recorrência pausada. Nada é lançado até você retomar.",
+                        "Erro ao pausar a recorrência.",
+                      )
+                    }
+                  />
+                )}
+                {recorrencia.situacao === "pausada" && (
+                  <Button
+                    label="Retomar"
+                    variant="acao"
+                    disabled={ocupada}
+                    onClick={() =>
+                      executar(
+                        recorrencia.id,
+                        () => retomarRecorrencia(recorrencia.id),
+                        "Recorrência retomada. Os meses pausados não são lançados.",
+                        "Erro ao retomar a recorrência.",
+                      )
+                    }
+                  />
+                )}
+                <Button label="Excluir" variant="acaoPerigo" onClick={() => excluir(recorrencia)} disabled={ocupada} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {emEdicao && (
+        <ModalEditarRecorrencia
+          recorrencia={emEdicao}
+          categorias={categorias}
+          cartoes={cartoes}
+          onFechar={() => setEmEdicao(null)}
+          onSalvou={onAlterou}
+        />
+      )}
+    </>
+  );
+}
+
+interface ModalEditarRecorrenciaProps {
+  recorrencia: RecorrenciaResponse;
+  categorias: CategoriaResponse[];
+  cartoes: CartaoResponse[];
+  onFechar: () => void;
+  onSalvou: () => Promise<void>;
+}
+
+const CLASSE_CAMPO =
+  "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15";
+const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
+
+function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, onSalvou }: ModalEditarRecorrenciaProps) {
+  const dialogo = useRef<HTMLDivElement>(null);
+  const [descricao, setDescricao] = useState(recorrencia.descricao);
+  const [valor, setValor] = useState(recorrencia.valor.toFixed(2).replace(".", ","));
+  const [diaDoMes, setDiaDoMes] = useState(recorrencia.diaDoMes);
+  const [categoriaId, setCategoriaId] = useState(recorrencia.categoriaId);
+  const [cartaoId, setCartaoId] = useState<number | "">(recorrencia.cartaoId ?? "");
+  const [mesFinal, setMesFinal] = useState(recorrencia.mesFinal ?? "");
+  const [salvando, setSalvando] = useState(false);
+
+  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
+  useEffect(() => {
+    dialogo.current?.focus();
+  }, []);
+
+  const meses = mesesFinais(recorrencia.proximaData);
+  // O mês final de uma recorrência encerrada já passou e não está entre os próximos.
+  if (recorrencia.mesFinal && !meses.some((mes) => mes.valor === recorrencia.mesFinal)) {
+    meses.unshift({ valor: recorrencia.mesFinal, rotulo: nomeDoMesFinal(recorrencia.mesFinal) });
+  }
+
+  async function salvar() {
+    const valorNumerico = Number(valor.replace(",", "."));
+    if (!descricao.trim()) {
+      toast.error("Informe a descrição.");
+      return;
+    }
+    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+      toast.error("Informe um valor válido.");
+      return;
+    }
+
+    try {
+      setSalvando(true);
+      await atualizarRecorrencia(recorrencia.id, {
+        descricao: descricao.trim(),
+        valor: valorNumerico,
+        categoriaId,
+        cartaoId: cartaoId === "" ? null : cartaoId,
+        diaDoMes,
+        mesFinal: mesFinal || null,
+      });
+      toast.success("Recorrência atualizada. Vale para os próximos lançamentos.");
+      onFechar();
+      await onSalvou();
+    } catch (error) {
+      console.error(error);
+      toast.error(mensagemErroApi(error, "Erro ao atualizar a recorrência."));
+      setSalvando(false);
+    }
+  }
+
+  return createPortal(
+    <div
+      ref={dialogo}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar recorrência"
+      onKeyDown={(evento) => {
+        if (evento.key === "Escape" && !salvando) onFechar();
+      }}
+      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+    >
+      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
+        <button
+          type="button"
+          aria-label="Fechar edição"
+          onClick={onFechar}
+          disabled={salvando}
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <h2 className="pr-10 text-2xl font-bold tracking-tight text-abismo">Editar recorrência</h2>
+        <p className="mb-5 mt-1 text-sm text-texto-suave">Vale para os próximos lançamentos. O que já foi lançado não muda.</p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="recorrencia-descricao" className={CLASSE_ROTULO}>
+              Descrição
+            </label>
+            <input id="recorrencia-descricao" className={CLASSE_CAMPO} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          </div>
+
+          <div>
+            <label htmlFor="recorrencia-valor" className={CLASSE_ROTULO}>
+              Valor por mês
+            </label>
+            <input id="recorrencia-valor" inputMode="decimal" className={CLASSE_CAMPO} value={valor} onChange={(e) => setValor(e.target.value)} />
+          </div>
+
+          <div>
+            <label htmlFor="recorrencia-dia" className={CLASSE_ROTULO}>
+              Dia do mês
+            </label>
+            <select id="recorrencia-dia" className={CLASSE_CAMPO} value={diaDoMes} onChange={(e) => setDiaDoMes(Number(e.target.value))}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((dia) => (
+                <option key={dia} value={dia}>
+                  {dia}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="recorrencia-categoria" className={CLASSE_ROTULO}>
+              Categoria
+            </label>
+            <select id="recorrencia-categoria" className={CLASSE_CAMPO} value={categoriaId} onChange={(e) => setCategoriaId(Number(e.target.value))}>
+              {categorias
+                .filter((categoria) => categoria.finalidade === FINALIDADE_DO_TIPO[recorrencia.tipo] || categoria.id === recorrencia.categoriaId)
+                .map((categoria) => (
+                  <option key={categoria.id} value={categoria.id}>
+                    {categoria.descricao}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="recorrencia-ate" className={CLASSE_ROTULO}>
+              Até (opcional)
+            </label>
+            <select id="recorrencia-ate" className={CLASSE_CAMPO} value={mesFinal} onChange={(e) => setMesFinal(e.target.value)}>
+              <option value="">Sem data para acabar</option>
+              {meses.map((mes) => (
+                <option key={mes.valor} value={mes.valor}>
+                  {mes.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {recorrencia.tipo === TipoTransacao.Despesa && (
+            <div className="sm:col-span-2">
+              <label htmlFor="recorrencia-cartao" className={CLASSE_ROTULO}>
+                Cartão de crédito
+              </label>
+              <select
+                id="recorrencia-cartao"
+                className={CLASSE_CAMPO}
+                value={cartaoId}
+                onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
+              >
+                <option value="">Sem cartão (dinheiro, débito ou Pix)</option>
+                {cartoes.map((cartao) => (
+                  <option key={cartao.id} value={cartao.id}>
+                    {cartao.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onFechar}
+            disabled={salvando}
+            className="rounded-xl border border-borda bg-white px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={salvar}
+            disabled={salvando}
+            className="rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
+          >
+            {salvando ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 
 import { criarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
 import { criarCompraParcelada } from "../Services/CompraParceladaService";
+import { criarRecorrencia } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
@@ -13,6 +14,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
 
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
@@ -58,6 +60,18 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
 
   const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
+
+  const [repetir, setRepetir] = useState(false);
+
+  const [mesFinal, setMesFinal] = useState("");
+
+  // Compra parcelada já se repete pelas parcelas.
+  const ehRecorrente = repetir && !ehParcelada;
+
+  const opcoesMesFinal = ehRecorrente ? mesesFinais(data) : [];
+
+  // Trocar a data pode tirar o mês escolhido da lista.
+  const mesFinalValido = opcoesMesFinal.some((mes) => mes.valor === mesFinal) ? mesFinal : "";
 
   const classeCampo =
     "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
@@ -187,25 +201,39 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
           return;
         }
 
-        const payload: TransacaoRequest = {
-          descricao: descricao.trim(),
+        const cartaoDaDespesa = Number(tipo) === 2 && usaCartao && cartaoId !== "" ? Number(cartaoId) : null;
 
-          valor: valorNumerico,
+        if (ehRecorrente) {
+          await criarRecorrencia({
+            descricao: descricao.trim(),
+            valor: valorNumerico,
+            tipo,
+            categoriaId: Number(categoriaId),
+            cartaoId: cartaoDaDespesa,
+            data: dataFormatada,
+            mesFinal: mesFinalValido || null,
+          });
+        } else {
+          const payload: TransacaoRequest = {
+            descricao: descricao.trim(),
 
-          tipo,
+            valor: valorNumerico,
 
-          categoriaId: Number(categoriaId),
+            tipo,
 
-          data: dataFormatada,
+            categoriaId: Number(categoriaId),
 
-          usuarioId: usuario.id,
+            data: dataFormatada,
 
-          cartaoId: Number(tipo) === 2 && usaCartao && cartaoId !== "" ? Number(cartaoId) : null,
-        };
+            usuarioId: usuario.id,
 
-        await criarTransacao(payload);
+            cartaoId: cartaoDaDespesa,
+          };
 
-        toast.success("Transação cadastrada com sucesso!");
+          await criarTransacao(payload);
+        }
+
+        toast.success(ehRecorrente ? "Lançamento recorrente criado com sucesso!" : "Transação cadastrada com sucesso!");
         onFechar();
 
         onCriou();
@@ -228,6 +256,10 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
       setCartaoId("");
 
       setQuantidadeParcelas("1");
+
+      setRepetir(false);
+
+      setMesFinal("");
     } catch (error) {
       console.error(error);
 
@@ -283,7 +315,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
             <div>
               <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-texto-suave">
-                Valor total
+                {ehRecorrente ? "Valor por mês" : "Valor total"}
               </label>
 
               <input
@@ -496,6 +528,50 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
                 <p className="text-xs text-texto-suave mt-2">
                   O valor exato de cada parcela será calculado pelo back-end, com os centavos distribuídos corretamente.
                 </p>
+              </div>
+            )}
+
+            {!ehParcelada && (
+              <div className={`md:col-span-2 rounded-2xl border p-4 transition ${ehRecorrente ? "border-tinta bg-tinta/5" : "border-borda bg-white"}`}>
+                <label className="flex cursor-pointer items-center justify-between gap-4">
+                  <span className="text-sm font-semibold text-abismo">Repetir todo mês</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={repetir}
+                    onChange={(e) => setRepetir(e.target.checked)}
+                    aria-describedby="ajuda-repetir"
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                  />
+                </label>
+
+                <p id="ajuda-repetir" className="mt-1 text-sm text-texto-suave">
+                  {ehRecorrente
+                    ? resumoDaRepeticao(data, dayjs().format("YYYY-MM-DD"), mesFinalValido || null)
+                    : "Para salário, aluguel, assinaturas e outros valores fixos."}
+                </p>
+
+                {ehRecorrente && (
+                  <div className="mt-4">
+                    <label htmlFor="mes-final" className="mb-2 block text-sm font-semibold text-texto-suave">
+                      Até (opcional)
+                    </label>
+
+                    <select id="mes-final" className={classeCampo} value={mesFinalValido} onChange={(e) => setMesFinal(e.target.value)} disabled={!data}>
+                      <option value="">Sem data para acabar</option>
+
+                      {opcoesMesFinal.map((mes) => (
+                        <option key={mes.valor} value={mes.valor}>
+                          {mes.rotulo}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
             )}
 

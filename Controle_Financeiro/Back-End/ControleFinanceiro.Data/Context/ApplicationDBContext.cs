@@ -16,6 +16,7 @@ namespace ControleFinanceiro.Infraestructure.Data
         public DbSet<Cartao> Cartao { get; set; }
         public DbSet<CompraParcelada> CompraParcelada { get; set; }
         public DbSet<Parcela> Parcela { get; set; }
+        public DbSet<Recorrencia> Recorrencia { get; set; }
         public DbSet<TokenRecuperacaoSenha> TokenRecuperacaoSenha { get; set; }
         public DbSet<TokenConfirmacaoEmail> TokenConfirmacaoEmail { get; set; }
 
@@ -30,6 +31,7 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.ApplyConfiguration(new ConfigurationCartao());
             builder.ApplyConfiguration(new ConfigurationCompraParcelada());
             builder.ApplyConfiguration(new ConfigurationParcela());
+            builder.ApplyConfiguration(new ConfigurationRecorrencia());
             builder.ApplyConfiguration(new ConfigurationTokenRecuperacaoSenha());
             builder.ApplyConfiguration(new ConfigurationTokenConfirmacaoEmail());
 

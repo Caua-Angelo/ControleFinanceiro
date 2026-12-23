@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
 import { criarTransacao } from "../Services/TransacaoService";
 import { criarCompraParcelada } from "../Services/CompraParceladaService";
+import { criarRecorrencia } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
@@ -15,6 +16,7 @@ import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/TransacaoService", () => ({ criarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({ criarCompraParcelada: vi.fn() }));
+vi.mock("../Services/RecorrenciaService", () => ({ criarRecorrencia: vi.fn() }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
@@ -53,6 +55,7 @@ async function preencherReceita(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   vi.mocked(criarTransacao).mockResolvedValue(undefined as never);
   vi.mocked(criarCompraParcelada).mockResolvedValue(undefined as never);
+  vi.mocked(criarRecorrencia).mockResolvedValue(undefined as never);
   vi.mocked(consultarCategoria).mockResolvedValue([
     { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
     { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
@@ -153,6 +156,83 @@ describe("ModalNovaTransacao", () => {
     expect(modal()).toBeInTheDocument();
     expect(screen.getByLabelText("Descrição")).toHaveValue("Freela");
     expect(onCriou).not.toHaveBeenCalled();
+  });
+});
+
+describe("ModalNovaTransacao: repetir todo mês", () => {
+  // Hoje: 23/12/2026.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 23, 12, 0, 0));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("cria a recorrência e avisa antes quantos meses serão lançados", async () => {
+    const user = await abrir();
+    await preencherReceita(user);
+    expect(screen.queryByLabelText("Até (opcional)")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("switch", { name: "Repetir todo mês" }));
+    expect(screen.getByText("Entra sozinha todo dia 20. As 2 de 20/11/2026 a 20/12/2026 são lançadas agora.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Valor por mês")).toHaveValue("1500,50");
+    await user.selectOptions(screen.getByLabelText("Até (opcional)"), "dezembro de 2027");
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
+    expect(criarRecorrencia).toHaveBeenCalledWith({
+      descricao: "Freela",
+      valor: 1500.5,
+      tipo: 1,
+      categoriaId: 1,
+      cartaoId: null,
+      data: "2026-11-20",
+      mesFinal: "2027-12-01",
+    });
+    expect(criarTransacao).not.toHaveBeenCalled();
+    expect(onCriou).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByRole("switch", { name: "Repetir todo mês" })).not.toBeChecked();
+  });
+
+  it("sem mês final manda null, e a despesa no cartão leva o cartão", async () => {
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.type(dentro.getByLabelText("Descrição"), "Streaming");
+    await user.type(dentro.getByLabelText("Valor total"), "39,90");
+    await user.type(dentro.getByLabelText(/Data/), "2027-01-20");
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await dentro.findByRole("option", { name: "Nubank" });
+    await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
+    expect(dentro.getByText("Entra sozinha todo dia 20, a partir de 20/01/2027.")).toBeInTheDocument();
+    await user.click(dentro.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(criarRecorrencia).toHaveBeenCalledWith(expect.objectContaining({ cartaoId: 10, data: "2027-01-20", mesFinal: null })));
+  });
+
+  it("não aparece em compra parcelada, mesmo ligada antes", async () => {
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
+    await user.type(dentro.getByLabelText("Valor total"), "3200");
+    await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
+    await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await dentro.findByRole("option", { name: "Nubank" });
+    await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");
+
+    expect(dentro.queryByRole("switch", { name: "Repetir todo mês" })).not.toBeInTheDocument();
+    await user.click(dentro.getByRole("button", { name: "Criar Compra Parcelada" }));
+
+    await vi.waitFor(() => expect(criarCompraParcelada).toHaveBeenCalled());
+    expect(criarRecorrencia).not.toHaveBeenCalled();
   });
 });
 

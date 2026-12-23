@@ -13,14 +13,17 @@ namespace ControleFinanceiro.Application.Services
         private readonly ICartaoRepository _cartaoRepository;
         private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
+        private readonly IRecorrenciaRepository _recorrenciaRepository;
         private readonly IMapper _mapper;
 
         public CartaoService(
             ICartaoRepository cartaoRepository,
             IUsuarioRepository usuarioRepository,
+            IRecorrenciaRepository recorrenciaRepository,
             IMapper mapper,
             LimitesUsoOpcoes limites)
         {
+            _recorrenciaRepository = recorrenciaRepository;
             _limites = limites;
             _cartaoRepository = cartaoRepository;
             _usuarioRepository = usuarioRepository;
@@ -95,6 +98,9 @@ namespace ControleFinanceiro.Application.Services
             if (cartao == null)
                 throw new NaoEncontradoException(
                     $"Cartão com ID {id} não encontrado.");
+
+            if (await _recorrenciaRepository.UsaCartaoAsync(id))
+                throw new OperacaoInvalidaException("Há lançamentos recorrentes com este cartão. Exclua ou altere eles antes.");
 
             await _cartaoRepository.DeleteAsync(cartao);
             await _cartaoRepository.SaveAsync();

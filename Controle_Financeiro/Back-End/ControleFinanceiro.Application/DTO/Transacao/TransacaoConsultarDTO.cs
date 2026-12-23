@@ -20,5 +20,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
 
         public int? CartaoId { get; set; }
         public string? CartaoNome { get; set; }
+
+        /// <summary>Preenchido quando a transação foi lançada por uma recorrência que ainda existe.</summary>
+        public int? RecorrenciaId { get; set; }
     }
 }

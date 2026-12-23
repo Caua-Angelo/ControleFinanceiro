@@ -18,11 +18,13 @@ namespace ControleFinanceiro.Application.Services
         public int ComprasParceladas { get; set; } = 500;
         public int Categorias { get; set; } = 200;
         public int Cartoes { get; set; } = 30;
+        public int Recorrencias { get; set; } = 100;
 
         public void ConferirTransacoes(int atuais) => Conferir(atuais, Transacoes, "transações", "alguma", "outra");
         public void ConferirComprasParceladas(int atuais) => Conferir(atuais, ComprasParceladas, "compras parceladas", "alguma", "outra");
         public void ConferirCategorias(int atuais) => Conferir(atuais, Categorias, "categorias", "alguma", "outra");
         public void ConferirCartoes(int atuais) => Conferir(atuais, Cartoes, "cartões", "algum", "outro");
+        public void ConferirRecorrencias(int atuais) => Conferir(atuais, Recorrencias, "lançamentos recorrentes", "algum", "outro");
 
         private static void Conferir(int atuais, int limite, string itens, string algum, string outro)
         {

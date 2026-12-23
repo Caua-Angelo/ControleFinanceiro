@@ -16,7 +16,7 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223211159_AdicionaConfirmacaoEmail";
+    public override string LastMigrationId => "20261223225616_AdicionaRecorrencias";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -165,6 +165,58 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.ToTable("Parcela", "public");
             });
 
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.Recorrencia", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int?>("CartaoId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CategoriaId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Descricao")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("DiaDoMes")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly?>("MesFinal")
+                    .HasColumnType("date");
+
+                b.Property<bool>("Pausada")
+                    .HasColumnType("boolean");
+
+                b.Property<DateOnly>("ProximaData")
+                    .IsConcurrencyToken()
+                    .HasColumnType("date");
+
+                b.Property<int>("Tipo")
+                    .HasColumnType("integer");
+
+                b.Property<int>("UsuarioId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("Valor")
+                    .HasColumnType("decimal(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CartaoId");
+
+                b.HasIndex("CategoriaId");
+
+                b.HasIndex("UsuarioId", "ProximaData");
+
+                b.ToTable("Recorrencia", "public");
+            });
+
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.TokenConfirmacaoEmail", b =>
             {
                 var id = b.Property<int>("Id")
@@ -257,6 +309,9 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<int?>("RecorrenciaId")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Tipo")
                     .HasColumnType("integer");
 
@@ -271,6 +326,8 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CartaoId");
 
                 b.HasIndex("CategoriaId");
+
+                b.HasIndex("RecorrenciaId");
 
                 b.HasIndex("UsuarioId");
 
@@ -377,6 +434,32 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Navigation("CompraParcelada");
             });
 
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.Recorrencia", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Models.Cartao", "Cartao")
+                    .WithMany()
+                    .HasForeignKey("CartaoId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ControleFinanceiro.Domain.Models.Categoria", "Categoria")
+                    .WithMany()
+                    .HasForeignKey("CategoriaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("ControleFinanceiro.Domain.Models.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Cartao");
+
+                b.Navigation("Categoria");
+
+                b.Navigation("Usuario");
+            });
+
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.TokenConfirmacaoEmail", b =>
             {
                 b.HasOne("ControleFinanceiro.Domain.Models.Usuario", "Usuario")
@@ -412,6 +495,11 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("ControleFinanceiro.Domain.Models.Recorrencia", "Recorrencia")
+                    .WithMany()
+                    .HasForeignKey("RecorrenciaId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("ControleFinanceiro.Domain.Models.Usuario", "Usuario")
                     .WithMany("Transacao")
                     .HasForeignKey("UsuarioId")
@@ -421,6 +509,8 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Cartao");
 
                 b.Navigation("Categoria");
+
+                b.Navigation("Recorrencia");
 
                 b.Navigation("Usuario");
             });

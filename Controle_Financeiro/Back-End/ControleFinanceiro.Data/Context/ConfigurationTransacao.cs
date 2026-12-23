@@ -47,6 +47,13 @@ namespace ControleFinanceiro.Infraestructure.Data
                    .HasForeignKey(t => t.CartaoId)
                    .IsRequired(false)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            // Excluir a recorrência mantém o que ela já lançou.
+            builder.HasOne(t => t.Recorrencia)
+                   .WithMany()
+                   .HasForeignKey(t => t.RecorrenciaId)
+                   .IsRequired(false)
+                   .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

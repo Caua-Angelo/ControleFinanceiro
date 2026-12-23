@@ -15,6 +15,7 @@ namespace ControleFinanceiro.Application.Services
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly ICartaoRepository _cartaoRepository;
+        private readonly IRecorrenciaService _recorrencias;
         private readonly IMapper _mapper;
 
         public TransacaoService(
@@ -22,9 +23,11 @@ namespace ControleFinanceiro.Application.Services
             IUsuarioRepository usuarioRepository,
             ICategoriaRepository categoriaRepository,
             ICartaoRepository cartaoRepository,
+            IRecorrenciaService recorrencias,
             IMapper mapper,
             LimitesUsoOpcoes limites)
         {
+            _recorrencias = recorrencias;
             _limites = limites;
             _transacaoRepository = transacaoRepository;
             _usuarioRepository = usuarioRepository;
@@ -50,6 +53,9 @@ namespace ControleFinanceiro.Application.Services
 
         public async Task<IEnumerable<TransacaoConsultarDTO>> ListByUserAsync(int userId)
         {
+            // O servidor dorme quando ninguém usa, então as recorrentes são lançadas aqui, e não por agendamento.
+            await _recorrencias.LancarVencidasAsync(userId);
+
             var transacoes = await _transacaoRepository.ListByUserAsync(userId);
             return _mapper.Map<IEnumerable<TransacaoConsultarDTO>>(transacoes);
         }
