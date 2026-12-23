@@ -24,6 +24,16 @@ public class PacotesDoBackEndTests
     }
 
     [Fact]
+    public void Projetos_NaoReferenciamMediatR()
+    {
+        Directory.EnumerateFiles(PastaDaSolucao(), "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(p => XDocument.Load(p).Descendants("PackageReference")
+                .Select(r => $"{Path.GetFileName(p)}: {r.Attribute("Include")?.Value}"))
+            .Where(r => r.Contains("MediatR", StringComparison.OrdinalIgnoreCase))
+            .Should().BeEmpty("nenhum código do projeto usa o MediatR");
+    }
+
+    [Fact]
     public void PacotesDeTeste_FicamSoNoProjetoDeTestes()
     {
         // O FluentAssertions 8.12.1 quebrou a publicação no Render: ele roda um passo no build que falha dentro do Docker.
