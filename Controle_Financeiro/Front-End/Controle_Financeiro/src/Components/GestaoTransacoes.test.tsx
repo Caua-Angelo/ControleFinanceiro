@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GestaoTransacoes } from "./GestaoTransacoes";
@@ -12,6 +13,7 @@ import { getUsuarioLogado } from "../Services/UsuarioService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/TransacaoService", () => ({
   listarTransacoes: vi.fn(),
@@ -256,5 +258,34 @@ describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
     const texto = (modal.textContent ?? "").replace(/\s/g, " ");
     expect(texto).toMatch(/R\$ 3\.200,00/);
     expect(texto).toMatch(/R\$ 400,00/);
+  });
+});
+
+describe("GestaoTransacoes: limites da API", () => {
+  const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
+
+  it("mostra a mensagem da API quando a exclusão é recusada", async () => {
+    const user = userEvent.setup();
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(deletarTransacao).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    renderizar();
+
+    await screen.findAllByText("Mercado de novembro");
+    await user.click(screen.getAllByRole("button", { name: /Excluir/ })[0]);
+
+    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
+    vi.restoreAllMocks();
+  });
+
+  it("explica o limite quando os dados não carregam", async () => {
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    renderizar();
+
+    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
+    vi.restoreAllMocks();
   });
 });

@@ -1,13 +1,16 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using ControleFinanceiro.Application.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ControleFinanceiro.API.Seguranca
 {
     /// <summary>
-    /// Limites por IP das rotas abertas de /api/auth. As contagens ficam na memória da API.
+    /// Limites por IP das rotas abertas de /api/auth e limite de uso por conta nas outras.
+    /// As contagens ficam na memória da API.
     /// </summary>
     public static class LimitesAcesso
     {
@@ -27,14 +30,27 @@ namespace ControleFinanceiro.API.Seguranca
             var logins = config.GetValue("LimitesAcesso:LoginsPorIp", 10);
             var cadastros = config.GetValue("LimitesAcesso:CadastrosPorIp", 5);
 
+            var uso = config.GetSection(LimitesUsoOpcoes.Secao).Get<LimitesUsoOpcoes>() ?? new LimitesUsoOpcoes();
+
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.GlobalLimiter = LimiteUso.Criar(uso);
                 options.OnRejected = async (context, cancellationToken) =>
                 {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var espera))
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            ((long)Math.Ceiling(espera.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+
+                    // As rotas com política própria são as limitadas por IP.
+                    var limitePorIp = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>() is not null;
+                    var mensagem = limitePorIp
+                        ? RecuperacaoSenhaOpcoes.MensagemMuitasTentativas
+                        : LimitesUsoOpcoes.MensagemMuitasAcoes;
+
                     context.HttpContext.Response.ContentType = "application/json";
                     await context.HttpContext.Response.WriteAsync(
-                        JsonSerializer.Serialize(new { mensagem = RecuperacaoSenhaOpcoes.MensagemMuitasTentativas }),
+                        JsonSerializer.Serialize(new { mensagem }),
                         cancellationToken);
                 };
 

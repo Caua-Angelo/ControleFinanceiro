@@ -10,10 +10,12 @@ namespace ControleFinanceiro.Application.Services
     public class CategoriaService : ICategoriaService
     {
         private readonly ICategoriaRepository _categoriaRepository;
+        private readonly LimitesUsoOpcoes _limites;
         private readonly IMapper _mapper;
 
-        public CategoriaService(ICategoriaRepository categoriaRepository, IMapper mapper)
+        public CategoriaService(ICategoriaRepository categoriaRepository, IMapper mapper, LimitesUsoOpcoes limites)
         {
+            _limites = limites;
             _categoriaRepository = categoriaRepository;
             _mapper = mapper;
         }
@@ -38,6 +40,8 @@ namespace ControleFinanceiro.Application.Services
         
         public async Task<CategoriaConsultarDTO> AddAsync(CategoriaIncluirDTO dto, int usuarioId)
         {
+            _limites.ConferirCategorias(await _categoriaRepository.ContarAsync(usuarioId));
+
             var categoria = _mapper.Map<Categoria>(dto);
             categoria.UsuarioId = usuarioId;
 
@@ -76,7 +80,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new OperacaoInvalidaException(
                     "Categorias básicas não podem ser excluídas.");
 
-            if (categoria.Transacoes.Any())
+            if (await _categoriaRepository.PossuiTransacoesAsync(id))
             {
                 throw new OperacaoInvalidaException("Categoria possui transações vinculadas");
             }

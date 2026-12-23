@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
@@ -10,6 +11,7 @@ import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { Finalidade } from "../Types/Finalidade";
+import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/TransacaoService", () => ({ criarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({ criarCompraParcelada: vi.fn() }));
@@ -151,5 +153,30 @@ describe("ModalNovaTransacao", () => {
     expect(modal()).toBeInTheDocument();
     expect(screen.getByLabelText("Descrição")).toHaveValue("Freela");
     expect(onCriou).not.toHaveBeenCalled();
+  });
+});
+
+describe("ModalNovaTransacao: limites da API", () => {
+  it("mostra a mensagem da API ao chegar no limite de transações e continua aberto", async () => {
+    const limite = "Você chegou ao limite de 10.000 transações. Exclua alguma para criar outra.";
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(criarTransacao).mockRejectedValue(erroDaApi(409, limite));
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(limite));
+    expect(modal()).toBeInTheDocument();
+  });
+
+  it("explica o limite quando as opções do formulário não carregam", async () => {
+    const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(consultarCategoria).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    await abrir();
+
+    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
   });
 });

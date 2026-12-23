@@ -27,7 +27,6 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public async Task<Usuario?> GetByIdAsync(int id)
         {
             return await _context.Usuario
-                .Include(u => u.Transacao) 
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
@@ -78,7 +77,6 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             // Minúsculas também na coluna, para achar contas antigas gravadas com maiúsculas.
             // Se houver contas repetidas, vale sempre a mais antiga.
             return await _context.Usuario
-                .Include(u => u.Transacao)
                 .AsNoTracking()
                 .OrderBy(u => u.Id)
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);

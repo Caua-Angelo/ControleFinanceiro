@@ -11,6 +11,7 @@ namespace ControleFinanceiro.Application.Services
     public class TransacaoService : ITransacaoService
     {
         private readonly ITransacaoRepository _transacaoRepository;
+        private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly ICartaoRepository _cartaoRepository;
@@ -21,8 +22,10 @@ namespace ControleFinanceiro.Application.Services
             IUsuarioRepository usuarioRepository,
             ICategoriaRepository categoriaRepository,
             ICartaoRepository cartaoRepository,
-            IMapper mapper)
+            IMapper mapper,
+            LimitesUsoOpcoes limites)
         {
+            _limites = limites;
             _transacaoRepository = transacaoRepository;
             _usuarioRepository = usuarioRepository;
             _categoriaRepository = categoriaRepository;
@@ -62,6 +65,8 @@ namespace ControleFinanceiro.Application.Services
                 throw new OperacaoInvalidaException("Categoria não encontrada.");
 
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
+
+            _limites.ConferirTransacoes(await _transacaoRepository.ContarAsync(userId));
 
             var transacao = new Transacao(
                 dto.Descricao,

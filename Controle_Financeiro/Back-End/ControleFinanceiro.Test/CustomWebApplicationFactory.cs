@@ -30,6 +30,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             builder.UseSetting("LimitesAcesso:LoginsPorIp", "100000");
             builder.UseSetting("LimitesAcesso:CadastrosPorIp", "100000");
+            builder.UseSetting("LimitesUso:RequisicoesPorMinuto", "100000");
+            builder.UseSetting("LimitesUso:GravacoesPorMinuto", "100000");
         }
 
         builder.ConfigureAppConfiguration((context, config) =>

@@ -8,6 +8,8 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task<IEnumerable<Cartao>> ListAsync(int usuarioId);
         Task<Cartao?> GetByIdAsync(int id, int usuarioId);
 
+        Task<int> ContarAsync(int usuarioId);
+
         Task AddAsync(Cartao cartao);
         Task DeleteAsync(Cartao cartao);
 

@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
@@ -10,6 +11,7 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
@@ -600,5 +602,26 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
     expect(cabecalhoFatura()).toBe("janeiro de 2027");
     expect(totalFatura()).toBe(brl(550));
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
+  });
+});
+
+describe("Tela inicial: limite de uso da API", () => {
+  it("mostra um aviso só quando as consultas são recusadas juntas", async () => {
+    const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    vi.mocked(listarComprasParceladas).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    vi.mocked(consultarCartoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
+    render(
+      <MemoryRouter>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledTimes(2));
+    // O mesmo id faz o segundo aviso substituir o primeiro na tela.
+    for (const chamada of erro.mock.calls) expect(chamada).toEqual([MUITAS_ACOES, { id: MUITAS_ACOES }]);
+    vi.mocked(console.error).mockRestore();
   });
 });
