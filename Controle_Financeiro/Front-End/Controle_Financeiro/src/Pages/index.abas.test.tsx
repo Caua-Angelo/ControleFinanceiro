@@ -124,6 +124,18 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "aba-visao-geral");
   });
 
+  it("parcela paga continua na fatura: o mesmo total na aba, na Visão geral e no card", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValue([{ ...compras[0], parcelas: compras[0].parcelas.map((p) => ({ ...p, paga: true })) }]);
+    const user = await renderizar();
+
+    expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
+    expect(screen.getByTestId("total-resumo-fatura")).toHaveTextContent(/R\$\s1\.210,15/);
+
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    expect(screen.getByTestId("total-fatura")).toHaveTextContent(/R\$\s1\.210,15/);
+    expect(screen.getByTestId("total-pago-fatura")).toHaveTextContent(/R\$\s1\.000,00 em parcelas já pagas/);
+  });
+
   it("abre direto na aba da URL e guarda a aba escolhida na URL", async () => {
     const user = await renderizar("/?aba=cartoes");
 

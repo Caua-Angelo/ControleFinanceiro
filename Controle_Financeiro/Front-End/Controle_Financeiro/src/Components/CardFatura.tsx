@@ -14,6 +14,7 @@ import type { CartaoResponse } from "../Services/CartaoService";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { cores } from "../theme/cores";
 import { indiceDoClique } from "../Utils/colunaClicada";
+import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
@@ -43,25 +44,6 @@ function obterImagem(imagem: string | null | undefined) {
 }
 
 const LARGURA_MINIMA_MES_FATURA = 28;
-
-export interface CompraDaFatura {
-  id: number;
-  valor: number;
-  dataVencimento: string;
-  dataCompra: string;
-  descricaoCompra: string;
-  origem: "parcela" | "avista";
-  cartaoId: number | null;
-  cartaoNome: string;
-}
-
-export interface FaturaPorCartao {
-  cartaoId: number;
-  cartaoNome: string;
-  total: number;
-  quantidade: number;
-  compras: CompraDaFatura[];
-}
 
 interface CardFaturaProps {
   cartoes: CartaoResponse[];
@@ -93,6 +75,8 @@ export function CardFatura({
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState<number | null>(null);
 
   const mesFatura = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMMM [de] YYYY");
+
+  const totalPago = somarCompras(faturasPorCartao.flatMap((fatura) => fatura.compras).filter((compra) => compra.paga));
 
   // Se nenhum cartão foi escolhido, mostra o primeiro por padrão.
   const cartaoAtivoId = cartaoSelecionadoId ?? cartoes[0]?.id ?? null;
@@ -146,6 +130,12 @@ export function CardFatura({
             <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
               {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual, { oculto })}
             </p>
+
+            {!loadingFaturas && totalPago > 0 && (
+              <p data-testid="total-pago-fatura" className="text-sm font-semibold text-receita">
+                {formatarValor(totalPago, { oculto })} em parcelas já pagas
+              </p>
+            )}
           </div>
 
           <p className="shrink-0 text-xs text-abismo/70 sm:text-right">
@@ -359,6 +349,12 @@ export function CardFatura({
                                         {isParcela ? "Parcela" : "Compra à vista"}
                                       </span>
 
+                                      {compra.paga && (
+                                        <span className="rounded bg-receita/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-receita">
+                                          Paga
+                                        </span>
+                                      )}
+
                                       <span className="text-xs text-texto-suave">
                                         Data da compra: {dayjs(compra.dataCompra).format("DD/MM/YYYY")}
                                       </span>
@@ -377,7 +373,7 @@ export function CardFatura({
                     <div className="rounded-lg border border-dashed border-borda bg-espuma px-4 py-6 text-center">
                       <p className="font-semibold text-abismo">Nenhuma compra encontrada</p>
 
-                      <p className="mt-1 text-sm text-texto-suave">Não há compras pendentes neste cartão para {mesFatura}.</p>
+                      <p className="mt-1 text-sm text-texto-suave">Não há compras neste cartão na fatura de {mesFatura}.</p>
                     </div>
                   )}
                 </>
@@ -388,7 +384,7 @@ export function CardFatura({
 
         {!loadingFaturas && faturasPorCartao.length === 0 && (
           <p className="rounded-lg border border-dashed border-borda px-4 py-3 text-center text-sm text-texto-suave">
-            Nenhuma compra pendente nas faturas de {mesFatura}.
+            Nenhuma compra nas faturas de {mesFatura}.
           </p>
         )}
         </div>

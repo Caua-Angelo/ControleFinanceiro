@@ -27,7 +27,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
 import { Finalidade } from "../Types/Finalidade";
 
-import { cartaoIdDaTransacao, isMesDisponivel, mesCompetenciaTransacao, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
+import { isMesDisponivel, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
 import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
@@ -40,6 +40,7 @@ import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo } from "../Utils/orcamento";
+import { comprasDasFaturas, faturasDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
@@ -332,175 +333,26 @@ export default function RelatorioFinanceiro() {
     return evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, de, ate });
   }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
 
-  const faturasPorCartao = useMemo(() => {
-    const mesSelecionado = dayjs(`${mesFaturaSelecionado}-01`);
+  const comprasNasFaturas = useMemo(() => comprasDasFaturas(transacoes, comprasParceladas, cartoes), [transacoes, comprasParceladas, cartoes]);
 
-    const inicioMes = mesSelecionado.startOf("month");
+  const faturasPorCartao = useMemo(
+    () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado),
+    [comprasNasFaturas, cartoes, mesFaturaSelecionado],
+  );
 
-    const fimMes = mesSelecionado.endOf("month");
+  const historicoFaturas = useMemo(
+    () =>
+      Array.from({ length: period + 4 }, (_, indice) => {
+        const dataMes = dayjs()
+          .subtract(period - 1, "month")
+          .add(indice, "month");
 
-    const itens: Array<{
-      id: number;
-      valor: number;
-      dataVencimento: string;
-      dataCompra: string;
-      descricaoCompra: string;
-      origem: "parcela" | "avista";
-      cartaoId: number | null;
-      cartaoNome: string;
-    }> = [];
+        const chave = dataMes.format("YYYY-MM");
 
-    comprasParceladas.forEach((compra) => {
-      const dados = compra as CompraParceladaResponse & {
-        cartaoId?: number | null;
-
-        parcelas: Array<{ id: number; valor: number; dataVencimento: string; paga: boolean }>;
-      };
-
-      const cartaoId = dados.cartaoId ?? null;
-
-      const cartao = cartoes.find((c) => c.id === cartaoId);
-
-      dados.parcelas
-
-        .filter((parcela) => {
-          const vencimento = dayjs(parcela.dataVencimento);
-
-          return !parcela.paga && vencimento.isValid() && !vencimento.isBefore(inicioMes, "day") && !vencimento.isAfter(fimMes, "day");
-        })
-
-        .forEach((parcela) =>
-          itens.push({
-            id: parcela.id,
-
-            valor: parcela.valor,
-
-            dataVencimento: parcela.dataVencimento,
-
-            dataCompra: compra.dataCompra,
-
-            descricaoCompra: compra.descricao,
-
-            origem: "parcela",
-
-            cartaoId,
-
-            cartaoNome: cartao?.nome ?? "Cartão não identificado",
-          }),
-        );
-    });
-
-    (transacoes as (TransacaoResponse & { cartaoId?: number | null; cartao?: { id: number; nome: string } | null })[]).forEach((transacao) => {
-      const cartaoId = transacao.cartaoId ?? transacao.cartao?.id ?? null;
-
-      if (transacao.tipo !== 2 || cartaoId == null) return;
-
-      const dataCompra = dayjs(transacao.data);
-
-      if (!dataCompra.isValid()) return;
-
-      const cartao = cartoes.find((c) => c.id === cartaoId);
-
-      const diaFechamento = cartao?.diaFechamento ?? 31;
-
-      const mesFatura = dataCompra.date() > diaFechamento ? dataCompra.add(1, "month") : dataCompra;
-
-      if (mesFatura.isBefore(inicioMes, "month") || mesFatura.isAfter(fimMes, "month")) return;
-
-      itens.push({
-        id: transacao.id,
-
-        valor: transacao.valor,
-
-        dataVencimento: mesFatura.format("YYYY-MM-DD"),
-
-        dataCompra: transacao.data,
-
-        descricaoCompra: transacao.descricao,
-
-        origem: "avista",
-
-        cartaoId,
-
-        cartaoNome: cartao?.nome ?? transacao.cartao?.nome ?? "Cartão não identificado",
-      });
-    });
-
-    return cartoes
-
-      .map((cartao) => {
-        const compras = itens.filter((item) => item.cartaoId === cartao.id);
-
-        return {
-          cartaoId: cartao.id,
-
-          cartaoNome: cartao.nome,
-
-          total: compras.reduce((soma, item) => soma + item.valor, 0),
-
-          quantidade: compras.length,
-
-          compras,
-        };
-      })
-
-      .filter((fatura) => fatura.compras.length > 0);
-  }, [comprasParceladas, transacoes, cartoes, mesFaturaSelecionado]);
-
-  const historicoFaturas = useMemo(() => {
-    const meses = Array.from({ length: period + 4 }, (_, indice) => {
-      const dataMes = dayjs()
-        .subtract(period - 1, "month")
-        .add(indice, "month");
-
-      return {
-        chave: dataMes.format("YYYY-MM"),
-
-        mes: dataMes.format("MMM/YY"),
-
-        total: 0,
-      };
-    });
-
-    const porMes = new Map(meses.map((mes) => [mes.chave, mes]));
-
-    comprasParceladas.forEach((compra) => {
-      const dados = compra as CompraParceladaResponse & {
-        parcelas?: Array<{ valor: number; dataVencimento?: string; paga?: boolean }>;
-      };
-
-      (dados.parcelas ?? []).forEach((parcela) => {
-        if (!parcela.dataVencimento) return;
-
-        const vencimento = dayjs(parcela.dataVencimento);
-
-        const mes = vencimento.isValid() ? porMes.get(vencimento.format("YYYY-MM")) : undefined;
-
-        if (mes && !parcela.paga) mes.total += Number(parcela.valor) || 0;
-      });
-    });
-
-    (
-      transacoes as (TransacaoResponse & {
-        cartaoId?: number | null;
-
-        cartao?: { id: number; nome: string } | null;
-      })[]
-    ).forEach((transacao) => {
-      if (transacao.tipo !== 2 || cartaoIdDaTransacao(transacao) == null) return;
-
-      const dataFatura = mesCompetenciaTransacao(transacao, cartoes);
-
-      if (!dataFatura) return;
-
-      const mes = porMes.get(dataFatura.format("YYYY-MM"));
-
-      if (mes) mes.total += Number(transacao.valor) || 0;
-    });
-
-    return meses.map(({ chave, mes, total }) => ({ chave, mes, total }));
-  }, [period, comprasParceladas, transacoes, cartoes]);
-
+        return { chave, mes: dataMes.format("MMM/YY"), total: somarCompras(comprasNasFaturas.filter((compra) => compra.mes === chave)) };
+      }),
+    [period, comprasNasFaturas],
+  );
 
   const totalFaturaAtual = useMemo(() => faturasPorCartao.reduce((total, fatura) => total + fatura.total, 0), [faturasPorCartao]);
 
