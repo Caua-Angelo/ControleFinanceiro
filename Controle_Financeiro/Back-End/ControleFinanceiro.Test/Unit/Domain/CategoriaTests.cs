@@ -35,6 +35,15 @@ namespace ControleFinanceiro.Test.Unit.Domain
                 .WithMessage(mensagemEsperada);
         }
         [Fact]
+        public void DescricaoComSinalDeMais_DeveSerAceitaAoCriarEEditar()
+        {
+            var categoria = new Categoria("Tesouro IPCA+", FinalidadeCategoria.Investimento);
+            categoria.Descricao.Should().Be("Tesouro IPCA+");
+
+            categoria.Update("Renda+", FinalidadeCategoria.Investimento);
+            categoria.Descricao.Should().Be("Renda+");
+        }
+        [Fact]
         public void Update_DadosValidos_NaoDeveLancarExcecao()
         {
             var categoria = new Categoria("Descricao", FinalidadeCategoria.Despesa);

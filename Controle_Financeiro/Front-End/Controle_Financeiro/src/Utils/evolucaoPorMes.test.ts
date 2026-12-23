@@ -77,4 +77,15 @@ describe("evolucaoPorMes", () => {
 
     expect(evolucaoPorMes({ transacoes, compras, cartoes, tipo: "todos", de: "2026-12", ate: "2026-11" })).toEqual([]);
   });
+
+  it("soma as parcelas só com todos os tipos ou com despesas", () => {
+    const investimento = t(500, 3, "2027-01-05", { finalidadeCategoria: Finalidade.Investimento });
+    const janeiro = (tipo: number | "todos") =>
+      evolucaoPorMes({ transacoes: [...transacoes, investimento], compras, cartoes, tipo, de: "2027-01", ate: "2027-01" })[0];
+
+    expect(janeiro("todos")).toMatchObject({ despesa: 150, investimento: 500 });
+    expect(janeiro(2)).toMatchObject({ despesa: 150, investimento: 0 });
+    expect(janeiro(1)).toMatchObject({ receita: 0, despesa: 0, investimento: 0 });
+    expect(janeiro(3)).toMatchObject({ receita: 0, despesa: 0, investimento: 500 });
+  });
 });

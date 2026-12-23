@@ -106,6 +106,29 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
+    public async Task Post_DescricaoComSinalDeMais_DeveSalvarIgual()
+    {
+        var token = await CriarUsuarioEObterTokenAsync("transacao_mais@teste.com");
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var categoria = await CriarCategoriaAsync("Tesouro IPCA+", FinalidadeCategoria.Investimento);
+
+        var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Tesouro IPCA+ 2035",
+            Valor = 500,
+            Tipo = TipoTransacao.Investimento,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Now)
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        db.Transacao.Where(t => t.CategoriaId == categoria.Id).Select(t => t.Descricao)
+            .Should().Equal("Tesouro IPCA+ 2035");
+    }
+
+    [Fact]
     public async Task Post_CriarTransacao_DeveRetornar201()
     {
         // Arrange

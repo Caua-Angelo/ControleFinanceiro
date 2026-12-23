@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import toast from "react-hot-toast";
 import { Outlet, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +15,8 @@ vi.mock("./Pages/index.tsx", () => ({
 }));
 
 afterEach(() => {
+  act(() => toast.remove());
+  vi.unstubAllGlobals();
   localStorage.clear();
   window.history.pushState({}, "", "/");
 });
@@ -36,5 +39,40 @@ describe("App: endereço antigo de transações", () => {
     render(<App />);
 
     expect(await screen.findByTestId("resumo")).toHaveTextContent("/?aba=transacoes&lista=parceladas");
+  });
+});
+
+describe("App: avisos fora do menu", () => {
+  /** Simula a largura da tela e devolve a caixa posicionada do aviso e o próprio aviso. */
+  async function mostrarAviso({ celular }: { celular: boolean }) {
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches: celular, media, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    localStorage.setItem("token", "token-de-teste");
+    render(<App />);
+    act(() => void toast.success("Transação salva"));
+
+    const cartao = (await screen.findByText("Transação salva")).parentElement as HTMLElement;
+    const caixa = cartao.parentElement as HTMLElement;
+    return { cartao, caixa, area: caixa.parentElement as HTMLElement };
+  }
+
+  it("no computador aparecem no canto inferior direito", async () => {
+    const { caixa } = await mostrarAviso({ celular: false });
+
+    expect(caixa.style.bottom).toBe("0px");
+    expect(caixa.style.top).toBe("");
+    expect(caixa.style.justifyContent).toBe("flex-end");
+  });
+
+  it("no celular aparecem logo abaixo do cabeçalho", async () => {
+    const { caixa, area } = await mostrarAviso({ celular: true });
+
+    expect(caixa.style.top).toBe("0px");
+    expect(area.style.top).toBe("72px");
+  });
+
+  it("não bloqueiam os cliques no que está atrás", async () => {
+    const { cartao } = await mostrarAviso({ celular: false });
+
+    expect(cartao.style.pointerEvents).toBe("none");
   });
 });

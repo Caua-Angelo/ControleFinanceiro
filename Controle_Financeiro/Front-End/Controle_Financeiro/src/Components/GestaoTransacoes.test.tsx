@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
-import { criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
-import { criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
+import { alterarTransacao, criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
@@ -226,6 +226,54 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.click(screen.getByRole("button", { name: "Fechar cadastro" }));
     expect(screen.queryByRole("dialog", { name: "Nova transação" })).not.toBeInTheDocument();
     expect(criarTransacao).not.toHaveBeenCalled();
+  });
+});
+
+describe("GestaoTransacoes: fechar o modal de edição", () => {
+  async function abrirEdicao(lista: TipoLancamento, botao: string) {
+    const user = userEvent.setup();
+    renderizar({ lista });
+    await user.click((await screen.findAllByRole("button", { name: botao }))[0]);
+    return user;
+  }
+
+  it.each([
+    ["transação", "normais", "Editar", "Editar transação"],
+    ["compra parcelada", "parceladas", "Editar compra", "Editar compra parcelada"],
+  ] as const)("fecha pelo X e por Esc sem salvar (%s)", async (_, lista, botao, nome) => {
+    const user = await abrirEdicao(lista, botao);
+
+    // O Esc funciona logo ao abrir, sem clicar em nada.
+    expect(screen.getByRole("dialog", { name: nome })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: nome })).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: botao })[0]);
+    await user.type(screen.getByLabelText("Descrição"), " alterada");
+    await user.click(screen.getByRole("button", { name: "Fechar edição" }));
+    expect(screen.queryByRole("dialog", { name: nome })).not.toBeInTheDocument();
+
+    expect(alterarTransacao).not.toHaveBeenCalled();
+    expect(atualizarCompraParcelada).not.toHaveBeenCalled();
+  });
+
+  it("não fecha enquanto a edição está sendo salva", async () => {
+    let responder = () => {};
+    vi.mocked(alterarTransacao).mockReturnValue(new Promise((resolve) => (responder = () => resolve(undefined as never))));
+    const user = await abrirEdicao("normais", "Editar");
+
+    // A primeira da lista é a despesa "Mercado de novembro"; a categoria certa e a forma de pagamento são exigidas.
+    await user.selectOptions(screen.getByLabelText("Tipo"), "1");
+    await user.selectOptions(screen.getByLabelText("Categoria", { selector: "#categoria-edit" }), "1");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(screen.getByRole("button", { name: "Fechar edição" })).toBeDisabled();
+    screen.getByLabelText("Descrição", { selector: "#input-descricao" }).focus();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Editar transação" })).toBeInTheDocument();
+
+    responder();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar transação" })).not.toBeInTheDocument());
   });
 });
 

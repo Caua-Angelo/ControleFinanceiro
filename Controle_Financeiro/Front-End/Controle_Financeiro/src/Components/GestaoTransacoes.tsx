@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import toast from "react-hot-toast";
@@ -107,6 +107,13 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [parcelasProcessando, setParcelasProcessando] = useState<number[]>([]);
 
   const [showModal, setShowModal] = useState(false);
+
+  const modalEdicao = useRef<HTMLDivElement>(null);
+
+  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
+  useEffect(() => {
+    if (showModal) modalEdicao.current?.focus();
+  }, [showModal]);
 
   const [transacaoSelecionada, setTransacaoSelecionada] = useState<TransacaoResponse | null>(null);
 
@@ -342,6 +349,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     setQuantidadeParcelasEdit(String(compra.quantidadeParcelas));
 
     setShowModal(true);
+  }
+
+  function fecharModalEditar() {
+    setShowModal(false);
+
+    setTransacaoSelecionada(null);
+
+    setCompraParceladaSelecionada(null);
   }
 
   async function editarTransacao() {
@@ -1027,9 +1042,32 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
       {showModal &&
         (transacaoSelecionada || compraParceladaSelecionada) &&
         createPortal(
-          <div className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 backdrop-blur-sm sm:p-5">
-            <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
-              <h2 className="mb-2 text-2xl font-bold tracking-tight text-abismo">
+          <div
+            data-testid="modal-edicao"
+            ref={modalEdicao}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={compraParceladaSelecionada ? "Editar compra parcelada" : "Editar transação"}
+            onKeyDown={(evento) => {
+              if (evento.key === "Escape" && !loadingEditar) fecharModalEditar();
+            }}
+            className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+          >
+            <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
+              <button
+                type="button"
+                aria-label="Fechar edição"
+                onClick={fecharModalEditar}
+                disabled={loadingEditar}
+                className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+
+              <h2 className="mb-2 pr-10 text-2xl font-bold tracking-tight text-abismo">
                 {compraParceladaSelecionada ? "Editar Compra Parcelada" : "Editar Transação"}
               </h2>
 
@@ -1253,13 +1291,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 <Button onClick={editarTransacao} label={loadingEditar ? "Salvando..." : "Salvar"} variant="saveModal" disabled={loadingEditar} />
 
                 <Button
-                  onClick={() => {
-                    setShowModal(false);
-
-                    setTransacaoSelecionada(null);
-
-                    setCompraParceladaSelecionada(null);
-                  }}
+                  onClick={fecharModalEditar}
                   label="Cancelar"
                   variant="cancelModal"
                 />

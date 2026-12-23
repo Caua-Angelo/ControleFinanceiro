@@ -13,8 +13,14 @@ import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
 import { ConfirmarEmailPage } from "./Pages/ConfirmarEmailPage.tsx";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
 import { VersaoPage } from "./Pages/VersaoPage.tsx";
+import { useTelaPequena } from "./Utils/useTelaPequena";
+
+// Espaço do topo até logo abaixo do cabeçalho no celular.
+const ABAIXO_DO_CABECALHO = 72;
 
 function App() {
+  const telaPequena = useTelaPequena();
+
   return (
     <Router>
       <Routes>
@@ -49,10 +55,13 @@ function App() {
         />
         <Route path="*" element={<NaoEncontradaPage />} />
       </Routes>
+      {/* Os avisos não cobrem o menu nem, no celular, o "Salvar" dos modais, e os cliques passam através deles. */}
       <Toaster
-        position="top-right"
+        position={telaPequena ? "top-center" : "bottom-right"}
+        containerStyle={telaPequena ? { top: ABAIXO_DO_CABECALHO } : undefined}
         toastOptions={{
           duration: 3000,
+          style: { pointerEvents: "none" },
         }}
       />
     </Router>

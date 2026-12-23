@@ -59,7 +59,9 @@ export function evolucaoPorMes({ transacoes, compras, cartoes, tipo, de, ate }: 
     else if (transacao.tipo === 2) item.despesa += transacao.valor;
   });
 
-  compras.forEach((compra) => {
+  // Parcela é despesa: fica fora quando o filtro é de receitas ou de investimentos.
+  const comprasDoTipo = tipo === "todos" || Number(tipo) === 2 ? compras : [];
+  comprasDoTipo.forEach((compra) => {
     (compra.parcelas ?? []).forEach((parcela) => {
       if (!parcela.dataVencimento) return;
       const vencimento = dayjs(parcela.dataVencimento);
