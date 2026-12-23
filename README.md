@@ -145,14 +145,14 @@ A partir da pasta `Controle_Financeiro/Back-End`:
 dotnet test ControleFinanceiro.sln
 ```
 
+Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
+
 A partir da pasta `Controle_Financeiro/Front-End/Controle_Financeiro`:
 
 ```powershell
 npm test
 npm run lint
 ```
-
-Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
 
 ## 🔐 Configurações e observações
 
