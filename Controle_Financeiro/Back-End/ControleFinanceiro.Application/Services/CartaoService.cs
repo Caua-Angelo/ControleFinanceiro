@@ -1,4 +1,5 @@
-﻿
+﻿using ControleFinanceiro.Domain.Validation;
+
 using AutoMapper;
 using ControleFinanceiro.Application.DTO.Cartao;
 using ControleFinanceiro.Application.Interfaces;
@@ -34,7 +35,7 @@ namespace ControleFinanceiro.Application.Services
             var cartao = await _cartaoRepository.GetByIdAsync(id, usuarioId);
 
             if (cartao == null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     $"Cartão com ID {id} não encontrado.");
 
             return _mapper.Map<CartaoConsultarDTO>(cartao);
@@ -46,7 +47,7 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(usuarioId);
 
             if (usuario == null)
-                throw new KeyNotFoundException("Usuário não encontrado.");
+                throw new NaoEncontradoException("Usuário não encontrado.");
 
             var cartao = new Cartao(
                 dto.Nome,
@@ -68,7 +69,7 @@ namespace ControleFinanceiro.Application.Services
             var cartao = await _cartaoRepository.GetByIdAsync(id, usuarioId);
 
             if (cartao == null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     $"Cartão com ID {id} não encontrado.");
 
             cartao.Update(
@@ -87,7 +88,7 @@ namespace ControleFinanceiro.Application.Services
             var cartao = await _cartaoRepository.GetByIdAsync(id, usuarioId);
 
             if (cartao == null)
-                throw new KeyNotFoundException(
+                throw new NaoEncontradoException(
                     $"Cartão com ID {id} não encontrado.");
 
             await _cartaoRepository.DeleteAsync(cartao);

@@ -42,7 +42,7 @@ namespace ControleFinanceiro.API.Middlewares
                 });
                 await HandleExceptionAsync(context, HttpStatusCode.BadRequest, ex.Message);
             }
-            catch (KeyNotFoundException ex)
+            catch (NaoEncontradoException ex)
             {
                 _logger.LogWarning("Recurso não encontrado {@Log}", new
                 {
@@ -67,7 +67,7 @@ namespace ControleFinanceiro.API.Middlewares
 
                 await HandleExceptionAsync(context, HttpStatusCode.Forbidden, ex.Message);
             }
-            catch (UnauthorizedAccessException ex)
+            catch (NaoAutorizadoException ex)
             {
                 _logger.LogWarning("Acesso não autorizado {@Log}", new
                 {
@@ -79,7 +79,7 @@ namespace ControleFinanceiro.API.Middlewares
                 });
                 await HandleExceptionAsync(context, HttpStatusCode.Unauthorized, ex.Message);
             }
-            catch (ArgumentException ex)
+            catch (DadoInvalidoException ex)
             {
                 _logger.LogWarning("Erro de validação {@Log}", new
                 {
@@ -95,7 +95,7 @@ namespace ControleFinanceiro.API.Middlewares
                     HttpStatusCode.BadRequest,
                     ex.Message);
             }
-            catch (InvalidOperationException ex)
+            catch (OperacaoInvalidaException ex)
             {
                 _logger.LogWarning("Operação inválida {@Log}", new
                 {
@@ -109,7 +109,7 @@ namespace ControleFinanceiro.API.Middlewares
             }
             catch (Exception ex)
             {
-                _logger.LogError("Erro interno {@Log}", new
+                _logger.LogError(ex, "Erro interno {@Log}", new
                 {
                     tipo = "ErroInterno",
                     rota = $"{context.Request.Method} {context.Request.Path}",

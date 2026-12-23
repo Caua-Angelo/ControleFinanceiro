@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using ControleFinanceiro.Domain.Validation;
+using AutoMapper;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Interfaces;
@@ -29,7 +30,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var categoria = await _categoriaRepository.GetByIdAsync(id, usuarioId);
             if (categoria == null)
-                throw new KeyNotFoundException($"Categoria com ID {id} não encontrada.");
+                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
 
             return _mapper.Map<CategoriaConsultarDTO>(categoria);
         }
@@ -51,10 +52,10 @@ namespace ControleFinanceiro.Application.Services
         {
             var categoriaExistente = await _categoriaRepository.GetByIdAsync(id, usuarioId);
             if (categoriaExistente == null)
-                throw new KeyNotFoundException($"Categoria com ID {id} não encontrada.");
+                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
 
             if (categoriaExistente.UsuarioId == null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Categorias básicas não podem ser alteradas.");
 
             categoriaExistente.Update(dto.Descricao, dto.Finalidade);
@@ -69,15 +70,15 @@ namespace ControleFinanceiro.Application.Services
         {
             var categoria = await _categoriaRepository.GetByIdAsync(id, usuarioId);
             if (categoria == null)
-                throw new KeyNotFoundException($"Categoria com ID {id} não encontrada.");
+                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
 
             if (categoria.UsuarioId == null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Categorias básicas não podem ser excluídas.");
 
             if (categoria.Transacoes.Any())
             {
-                throw new InvalidOperationException("Categoria possui transações vinculadas");
+                throw new OperacaoInvalidaException("Categoria possui transações vinculadas");
             }
 
             await _categoriaRepository.DeleteAsync(categoria);

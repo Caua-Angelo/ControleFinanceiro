@@ -9,7 +9,10 @@ namespace ControleFinanceiro.Test.Unit.Middlewares;
 
 public class ExceptionMiddlewareTests
 {
-    private static async Task<string> RodarAsync(string path, string body, Exception erro)
+    private static async Task<string> RodarAsync(string path, string body, Exception erro) =>
+        (await ResponderAsync(path, body, erro)).Log;
+
+    private static async Task<(int Status, string Corpo, string Log)> ResponderAsync(string path, string body, Exception erro)
     {
         var logger = new ListaLogger<ExceptionMiddleware>();
         var middleware = new ExceptionMiddleware(_ => throw erro, logger);
@@ -21,7 +24,50 @@ public class ExceptionMiddlewareTests
 
         await middleware.InvokeAsync(context);
 
-        return logger.Tudo;
+        context.Response.Body.Position = 0;
+        var corpo = await new StreamReader(context.Response.Body).ReadToEndAsync();
+        return (context.Response.StatusCode, corpo, logger.Tudo);
+    }
+
+    public static TheoryData<Exception, int> ErrosDoSistema => new()
+    {
+        { new DomainExceptionValidation("Mensagem para o usuario"), 400 },
+        { new DadoInvalidoException("Mensagem para o usuario"), 400 },
+        { new NaoAutorizadoException("Mensagem para o usuario"), 401 },
+        { new ForbiddenException("Mensagem para o usuario"), 403 },
+        { new NaoEncontradoException("Mensagem para o usuario"), 404 },
+        { new OperacaoInvalidaException("Mensagem para o usuario"), 409 },
+    };
+
+    [Theory]
+    [MemberData(nameof(ErrosDoSistema))]
+    public async Task ErroDoSistema_MostraAMensagem(Exception erro, int status)
+    {
+        var resposta = await ResponderAsync("/api/transacao", "{}", erro);
+
+        resposta.Status.Should().Be(status);
+        resposta.Corpo.Should().Contain("Mensagem para o usuario");
+    }
+
+    public static TheoryData<Exception> ErrosDoFramework => new()
+    {
+        new InvalidOperationException("Detalhe tecnico"),
+        new ArgumentException("Detalhe tecnico"),
+        new ArgumentNullException("cartao", "Detalhe tecnico"),
+        new UnauthorizedAccessException("Detalhe tecnico"),
+        new KeyNotFoundException("Detalhe tecnico"),
+        new Exception("Detalhe tecnico"),
+    };
+
+    [Theory]
+    [MemberData(nameof(ErrosDoFramework))]
+    public async Task ErroDoFramework_EscondeODetalheEGuardaNoLog(Exception erro)
+    {
+        var resposta = await ResponderAsync("/api/transacao", "{}", erro);
+
+        resposta.Status.Should().Be(500);
+        resposta.Corpo.Should().Contain("Erro interno no servidor.").And.NotContain("Detalhe tecnico");
+        resposta.Log.Should().Contain("Detalhe tecnico");
     }
 
     [Fact]
@@ -29,7 +75,7 @@ public class ExceptionMiddlewareTests
     {
         var log = await RodarAsync("/api/auth/login",
             """{"email":"fulano@exemplo.com","senha":"MinhaSenhaSecreta"}""",
-            new UnauthorizedAccessException("Credenciais inválidas."));
+            new NaoAutorizadoException("Credenciais inválidas."));
 
         log.Should().Contain("/api/auth/login").And.Contain("Credenciais inválidas.");
         log.Should().NotContain("MinhaSenhaSecreta").And.NotContain("fulano@exemplo.com");

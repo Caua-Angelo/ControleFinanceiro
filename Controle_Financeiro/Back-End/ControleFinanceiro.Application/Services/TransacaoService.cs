@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using ControleFinanceiro.Domain.Validation;
+using AutoMapper;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Enums;
@@ -35,7 +36,7 @@ namespace ControleFinanceiro.Application.Services
             var transacao = await _transacaoRepository.GetByIdAsync(id);
 
             if (transacao == null)
-                throw new KeyNotFoundException("Transação não encontrada.");
+                throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
@@ -54,11 +55,11 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(userId);
             if (usuario == null)
-                throw new InvalidOperationException("Usuário não encontrado.");
+                throw new OperacaoInvalidaException("Usuário não encontrado.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId, userId);
             if (categoria == null)
-                throw new InvalidOperationException("Categoria não encontrada.");
+                throw new OperacaoInvalidaException("Categoria não encontrada.");
 
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
@@ -83,17 +84,17 @@ namespace ControleFinanceiro.Application.Services
         {
             var transacao = await _transacaoRepository.GetByIdAsync(id);
             if (transacao == null)
-                throw new KeyNotFoundException("Transação não encontrada.");
+                throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId, userId);
             if (categoria == null)
-                throw new InvalidOperationException("Categoria não encontrada.");
+                throw new OperacaoInvalidaException("Categoria não encontrada.");
 
             if (dto.Valor <= 0)
-                throw new InvalidOperationException("Valor deve ser maior que zero.");
+                throw new OperacaoInvalidaException("Valor deve ser maior que zero.");
 
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
@@ -116,7 +117,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var transacao = await _transacaoRepository.GetByIdAsync(id);
             if (transacao == null)
-                throw new KeyNotFoundException("Transação não encontrada.");
+                throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
@@ -135,7 +136,7 @@ namespace ControleFinanceiro.Application.Services
                 userId);
 
             if (cartao == null)
-                throw new InvalidOperationException(
+                throw new OperacaoInvalidaException(
                     "Cartão não encontrado para este usuário.");
 
             return cartao;

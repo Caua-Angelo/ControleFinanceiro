@@ -27,6 +27,8 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+        // Sem isto, um JSON malformado devolve nomes de classes internas na resposta.
+        options.AllowInputFormatterExceptionMessages = false;
     });
 
 
@@ -124,10 +126,9 @@ builder.Services.AddSwaggerGen(c =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowFrontend", policy =>
+    options.AddPolicy(ProtecoesHttp.PoliticaCors, policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:5174", "https://controle-financeiro-theta-sooty.vercel.app")
-
+        policy.WithOrigins(ProtecoesHttp.SitesPermitidos(builder.Environment))
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -164,9 +165,12 @@ if (!app.Environment.IsProduction())
     app.UseSwaggerUI();
 }
 
+// Depois do Swagger, que precisa carregar os próprios scripts.
+app.UseCabecalhosDeProtecao();
+
 app.UseHttpsRedirection();
 
-app.UseCors("AllowFrontend");
+app.UseCors(ProtecoesHttp.PoliticaCors);
 
 app.UseRateLimiter();
 

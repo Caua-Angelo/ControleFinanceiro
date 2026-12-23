@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo";
 import { arquivoDeVersao } from "./ferramentas/versao";
 
 export default defineConfig({
@@ -9,6 +10,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     arquivoDeVersao(),
+    metaPoliticaDeConteudo(),
   ],
   test: {
     environment: "jsdom",

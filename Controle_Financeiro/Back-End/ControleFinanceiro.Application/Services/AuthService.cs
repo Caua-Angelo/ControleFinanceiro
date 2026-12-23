@@ -1,4 +1,5 @@
-﻿using ControleFinanceiro.Application.DTO.Auth;
+﻿using ControleFinanceiro.Domain.Validation;
+using ControleFinanceiro.Application.DTO.Auth;
 using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Domain.Interfaces;
@@ -23,7 +24,7 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByEmailAsync(dto.Email);
 
             if (usuario is null || !BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.HashSenha))
-                throw new UnauthorizedAccessException("Credenciais inválidas.");
+                throw new NaoAutorizadoException("Credenciais inválidas.");
 
             var token = _jwtService.GenerateToken(usuario);
             return new LoginResponseDto(token);
@@ -33,11 +34,11 @@ namespace ControleFinanceiro.Application.Services
         {
             var existente = await _usuarioRepository.GetByEmailAsync(dto.Email);
             if (existente is not null)
-                throw new InvalidOperationException("E-mail já cadastrado.");
+                throw new OperacaoInvalidaException("E-mail já cadastrado.");
 
             if(dto.Senha.Length < 8)
             {
-                throw new InvalidOperationException("A senha precisar ter no mínimo 8 caracteres.");
+                throw new OperacaoInvalidaException("A senha precisar ter no mínimo 8 caracteres.");
             }
             var senhaHash = BCrypt.Net.BCrypt.HashPassword(dto.Senha);
             var usuario = new Usuario(dto.Nome, dto.DataNascimento, dto.Email, senhaHash);

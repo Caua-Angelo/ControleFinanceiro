@@ -134,7 +134,7 @@ $env:VITE_API_URL = "https://localhost:7244/api"
 npm run dev
 ```
 
-O Vite disponibiliza a aplicação em `http://localhost:5173` por padrão. O frontend deve apontar para a mesma base usada pela API; as origens locais configuradas para CORS incluem as portas 5173 e 5174.
+O Vite disponibiliza a aplicação em `http://localhost:5173` por padrão. O frontend deve apontar para a mesma base usada pela API; as origens locais configuradas para CORS incluem as portas 5173 e 5174 e só valem fora da produção. O build libera chamadas apenas para o endereço de `VITE_API_URL`; um serviço externo novo precisa entrar em `ferramentas/politicaDeConteudo.ts`.
 
 ## 🧪 Testes
 
