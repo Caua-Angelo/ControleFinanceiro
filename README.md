@@ -43,6 +43,7 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - React 19, TypeScript 7 e Vite 8
 - React Router, Axios e Day.js
 - Tailwind CSS 4, Recharts e React Hot Toast
+- Vitest e Testing Library para testes
 
 ## 🏗️ Arquitetura e estrutura
 
@@ -95,7 +96,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 ### 📦 Pré-requisitos
 
 - .NET 10 SDK
-- Node.js e npm
+- Node.js 22.12 ou mais novo e npm
 - PostgreSQL
 
 ### 🔧 Configurar e iniciar o backend
@@ -142,6 +143,13 @@ A partir da pasta `Controle_Financeiro/Back-End`:
 
 ```powershell
 dotnet test ControleFinanceiro.sln
+```
+
+A partir da pasta `Controle_Financeiro/Front-End/Controle_Financeiro`:
+
+```powershell
+npm test
+npm run lint
 ```
 
 Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
