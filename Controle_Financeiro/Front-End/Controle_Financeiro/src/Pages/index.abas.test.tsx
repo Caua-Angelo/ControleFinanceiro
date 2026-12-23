@@ -6,11 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RelatorioFinanceiro from "./index";
 import { alterarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { consultarCategoria } from "../Services/CategoriaService";
+import { listarOrcamentos } from "../Services/OrcamentoService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 
+vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
@@ -243,6 +246,24 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-20")).getByText("Tesouro Selic").closest("[data-tipo]")).toHaveAttribute("data-tipo", "investimento");
     expect(within(dia("2026-12-03")).getByText("Notebook (2x)").closest("[data-tipo]")).toHaveAttribute("data-tipo", "cartao");
     expect(within(screen.getByTestId("lista-do-dia")).getByText("Investimento")).toBeInTheDocument();
+  });
+
+  it("o orçamento segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {
+    vi.mocked(consultarCategoria).mockResolvedValueOnce([{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }]);
+    vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: 1, valor: 5000 }]);
+    const user = await renderizar();
+    const casa = await screen.findByRole("listitem", { name: "Casa" });
+
+    // Mercado, Aluguel, Jantar e a parcela do Notebook; o Tesouro Selic é investimento.
+    expect(casa).toHaveTextContent(/R\$\s3\.710,15 de R\$\s5\.000,00/);
+    expect(screen.getAllByText(/^R\$\s3\.710,15$/).length).toBeGreaterThan(1);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    expect(casa).toHaveTextContent(/R\$\s3\.710,15/);
+
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: /próximo mês/i }));
+    expect(casa).toHaveTextContent(/R\$\s1\.000,00 de R\$\s5\.000,00/);
   });
 
   it("o filtro de tipo da barra também vale para o calendário", async () => {

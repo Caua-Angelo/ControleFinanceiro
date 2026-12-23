@@ -39,11 +39,13 @@ import { ModalEvolucao } from "../Components/ModalEvolucao";
 import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
+import { despesasDoPeriodo } from "../Utils/orcamento";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
 import { CardFatura } from "../Components/CardFatura";
 import { FaixaTotais } from "../Components/FaixaTotais";
+import { CardOrcamento } from "../Components/CardOrcamento";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
@@ -279,57 +281,15 @@ export default function RelatorioFinanceiro() {
 
   const totalGeralReceitas = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalReceitas, 0), [resumoPorUsuario]);
 
-  const totalGeralDespesas = useMemo(() => {
-    // Receitas e investimentos não têm despesas; as parcelas também são despesas.
-    if (tipoSelecionado !== "todos" && tipoSelecionado !== 2) return 0;
+  // Mesma lista para o total de Despesas e para o orçamento por categoria.
+  const despesasDoMes = useMemo(
+    () => despesasDoPeriodo(transacoes, comprasParceladas, cartoes, mesSelecionado),
+    [transacoes, comprasParceladas, cartoes, mesSelecionado],
+  );
 
-    let total = 0;
-
-    const filtrarPorMes = (data: dayjs.Dayjs) => {
-      if (!data.isValid()) return false;
-
-      if (mesSelecionado === "todos") return true;
-
-      return data.format("YYYY-MM") === mesSelecionado;
-    };
-
-    // Transações comuns: compras no cartão contam no mês da fatura.
-    transacoes.forEach((transacao) => {
-      if (transacao.tipo !== 2) return;
-
-      if (transacao.finalidadeCategoria === Finalidade.Investimento) {
-        return;
-      }
-
-      const dataCompetencia = mesCompetenciaTransacao(transacao, cartoes);
-
-      if (dataCompetencia && filtrarPorMes(dataCompetencia)) {
-        total += Number(transacao.valor) || 0;
-      }
-    });
-
-    // Compras parceladas.
-    comprasParceladas.forEach((compra) => {
-      const dados = compra as CompraParceladaResponse & {
-        parcelas?: Array<{
-          valor: number;
-          dataVencimento?: string;
-        }>;
-      };
-
-      (dados.parcelas ?? []).forEach((parcela) => {
-        if (!parcela.dataVencimento) return;
-
-        const dataVencimento = dayjs(parcela.dataVencimento);
-
-        if (filtrarPorMes(dataVencimento)) {
-          total += Number(parcela.valor) || 0;
-        }
-      });
-    });
-
-    return total;
-  }, [transacoes, comprasParceladas, cartoes, mesSelecionado, tipoSelecionado]);
+  // Receitas e investimentos não têm despesas; as parcelas também são despesas.
+  const totalGeralDespesas =
+    tipoSelecionado === "todos" || tipoSelecionado === 2 ? despesasDoMes.reduce((total, despesa) => total + despesa.valor, 0) : 0;
 
   const totalGeralInvestimentos = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalInvestimentos, 0), [resumoPorUsuario]);
 
@@ -635,13 +595,16 @@ export default function RelatorioFinanceiro() {
             />
 
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
-              {mesSelecionado === TODOS_OS_MESES ? (
-                <p className="rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25">
-                  Escolha um mês para ver o calendário de lançamentos.
-                </p>
-              ) : (
-                <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} hoje={hoje} modoLista={telaCelular} />
-              )}
+              <div className="flex min-w-0 flex-col gap-4">
+                {mesSelecionado === TODOS_OS_MESES ? (
+                  <p className="rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25">
+                    Escolha um mês para ver o calendário de lançamentos.
+                  </p>
+                ) : (
+                  <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} hoje={hoje} modoLista={telaCelular} />
+                )}
+                <CardOrcamento mes={mesSelecionado} despesas={despesasDoMes} />
+              </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
                 <MiniEvolucao
