@@ -153,15 +153,27 @@ describe("Nova transação pela Visão geral", () => {
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("o botão fica na barra, logo antes do olhinho, e aparece mesmo num mês sem lançamentos", async () => {
+  it("o botão fica no calendário, fora da barra, e aparece mesmo num mês sem lançamentos", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([]);
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     await renderizar();
 
     expect(await screen.findByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
-    const olhinho = screen.getByRole("button", { name: "Esconder valores" });
-    expect(botaoNova()!.nextElementSibling?.contains(olhinho)).toBe(true);
-    expect(screen.getByRole("tabpanel")).not.toContainElement(botaoNova());
+    expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+    expect(screen.getByTestId("calendario")).toContainElement(botaoNova());
+  });
+
+  it("com Todos os meses, o botão vai para o card que pede para escolher um mês e abre o cadastro", async () => {
+    const user = await renderizar();
+    await user.click(document.getElementById("select-mes")!);
+    await user.click(screen.getByRole("button", { name: "Todos os meses" }));
+
+    expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+    expect(screen.getByTestId("calendario-sem-mes")).toContainElement(botaoNova());
+
+    await user.click(botaoNova()!);
+    expect(screen.getByRole("dialog", { name: "Nova transação" })).toBeInTheDocument();
   });
 
   it("não aparece na aba Cartões e não se repete na aba Transações", async () => {

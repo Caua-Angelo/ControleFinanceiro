@@ -117,4 +117,10 @@ describe("CalendarioMes", () => {
 
     expect(screen.getByText("Nenhum lançamento neste mês.")).toBeInTheDocument();
   });
+
+  it.each([false, true])("mostra a ação ao lado do título (modoLista: %s)", (modoLista) => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" modoLista={modoLista} acao={<button type="button">Ação</button>} />);
+    const titulo = screen.getByRole("heading", { name: "Calendário de lançamentos" });
+    expect(titulo.parentElement!.nextElementSibling).toBe(screen.getByRole("button", { name: "Ação" }));
+  });
 });
