@@ -7,12 +7,13 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-06B6D4?logo=tailwindcss)
 
-Aplicação web para gerenciamento financeiro pessoal. Permite registrar receitas e despesas, organizar categorias, acompanhar cartões de crédito e controlar compras parceladas e suas faturas.
+Aplicação web para gerenciamento financeiro pessoal. Permite registrar receitas e despesas em categorias prontas, acompanhar cartões de crédito e controlar compras parceladas e suas faturas.
 
 ## ✨ Funcionalidades
 
 - Cadastro e autenticação de usuários com JWT; as senhas são armazenadas com hash BCrypt.
-- Cadastro, consulta, edição e exclusão de transações, categorias e cartões.
+- Cadastro, consulta, edição e exclusão de transações e cartões.
+- 33 categorias fixas, iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
 - Transações associadas ao usuário autenticado, com descrição, valor, tipo, data, categoria e cartão opcional.
 - Compras parceladas no cartão, com geração automática das parcelas e cálculo de vencimentos a partir dos dias de fechamento e vencimento.
 - Marcação de parcelas como pagas e opção para reabri-las.
@@ -24,11 +25,11 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - Valores de transação e de compra parcelada devem ser maiores que zero.
 - Usuários menores de 18 anos podem registrar somente despesas.
 - Categorias possuem finalidade **Despesa**, **Receita** ou **Investimento**. Despesas aceitam categorias de Despesa ou Investimento; receitas aceitam somente categorias de Receita.
-- Compras parceladas exigem um cartão do usuário e aceitam uma categoria global ou do próprio usuário; devem ter de 2 a 60 parcelas.
+- Compras parceladas exigem um cartão do usuário e aceitam uma das categorias fixas; devem ter de 2 a 60 parcelas.
 - A descrição de uma transação deve ter de 3 a 100 caracteres; datas são obrigatórias.
 - O cadastro rejeita e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. Até lá, o site mostra um modal que não fecha e a API recusa as rotas com login. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 200 categorias próprias e 30 cartões.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas e 30 cartões.
 
 ## 🛠️ Tecnologias
 
@@ -87,7 +88,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 | --- | --- | --- |
 | Autenticação | `/api/auth` | `POST /login`, `POST /register`, `POST /esqueci-senha`, `POST /redefinir-senha`, `POST /confirmar-email`, `POST /enviar-confirmacao` (exige login) |
 | Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `POST /importar`, `PUT /{id}`, `DELETE /{id}` |
-| Categorias | `/api/categorias` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Categorias | `/api/categorias` | `GET`, `GET /{id}` |
 | Cartões | `/api/Cartao` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Compras parceladas | `/api/CompraParcelada` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Parcelas | `/api/CompraParcelada/parcelas` | `PATCH /{id}/pagar`, `PATCH /{id}/reabrir` |
@@ -168,7 +169,7 @@ npm run lint
 - `ConfirmacaoEmail:Obrigatoria` (padrão `true`) exige o e-mail confirmado. Com `false`, ninguém é bloqueado; use em produção só se o envio de e-mails parar.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
-- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Categorias` e `LimitesUso__Cartoes`.
+- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas` e `LimitesUso__Cartoes`.
 - Swagger é ativado fora de produção.
 - A documentação e as telas continuam em desenvolvimento; consulte os controllers e o Swagger para o contrato atualizado da API.
 

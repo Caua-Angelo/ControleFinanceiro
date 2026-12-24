@@ -69,59 +69,26 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     // Categorias
 
     [Fact]
-    public async Task Categoria_ListaNaoMostraAsDeOutraConta()
+    public async Task Categoria_AMesmaListaParaTodasAsContas()
     {
-        var dona = await CriarContaAsync();
-        var outra = await CriarContaAsync();
+        var primeira = await CriarContaAsync();
+        var segunda = await CriarContaAsync();
+        var antiga = await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory);
 
-        var lista = await outra.Client.GetFromJsonAsync<List<CategoriaConsultarDTO>>("/api/categorias");
+        var lista = await primeira.Client.GetFromJsonAsync<List<CategoriaConsultarDTO>>("/api/categorias");
 
-        lista!.Select(c => c.Id).Should().Contain(outra.CategoriaId).And.NotContain(dona.CategoriaId);
+        (await segunda.Client.GetFromJsonAsync<List<CategoriaConsultarDTO>>("/api/categorias")).Should().BeEquivalentTo(lista);
+        lista!.Select(c => c.Id).Should().Contain([primeira.CategoriaId, segunda.CategoriaId]).And.NotContain(antiga);
     }
 
-    [Theory]
-    [InlineData("GET")]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
-    public async Task Categoria_DeOutraConta_Retorna404ENaoMuda(string metodo)
-    {
-        var dona = await CriarContaAsync();
-        var outra = await CriarContaAsync();
-
-        var response = await EnviarAsync(outra, metodo, $"/api/categorias/{dona.CategoriaId}", new CategoriaAlterarDTO
-        {
-            Descricao = "Invadida",
-            Finalidade = FinalidadeCategoria.Receita
-        });
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        await ConferirCategoriaAsync(dona, dona.CategoriaId, "Mercado");
-    }
-
-    [Theory]
-    [InlineData("PUT")]
-    [InlineData("DELETE")]
-    public async Task CategoriaBasica_UsadaPorTodos_NinguemAlteraNemExclui(string metodo)
+    [Fact]
+    public async Task Transacao_ComCategoriaForaDaListaFixa_Retorna409()
     {
         var conta = await CriarContaAsync();
-        int basicaId;
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
-            var basica = new Categoria("Categoria básica", FinalidadeCategoria.Despesa);
-            db.Categoria.Add(basica);
-            await db.SaveChangesAsync();
-            basicaId = basica.Id;
-        }
+        var antiga = await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory);
 
-        var response = await EnviarAsync(conta, metodo, $"/api/categorias/{basicaId}", new CategoriaAlterarDTO
-        {
-            Descricao = "Invadida",
-            Finalidade = FinalidadeCategoria.Receita
-        });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        await ConferirCategoriaAsync(conta, basicaId, "Categoria básica");
+        (await conta.Client.PostAsJsonAsync("/api/transacoes", NovaTransacao(antiga, null)))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     // Compras parceladas e parcelas
@@ -168,13 +135,13 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Compra_ComCartaoOuCategoriaDeOutraConta_Retorna409(bool cartaoAlheio, bool categoriaAlheia)
+    public async Task Compra_ComCartaoAlheioOuCategoriaComDono_Retorna409(bool cartaoAlheio, bool categoriaComDono)
     {
         var dona = await CriarContaAsync();
         var outra = await CriarContaAsync();
         var compra = await CriarCompraAsync(outra);
         var cartaoId = cartaoAlheio ? dona.CartaoId : outra.CartaoId;
-        var categoriaId = categoriaAlheia ? dona.CategoriaId : outra.CategoriaId;
+        var categoriaId = categoriaComDono ? await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory) : outra.CategoriaId;
 
         var criar = await outra.Client.PostAsJsonAsync("/api/CompraParcelada", NovaCompra(cartaoId, categoriaId));
         var alterar = await outra.Client.PutAsJsonAsync(
@@ -214,13 +181,13 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Transacao_ComCartaoOuCategoriaDeOutraConta_Retorna409(bool cartaoAlheio, bool categoriaAlheia)
+    public async Task Transacao_ComCartaoAlheioOuCategoriaComDono_Retorna409(bool cartaoAlheio, bool categoriaComDono)
     {
         var dona = await CriarContaAsync();
         var outra = await CriarContaAsync();
         var id = await CriarTransacaoAsync(outra);
         var cartaoId = cartaoAlheio ? dona.CartaoId : outra.CartaoId;
-        var categoriaId = categoriaAlheia ? dona.CategoriaId : outra.CategoriaId;
+        var categoriaId = categoriaComDono ? await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory) : outra.CategoriaId;
 
         var criar = await outra.Client.PostAsJsonAsync("/api/transacoes", NovaTransacao(categoriaId, cartaoId));
         var alterar = await outra.Client.PutAsJsonAsync($"/api/transacoes/{id}", new TransacaoAtualizarDTO
@@ -263,14 +230,14 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Recorrencia_ComCartaoOuCategoriaDeOutraConta_Retorna409(bool cartaoAlheio, bool categoriaAlheia)
+    public async Task Recorrencia_ComCartaoAlheioOuCategoriaComDono_Retorna409(bool cartaoAlheio, bool categoriaComDono)
     {
         var dona = await CriarContaAsync();
         var outra = await CriarContaAsync();
         var criada = await CriarAsync<RecorrenciaConsultarDTO>(
             outra.Client, "/api/recorrencias", NovaRecorrencia(outra.CategoriaId, null));
         var cartaoId = cartaoAlheio ? dona.CartaoId : outra.CartaoId;
-        var categoriaId = categoriaAlheia ? dona.CategoriaId : outra.CategoriaId;
+        var categoriaId = categoriaComDono ? await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory) : outra.CategoriaId;
 
         var criar = await outra.Client.PostAsJsonAsync("/api/recorrencias", NovaRecorrencia(categoriaId, cartaoId));
         var alterar = await outra.Client.PutAsJsonAsync(
@@ -304,21 +271,19 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     // Orçamentos
 
     [Fact]
-    public async Task Orcamento_CategoriaDeOutraConta_Retorna409ENaoGrava()
+    public async Task Orcamento_CategoriaForaDaListaFixa_Retorna409ENaoGrava()
     {
-        var dona = await CriarContaAsync();
-        var outra = await CriarContaAsync();
-        await DefinirLimiteAsync(dona, dona.CategoriaId, 800m);
+        var conta = await CriarContaAsync();
+        var antiga = await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory);
 
-        var response = await outra.Client.PutAsJsonAsync("/api/orcamentos", new[]
+        var response = await conta.Client.PutAsJsonAsync("/api/orcamentos", new[]
         {
-            new OrcamentoDTO { CategoriaId = outra.CategoriaId, Valor = 100m },
-            new OrcamentoDTO { CategoriaId = dona.CategoriaId, Valor = 1m }
+            new OrcamentoDTO { CategoriaId = conta.CategoriaId, Valor = 100m },
+            new OrcamentoDTO { CategoriaId = antiga, Valor = 1m }
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await LimitesAsync(outra)).Should().BeEmpty();
-        (await LimitesAsync(dona)).Should().ContainSingle().Which.Valor.Should().Be(800m);
+        (await LimitesAsync(conta)).Should().BeEmpty();
     }
 
     [Fact]
@@ -400,13 +365,9 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
             DiaFechamento = 10,
             DiaVencimento = 17
         });
-        var categoria = await CriarAsync<CategoriaConsultarDTO>(client, "/api/categorias", new CategoriaIncluirDTO
-        {
-            Descricao = "Mercado",
-            Finalidade = FinalidadeCategoria.Despesa
-        });
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
 
-        return new Conta(client, cartao.Id, categoria.Id);
+        return new Conta(client, cartao.Id, categoria);
     }
 
     private static async Task<T> CriarAsync<T>(HttpClient client, string rota, object dto)
@@ -432,13 +393,6 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     private static async Task<int> CriarTransacaoAsync(Conta conta) =>
         (await CriarAsync<TransacaoConsultarDTO>(
             conta.Client, "/api/transacoes", NovaTransacao(conta.CategoriaId, null))).Id;
-
-    private static async Task ConferirCategoriaAsync(Conta conta, int id, string descricao)
-    {
-        var categoria = await conta.Client.GetFromJsonAsync<CategoriaConsultarDTO>($"/api/categorias/{id}");
-        categoria!.Descricao.Should().Be(descricao);
-        categoria.Finalidade.Should().Be(FinalidadeCategoria.Despesa);
-    }
 
     private static CompraParceladaCriarDTO NovaCompra(int cartaoId, int categoriaId) => new()
     {

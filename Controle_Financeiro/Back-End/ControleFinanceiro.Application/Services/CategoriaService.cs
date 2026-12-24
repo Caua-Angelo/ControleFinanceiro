@@ -1,98 +1,38 @@
-﻿using ControleFinanceiro.Domain.Validation;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.Interfaces;
 using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Domain.Interfaces;
-using ControleFinanceiro.Domain.Models;
+using ControleFinanceiro.Domain.Validation;
 
 namespace ControleFinanceiro.Application.Services
 {
+    /// <summary>As categorias são fixas: a lista só muda por migration.</summary>
     public class CategoriaService : ICategoriaService
     {
-        private readonly ICategoriaRepository _categoriaRepository;
-        private readonly LimitesUsoOpcoes _limites;
-        private readonly IRecorrenciaRepository _recorrenciaRepository;
+        private static readonly HashSet<string> SempreNoFim = ["Outros", "Outras receitas", "Outros investimentos"];
 
-        public CategoriaService(
-            ICategoriaRepository categoriaRepository,
-            IRecorrenciaRepository recorrenciaRepository,
-            LimitesUsoOpcoes limites)
+        private readonly ICategoriaRepository _categoriaRepository;
+
+        public CategoriaService(ICategoriaRepository categoriaRepository)
         {
-            _recorrenciaRepository = recorrenciaRepository;
-            _limites = limites;
             _categoriaRepository = categoriaRepository;
         }
 
+        public async Task<IEnumerable<CategoriaConsultarDTO>> ListAsync() =>
+            (await _categoriaRepository.ListAsync())
+                .OrderBy(c => c.Finalidade)
+                .ThenBy(c => SempreNoFim.Contains(c.Descricao))
+                .ThenBy(c => c.Descricao, StringComparer.InvariantCultureIgnoreCase)
+                .Select(c => c.ParaDTO())
+                .ToList();
 
-        public async Task<IEnumerable<CategoriaConsultarDTO>> ListAsync(int usuarioId)
+        public async Task<CategoriaConsultarDTO> GetByIdAsync(int id)
         {
-            var categorias = await _categoriaRepository.ListAsync(usuarioId);
-            return categorias.Select(x => x.ParaDTO()).ToList();
-        }
-
-        
-        public async Task<CategoriaConsultarDTO> GetByIdAsync(int id, int usuarioId)
-        {
-            var categoria = await _categoriaRepository.GetByIdAsync(id, usuarioId);
+            var categoria = await _categoriaRepository.GetByIdAsync(id);
             if (categoria == null)
                 throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
 
             return categoria.ParaDTO();
-        }
-
-        
-        public async Task<CategoriaConsultarDTO> AddAsync(CategoriaIncluirDTO dto, int usuarioId)
-        {
-            _limites.ConferirCategorias(await _categoriaRepository.ContarAsync(usuarioId));
-
-            var categoria = new Categoria(dto.Descricao, dto.Finalidade);
-            categoria.UsuarioId = usuarioId;
-
-            await _categoriaRepository.AddAsync(categoria);
-            await _categoriaRepository.SaveAsync();
-
-            return categoria.ParaDTO();
-        }
-
-        
-        public async Task<CategoriaConsultarDTO> UpdateAsync(int id, CategoriaAlterarDTO dto, int usuarioId)
-        {
-            var categoriaExistente = await _categoriaRepository.GetByIdAsync(id, usuarioId);
-            if (categoriaExistente == null)
-                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
-
-            if (categoriaExistente.UsuarioId == null)
-                throw new OperacaoInvalidaException(
-                    "Categorias básicas não podem ser alteradas.");
-
-            categoriaExistente.Update(dto.Descricao, dto.Finalidade);
-
-            await _categoriaRepository.SaveAsync();
-
-            return categoriaExistente.ParaDTO();
-        }
-
-        
-        public async Task DeleteAsync(int id, int usuarioId)
-        {
-            var categoria = await _categoriaRepository.GetByIdAsync(id, usuarioId);
-            if (categoria == null)
-                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
-
-            if (categoria.UsuarioId == null)
-                throw new OperacaoInvalidaException(
-                    "Categorias básicas não podem ser excluídas.");
-
-            if (await _categoriaRepository.PossuiTransacoesAsync(id))
-            {
-                throw new OperacaoInvalidaException("Categoria possui transações vinculadas");
-            }
-
-            if (await _recorrenciaRepository.UsaCategoriaAsync(id))
-                throw new OperacaoInvalidaException("Há lançamentos recorrentes com esta categoria. Exclua ou altere eles antes.");
-
-            await _categoriaRepository.DeleteAsync(categoria);
-            await _categoriaRepository.SaveAsync();
         }
     }
 }

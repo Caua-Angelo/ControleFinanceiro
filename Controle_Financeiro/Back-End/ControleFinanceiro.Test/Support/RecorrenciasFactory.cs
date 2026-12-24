@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.DTO.Cartao;
-using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.Recorrencia;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Application.Interfaces;
@@ -51,7 +50,7 @@ internal static class RecorrenciaHelper
     public static async Task<(HttpClient Client, int CategoriaId, int CartaoId)> CriarContaAsync(CustomWebApplicationFactory factory)
     {
         var conta = await LimiteUsoHelper.CriarContaAsync(factory, "203.0.113.200");
-        var categoria = await (await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Moradia")).Content.ReadFromJsonAsync<CategoriaConsultarDTO>();
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(factory, "Moradia");
         var cartao = await (await conta.Client.PostAsJsonAsync("/api/Cartao", new CartaoIncluirDTO
         {
             Nome = "Nubank",
@@ -59,7 +58,7 @@ internal static class RecorrenciaHelper
             DiaFechamento = 10,
             DiaVencimento = 17
         })).Content.ReadFromJsonAsync<CartaoConsultarDTO>();
-        return (conta.Client, categoria!.Id, cartao!.Id);
+        return (conta.Client, categoria, cartao!.Id);
     }
 
     public static RecorrenciaCriarDTO Aluguel(int categoriaId, DateOnly data, int? cartaoId = null, DateOnly? mesFinal = null) => new()

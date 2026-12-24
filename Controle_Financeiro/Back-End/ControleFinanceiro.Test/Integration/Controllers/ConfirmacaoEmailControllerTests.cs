@@ -39,8 +39,8 @@ public class ConfirmacaoEmailControllerTests : IClassFixture<ConfirmacaoEmailFac
         return corpo.GetProperty("emailConfirmado").GetBoolean();
     }
 
-    private static Task<HttpResponseMessage> CriarCategoriaAsync(HttpClient client) =>
-        client.PostAsJsonAsync("/api/categorias", new { Descricao = "Casa", Finalidade = 1 });
+    private static Task<HttpResponseMessage> CriarCartaoAsync(HttpClient client) =>
+        client.PostAsJsonAsync("/api/Cartao", new { Nome = "Nubank", Imagem = "cartao-roxo", DiaFechamento = 10, DiaVencimento = 17 });
 
     private static async Task<bool> ConfirmadoNaContaAsync(HttpClient client)
     {
@@ -57,13 +57,13 @@ public class ConfirmacaoEmailControllerTests : IClassFixture<ConfirmacaoEmailFac
         await _factory.CadastrarAsync(client, email, Senha);
         (await EntrarAsync(client, email)).Should().BeFalse();
 
-        var bloqueada = await CriarCategoriaAsync(client);
+        var bloqueada = await CriarCartaoAsync(client);
         bloqueada.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var corpo = await CorpoAsync(bloqueada);
         corpo.GetProperty("codigo").GetString().Should().Be("EMAIL_NAO_CONFIRMADO");
         corpo.GetProperty("mensagem").GetString().Should().Be(ConfirmacaoEmailOpcoes.MensagemNaoConfirmado);
         var usuarioId = (await _factory.UsuarioAsync(email)).Id;
-        (await _factory.NoBancoAsync(db => db.Categoria.CountAsync(c => c.UsuarioId == usuarioId))).Should().Be(0);
+        (await _factory.NoBancoAsync(db => db.Cartao.CountAsync(c => c.UsuarioId == usuarioId))).Should().Be(0);
         (await ConfirmadoNaContaAsync(client)).Should().BeFalse();
 
         var token = await _factory.EsperarTokenAsync(email, 0);
@@ -72,7 +72,7 @@ public class ConfirmacaoEmailControllerTests : IClassFixture<ConfirmacaoEmailFac
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await ConfirmadoNaContaAsync(client)).Should().BeTrue();
-        (await CriarCategoriaAsync(client)).IsSuccessStatusCode.Should().BeTrue();
+        (await CriarCartaoAsync(client)).IsSuccessStatusCode.Should().BeTrue();
         (await EntrarAsync(client, email)).Should().BeTrue();
 
         var reuso = await semLogin.PostAsJsonAsync("/api/auth/confirmar-email", new { Token = token });

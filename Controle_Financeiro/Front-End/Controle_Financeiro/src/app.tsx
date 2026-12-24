@@ -1,6 +1,5 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import Inicial from "./Pages/index.tsx";
-import Categoria from "./Pages/Categoria.tsx";
 import { RedirecionaTransacao } from "./routes/RedirecionaTransacao";
 import Layout from "./Components/layout.tsx";
 import { LoginPage } from "./Pages/LoginPage.tsx";
@@ -40,7 +39,8 @@ function App() {
           }
         >
           <Route index element={<Inicial />} />
-          <Route path="categoria" element={<Categoria />} />
+          {/* As categorias são fixas; o endereço da tela antiga leva ao Resumo. */}
+          <Route path="categoria" element={<Navigate to="/" replace />} />
           <Route path="transacao" element={<RedirecionaTransacao />} />
           <Route path="cartao" element={<Cartao />} />
           <Route path="perfil" element={<Perfil />} />

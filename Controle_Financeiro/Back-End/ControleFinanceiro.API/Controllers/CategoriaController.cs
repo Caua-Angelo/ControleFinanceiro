@@ -3,7 +3,6 @@ using ControleFinanceiro.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
-using System.Security.Claims;
 
 namespace ControleFinanceiro.API.Controllers
 {
@@ -22,12 +21,11 @@ namespace ControleFinanceiro.API.Controllers
         // GET /api/categorias
         [HttpGet]
         [SwaggerOperation(
-            Summary = "Lista todas as categorias cadastradas",
+            Summary = "Lista as categorias do app, iguais para todas as contas",
             OperationId = "ListarCategorias")]
         public async Task<ActionResult<IEnumerable<CategoriaConsultarDTO>>> Get()
         {
-            var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            var categorias = await _categoriaService.ListAsync(usuarioId);
+            var categorias = await _categoriaService.ListAsync();
             return Ok(categorias);
         }
 
@@ -38,53 +36,8 @@ namespace ControleFinanceiro.API.Controllers
             OperationId = "ConsultarCategoriaPorId")]
         public async Task<ActionResult<CategoriaConsultarDTO>> GetById(int id)
         {
-            var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            var categoria = await _categoriaService.GetByIdAsync(id, usuarioId);
+            var categoria = await _categoriaService.GetByIdAsync(id);
             return Ok(categoria);
-        }
-
-        // POST /api/categorias
-        [HttpPost]
-        [SwaggerOperation(
-            Summary = "Cria uma nova categoria",
-            OperationId = "CriarCategoria")]
-        public async Task<ActionResult<CategoriaConsultarDTO>> Post(
-            [FromBody] CategoriaIncluirDTO dto)
-        {
-            var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            var categoria = await _categoriaService.AddAsync(dto, usuarioId);
-
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = categoria.Id },
-                categoria
-            );
-        }
-
-        // PUT /api/categorias/{id}
-        [HttpPut("{id:int}")]
-        [SwaggerOperation(
-            Summary = "Altera uma categoria existente",
-            OperationId = "AlterarCategoria")]
-        public async Task<ActionResult<CategoriaConsultarDTO>> Put(
-            int id,
-            [FromBody] CategoriaAlterarDTO dto)
-        {
-            var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            var categoria = await _categoriaService.UpdateAsync(id, dto, usuarioId);
-            return Ok(categoria);
-        }
-
-        // DELETE /api/categorias/{id}
-        [HttpDelete("{id:int}")]
-        [SwaggerOperation(
-            Summary = "Exclui uma categoria",
-            OperationId = "ExcluirCategoria")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var usuarioId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            await _categoriaService.DeleteAsync(id, usuarioId);
-            return NoContent();
         }
     }
 }

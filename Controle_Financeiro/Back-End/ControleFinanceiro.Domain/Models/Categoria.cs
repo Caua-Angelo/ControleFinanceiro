@@ -25,11 +25,6 @@ namespace ControleFinanceiro.Domain.Models
             ValidateDomain(descricao, finalidade);
         }
 
-        public void Update(string descricao, FinalidadeCategoria finalidade)
-        {
-            ValidateDomain(descricao, finalidade);
-        }
-
         private void ValidateDomain(string descricao, FinalidadeCategoria finalidade)
         {
             descricao = descricao?.Trim() ?? string.Empty;

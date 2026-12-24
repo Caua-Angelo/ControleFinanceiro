@@ -8,7 +8,6 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task<Recorrencia?> BuscarAsync(int id);
         Task<List<int>> ListarVencidasAsync(int usuarioId, DateOnly hoje);
         Task<int> ContarAsync(int usuarioId);
-        Task<bool> UsaCategoriaAsync(int categoriaId);
         Task<bool> UsaCartaoAsync(int cartaoId);
 
         void Adicionar(Recorrencia recorrencia);

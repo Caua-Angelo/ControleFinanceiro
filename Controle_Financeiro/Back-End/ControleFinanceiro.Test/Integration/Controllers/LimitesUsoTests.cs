@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Cartao;
-using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.CompraParcelada;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Domain.Enums;
@@ -40,17 +39,26 @@ public class LimitesUsoTests : IClassFixture<LimitesUsoTests.Factory>
     {
         var conta = await LimiteUsoHelper.CriarContaAsync(_factory, "203.0.113.101");
 
-        for (var i = 0; i < 60; i++)
-            (await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, $"Categoria {i}")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
+        Task<HttpResponseMessage> Gravar() => conta.Client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Feira",
+            Valor = 10m,
+            Tipo = TipoTransacao.Despesa,
+            CategoriaId = categoria,
+            Data = new DateOnly(2026, 1, 1)
+        });
 
-        var recusada = await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Categoria demais");
+        for (var i = 0; i < 60; i++)
+            (await Gravar()).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var recusada = await Gravar();
 
         recusada.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         (await LimiteUsoHelper.MensagemAsync(recusada)).Should().Be(MuitasAcoes);
         recusada.Headers.RetryAfter!.Delta.Should().BePositive().And.BeLessThanOrEqualTo(TimeSpan.FromMinutes(1));
 
-        var categorias = await conta.Client.GetFromJsonAsync<List<CategoriaConsultarDTO>>("/api/categorias");
-        categorias.Should().HaveCount(60);
+        (await conta.Client.GetFromJsonAsync<List<TransacaoConsultarDTO>>("/api/transacoes")).Should().HaveCount(60);
     }
 
     [Fact]
@@ -93,7 +101,7 @@ public class LimitesQuantidadeTests : IClassFixture<LimitesQuantidadeTests.Facto
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            foreach (var limite in new[] { "Transacoes", "ComprasParceladas", "Categorias", "Cartoes" })
+            foreach (var limite in new[] { "Transacoes", "ComprasParceladas", "Cartoes" })
                 builder.UseSetting($"LimitesUso:{limite}", "2");
         }
     }
@@ -106,34 +114,10 @@ public class LimitesQuantidadeTests : IClassFixture<LimitesQuantidadeTests.Facto
     }
 
     [Fact]
-    public async Task Categorias_NoLimite_RecusaMasEditaExcluiELiberaEspaco()
-    {
-        var conta = await LimiteUsoHelper.CriarContaAsync(_factory, "203.0.113.110");
-        await CriarCategoriaGlobalAsync();
-        var primeira = await LerIdAsync(await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Mercado"));
-        await LerIdAsync(await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Lazer"));
-
-        await DeveRecusarAsync(await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Farmácia"),
-            "Você chegou ao limite de 2 categorias. Exclua alguma para criar outra.");
-
-        (await conta.Client.PutAsJsonAsync($"/api/categorias/{primeira}", new CategoriaAlterarDTO
-        {
-            Descricao = "Feira",
-            Finalidade = FinalidadeCategoria.Despesa
-        })).StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var outra = await LimiteUsoHelper.CriarContaAsync(_factory, "203.0.113.111");
-        (await LimiteUsoHelper.CriarCategoriaAsync(outra.Client, "Mercado")).StatusCode.Should().Be(HttpStatusCode.Created);
-
-        (await conta.Client.DeleteAsync($"/api/categorias/{primeira}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Farmácia")).StatusCode.Should().Be(HttpStatusCode.Created);
-    }
-
-    [Fact]
     public async Task CartoesTransacoesECompras_NoLimite_Retornam409ENaoGravam()
     {
         var conta = await LimiteUsoHelper.CriarContaAsync(_factory, "203.0.113.112");
-        var categoria = await LerIdAsync(await LimiteUsoHelper.CriarCategoriaAsync(conta.Client, "Mercado"));
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
 
         Task<HttpResponseMessage> Cartao() => conta.Client.PostAsJsonAsync("/api/Cartao", new CartaoIncluirDTO
         {
@@ -174,14 +158,6 @@ public class LimitesQuantidadeTests : IClassFixture<LimitesQuantidadeTests.Facto
         (await conta.Client.GetFromJsonAsync<List<CartaoConsultarDTO>>("/api/Cartao")).Should().HaveCount(2);
         (await conta.Client.GetFromJsonAsync<List<TransacaoConsultarDTO>>("/api/transacoes")).Should().HaveCount(2);
         (await conta.Client.GetFromJsonAsync<List<CompraParceladaResponseDTO>>("/api/CompraParcelada")).Should().HaveCount(2);
-    }
-
-    private async Task CriarCategoriaGlobalAsync()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
-        db.Categoria.Add(new Categoria("Categoria global", FinalidadeCategoria.Despesa));
-        await db.SaveChangesAsync();
     }
 
     private static async Task<int> LerIdAsync(HttpResponseMessage response)
@@ -226,12 +202,31 @@ internal static class LimiteUsoHelper
         return client;
     }
 
-    public static Task<HttpResponseMessage> CriarCategoriaAsync(HttpClient client, string descricao) =>
-        client.PostAsJsonAsync("/api/categorias", new CategoriaIncluirDTO
+    /// <summary>Categorias são iguais para todas as contas e não são criadas pela API.</summary>
+    public static async Task<int> CriarCategoriaAsync(
+        CustomWebApplicationFactory factory, string descricao, FinalidadeCategoria finalidade = FinalidadeCategoria.Despesa)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        var categoria = new Categoria(descricao, finalidade);
+        db.Categoria.Add(categoria);
+        await db.SaveChangesAsync();
+        return categoria.Id;
+    }
+
+    /// <summary>Do tempo em que cada conta criava as suas.</summary>
+    public static async Task<int> CriarCategoriaComDonoAsync(CustomWebApplicationFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        var categoria = new Categoria("Categoria antiga", FinalidadeCategoria.Despesa)
         {
-            Descricao = descricao,
-            Finalidade = FinalidadeCategoria.Despesa
-        });
+            Usuario = new Usuario("Dona", new DateOnly(2000, 1, 1), $"dona_{Guid.NewGuid():N}@teste.com", "hash")
+        };
+        db.Categoria.Add(categoria);
+        await db.SaveChangesAsync();
+        return categoria.Id;
+    }
 
     public static async Task<string> MensagemAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<Dictionary<string, string>>())!["mensagem"];

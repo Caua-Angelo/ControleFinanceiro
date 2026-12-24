@@ -76,15 +76,16 @@ public class GeracaoRecorrenciasTests
     {
         using var factory = new RecorrenciasFactory();
         var (client, categoria, _) = await RecorrenciaHelper.CriarContaAsync(factory);
-        var outraCategoria = (await (await LimiteUsoHelper.CriarCategoriaAsync(client, "Lazer")).Content.ReadFromJsonAsync<CategoriaConsultarDTO>())!.Id;
+        var outraCategoria = await LimiteUsoHelper.CriarCategoriaAsync(factory, "Lazer");
         var quebrada = await RecorrenciaHelper.CriarAsync(client, RecorrenciaHelper.Aluguel(categoria, new DateOnly(2026, 7, 5)));
         var boa = await RecorrenciaHelper.CriarAsync(client, RecorrenciaHelper.Aluguel(outraCategoria, new DateOnly(2026, 7, 5)));
         // A categoria vira de receita e deixa de combinar com uma despesa.
-        (await client.PutAsJsonAsync($"/api/categorias/{categoria}", new CategoriaAlterarDTO
+        using (var scope = factory.Services.CreateScope())
         {
-            Descricao = "Moradia",
-            Finalidade = FinalidadeCategoria.Receita
-        })).StatusCode.Should().Be(HttpStatusCode.OK);
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+            db.Entry(await db.Categoria.SingleAsync(c => c.Id == categoria)).Property(c => c.Finalidade).CurrentValue = FinalidadeCategoria.Receita;
+            await db.SaveChangesAsync();
+        }
 
         factory.Relogio.Agora = Brasilia(7, 6, 12);
 

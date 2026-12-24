@@ -4,13 +4,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import Layout from "./layout";
 
-function renderizar(rota = "/categoria") {
+function renderizar(rota = "/perfil") {
   return render(
     <MemoryRouter initialEntries={[rota]}>
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<p>Tela do Resumo</p>} />
-          <Route path="categoria" element={<p>Tela de Categorias</p>} />
+          <Route path="perfil" element={<p>Tela de Perfil</p>} />
           <Route path="cartao" element={<p>Tela de Cartões</p>} />
         </Route>
       </Routes>
@@ -42,14 +42,13 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
   });
 
-  it("mostra no menu do computador só Categorias, Perfil e Sair, sem Resumo, Transações e Cartões", () => {
+  it("mostra no menu do computador só Perfil e Sair, sem Resumo, Transações, Cartões e Categorias", () => {
     renderizar();
 
     const banner = screen.getByRole("banner");
-    expect(within(banner).getByRole("link", { name: "Categorias" })).toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
     expect(within(banner).getByRole("button", { name: "Sair" })).toBeInTheDocument();
-    for (const nome of ["Resumo", "Transações", "Cartões"]) {
+    for (const nome of ["Resumo", "Transações", "Cartões", "Categorias"]) {
       expect(within(banner).queryByRole("link", { name: nome })).not.toBeInTheDocument();
     }
   });
@@ -62,16 +61,16 @@ describe("Layout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const menu = screen.getByTestId("menu-mobile");
 
-    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Categorias", "Perfil"]);
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Perfil"]);
     expect(within(menu).getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
-  it("abre a tela de categorias pelo menu do celular", async () => {
+  it("abre o perfil pelo menu do celular", async () => {
     renderizar("/");
 
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Categorias" }));
+    await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Perfil" }));
 
-    expect(screen.getByText("Tela de Categorias")).toBeInTheDocument();
+    expect(screen.getByText("Tela de Perfil")).toBeInTheDocument();
   });
 });

@@ -86,24 +86,10 @@ public class CompraParceladaControllerTests
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
-        var usuario = await db.Usuario.SingleAsync(u => u.Email == email);
 
-        // Reutiliza uma categoria do usuário, caso já exista.
-        var categoria = await db.Categoria.FirstOrDefaultAsync(c =>
-            c.UsuarioId == usuario.Id);
-
-        if (categoria is null)
-        {
-            categoria = new Categoria(
-                "Categoria Teste",
-                FinalidadeCategoria.Despesa)
-            {
-                UsuarioId = usuario.Id
-            };
-
-            db.Categoria.Add(categoria);
-            await db.SaveChangesAsync();
-        }
+        var categoria = new Categoria("Categoria Teste", FinalidadeCategoria.Despesa);
+        db.Categoria.Add(categoria);
+        await db.SaveChangesAsync();
 
         _client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", token);

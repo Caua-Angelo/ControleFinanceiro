@@ -41,9 +41,6 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public Task<int> ContarAsync(int usuarioId) =>
             _context.Recorrencia.CountAsync(r => r.UsuarioId == usuarioId);
 
-        public Task<bool> UsaCategoriaAsync(int categoriaId) =>
-            _context.Recorrencia.AnyAsync(r => r.CategoriaId == categoriaId);
-
         public Task<bool> UsaCartaoAsync(int cartaoId) =>
             _context.Recorrencia.AnyAsync(r => r.CartaoId == cartaoId);
 

@@ -67,6 +67,23 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("ModalNovaTransacao", () => {
+  it("mostra as categorias do tipo na ordem da API, com Outros no fim", async () => {
+    vi.mocked(consultarCategoria).mockResolvedValue([
+      { id: 3, descricao: "Mercado", finalidade: Finalidade.Despesa },
+      { id: 4, descricao: "Viagens", finalidade: Finalidade.Despesa },
+      { id: 2, descricao: "Outros", finalidade: Finalidade.Despesa },
+      { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
+    ]);
+    const user = await abrir();
+    await user.selectOptions(within(modal()!).getByLabelText("Tipo"), "despesa");
+    await within(modal()!).findByRole("option", { name: "Mercado" });
+
+    const opcoes = within(within(modal()!).getByLabelText("Categoria")).getAllByRole("option").map((opcao) => opcao.textContent);
+
+    expect(opcoes.slice(-3)).toEqual(["Mercado", "Viagens", "Outros"]);
+    expect(opcoes).not.toContain("Salário");
+  });
+
   it("fechado não aparece nem busca dados", () => {
     render(<Tela />);
 

@@ -55,9 +55,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new OperacaoInvalidaException(
                     "Cartão não encontrado para este usuário.");
 
-            var categoria = await _categoriaRepository.GetByIdAsync(
-                dto.CategoriaId,
-                userId);
+            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
 
             if (categoria == null)
                 throw new OperacaoInvalidaException(
@@ -194,9 +192,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new OperacaoInvalidaException(
                     "Cartão não encontrado para este usuário.");
 
-            var categoria = await _categoriaRepository.GetByIdAsync(
-                dto.CategoriaId,
-                userId);
+            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
 
             if (categoria is null)
                 throw new OperacaoInvalidaException(

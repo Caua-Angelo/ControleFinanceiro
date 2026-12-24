@@ -63,7 +63,7 @@ namespace ControleFinanceiro.Application.Services
             if (usuario == null)
                 throw new OperacaoInvalidaException("Usuário não encontrado.");
 
-            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId, userId);
+            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
             if (categoria == null)
                 throw new OperacaoInvalidaException("Categoria não encontrada.");
 
@@ -118,7 +118,7 @@ namespace ControleFinanceiro.Application.Services
             // Muitas linhas usam as mesmas categorias e cartões: cada um é buscado uma vez só.
             var categorias = new Dictionary<int, Categoria>();
             foreach (var id in linhas.Select(l => l.CategoriaId).Distinct())
-                categorias[id] = await _categoriaRepository.GetByIdAsync(id, usuario.Id)
+                categorias[id] = await _categoriaRepository.GetByIdAsync(id)
                     ?? throw new OperacaoInvalidaException("Categoria não encontrada.");
 
             var cartoes = new Dictionary<int, Cartao?>();
@@ -152,7 +152,7 @@ namespace ControleFinanceiro.Application.Services
             if (transacao.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
 
-            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId, userId);
+            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
             if (categoria == null)
                 throw new OperacaoInvalidaException("Categoria não encontrada.");
 

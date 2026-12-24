@@ -157,9 +157,7 @@ function ModalLimites({ categorias, limites, onFechar, onSalvou }: ModalLimitesP
     Object.fromEntries(limites.map((l) => [l.categoriaId, l.valor.toFixed(2).replace(".", ",")])),
   );
 
-  const deDespesa = categorias
-    .filter((categoria) => categoria.finalidade === Finalidade.Despesa)
-    .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"));
+  const deDespesa = categorias.filter((categoria) => categoria.finalidade === Finalidade.Despesa);
 
   // Com o foco dentro do modal, o Esc funciona logo ao abrir.
   useEffect(() => {

@@ -56,7 +56,7 @@ public class TrocaEmailControllerTests : IClassFixture<ConfirmacaoEmailFactory>
     {
         const string antigo = "antigo@troca.test", novo = "novo@troca.test";
         var client = await EntrarAsync(antigo, "10.4.0.1");
-        (await client.PostAsJsonAsync("/api/categorias", new { Descricao = "Casa", Finalidade = 1 })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/Cartao", new { Nome = "Nubank", Imagem = "cartao-roxo", DiaFechamento = 10, DiaVencimento = 17 })).EnsureSuccessStatusCode();
         var id = (await _factory.UsuarioAsync(antigo)).Id;
 
         (await PedirAsync(client, " Novo@Troca.test ")).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -79,7 +79,7 @@ public class TrocaEmailControllerTests : IClassFixture<ConfirmacaoEmailFactory>
         var usuario = await _factory.UsuarioAsync(novo);
         usuario.Id.Should().Be(id);
         usuario.EmailConfirmadoEm.Should().NotBeNull();
-        (await _factory.NoBancoAsync(db => Task.FromResult(db.Categoria.Count(c => c.UsuarioId == id)))).Should().Be(1);
+        (await _factory.NoBancoAsync(db => Task.FromResult(db.Cartao.Count(c => c.UsuarioId == id)))).Should().Be(1);
         (await ConfirmarAsync(token, "10.4.0.2")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
