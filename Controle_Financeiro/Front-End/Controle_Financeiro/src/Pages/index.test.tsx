@@ -15,7 +15,6 @@ import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
-vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn().mockRejectedValue(new Error("404")) }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
