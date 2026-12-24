@@ -18,6 +18,7 @@ public class LimitesUsoOpcoesTests
         limites.ComprasParceladas.Should().Be(500);
         limites.Categorias.Should().Be(200);
         limites.Cartoes.Should().Be(30);
+        limites.Metas.Should().Be(20);
     }
 
     [Fact]

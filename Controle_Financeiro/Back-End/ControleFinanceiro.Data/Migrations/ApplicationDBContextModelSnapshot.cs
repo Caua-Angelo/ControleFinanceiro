@@ -16,7 +16,7 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224000527_AdicionaTrocaEmail";
+    public override string LastMigrationId => "20261224001700_AdicionaMetas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -129,6 +129,39 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UsuarioId");
 
                 b.ToTable("CompraParcelada", "public");
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.Meta", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Guardado")
+                    .IsConcurrencyToken()
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)");
+
+                b.Property<DateOnly?>("Prazo")
+                    .HasColumnType("date");
+
+                b.Property<int>("UsuarioId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("Valor")
+                    .HasColumnType("decimal(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UsuarioId");
+
+                b.ToTable("Meta", "public");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Orcamento", b =>
@@ -451,6 +484,15 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Categoria");
 
                 b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.Meta", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Orcamento", b =>

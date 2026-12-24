@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Cartao;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.CompraParcelada;
+using ControleFinanceiro.Application.DTO.Meta;
 using ControleFinanceiro.Application.DTO.Orcamento;
 using ControleFinanceiro.Application.DTO.Recorrencia;
 using ControleFinanceiro.Application.DTO.Transacao;
@@ -346,6 +347,32 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
 
     private static async Task<List<OrcamentoDTO>> LimitesAsync(Conta conta) =>
         (await conta.Client.GetFromJsonAsync<List<OrcamentoDTO>>("/api/orcamentos"))!;
+
+    // Metas
+
+    [Theory]
+    [InlineData("PUT", "")]
+    [InlineData("DELETE", "")]
+    [InlineData("PATCH", "/guardar")]
+    [InlineData("PATCH", "/retirar")]
+    public async Task Meta_DeOutraConta_Retorna404ENaoMuda(string metodo, string acao)
+    {
+        var dona = await CriarContaAsync();
+        var outra = await CriarContaAsync();
+        var criada = await CriarAsync<MetaDTO>(dona.Client, "/api/metas", new MetaSalvarDTO { Nome = "Viagem", Valor = 2000m });
+        await dona.Client.PatchAsJsonAsync($"/api/metas/{criada.Id}/guardar", new MetaMovimentoDTO { Valor = 100m });
+
+        // O mesmo corpo serve para alterar (nome e valor) e para guardar ou retirar (valor).
+        var response = await outra.Client.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), $"/api/metas/{criada.Id}{acao}")
+        {
+            Content = JsonContent.Create(new MetaSalvarDTO { Nome = "Invadida", Valor = 50m })
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await outra.Client.GetFromJsonAsync<List<MetaDTO>>("/api/metas")).Should().BeEmpty();
+        (await dona.Client.GetFromJsonAsync<List<MetaDTO>>("/api/metas")).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { criada.Id, Nome = "Viagem", Valor = 2000m, Guardado = 100m });
+    }
 
     private sealed record Conta(HttpClient Client, int CartaoId, int CategoriaId);
 

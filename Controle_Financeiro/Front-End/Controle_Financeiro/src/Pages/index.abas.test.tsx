@@ -7,6 +7,7 @@ import RelatorioFinanceiro from "./index";
 import { alterarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
+import { listarMetas } from "../Services/MetaService";
 import { listarOrcamentos } from "../Services/OrcamentoService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
@@ -14,6 +15,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
+vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
@@ -276,6 +278,21 @@ describe("Resumo com abas", () => {
     await user.click(screen.getByRole("button", { name: "Limpar" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     expect(casa).toHaveTextContent(/R\$\s1\.000,00 de R\$\s5\.000,00/);
+  });
+
+  it("as metas ficam abaixo do orçamento e não mudam com o Período nem com o tipo", async () => {
+    vi.mocked(listarMetas).mockResolvedValueOnce([{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null }]);
+    const user = await renderizar();
+    await screen.findByRole("listitem", { name: "Viagem" });
+    const card = screen.getByTestId("card-metas");
+    const antes = card.textContent;
+    expect(screen.getByTestId("card-orcamento").compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await user.click(screen.getByRole("button", { name: /próximo mês/i }));
+
+    expect(screen.getByTestId("card-metas").textContent).toBe(antes);
+    expect(antes).toMatch(/30% · faltam/);
   });
 
   it("o filtro de tipo da barra também vale para o calendário", async () => {

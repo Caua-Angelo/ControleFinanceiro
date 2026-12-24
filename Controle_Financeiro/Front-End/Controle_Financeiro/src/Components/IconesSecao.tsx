@@ -71,6 +71,14 @@ export function IconeAlvo() {
   );
 }
 
+export function IconeBandeira() {
+  return (
+    <svg {...base}>
+      <path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5" />
+    </svg>
+  );
+}
+
 export function IconePessoa() {
   return (
     <svg {...base}>
