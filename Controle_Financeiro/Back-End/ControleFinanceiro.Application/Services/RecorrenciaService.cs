@@ -9,10 +9,6 @@ namespace ControleFinanceiro.Application.Services
 {
     public class RecorrenciaService : IRecorrenciaService
     {
-        // O servidor roda em UTC. Sem isto, o lançamento entraria às 21h da véspera.
-        // O Brasil não tem horário de verão desde 2019.
-        private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
-
         private readonly IRecorrenciaRepository _recorrencias;
         private readonly ITransacaoRepository _transacoes;
         private readonly IUsuarioRepository _usuarios;
@@ -42,7 +38,7 @@ namespace ControleFinanceiro.Application.Services
             _logger = logger;
         }
 
-        private DateOnly Hoje => DateOnly.FromDateTime(_relogio.GetUtcNow().ToOffset(Brasilia).DateTime);
+        private DateOnly Hoje => _relogio.HojeEmBrasilia();
 
         public async Task<IEnumerable<RecorrenciaConsultarDTO>> ListarAsync(int userId) =>
             (await _recorrencias.ListarAsync(userId))

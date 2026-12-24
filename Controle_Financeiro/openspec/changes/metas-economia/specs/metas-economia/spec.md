@@ -18,7 +18,7 @@ A pessoa SHALL poder criar, alterar e excluir metas com nome de até 60 letras, 
 - **THEN** a API responde 404 e nada muda
 
 ### Requirement: Guardar e retirar
-A pessoa SHALL poder somar um valor ao total guardado ou retirar dele. Retirar mais do que há guardado MUST ser recusado. Guardar ou retirar MUST NOT criar transação nem mudar saldo, despesas ou orçamento.
+A pessoa SHALL poder somar um valor ao total guardado ou retirar dele. Retirar mais do que há guardado MUST ser recusado. Uma meta concluída SHALL continuar permitindo retirar. Guardar ou retirar MUST NOT criar transação nem mudar saldo, despesas ou orçamento.
 
 #### Scenario: Guardar
 - **WHEN** a meta tem R$ 700,00 guardados e a pessoa guarda R$ 50,00

@@ -46,6 +46,7 @@ import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
 import { CardFatura } from "../Components/CardFatura";
 import { FaixaTotais } from "../Components/FaixaTotais";
+import { CardMetas } from "../Components/CardMetas";
 import { CardOrcamento } from "../Components/CardOrcamento";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
@@ -456,6 +457,7 @@ export default function RelatorioFinanceiro() {
                   <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} hoje={hoje} modoLista={telaCelular} />
                 )}
                 <CardOrcamento mes={mesSelecionado} despesas={despesasDoMes} />
+                <CardMetas />
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">

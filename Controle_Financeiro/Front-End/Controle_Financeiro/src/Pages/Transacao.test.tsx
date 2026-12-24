@@ -13,6 +13,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
+vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
 vi.mock("../Services/TransacaoService", () => ({
   listarTransacoes: vi.fn(),
   criarTransacao: vi.fn(),

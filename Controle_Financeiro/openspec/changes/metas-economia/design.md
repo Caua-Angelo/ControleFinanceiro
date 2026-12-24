@@ -18,7 +18,7 @@
 
 1. **A pessoa informa o valor guardado à mão.** Alternativa descartada: somar as transações de uma categoria de investimento. Um mesmo investimento pode servir a duas metas, e nem todo dinheiro guardado vira investimento.
 2. **Guardar não cria transação.** O dinheiro continua sendo da pessoa. Criar uma despesa faria o saldo cair e o orçamento contar um gasto que não houve.
-3. **Gravar só o total guardado.** Guardar e retirar mudam o total num comando só no banco, para dois toques seguidos não perderem um valor.
+3. **Gravar só o total guardado.** Se duas gravações chegam juntas, a segunda percebe que o total mudou, lê de novo e soma sobre o valor atual, para nenhum valor se perder.
 4. **Valor por mês** = quanto falta dividido pelos meses até o prazo, contando o mês atual e o do prazo, arredondado para cima em centavos.
 5. **O card não segue o seletor de mês.** A meta é um acumulado, e não um valor do mês.
 
