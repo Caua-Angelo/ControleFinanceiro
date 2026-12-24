@@ -1,0 +1,48 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Alterar os dados pessoais
+A tela "Perfil" SHALL mostrar o nome, a data de nascimento e o e-mail da conta logada, e SHALL permitir alterar o nome e a data de nascimento. A alteração MUST ser gravada no banco e MUST seguir as mesmas regras do cadastro.
+
+#### Scenario: Trocar o nome
+- **WHEN** a pessoa muda o nome e clica em "Salvar"
+- **THEN** o app avisa que salvou, e o nome novo continua lá depois de recarregar a página
+
+#### Scenario: Nome inválido
+- **WHEN** a pessoa tenta salvar um nome com menos de 3 letras
+- **THEN** nada é gravado e o app mostra o motivo
+
+### Requirement: Pedir a troca de e-mail
+A pessoa SHALL poder pedir a troca informando o e-mail novo e a senha atual. O sistema SHALL enviar um link ao e-mail novo, e a conta MUST continuar com o e-mail antigo até o clique. Os limites de envio do link de confirmação SHALL valer também aqui.
+
+#### Scenario: Pedido certo
+- **WHEN** a pessoa informa um e-mail sem conta e a senha certa
+- **THEN** o link chega ao e-mail novo, a tela avisa para abri-lo, e o login continua com o e-mail antigo
+
+#### Scenario: Senha errada
+- **WHEN** a senha atual está errada
+- **THEN** nenhum e-mail sai, o app mostra "Senha incorreta." e a sessão continua aberta
+
+#### Scenario: E-mail já usado
+- **WHEN** o e-mail novo já é de outra conta, mesmo com maiúsculas diferentes
+- **THEN** nenhum e-mail sai e o app mostra "E-mail já cadastrado."
+
+#### Scenario: Muitos pedidos
+- **WHEN** a pessoa pede outro link depois de 3 e-mails na última hora
+- **THEN** a API responde 429 e nenhum e-mail sai
+
+### Requirement: Concluir a troca pelo link
+Ao confirmar pelo link, o e-mail da conta SHALL passar a ser o novo, já confirmado. As sessões abertas e os links de recuperação de senha em aberto MUST deixar de valer, e o e-mail antigo SHALL receber um aviso da troca. Os lançamentos da conta MUST NOT mudar.
+
+#### Scenario: Confirmação
+- **WHEN** a pessoa abre o link em até 24 horas e confirma
+- **THEN** o login passa a ser com o e-mail novo e a mesma senha, o e-mail antigo não entra mais, e os lançamentos continuam iguais
+
+#### Scenario: E-mail ocupado nesse intervalo
+- **WHEN** outra conta é criada com o e-mail novo antes do clique
+- **THEN** a troca é recusada e a conta continua com o e-mail antigo
+
+#### Scenario: Link vencido ou substituído
+- **WHEN** a pessoa abre um link vencido, já usado ou trocado por um mais novo
+- **THEN** a API responde 400 e a conta continua com o e-mail antigo
