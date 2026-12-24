@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -28,6 +28,8 @@ interface CalendarioMesProps {
   hoje: string;
   /** No celular o calendário vira uma lista por dia, só com os dias que têm lançamento ou fatura. */
   modoLista?: boolean;
+  /** Botão mostrado ao lado do título. */
+  acao?: ReactNode;
 }
 
 const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -115,7 +117,7 @@ function LinhaLancamento({ item }: { item: LancamentoDoDia }) {
 
 const SEM_PAGAMENTOS: PagamentoDeFatura[] = [];
 
-export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false }: CalendarioMesProps) {
+export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao }: CalendarioMesProps) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
@@ -149,9 +151,12 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
 
   const cabecalho = (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
-        <h2 className="text-xl font-bold tracking-tight text-abismo">Calendário de lançamentos</h2>
+      <div className="flex w-full items-end justify-between gap-3 sm:w-auto sm:justify-start sm:gap-4">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
+          <h2 className="text-lg font-bold tracking-tight text-abismo sm:text-xl">Calendário de lançamentos</h2>
+        </div>
+        {acao}
       </div>
       {chips}
     </div>

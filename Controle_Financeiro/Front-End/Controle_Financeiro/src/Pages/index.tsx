@@ -391,6 +391,17 @@ export default function RelatorioFinanceiro() {
   ];
 
 
+  // Fica ao lado do título do calendário; com "Todos os meses" não há calendário e o botão vai para o card do aviso.
+  const botaoNovaTransacao = (
+    <button
+      type="button"
+      onClick={() => setCadastroAberto(true)}
+      className="alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4"
+    >
+      + Nova transação
+    </button>
+  );
+
   return (
     <Pagina className="text-abismo">
       <h1 className="sr-only">Resumo financeiro</h1>
@@ -400,15 +411,6 @@ export default function RelatorioFinanceiro() {
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          {aba === "visao-geral" && (
-            <button
-              type="button"
-              onClick={() => setCadastroAberto(true)}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:w-auto"
-            >
-              + Nova transação
-            </button>
-          )}
           {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <BotaoOcultarValores />
@@ -463,11 +465,23 @@ export default function RelatorioFinanceiro() {
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
               <div className="flex min-w-0 flex-col gap-4">
                 {mesSelecionado === TODOS_OS_MESES ? (
-                  <p className="rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25">
-                    Escolha um mês para ver o calendário de lançamentos.
-                  </p>
+                  <section
+                    data-testid="calendario-sem-mes"
+                    className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
+                  >
+                    <p>Escolha um mês para ver o calendário de lançamentos.</p>
+                    {botaoNovaTransacao}
+                  </section>
                 ) : (
-                  <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} pagamentos={pagamentosCalendario} hoje={hoje} modoLista={telaCelular} />
+                  <CalendarioMes
+                    key={mesSelecionado}
+                    mes={mesSelecionado}
+                    lancamentos={lancamentosCalendario}
+                    pagamentos={pagamentosCalendario}
+                    hoje={hoje}
+                    modoLista={telaCelular}
+                    acao={botaoNovaTransacao}
+                  />
                 )}
                 <CardOrcamento mes={mesSelecionado} despesas={despesasDoMes} />
                 <CardMetas />
