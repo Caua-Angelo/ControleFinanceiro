@@ -196,7 +196,7 @@ O modal do gráfico expandido SHALL ter os campos "De" e "Até" (mês e ano) e o
 - **THEN** o mini card continua "Evolução · 6 meses"
 
 ### Requirement: Cadastrar transação pela Visão geral
-A aba "Visão geral" SHALL mostrar na barra de abas e filtros, à esquerda do olhinho, o botão "+ Nova transação", que abre o mesmo modal de cadastro da aba Transações. Depois de salvar, a pessoa MUST continuar na Visão geral, com os dados do Resumo atualizados.
+A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de lançamentos" o botão "+ Nova transação", que abre o mesmo modal de cadastro da aba Transações. Depois de salvar, a pessoa MUST continuar na Visão geral, com os dados do Resumo atualizados. A barra de abas e filtros MUST NOT mostrar esse botão.
 
 #### Scenario: Cadastrar sem sair da Visão geral
 - **WHEN** a pessoa clica em "+ Nova transação" na Visão geral, preenche e salva
@@ -217,7 +217,11 @@ A aba "Visão geral" SHALL mostrar na barra de abas e filtros, à esquerda do ol
 
 #### Scenario: Celular
 - **WHEN** a pessoa abre a Visão geral numa tela de 390px
-- **THEN** o botão ocupa a largura da barra, na linha acima do olhinho, e não causa rolagem horizontal
+- **THEN** o botão fica à direita do título do calendário e não causa rolagem horizontal
+
+#### Scenario: Todos os meses
+- **WHEN** o Período é "Todos os meses" e o calendário não aparece
+- **THEN** o botão "+ Nova transação" fica no card que pede para escolher um mês
 
 ### Requirement: Filtro de investimentos
 O filtro de tipo da barra do Resumo SHALL oferecer "Todos os tipos", "Receitas", "Despesas" e "Investimentos". Parcelas de compras parceladas são despesas e MUST entrar nos totais e no gráfico de evolução só com "Todos os tipos" ou "Despesas". A fatura do mês não muda com o filtro.
