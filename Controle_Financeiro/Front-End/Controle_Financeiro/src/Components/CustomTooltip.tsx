@@ -1,3 +1,4 @@
+import { sobraDoMes } from "../Utils/barraReceita";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -28,10 +29,12 @@ interface DadosDoMesProps {
   percentualGasto: number | null;
 }
 
-/** Receitas, Despesas, Investimentos e % da receita gasto de um mês: usado na dica do gráfico e na caixinha do mês clicado. */
+/** Receitas, Despesas, Investimentos, % da receita gasto e quanto sobrou num mês: usado na dica do gráfico e na caixinha do mês clicado. */
 export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: DadosDoMesProps) {
   const { oculto } = useValoresVisiveis();
   const passouDaReceita = !oculto && percentualGasto !== null && percentualGasto > 100;
+  const sobrou = sobraDoMes(receita, despesa, investimento);
+  const faltou = !oculto && sobrou < 0;
 
   return (
     <div className="space-y-2">
@@ -65,11 +68,18 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
           {percentualGasto === null ? "—" : formatarPercentual(percentualGasto, { oculto })}
         </span>
       </div>
+
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-sm text-abismo">Sobrou no mês</span>
+        <span data-testid="sobrou-no-mes" className={`text-sm font-bold ${faltou ? "text-despesa" : "text-abismo"}`}>
+          {formatarValor(sobrou, { oculto })}
+        </span>
+      </div>
     </div>
   );
 }
 
-// Dica do gráfico de evolução: receita, despesas, investimentos e quanto da receita foi gasto.
+// Dica do gráfico de evolução: receita, despesas, investimentos, quanto da receita foi gasto e quanto sobrou.
 export function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null;

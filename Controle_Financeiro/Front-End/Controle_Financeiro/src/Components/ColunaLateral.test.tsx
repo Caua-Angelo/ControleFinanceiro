@@ -62,6 +62,7 @@ describe("MiniEvolucao", () => {
     expect(caixa).toHaveTextContent("Investimentos");
     // Novembro: 2900 de 6200 → 47%.
     expect(within(caixa).getByTestId("percentual-gasto")).toHaveTextContent("47%");
+    expect(within(caixa).getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 2.800,00");
 
     await user.keyboard("{Escape}");
     expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
@@ -157,6 +158,7 @@ describe("MiniEvolucao no computador (com mouse)", () => {
     expect(dica).toHaveTextContent("Despesas");
     expect(dica).toHaveTextContent("Investimentos");
     expect(within(dica).getByTestId("percentual-gasto")).toHaveTextContent("47%");
+    expect(within(dica).getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 2.800,00");
     expect(novembro).toHaveAttribute("aria-describedby", dica.id);
     // Presa ao mini card, logo abaixo dele (sem cobrir as colunas) e sem receber o mouse.
     expect(screen.getByTestId("mini-evolucao")).toContainElement(dica);
