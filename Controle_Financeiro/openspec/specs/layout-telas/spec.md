@@ -7,24 +7,12 @@ Define como as telas logadas do Octapod organizam o conteúdo em cards, para que
 ## Requirements
 
 ### Requirement: Mesma largura de conteúdo em todas as telas logadas
-O Resumo, Transações, Cartões e Categorias SHALL usar a mesma largura máxima de conteúdo, de 1600px, centralizada, e o mesmo espaçamento lateral em cada faixa de largura de tela.
+O Resumo, Transações, Cartões e Perfil SHALL usar a mesma largura máxima de conteúdo, de 1600px, centralizada, e o mesmo espaçamento lateral em cada faixa de largura de tela.
 
 #### Scenario: Trocar de tela no computador
-- **WHEN** o usuário, numa janela de 1440px, navega entre Resumo, Transações, Cartões e Categorias
+- **WHEN** o usuário, numa janela de 1440px, navega entre Resumo, Transações, Cartões e Perfil
 - **THEN** a borda esquerda e a borda direita dos cards ficam na mesma posição nas quatro telas
 - **AND** o conteúdo ocupa quase a largura toda da janela, com só uma margem estreita do fundo dos dois lados
-
-### Requirement: Card de seção padrão
-Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, borda, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
-
-#### Scenario: Cada tipo de card com identidade própria
-- **WHEN** o usuário abre o Resumo, Transações, Cartões ou Categorias
-- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm fundo levemente tingido e faixa na cor de Receitas, Despesas e Investimentos
-- **AND** todo texto continua com contraste de pelo menos 4,5:1
-
-#### Scenario: Cartões e Categorias com o mesmo card do Resumo
-- **WHEN** o usuário abre Cartões ou Categorias
-- **THEN** os blocos têm o mesmo fundo branco, borda e tamanho de título dos blocos do Resumo e de Transações
 
 ### Requirement: Valores em reais não quebram
 Um valor em reais (por exemplo "R$ 7.700,00") MUST aparecer inteiro numa só linha em qualquer card, nas larguras a partir de 360px.
@@ -123,13 +111,25 @@ Na lista de Cartões, um cartão sem imagem SHALL mostrar um ícone de cartão n
 - **THEN** a imagem do cartão fica acima do nome, e o nome usa a largura toda do card
 
 ### Requirement: Botões de ação iguais nas listas
-Os botões de ação das listas (Editar, Excluir e Ver parcelas) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações, Cartões e Categorias: contorno e fundo branco, roxo para Editar e Ver parcelas, vermelho para Excluir. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela.
+Os botões de ação das listas (Editar, Excluir e Ver parcelas) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações e Cartões: contorno e fundo branco, roxo para Editar e Ver parcelas, vermelho para Excluir. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela.
 
 #### Scenario: Editar e Excluir em telas diferentes
-- **WHEN** o usuário compara o botão Editar de Categorias com o de Cartões e o de Transações
-- **THEN** os três têm o mesmo tamanho, cor e formato, e o mesmo vale para Excluir
+- **WHEN** o usuário compara o botão Editar de Cartões com o de Transações
+- **THEN** os dois têm o mesmo tamanho, cor e formato, e o mesmo vale para Excluir
 
 #### Scenario: Ação principal se destaca das ações da lista
-- **WHEN** o usuário abre Categorias
-- **THEN** o botão "Criar Categoria" tem fundo roxo cheio
+- **WHEN** o usuário abre Cartões
+- **THEN** o botão de cadastrar cartão tem fundo roxo cheio
 - **AND** os botões Editar e Excluir da lista têm fundo branco com contorno roxo e vermelho
+
+### Requirement: Mesmo card de seção nas telas logadas
+Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, borda, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
+
+#### Scenario: Cada tipo de card com identidade própria
+- **WHEN** o usuário abre o Resumo, Transações ou Cartões
+- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm fundo levemente tingido e faixa na cor de Receitas, Despesas e Investimentos
+- **AND** todo texto continua com contraste de pelo menos 4,5:1
+
+#### Scenario: Cartões com o mesmo card do Resumo
+- **WHEN** o usuário abre Cartões
+- **THEN** os blocos têm o mesmo fundo branco, borda e tamanho de título dos blocos do Resumo e de Transações

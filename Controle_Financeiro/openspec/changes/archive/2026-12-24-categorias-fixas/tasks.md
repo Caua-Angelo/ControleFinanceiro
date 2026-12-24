@@ -22,5 +22,5 @@
 ## 5. Conferência geral
 
 - [x] 5.1 Rodar os testes do back-end, inclusive os de Postgres, e `npm test`, `npm run lint` e `npm run build`, sem erros. Como complemento, conferir na tela em 390px e 1440px.
-- [ ] 5.2 Antes do merge, o Cauã roda o script no Supabase.
-- [ ] 5.3 Depois da publicação, o Cauã roda o script de novo e a conferência.
+- [x] 5.2 Antes do merge, o Cauã roda o script no Supabase.
+- [x] 5.3 Depois da publicação, o Cauã roda o script de novo e a conferência.

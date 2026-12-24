@@ -78,9 +78,9 @@ A API SHALL listar só as recorrências da própria conta, com no máximo 100 po
 - **WHEN** a conta já tem 100 recorrências e tenta criar outra
 - **THEN** a API recusa e explica o limite
 
-### Requirement: Categoria e cartão em uso
-Uma categoria ou um cartão usado por uma recorrência MUST NOT ser excluído, e a API SHALL explicar o motivo.
+### Requirement: Cartão em uso
+Um cartão usado por uma recorrência MUST NOT ser excluído, e a API SHALL explicar o motivo.
 
-#### Scenario: Excluir categoria usada
-- **WHEN** a pessoa tenta excluir a categoria de uma recorrência que ainda não lançou nada
-- **THEN** a API recusa dizendo que há lançamentos recorrentes com ela
+#### Scenario: Excluir cartão usado
+- **WHEN** a pessoa tenta excluir o cartão de uma recorrência que ainda não lançou nada
+- **THEN** a API recusa dizendo que há lançamentos recorrentes com ele

@@ -11,7 +11,7 @@ Os avisos de sucesso e de erro MUST NOT cobrir o menu do cabeçalho. No computad
 
 #### Scenario: Aviso no computador
 - **WHEN** a pessoa salva uma transação numa tela de 1440px
-- **THEN** o aviso aparece no canto inferior direito, e "Categorias" e "Sair" continuam visíveis
+- **THEN** o aviso aparece no canto inferior direito, e "Perfil" e "Sair" continuam visíveis
 
 #### Scenario: Aviso no celular
 - **WHEN** a pessoa salva uma transação numa tela de 390px
