@@ -28,6 +28,22 @@ export async function criarTransacao(data: TransacaoRequest) {
   return response.data as TransacaoResponse;
 }
 
+export interface LinhaImportarRequest {
+  identificador: string;
+  descricao: string;
+  valor: number;
+  tipo: TipoTransacao;
+  categoriaId: number;
+  data: string;
+  cartaoId: number | null;
+}
+
+/** Grava todas as linhas ou nenhuma. As que já tinham sido importadas voltam contadas em `repetidas`. */
+export async function importarTransacoes(linhas: LinhaImportarRequest[]) {
+  const response = await api.post("/transacoes/importar", { linhas });
+  return response.data as { importadas: number; repetidas: number };
+}
+
 export async function alterarTransacao(id: number, data: TransacaoRequest) {
   const response = await api.put(`/transacoes/${id}`, data);
   return response.data as TransacaoResponse;

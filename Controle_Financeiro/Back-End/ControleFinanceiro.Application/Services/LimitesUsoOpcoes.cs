@@ -9,6 +9,7 @@ namespace ControleFinanceiro.Application.Services
     public class LimitesUsoOpcoes
     {
         public const string Secao = "LimitesUso";
+        public const int LinhasPorImportacao = 500;
         public const string MensagemMuitasAcoes = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
 
         public int RequisicoesPorMinuto { get; set; } = 200;
@@ -28,15 +29,28 @@ namespace ControleFinanceiro.Application.Services
         public void ConferirRecorrencias(int atuais) => Conferir(atuais, Recorrencias, "lançamentos recorrentes", "algum", "outro");
         public void ConferirMetas(int atuais) => Conferir(atuais, Metas, "metas", "alguma", "outra");
 
+        /// <summary>A importação entra inteira ou não entra, então a soma é conferida antes.</summary>
+        public void ConferirImportacao(int atuais, int novas)
+        {
+            if (atuais + novas <= Transacoes)
+                return;
+
+            var cabem = Math.Max(0, Transacoes - atuais);
+            throw new OperacaoInvalidaException(
+                $"A importação passa do limite de {Numero(Transacoes)} transações. Espaço livre na conta: {Numero(cabem)}.");
+        }
+
         private static void Conferir(int atuais, int limite, string itens, string algum, string outro)
         {
             if (atuais < limite)
                 return;
 
-            // Separador de milhar escrito à mão para não depender do idioma instalado no servidor.
-            var numero = limite.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
             throw new OperacaoInvalidaException(
-                $"Você chegou ao limite de {numero} {itens}. Exclua {algum} para criar {outro}.");
+                $"Você chegou ao limite de {Numero(limite)} {itens}. Exclua {algum} para criar {outro}.");
         }
+
+        // Separador de milhar escrito à mão para não depender do idioma instalado no servidor.
+        private static string Numero(int valor) =>
+            valor.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
     }
 }

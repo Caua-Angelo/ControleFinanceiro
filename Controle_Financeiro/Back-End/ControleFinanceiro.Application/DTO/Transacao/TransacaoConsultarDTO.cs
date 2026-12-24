@@ -23,5 +23,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
 
         /// <summary>Preenchido quando a transação foi lançada por uma recorrência que ainda existe.</summary>
         public int? RecorrenciaId { get; set; }
+
+        /// <summary>Preenchido quando a transação veio de um extrato importado.</summary>
+        public string? IdentificadorImportacao { get; set; }
     }
 }

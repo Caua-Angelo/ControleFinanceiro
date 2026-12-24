@@ -86,7 +86,7 @@ As rotas abaixo representam as operações implementadas pelos controllers. As r
 | Recurso | Rota base | Operações |
 | --- | --- | --- |
 | Autenticação | `/api/auth` | `POST /login`, `POST /register`, `POST /esqueci-senha`, `POST /redefinir-senha`, `POST /confirmar-email`, `POST /enviar-confirmacao` (exige login) |
-| Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `POST /importar`, `PUT /{id}`, `DELETE /{id}` |
 | Categorias | `/api/categorias` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Cartões | `/api/Cartao` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | Compras parceladas | `/api/CompraParcelada` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |

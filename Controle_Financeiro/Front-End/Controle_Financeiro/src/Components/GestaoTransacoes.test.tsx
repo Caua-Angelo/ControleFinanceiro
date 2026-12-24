@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
-import { alterarTransacao, criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { alterarTransacao, criarTransacao, deletarTransacao, importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
 import { listarRecorrencias } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
@@ -21,6 +21,7 @@ vi.mock("../Services/TransacaoService", () => ({
   criarTransacao: vi.fn(),
   deletarTransacao: vi.fn(),
   alterarTransacao: vi.fn(),
+  importarTransacoes: vi.fn(),
 }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
@@ -383,5 +384,25 @@ describe("GestaoTransacoes: recorrentes", () => {
 
     responder([]);
     await vi.waitFor(() => expect(listarRecorrencias).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("GestaoTransacoes: importar extrato", () => {
+  it("abre a janela e, depois de importar, atualiza a lista e o Resumo", async () => {
+    vi.mocked(importarTransacoes).mockResolvedValue({ importadas: 1, repetidas: 0 });
+    const user = userEvent.setup();
+    const { onAlterou } = renderizar();
+    await screen.findAllByText("Mercado de novembro");
+
+    await user.click(screen.getByRole("button", { name: "Importar extrato" }));
+    await user.upload(screen.getByLabelText("Escolher arquivo"), new File(["Data;Descrição;Valor\n20/11/2026;Mercado de novembro;-35,00\n"], "extrato.csv"));
+    // A categoria vem do histórico; aqui ela não combina com o tipo, então é escolhida à mão.
+    await user.selectOptions(await screen.findByLabelText("Categoria", { selector: "[aria-invalid]" }), "Mercado");
+    vi.mocked(listarTransacoes).mockResolvedValue([transacao("Veio do extrato", "2026-11-20", 2, Finalidade.Despesa)]);
+    await user.click(screen.getByRole("button", { name: "Importar 1 lançamento" }));
+
+    expect((await screen.findAllByText("Veio do extrato")).length).toBeGreaterThan(0);
+    expect(onAlterou).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

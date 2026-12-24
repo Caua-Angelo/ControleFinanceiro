@@ -13,4 +13,6 @@ export interface TransacaoResponse {
   data: string;
   /** Preenchido quando a transação foi lançada por uma recorrência. */
   recorrenciaId?: number | null;
+  /** Preenchido quando a transação veio de um extrato importado. */
+  identificadorImportacao?: string | null;
 }

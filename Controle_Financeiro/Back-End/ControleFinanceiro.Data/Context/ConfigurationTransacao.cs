@@ -54,6 +54,17 @@ namespace ControleFinanceiro.Infraestructure.Data
                    .HasForeignKey(t => t.RecorrenciaId)
                    .IsRequired(false)
                    .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Property(t => t.IdentificadorImportacao)
+                   .HasMaxLength(64);
+
+            // Declarado porque o índice de baixo, que é parcial, não serve para listar as transações da conta.
+            builder.HasIndex(t => t.UsuarioId);
+
+            // Mesmo com dois pedidos ao mesmo tempo, a linha do extrato entra uma vez só em cada conta.
+            builder.HasIndex(t => new { t.UsuarioId, t.IdentificadorImportacao })
+                   .IsUnique()
+                   .HasFilter("\"IdentificadorImportacao\" IS NOT NULL");
         }
     }
 }

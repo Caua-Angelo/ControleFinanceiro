@@ -69,6 +69,20 @@ namespace ControleFinanceiro.API.Controllers
             );
         }
 
+        // POST /api/transacoes/importar
+        [HttpPost("importar")]
+        [SwaggerOperation(
+            Summary = "Importa as linhas escolhidas de um extrato",
+            Description = "Grava todas as linhas ou nenhuma. As que já foram importadas nesta conta são ignoradas.",
+            OperationId = "ImportarTransacoes")]
+        public async Task<ActionResult<TransacoesImportadasDTO>> Importar(
+            [FromBody] TransacoesImportarDTO dto)
+        {
+            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            return Ok(await _transacaoService.ImportarAsync(dto, userId));
+        }
+
         // PUT /api/transacoes/{id}
         [HttpPut("{id:int}")]
         [SwaggerOperation(

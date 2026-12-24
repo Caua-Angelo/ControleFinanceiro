@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Ler o arquivo do banco
-A aba Transações SHALL ter o botão "Importar extrato", que aceita arquivos OFX e CSV de até 2 MB e 500 linhas. O arquivo SHALL ser lido no navegador e MUST NOT ser enviado para nenhum serviço. Um arquivo que não puder ser lido SHALL gerar uma mensagem que diz o que fazer.
+A aba Transações SHALL ter o botão "Importar extrato", que aceita arquivos OFX e CSV de até 2 MB e 500 linhas. O arquivo SHALL ser lido no navegador e MUST NOT ser enviado para nenhum serviço. Linhas sem data ou sem valor, como títulos e totais, SHALL ficar de fora, e a tela SHALL dizer quantas foram. Um arquivo que não puder ser lido SHALL gerar uma mensagem que diz o que fazer.
 
 #### Scenario: Extrato da conta em OFX
 - **WHEN** a pessoa escolhe um OFX com uma entrada de 6.200,00 e uma saída de 89,90
@@ -48,7 +48,7 @@ Uma linha já importada MUST NOT ser gravada de novo na mesma conta. Uma linha p
 - **THEN** a linha pode ser lançada outra vez
 
 ### Requirement: Linhas que pedem atenção
-Pagamento de fatura, parcela de compra e estorno em cartão SHALL vir desmarcados, com o motivo ao lado. Linhas com data futura MUST NOT poder ser escolhidas.
+Pagamento de fatura, parcela de compra, estorno em cartão e linha de saldo SHALL vir desmarcados, com o motivo ao lado. Linhas com data futura MUST NOT poder ser escolhidas.
 
 #### Scenario: Pagamento de fatura
 - **WHEN** o extrato da conta tem "Pagamento de fatura"

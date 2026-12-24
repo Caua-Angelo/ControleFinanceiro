@@ -16,7 +16,7 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224001700_AdicionaMetas";
+    public override string LastMigrationId => "20261224010651_AdicionaImportacaoExtrato";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -372,6 +372,10 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("IdentificadorImportacao")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<int?>("RecorrenciaId")
                     .HasColumnType("integer");
 
@@ -393,6 +397,10 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecorrenciaId");
 
                 b.HasIndex("UsuarioId");
+
+                b.HasIndex("UsuarioId", "IdentificadorImportacao")
+                    .IsUnique()
+                    .HasFilter("\"IdentificadorImportacao\" IS NOT NULL");
 
                 b.ToTable("Transacao", "public");
             });

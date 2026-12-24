@@ -31,6 +31,9 @@
 7. **Categoria sugerida pelo histórico da própria pessoa.** Regras prontas por nome de loja errariam muito e dariam manutenção.
 8. **Pagamento de fatura vem desmarcado.** As compras do cartão já contam como despesa, então o pagamento contaria o gasto duas vezes.
 
+9. **No cartão, o sinal da compra vem da maioria das linhas.** Uns bancos escrevem a compra como positiva e outros como negativa.
+10. **A conferência mostra os valores mesmo com o olhinho fechado**, como os outros formulários. Sem eles não dá para conferir.
+
 ## Risks / Trade-offs
 
 - [O banco usa um CSV com nomes diferentes] → mensagem clara pedindo o OFX. Novos nomes entram com um arquivo de exemplo, sem dados pessoais.
