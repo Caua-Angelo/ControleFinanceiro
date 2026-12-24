@@ -13,7 +13,12 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { baixarArquivo } from "../Utils/baixarArquivo";
+import { gerarExcel } from "../Utils/exportarExcel";
+import { formatarValor } from "../Utils/formatarValor";
 
+vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
+vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
@@ -293,6 +298,21 @@ describe("Resumo com abas", () => {
 
     expect(screen.getByTestId("card-metas").textContent).toBe(antes);
     expect(antes).toMatch(/30% · faltam/);
+  });
+
+  it("Exportar começa no mês da tela e leva os mesmos totais, mesmo com filtro de tipo", async () => {
+    const user = await renderizar();
+    const naTela = (id: string) => screen.getByTestId(`valor-${id}`).textContent;
+    const esperado = ["receitas", "despesas", "investimentos", "saldo"].map(naTela);
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+
+    await user.click(screen.getByRole("button", { name: "Exportar" }));
+    expect(screen.getByLabelText("Qual mês")).toHaveValue("2026-12");
+    await user.click(screen.getByRole("button", { name: "Baixar" }));
+
+    await vi.waitFor(() => expect(baixarArquivo).toHaveBeenCalled());
+    const { totais } = vi.mocked(gerarExcel).mock.calls[0][0];
+    expect([totais.receitas, totais.despesas, totais.investimentos, totais.saldo].map((valor) => formatarValor(valor))).toEqual(esperado);
   });
 
   it("o filtro de tipo da barra também vale para o calendário", async () => {

@@ -50,6 +50,7 @@ import { CardMetas } from "../Components/CardMetas";
 import { CardOrcamento } from "../Components/CardOrcamento";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
+import { ModalExportar } from "../Components/ModalExportar";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
 import { ResumoFatura } from "../Components/ResumoFatura";
@@ -94,6 +95,7 @@ export default function RelatorioFinanceiro() {
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral.
   const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [exportarAberto, setExportarAberto] = useState(false);
 
   const trocarAba = (nova: IdAbaResumo) => {
     setParametros(
@@ -127,6 +129,9 @@ export default function RelatorioFinanceiro() {
 
   const [loadingFaturas, setLoadingFaturas] = useState(true);
 
+  // Falso se alguma consulta falhou: a tela mostra o que chegou, mas um arquivo sairia incompleto. Nulo até a primeira resposta.
+  const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
+
   const [mesFaturaSelecionado, setMesFaturaSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
 
   const [period, setPeriod] = useState<3 | 6 | 12>(6);
@@ -146,6 +151,7 @@ export default function RelatorioFinanceiro() {
 
           consultarCartoes(),
         ]);
+        setDadosCompletos([resultadoTransacoes, resultadoCompras, resultadoCartoes].every((resultado) => resultado.status === "fulfilled"));
 
         if (resultadoTransacoes.status === "fulfilled") {
           setTransacoes(resultadoTransacoes.value);
@@ -445,6 +451,7 @@ export default function RelatorioFinanceiro() {
               investimentos={totalGeralInvestimentos}
               saldo={saldoGeralFinal}
               quantidadeLancamentos={transacoesFiltradas.length}
+              onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
             />
 
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -511,6 +518,16 @@ export default function RelatorioFinanceiro() {
         )}
       </div>
       <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregarDados} />
+      {exportarAberto && (
+        <ModalExportar
+          transacoes={transacoes}
+          compras={comprasParceladas}
+          cartoes={cartoes}
+          mesDaTela={mesSelecionado}
+          dadosCompletos={dadosCompletos === true}
+          onFechar={() => setExportarAberto(false)}
+        />
+      )}
       {periodoExpandido && (
         <ModalEvolucao onFechar={() => setPeriodoExpandido(null)}>
           <CardEvolucao

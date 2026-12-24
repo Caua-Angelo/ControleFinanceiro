@@ -20,7 +20,7 @@
 
 1. **Gerar no navegador.** Os dados já estão carregados. Gerar na API gastaria a memória do plano gratuito do Render e exigiria repetir lá as regras dos totais.
 2. **Reusar as regras de mês do Resumo**, para o arquivo e a tela não discordarem.
-3. **`write-excel-file` para o Excel.** Alternativas descartadas: `exceljs`, que é bem maior e não tem versão nova desde 2024, e CSV, que abre com acentos e valores errados em algumas versões do Excel.
+3. **`write-excel-file` para o Excel.** Alternativas descartadas: `exceljs`, que é bem maior e não tem versão nova desde 2024, e CSV, que abre com acentos e valores errados em algumas versões do Excel. É usada a versão do pacote sem Web Workers, que a política de conteúdo bloqueia. O `fflate` entra só nos testes, para abrir o arquivo gerado.
 4. **`jspdf` com `jspdf-autotable` para o PDF.** Alternativa descartada: a impressão do navegador, que muda de um aparelho para outro e é ruim no celular.
 5. **Carregar os pacotes só ao tocar em "Baixar"**, para o site não ficar mais lento para abrir.
 6. **O filtro de tipo da tela não vale para o arquivo.** Um arquivo parcial, sem aviso, passaria por completo.
