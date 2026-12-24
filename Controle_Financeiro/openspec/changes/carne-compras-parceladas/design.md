@@ -21,7 +21,7 @@
 1. **Componente próprio, sem buscar dados.** `ComprasParceladas` recebe as compras da página e as ações. Alternativa: manter tudo em `GestaoTransacoes`, que já passa de mil linhas.
 2. **Folhas em grade que quebra linha.** Alternativa: uma fileira só, como no desenho original do carnê, que fica ilegível a partir de umas 12 parcelas.
 3. **A primeira compra da página já vem aberta.** Se a escolhida sair da página (filtro, exclusão ou troca de página), vale a primeira de novo.
-4. **Lado a lado a partir de 1024px, um embaixo do outro abaixo disso.** O carnê existe uma vez só na página, para leitor de tela e teclado não passarem por ele em dobro.
+4. **Lado a lado a partir de 1024px, um embaixo do outro abaixo disso.** O carnê existe uma vez só na página, para leitor de tela e teclado não passarem por ele em dobro. Abaixo de 1024px a capa encolhe para uma linha com a data, o valor total e os ícones, porque a compra logo acima já mostra o resto.
 5. **"Pagar" também nas parcelas futuras, com menos destaque.** Hoje já dá para adiantar parcela, e o desenho não pode tirar isso.
 6. **O carimbo é um botão.** O nome acessível é "Reabrir parcela N de M", e a dica ao passar o mouse diz o mesmo.
 

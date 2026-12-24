@@ -152,9 +152,10 @@ describe("Transações: layout dos cards", () => {
     expect(excluir).toHaveClass("border-despesa", "bg-white");
 
     const editarCompra = await screen.findByRole("button", { name: "Editar compra" });
-    expect(editarCompra).toHaveClass("border-tinta", "bg-white");
     expect(editarCompra).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Ver parcelas" })).toHaveClass("border-tinta", "bg-white");
-    expect(screen.getByRole("button", { name: "Excluir compra" })).toHaveClass("border-despesa", "bg-white");
+    expect(screen.getByRole("button", { name: "Excluir compra" })).toBeEnabled();
+    // As parcelas já aparecem no carnê, sem precisar abrir.
+    expect(screen.queryByRole("button", { name: "Ver parcelas" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pagar parcela 2 de 2" })).toBeInTheDocument();
   });
 });

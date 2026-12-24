@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 import { alterarTransacao, criarTransacao, deletarTransacao, importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
-import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
+import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas, marcarParcelaComoPaga, reabrirParcela } from "../Services/CompraParceladaService";
 import { listarRecorrencias } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
@@ -455,5 +455,49 @@ describe("GestaoTransacoes: importar extrato", () => {
     expect((await screen.findAllByText("Veio do extrato")).length).toBeGreaterThan(0);
     expect(onAlterou).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("GestaoTransacoes: carnê das compras parceladas", () => {
+  const paga = (id: number, compra = NOTEBOOK): CompraParceladaResponse => ({
+    ...compra,
+    parcelas: compra.parcelas.map((parcela) => (parcela.id === id ? { ...parcela, paga: true } : parcela)),
+  });
+
+  it("paga a parcela pela folha, carimba e avisa o Resumo", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValueOnce([NOTEBOOK]).mockResolvedValue([paga(1)]);
+    vi.mocked(marcarParcelaComoPaga).mockResolvedValue(undefined as never);
+    const { onAlterou } = renderizar({ lista: "parceladas" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" }));
+
+    expect(marcarParcelaComoPaga).toHaveBeenCalledWith(1);
+    expect(await screen.findByRole("button", { name: "Reabrir parcela 1 de 2" })).toHaveTextContent("Pago");
+    expect(onAlterou).toHaveBeenCalled();
+  });
+
+  it("reabre a parcela pelo carimbo", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValueOnce([paga(1)]).mockResolvedValue([NOTEBOOK]);
+    vi.mocked(reabrirParcela).mockResolvedValue(undefined as never);
+    renderizar({ lista: "parceladas" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reabrir parcela 1 de 2" }));
+
+    expect(reabrirParcela).toHaveBeenCalledWith(1);
+    expect(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" })).toBeInTheDocument();
+  });
+
+  it("mostra 6 compras por página e soma o que falta em todas as páginas", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValue(
+      Array.from({ length: 7 }, (_, i) => ({ ...NOTEBOOK, id: i + 1, descricao: `Item ${i + 1}`, dataCompra: `2026-10-${20 - i}T00:00:00` })),
+    );
+    renderizar({ lista: "parceladas" });
+
+    expect(await screen.findByTestId("resumo-parceladas")).toHaveTextContent("7 compras, R$ 2.100,00 em aberto");
+    expect(screen.getByRole("button", { name: /^Item 6/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Item 7/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getByRole("region", { name: "Carnê de Item 7" })).toBeInTheDocument();
   });
 });

@@ -30,14 +30,16 @@ import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
+import { valorEmAberto } from "../Utils/parcelas";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
-import { Button, CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "./Button";
+import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
+import { ComprasParceladas } from "./ComprasParceladas";
 import { ListaRecorrentes } from "./ListaRecorrentes";
 import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
@@ -103,7 +105,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [paginaTransacoesEscolhida, setPaginaTransacoes] = useState(1);
   const [paginaParceladasEscolhida, setPaginaParceladas] = useState(1);
   const TRANSACOES_POR_PAGINA = 6;
-  const PARCELADAS_POR_PAGINA = 3;
+  const PARCELADAS_POR_PAGINA = 6;
 
   // Trocar qualquer filtro volta para a primeira página. Ajustar durante a renderização evita um efeito só para isso.
   const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mes]);
@@ -113,8 +115,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     setPaginaTransacoes(1);
     setPaginaParceladas(1);
   }
-
-  const [comprasExpandidas, setComprasExpandidas] = useState<number[]>([]);
 
   const [parcelasProcessando, setParcelasProcessando] = useState<number[]>([]);
 
@@ -334,10 +334,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     } finally {
       setParcelasProcessando((prev) => prev.filter((id) => id !== parcelaId));
     }
-  }
-
-  function alternarExpansao(compraId: number) {
-    setComprasExpandidas((prev) => (prev.includes(compraId) ? prev.filter((id) => id !== compraId) : [...prev, compraId]));
   }
 
   function abrirModalEditar(transacao: TransacaoResponse) {
@@ -595,10 +591,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   function formatarValor(valor: number, tipo: number) {
     const sinal = tipo === 1 ? "+ " : "- ";
     return sinal + formatarMoedaComum(valor, { oculto });
-  }
-
-  function formatarMoeda(valor: number) {
-    return formatarMoedaComum(valor, { oculto });
   }
 
   function formatarData(dataISO: string) {
@@ -909,149 +901,20 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
         {/* COMPRAS PARCELADAS */}
 
-        {comprasParceladasPaginadas.map((compra) => {
-          const expandida = comprasExpandidas.includes(compra.id);
-
-          const pagas = compra.parcelas.filter((parcela) => parcela.paga).length;
-
-          const valorEmAberto = compra.parcelas.filter((parcela) => !parcela.paga).reduce((total, parcela) => total + parcela.valor, 0);
-
-          const cartao = cartoes.find((c) => c.id === compra.cartaoId);
-
-          return (
-            <article
-              key={`compra-${compra.id}`}
-              className="mb-4 overflow-hidden rounded-2xl border border-borda bg-white shadow-sm transition-shadow hover:shadow-md"
-            >
-              <div className="p-5 sm:p-6">
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-lg text-abismo wrap-break-word">{compra.descricao}</h3>
-
-                      <span className="rounded-full bg-espuma px-3 py-1 text-xs font-semibold text-abismo">Compra parcelada</span>
-                    </div>
-
-                    <p className="mt-1 text-sm text-texto-suave">
-                      Compra em {formatarData(compra.dataCompra)} · {cartao?.nome ?? "Cartão"}
-                    </p>
-                  </div>
-
-                  <div className="text-left md:text-right">
-                    <p className="font-semibold text-lg text-abismo">{formatarMoeda(compra.valorTotal)}</p>
-
-                    <p className="text-sm text-texto-suave">
-                      {compra.quantidadeParcelas} parcelas de aproximadamente {formatarMoeda(compra.valorTotal / compra.quantidadeParcelas)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                  <div className="rounded-xl border border-borda bg-espuma p-4">
-                    <p className="text-texto-suave">Parcelas pagas</p>
-
-                    <p className="font-semibold text-abismo">
-                      {pagas} de {compra.parcelas.length}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl border border-borda bg-espuma p-4">
-                    <p className="text-texto-suave">Parcelas em aberto</p>
-
-                    <p className="font-semibold text-abismo">{compra.parcelas.length - pagas}</p>
-                  </div>
-
-                  <div className="rounded-xl border border-borda bg-espuma p-4">
-                    <p className="text-texto-suave">Saldo em aberto</p>
-
-                    <p className="font-semibold text-abismo">{formatarMoeda(valorEmAberto)}</p>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-2 border-t border-borda pt-4">
-                  <button
-                    type="button"
-                    onClick={() => abrirModalEditarCompra(compra)}
-                    disabled={loadingEditar || compra.parcelas.some((parcela) => parcela.paga)}
-                    className={CLASSE_ACAO}
-                    title={compra.parcelas.some((parcela) => parcela.paga) ? "Não é possível editar uma compra com parcelas pagas" : "Editar compra"}
-                  >
-                    Editar compra
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => alternarExpansao(compra.id)}
-                    className={CLASSE_ACAO}
-                  >
-                    {expandida ? "Ocultar parcelas" : "Ver parcelas"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => excluirCompraParcelada(compra)}
-                    disabled={deletingCompraId === compra.id}
-                    className={CLASSE_ACAO_PERIGO}
-                  >
-                    {deletingCompraId === compra.id ? "Excluindo..." : "Excluir compra"}
-                  </button>
-                </div>
-              </div>
-
-              {expandida && (
-                <div className="border-t border-borda bg-espuma/80 p-4 sm:p-5">
-                  <h4 className="font-semibold text-abismo mb-3">Parcelas</h4>
-
-                  <div className="space-y-2">
-                    {compra.parcelas
-
-                      .slice()
-
-                      .sort((a, b) => a.numero - b.numero)
-
-                      .map((parcela) => (
-                        <div
-                          key={parcela.id}
-                          className="flex flex-col gap-3 rounded-xl border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div>
-                            <p className="font-medium text-abismo">
-                              Parcela {parcela.numero}/{compra.quantidadeParcelas}
-                            </p>
-
-                            <p className="text-sm text-texto-suave">Vencimento: {formatarData(parcela.dataVencimento)}</p>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-3">
-                            <span className="font-semibold text-abismo">{formatarMoeda(parcela.valor)}</span>
-
-                            <span
-                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                parcela.paga ? "bg-receita/10 text-receita" : "bg-amber-100 text-amber-800"
-                              }`}
-                            >
-                              {parcela.paga ? "Paga" : "Em aberto"}
-                            </span>
-
-                            <button
-                              type="button"
-                              disabled={parcelasProcessando.includes(parcela.id)}
-                              onClick={() => alternarPagamento(parcela.id, parcela.paga)}
-                              className={`rounded-lg px-3 py-2 text-sm font-medium text-white disabled:opacity-60 ${
-                                parcela.paga ? "bg-tinta hover:bg-tinta-escura" : "bg-abismo hover:bg-oceano"
-                              }`}
-                            >
-                              {parcelasProcessando.includes(parcela.id) ? "Salvando..." : parcela.paga ? "Reabrir parcela" : "Marcar como paga"}
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              )}
-            </article>
-          );
-        })}
+        {comprasParceladasOrdenadas.length > 0 && (
+          <ComprasParceladas
+            compras={comprasParceladasPaginadas}
+            quantidade={comprasParceladasOrdenadas.length}
+            totalEmAberto={comprasParceladasOrdenadas.reduce((total, compra) => total + valorEmAberto(compra), 0)}
+            cartoes={cartoes}
+            parcelasProcessando={parcelasProcessando}
+            excluindoId={deletingCompraId}
+            edicaoBloqueada={loadingEditar}
+            onAlternarPagamento={alternarPagamento}
+            onEditar={abrirModalEditarCompra}
+            onExcluir={excluirCompraParcelada}
+          />
+        )}
 
         {comprasParceladasOrdenadas.length > 0 && tipoLancamento !== "normais" && (
           <div className="mb-4 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 sm:flex-row">
