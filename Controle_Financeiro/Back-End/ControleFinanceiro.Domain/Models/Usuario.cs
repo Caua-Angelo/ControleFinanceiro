@@ -57,6 +57,14 @@ namespace ControleFinanceiro.Domain.Models
 
         public void ConfirmarEmail(DateTime agora) => EmailConfirmadoEm ??= agora;
 
+        /// <summary>Troca por um e-mail já confirmado pelo link e encerra as sessões abertas, que guardam o e-mail antigo.</summary>
+        public void TrocarEmail(string novoEmail, DateTime agora)
+        {
+            ValidateDomain(Nome, DataNascimento, novoEmail);
+            EmailConfirmadoEm = agora;
+            VersaoSessao++;
+        }
+
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
         public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 

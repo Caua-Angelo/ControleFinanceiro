@@ -31,6 +31,9 @@ public class FilaEmailTests
 
     private sealed class ConfirmacaoFalsa : IConfirmacaoEmailService
     {
+        public Task<ResultadoEnvioConfirmacao> SolicitarTrocaAsync(
+            int usuarioId, string novoEmail, string senha, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public List<string> Cadastros { get; } = new();
 
         public Task ProcessarCadastroAsync(string email, CancellationToken cancellationToken = default)

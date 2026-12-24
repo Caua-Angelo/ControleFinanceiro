@@ -76,6 +76,20 @@ public class EmailSenderTests
     }
 
     [Fact]
+    public async Task EmailTroca_TemLinkEValidade_EOLogNaoRegistraDadosInteiros()
+    {
+        EmailTroca.Corpo("Fulano", Link).Should().Contain(Link).And.Contain("24 horas").And.Contain("pode ignorar");
+        EmailTroca.CorpoAviso("Fulano").Should().Contain("foi trocado").And.Contain("Se não foi você");
+        var logger = new ListaLogger<LogEmailSender>();
+
+        await new LogEmailSender(logger).EnviarLinkTrocaEmailAsync("fulano@exemplo.com", "Fulano", Link);
+        await new LogEmailSender(logger).EnviarAvisoTrocaEmailAsync("fulano@exemplo.com", "Fulano");
+
+        logger.Mensagens.Should().HaveCount(2);
+        logger.Tudo.Should().NotContain("AbCdEfGhIjKlMnOp").And.NotContain("fulano@exemplo.com");
+    }
+
+    [Fact]
     public async Task SmtpEmailSender_ComPasta_GravaOEmailComoArquivo()
     {
         var pasta = Path.Combine(Path.GetTempPath(), "cf-emails-" + Guid.NewGuid());

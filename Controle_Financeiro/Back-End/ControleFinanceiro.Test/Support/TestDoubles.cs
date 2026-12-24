@@ -36,7 +36,9 @@ public sealed class RelogioFixo : TimeProvider
 public sealed class EmailSenderFalso : IEmailSender
 {
     public List<(string Destinatario, string Nome, string Link)> Enviados { get; } = new();
+    public List<string> AvisosDeTroca { get; } = new();
     public bool Falhar { get; set; }
+    public bool FalharAviso { get; set; }
 
     public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default)
     {
@@ -49,6 +51,18 @@ public sealed class EmailSenderFalso : IEmailSender
 
     public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
         EnviarLinkRecuperacaoSenhaAsync(destinatario, nome, link, cancellationToken);
+
+    public Task EnviarLinkTrocaEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+        EnviarLinkRecuperacaoSenhaAsync(destinatario, nome, link, cancellationToken);
+
+    public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default)
+    {
+        if (FalharAviso)
+            throw new System.Net.Mail.SmtpException("provedor fora do ar");
+        lock (AvisosDeTroca)
+            AvisosDeTroca.Add(destinatario);
+        return Task.CompletedTask;
+    }
 
     public string UltimoToken()
     {

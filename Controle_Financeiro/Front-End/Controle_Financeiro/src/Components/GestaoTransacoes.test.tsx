@@ -82,7 +82,7 @@ beforeEach(() => {
     { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
   ]);
   vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
-  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.test", emailConfirmado: true });
+  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test", emailConfirmado: true });
 });
 
 afterEach(() => vi.clearAllMocks());

@@ -16,7 +16,7 @@ vi.mock("../Services/AuthService", async (original) => ({
 
 const consultar = vi.mocked(getUsuarioLogado);
 const enviar = vi.mocked(enviarConfirmacao);
-const conta = (emailConfirmado: boolean) => ({ id: 1, nome: "Ana", idade: 30, email: "ana@teste.com", emailConfirmado });
+const conta = (emailConfirmado: boolean) => ({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado });
 
 async function abrir() {
   render(

@@ -27,6 +27,7 @@ public sealed class ConfirmacaoEmailServiceTests : IDisposable
         _servico = new ConfirmacaoEmailService(
             new UsuarioRepository(_context),
             new TokenConfirmacaoEmailRepository(_context),
+            new TokenRecuperacaoSenhaRepository(_context),
             _email,
             _opcoes,
             new RecuperacaoSenhaOpcoes { FrontendBaseUrl = "https://site.test/" },
@@ -152,6 +153,43 @@ public sealed class ConfirmacaoEmailServiceTests : IDisposable
 
         _email.Enviados.Should().ContainSingle().Which.Destinatario.Should().Be("nova@exemplo.com");
         (await _context.Usuario.Select(u => u.Email).ToListAsync()).Should().Equal("nova@exemplo.com");
+    }
+
+    [Fact]
+    public async Task Troca_LinkVencidoOuSubstituido_DeixaOEmailAntigo()
+    {
+        await PrepararSenhaAsync();
+        await _servico.SolicitarTrocaAsync(_usuario.Id, "errado@exemplo.com", "senha1234");
+        var substituido = _email.UltimoToken();
+        await _servico.SolicitarTrocaAsync(_usuario.Id, "novo@exemplo.com", "senha1234");
+        var ultimo = _email.UltimoToken();
+
+        await RecusadoAsync(substituido);
+        _relogio.Avancar(TimeSpan.FromHours(24));
+        await RecusadoAsync(ultimo);
+
+        _usuario.Email.Should().Be("fulano@exemplo.com");
+        _email.AvisosDeTroca.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Troca_FalhaNoAviso_NaoDesfazATroca_ENaoRegistraOsEmails()
+    {
+        await PrepararSenhaAsync();
+        await _servico.SolicitarTrocaAsync(_usuario.Id, "novo@exemplo.com", "senha1234");
+        _email.FalharAviso = true;
+
+        await _servico.ConfirmarAsync(_email.UltimoToken());
+
+        _usuario.Email.Should().Be("novo@exemplo.com");
+        _logger.Tudo.Should().Contain("SmtpException").And.NotContain("@exemplo.com");
+    }
+
+    private async Task PrepararSenhaAsync()
+    {
+        _usuario.AlterarSenha(BCrypt.Net.BCrypt.HashPassword("senha1234"));
+        _usuario.ConfirmarEmail(_relogio.Agora.UtcDateTime);
+        await _context.SaveChangesAsync();
     }
 
     private async Task RecusadoAsync(string token)

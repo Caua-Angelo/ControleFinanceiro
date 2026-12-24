@@ -87,14 +87,7 @@ namespace ControleFinanceiro.API.Controllers
             var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             // Sem o cancelamento da requisição: desistir no meio do envio não pode descontar o e-mail do limite.
-            return await _confirmacaoEmailService.EnviarAsync(usuarioId) switch
-            {
-                ResultadoEnvioConfirmacao.MuitosPedidos => StatusCode(
-                    StatusCodes.Status429TooManyRequests, new { mensagem = ConfirmacaoEmailOpcoes.MensagemMuitosPedidos }),
-                ResultadoEnvioConfirmacao.Indisponivel => StatusCode(
-                    StatusCodes.Status429TooManyRequests, new { mensagem = ConfirmacaoEmailOpcoes.MensagemEnvioIndisponivel }),
-                _ => NoContent(),
-            };
+            return RespostaEnvioLink.De(await _confirmacaoEmailService.EnviarAsync(usuarioId));
         }
     }
 }

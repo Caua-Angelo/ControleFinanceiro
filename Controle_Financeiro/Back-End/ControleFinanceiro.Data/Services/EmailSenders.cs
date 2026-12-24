@@ -56,6 +56,33 @@ namespace ControleFinanceiro.Infra.Data.Services
             """;
     }
 
+    public static class EmailTroca
+    {
+        public const string Assunto = "Confirme seu novo e-mail – Octapod";
+        public const string AssuntoAviso = "O e-mail da sua conta foi trocado – Octapod";
+
+        public static string Corpo(string nome, string link) =>
+            $"""
+            Olá, {nome}!
+
+            Recebemos um pedido para usar este e-mail na sua conta do Octapod.
+            Para concluir a troca, abra o link abaixo e clique em "Confirmar e-mail". Ele vale por 24 horas e só pode ser usado uma vez:
+
+            {link}
+
+            Se não foi você que pediu, pode ignorar este e-mail: nada muda.
+            """;
+
+        public static string CorpoAviso(string nome) =>
+            $"""
+            Olá, {nome}!
+
+            O e-mail da sua conta do Octapod foi trocado. A partir de agora, entre com o e-mail novo e a mesma senha.
+
+            Se não foi você, responda a este e-mail.
+            """;
+    }
+
     /// <summary>
     /// Envia por SMTP (Brevo em produção). Com Email:PickupDirectory, grava o e-mail como arquivo .eml
     /// nessa pasta em vez de enviar, para testes locais.
@@ -93,6 +120,12 @@ namespace ControleFinanceiro.Infra.Data.Services
 
         public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
             EnviarAsync(destinatario, EmailConfirmacao.Assunto, EmailConfirmacao.Corpo(nome, link), cancellationToken);
+
+        public Task EnviarLinkTrocaEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            EnviarAsync(destinatario, EmailTroca.Assunto, EmailTroca.Corpo(nome, link), cancellationToken);
+
+        public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default) =>
+            EnviarAsync(destinatario, EmailTroca.AssuntoAviso, EmailTroca.CorpoAviso(nome), cancellationToken);
 
         private async Task EnviarAsync(string destinatario, string assunto, string corpo, CancellationToken cancellationToken)
         {
@@ -135,6 +168,12 @@ namespace ControleFinanceiro.Infra.Data.Services
 
         public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
             RegistrarAsync("confirmação", destinatario, link);
+
+        public Task EnviarLinkTrocaEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("troca de e-mail", destinatario, link);
+
+        public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("aviso de troca de e-mail", destinatario, "nenhum");
 
         private Task RegistrarAsync(string tipo, string destinatario, string link)
         {

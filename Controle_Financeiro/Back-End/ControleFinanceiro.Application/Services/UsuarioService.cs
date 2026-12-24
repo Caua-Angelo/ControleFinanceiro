@@ -45,7 +45,7 @@ namespace ControleFinanceiro.Application.Services
         
         public async Task<UsuarioConsultarDTO> UpdateAsync(int id, UsuarioAlterarDTO dto)
         {
-            var usuario = await _usuarioRepository.GetByIdAsync(id);
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
                 throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 

@@ -8,6 +8,13 @@ namespace ControleFinanceiro.Application.Services
         public const string MensagemNaoConfirmado = "Confirme seu e-mail para continuar.";
         public const string MensagemLinkInvalido = "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro.";
         public const string MensagemMuitosPedidos = "Você já pediu vários links. Olhe o spam ou tente de novo em uma hora.";
+        /// <summary>Maior e-mail que existe na prática.</summary>
+        public const int TamanhoMaximoEmail = 254;
+
+        public const string MensagemSenhaIncorreta = "Senha incorreta.";
+        public const string MensagemEmailInvalido = "O e-mail informado não é válido.";
+        public const string MensagemMesmoEmail = "Este já é o e-mail da sua conta.";
+        public const string MensagemEmailJaCadastrado = "E-mail já cadastrado.";
         public const string MensagemEnvioIndisponivel = "Não conseguimos enviar o link agora. Tente de novo mais tarde.";
 
         /// <summary>Desligada, ninguém é bloqueado e o cadastro não envia link.</summary>

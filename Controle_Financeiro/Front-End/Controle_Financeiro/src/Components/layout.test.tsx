@@ -42,11 +42,12 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
   });
 
-  it("mostra no menu do computador só Categorias e Sair, sem Resumo, Transações e Cartões", () => {
+  it("mostra no menu do computador só Categorias, Perfil e Sair, sem Resumo, Transações e Cartões", () => {
     renderizar();
 
     const banner = screen.getByRole("banner");
     expect(within(banner).getByRole("link", { name: "Categorias" })).toBeInTheDocument();
+    expect(within(banner).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
     expect(within(banner).getByRole("button", { name: "Sair" })).toBeInTheDocument();
     for (const nome of ["Resumo", "Transações", "Cartões"]) {
       expect(within(banner).queryByRole("link", { name: nome })).not.toBeInTheDocument();
@@ -61,7 +62,7 @@ describe("Layout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const menu = screen.getByTestId("menu-mobile");
 
-    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Categorias"]);
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Categorias", "Perfil"]);
     expect(within(menu).getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 

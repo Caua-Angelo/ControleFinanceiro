@@ -2,18 +2,18 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { confirmarEmail } from "../Services/AuthService";
+import { confirmarEmail, logout } from "../Services/AuthService";
 import { erroDaApi } from "../test/erroDaApi";
 import { ConfirmarEmailPage } from "./ConfirmarEmailPage";
 
-vi.mock("../Services/AuthService", () => ({ confirmarEmail: vi.fn() }));
+vi.mock("../Services/AuthService", () => ({ confirmarEmail: vi.fn(), logout: vi.fn() }));
 
 const confirmar = vi.mocked(confirmarEmail);
 
-function renderizar(hash: string) {
-  window.history.replaceState(null, "", `/confirmar-email${hash}`);
+function renderizar(hash: string, busca = "") {
+  window.history.replaceState(null, "", `/confirmar-email${busca}${hash}`);
   render(
-    <MemoryRouter initialEntries={["/confirmar-email"]}>
+    <MemoryRouter initialEntries={[`/confirmar-email${busca}`]}>
       <Routes>
         <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
         <Route path="/" element={<p>início</p>} />
@@ -27,6 +27,7 @@ const clicar = (nome: string) => userEvent.click(screen.getByRole("button", { na
 describe("ConfirmarEmailPage", () => {
   beforeEach(() => {
     confirmar.mockReset();
+    vi.mocked(logout).mockReset();
   });
   afterEach(() => window.history.replaceState(null, "", "/"));
 
@@ -45,8 +46,28 @@ describe("ConfirmarEmailPage", () => {
 
     expect(confirmar).toHaveBeenCalledWith("abc123");
     expect(await screen.findByRole("status")).toHaveTextContent("E-mail confirmado.");
+    expect(logout).not.toHaveBeenCalled();
     await clicar("Entrar no Octapod");
     expect(screen.getByText("início")).toBeInTheDocument();
+  });
+
+  it("no link de troca, sai da sessão antiga e pede para entrar com o e-mail novo", async () => {
+    confirmar.mockResolvedValue();
+    renderizar("#token=abc123", "?troca=1");
+    expect(screen.getByText("Falta só um clique para trocar o e-mail da sua conta")).toBeInTheDocument();
+    await clicar("Confirmar e-mail");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("E-mail trocado. Entre com o e-mail novo e a mesma senha.");
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it("troca recusada mantém a sessão e mostra o motivo", async () => {
+    confirmar.mockRejectedValue(erroDaApi(409, "E-mail já cadastrado."));
+    renderizar("#token=abc123", "?troca=1");
+    await clicar("Confirmar e-mail");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail já cadastrado.");
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it("link recusado mostra a mensagem da API e oferece entrar", async () => {

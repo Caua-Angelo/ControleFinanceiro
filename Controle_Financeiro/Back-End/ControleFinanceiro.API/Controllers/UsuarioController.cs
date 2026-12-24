@@ -1,8 +1,10 @@
 ﻿using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.API.Seguranca;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Swashbuckle.AspNetCore.Annotations;
 
 namespace ControleFinanceiro.API.Controllers
@@ -13,10 +15,12 @@ namespace ControleFinanceiro.API.Controllers
     public class UsuarioController : ControllerBase
     {
         private readonly IUsuarioService _usuarioService;
+        private readonly IConfirmacaoEmailService _confirmacaoEmailService;
 
-        public UsuarioController(IUsuarioService usuarioService)
+        public UsuarioController(IUsuarioService usuarioService, IConfirmacaoEmailService confirmacaoEmailService)
         {
             _usuarioService = usuarioService;
+            _confirmacaoEmailService = confirmacaoEmailService;
         }
 
         [HttpGet("me")]
@@ -58,6 +62,20 @@ namespace ControleFinanceiro.API.Controllers
             var usuario = await _usuarioService.UpdateAsync(userId, dto);
             usuario.EmailConfirmado = true; // Sem confirmação, a requisição não chega aqui.
             return Ok(usuario);
+        }
+
+        [HttpPost("me/email")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
+        [SwaggerOperation(
+         Summary = "Pede a troca do e-mail da conta",
+         Description = "Confere a senha atual e envia um link ao e-mail novo. O e-mail da conta só muda quando o link é confirmado.",
+         OperationId = "TrocarEmail")]
+        public async Task<IActionResult> TrocarEmail([FromBody] TrocarEmailRequestDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            // Sem o cancelamento da requisição, como no link de confirmação do cadastro.
+            return RespostaEnvioLink.De(await _confirmacaoEmailService.SolicitarTrocaAsync(usuarioId, dto.NovoEmail, dto.Senha));
         }
 
         [HttpDelete("me")]
