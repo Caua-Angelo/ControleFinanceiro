@@ -30,6 +30,9 @@ namespace ControleFinanceiro.Domain.Models
         public int? RecorrenciaId { get; private set; }
         public Recorrencia? Recorrencia { get; private set; }
 
+        /// <summary>Preenchido quando a transação veio de um extrato. Impede importar a mesma linha duas vezes.</summary>
+        public string? IdentificadorImportacao { get; private set; }
+
         protected Transacao() { }
 
         public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
@@ -44,6 +47,19 @@ namespace ControleFinanceiro.Domain.Models
             {
                 Recorrencia = recorrencia
             };
+
+        /// <summary>Transação lida de um extrato. O identificador é o resumo SHA-256 da linha, em hexadecimal.</summary>
+        public static Transacao DoExtrato(string identificador, string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Usuario usuario, DateOnly data, Cartao? cartao)
+        {
+            DomainExceptionValidation.When(
+                !Regex.IsMatch(identificador ?? string.Empty, @"\A[0-9a-f]{64}\z"),
+                "O identificador da linha importada é inválido.");
+
+            return new(descricao, valor, tipo, categoria, usuario, data, cartao)
+            {
+                IdentificadorImportacao = identificador
+            };
+        }
 
         public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
         {

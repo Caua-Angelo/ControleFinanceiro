@@ -26,6 +26,7 @@ public sealed class PostgresMigrationFixture
     public const string OrcamentosMigration = "20261223233438_AdicionaOrcamentos";
     public const string TrocaEmailMigration = "20261224000527_AdicionaTrocaEmail";
     public const string MetasMigration = "20261224001700_AdicionaMetas";
+    public const string ImportacaoMigration = "20261224010651_AdicionaImportacaoExtrato";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 

@@ -10,6 +10,8 @@ public interface ITransacaoService
 
     Task<TransacaoConsultarDTO> AddAsync(TransacaoCriarDTO dto, int userId);
 
+    Task<TransacoesImportadasDTO> ImportarAsync(TransacoesImportarDTO dto, int userId);
+
     Task<TransacaoConsultarDTO> UpdateAsync(int id, TransacaoAtualizarDTO dto, int userId);
 
     Task DeleteAsync(int id, int userId);

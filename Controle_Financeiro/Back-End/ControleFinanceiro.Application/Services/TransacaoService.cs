@@ -91,6 +91,61 @@ namespace ControleFinanceiro.Application.Services
             return _mapper.Map<TransacaoConsultarDTO>(transacao);
         }
 
+        public async Task<TransacoesImportadasDTO> ImportarAsync(TransacoesImportarDTO dto, int userId)
+        {
+            var linhas = dto.Linhas ?? [];
+            if (linhas.Count is 0 or > LimitesUsoOpcoes.LinhasPorImportacao)
+                throw new DadoInvalidoException($"Escolha de 1 a {LimitesUsoOpcoes.LinhasPorImportacao} linhas para importar.");
+
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(userId)
+                ?? throw new OperacaoInvalidaException("Usuário não encontrado.");
+
+            var identificadores = linhas.Select(l => l.Identificador).ToHashSet();
+            var importados = await _transacaoRepository.ListarImportadosAsync(userId, identificadores);
+            var novas = linhas
+                .DistinctBy(l => l.Identificador)
+                .ExceptBy(importados, l => l.Identificador)
+                .ToList();
+
+            if (novas.Count > 0)
+            {
+                _limites.ConferirImportacao(await _transacaoRepository.ContarAsync(userId), novas.Count);
+                await _transacaoRepository.ImportarAsync(await MontarImportacaoAsync(novas, usuario));
+            }
+
+            return new TransacoesImportadasDTO { Importadas = novas.Count, Repetidas = linhas.Count - novas.Count };
+        }
+
+        private async Task<List<Transacao>> MontarImportacaoAsync(List<LinhaImportarDTO> linhas, Usuario usuario)
+        {
+            // Muitas linhas usam as mesmas categorias e cartões: cada um é buscado uma vez só.
+            var categorias = new Dictionary<int, Categoria>();
+            foreach (var id in linhas.Select(l => l.CategoriaId).Distinct())
+                categorias[id] = await _categoriaRepository.GetByIdAsync(id, usuario.Id)
+                    ?? throw new OperacaoInvalidaException("Categoria não encontrada.");
+
+            var cartoes = new Dictionary<int, Cartao?>();
+            foreach (var id in linhas.Select(l => l.CartaoId).OfType<int>().Distinct())
+                cartoes[id] = await ObterCartaoAsync(id, usuario.Id);
+
+            var transacoes = new List<Transacao>();
+            foreach (var linha in linhas)
+            {
+                try
+                {
+                    transacoes.Add(Transacao.DoExtrato(
+                        linha.Identificador, linha.Descricao, linha.Valor, linha.Tipo, categorias[linha.CategoriaId],
+                        usuario, linha.Data, linha.CartaoId is { } cartaoId ? cartoes[cartaoId] : null));
+                }
+                catch (DomainExceptionValidation ex)
+                {
+                    // Sem o nome da linha, a pessoa não saberia qual corrigir entre centenas.
+                    throw new DomainExceptionValidation($"Linha \"{linha.Descricao}\": {ex.Message}");
+                }
+            }
+            return transacoes;
+        }
+
         public async Task<TransacaoConsultarDTO> UpdateAsync(int id, TransacaoAtualizarDTO dto, int userId)
         {
             var transacao = await _transacaoRepository.GetByIdAsync(id);

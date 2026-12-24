@@ -39,6 +39,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Button, CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "./Button";
 import { CardSecao } from "./CardSecao";
 import { ListaRecorrentes } from "./ListaRecorrentes";
+import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
 import { IconeLista } from "./IconesSecao";
 
@@ -88,6 +89,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [filtroCategoriaId, setFiltroCategoriaId] = useState<number | "">("");
 
   const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [importacaoAberta, setImportacaoAberta] = useState(false);
 
   const verRecorrentes = tipoLancamento === "recorrentes";
 
@@ -668,6 +670,13 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setImportacaoAberta(true)}
+              className="inline-flex items-center justify-center rounded-lg border border-borda bg-white px-4 py-2.5 text-sm font-bold text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+            >
+              Importar extrato
+            </button>
             <button
               type="button"
               onClick={() => setCadastroAberto(true)}
@@ -1333,6 +1342,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           document.body,
         )}
       <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={aoCriar} />
+      {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={aoCriar} />}
     </>
   );
 }

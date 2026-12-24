@@ -31,7 +31,9 @@ public sealed class RecorrenciasMigrationTests
         await migrator.MigrateAsync(PostgresMigrationFixture.RecorrenciasMigration);
         context.ChangeTracker.Clear();
 
-        (await context.Transacao.AsNoTracking().SingleAsync()).Should().Match<Transacao>(t => t.Descricao == "Mercado" && t.RecorrenciaId == null);
+        // Só as colunas que já existem nesta migration: o modelo atual pode ter outras.
+        (await context.Transacao.Select(t => new { t.Descricao, t.RecorrenciaId }).SingleAsync())
+            .Should().BeEquivalentTo(new { Descricao = "Mercado", RecorrenciaId = (int?)null });
 
         await migrator.MigrateAsync(PostgresMigrationFixture.ConfirmacaoEmailMigration);
 

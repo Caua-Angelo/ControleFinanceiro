@@ -1,7 +1,9 @@
 ﻿using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
+using ControleFinanceiro.Domain.Validation;
 using ControleFinanceiro.Infraestructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ControleFinanceiro.Infra.Data.Repositories
 {
@@ -54,6 +56,32 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public async Task<int> ContarAsync(int usuarioId)
         {
             return await _context.Set<Transacao>().CountAsync(x => x.UsuarioId == usuarioId);
+        }
+
+        public Task<List<string>> ListarImportadosAsync(int usuarioId, IReadOnlyCollection<string> identificadores) =>
+            _context.Transacao
+                .Where(t => t.UsuarioId == usuarioId
+                    && t.IdentificadorImportacao != null
+                    && identificadores.Contains(t.IdentificadorImportacao))
+                .Select(t => t.IdentificadorImportacao!)
+                .ToListAsync();
+
+        public async Task ImportarAsync(IEnumerable<Transacao> transacoes)
+        {
+            _context.Transacao.AddRange(transacoes);
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_Transacao_UsuarioId_IdentificadorImportacao"
+            })
+            {
+                // Dois pedidos iguais no mesmo instante passam pela conferência; quem recusa o segundo é o banco.
+                throw new OperacaoInvalidaException("Este extrato acabou de ser importado. Atualize a página.", ex);
+            }
         }
 
         public async Task AddAsync(Transacao transacao)

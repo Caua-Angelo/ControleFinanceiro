@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import type { Extrato, LinhaArquivo } from "./extrato";
+import { limparDescricao, montarLinhas, sugerirCategoria, type DadosDaConta } from "./linhasDoExtrato";
+import type { TransacaoComCartao } from "./mesesLancamento";
+
+const HOJE = "2026-12-24";
+const NUBANK = 10;
+
+const transacao = (dados: Partial<TransacaoComCartao>): TransacaoComCartao => ({
+  id: 1,
+  descricao: "Mercado Central",
+  valor: 50,
+  tipo: TipoTransacao.Despesa,
+  usuarioId: 1,
+  usuarioNome: "Cauã",
+  categoriaId: 2,
+  categoriaDescricao: "Mercado",
+  finalidadeCategoria: Finalidade.Despesa,
+  data: "2026-10-01T00:00:00",
+  ...dados,
+});
+
+const dados = (mudancas: Partial<DadosDaConta> = {}): DadosDaConta => ({
+  transacoes: [],
+  compras: [],
+  categorias: [
+    { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
+    { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
+    { id: 3, descricao: "Lazer", finalidade: Finalidade.Despesa },
+  ],
+  cartoes: [{ id: NUBANK, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }],
+  ...mudancas,
+});
+
+const linha = (descricao: string, valor: number, data = "2026-12-09", codigo = ""): LinhaArquivo => ({ data, descricao, valor, codigo, conta: "" });
+const extrato = (linhas: LinhaArquivo[], formato: Extrato["formato"] = "ofx"): Extrato => ({ formato, cartao: false, linhas, ignoradas: 0 });
+const montar = (linhas: LinhaArquivo[], mudancas: Partial<DadosDaConta> = {}, cartaoId: number | null = null) =>
+  montarLinhas(extrato(linhas), cartaoId, dados(mudancas), HOJE);
+
+describe("montarLinhas", () => {
+  it("o sinal vira o tipo e a categoria vem do histórico", async () => {
+    const linhas = await montar([linha("Salário", 6200), linha("MERCADO CENTRAL", -89.9)], { transacoes: [transacao({})] });
+    expect(linhas).toMatchObject([
+      { valor: 6200, tipo: TipoTransacao.Receita, categoriaId: null, escolhida: true, aviso: null },
+      { valor: 89.9, tipo: TipoTransacao.Despesa, categoriaId: 2, escolhida: true, aviso: null },
+    ]);
+  });
+
+  it("bloqueia a linha já importada e a de data futura", async () => {
+    const linhas = [linha("Luz", -10), linha("Internet", -20, "2026-12-25")];
+    const [luz] = await montar(linhas);
+    // A transação importada pode ter sido editada depois.
+    const transacoes = [transacao({ descricao: "Energia", valor: 11, identificadorImportacao: luz.identificador })];
+
+    expect(await montar(linhas, { transacoes })).toMatchObject([
+      { bloqueada: true, escolhida: false, aviso: "Já importado" },
+      { bloqueada: true, escolhida: false, aviso: "Data futura" },
+    ]);
+  });
+
+  it("avisa quando há lançamento de mesmo valor e tipo a até 3 dias", async () => {
+    const aviso = async (mudancas: Partial<TransacaoComCartao>) =>
+      (await montar([linha("Farmácia", -89.9)], { transacoes: [transacao({ descricao: "Remédio", valor: 89.9, ...mudancas })] }))[0];
+
+    expect(await aviso({ data: "2026-12-06T00:00:00" })).toMatchObject({ escolhida: false, bloqueada: false, aviso: "Pode já estar lançado: Remédio, 06/12" });
+    expect((await aviso({ data: "2026-12-05T00:00:00" })).aviso).toBeNull();
+    expect((await aviso({ data: "2026-12-09T00:00:00", valor: 89.91 })).aviso).toBeNull();
+    expect((await aviso({ data: "2026-12-09T00:00:00", tipo: TipoTransacao.Receita })).aviso).toBeNull();
+  });
+
+  it("um lançamento existente explica uma linha só", async () => {
+    const linhas = await montar([linha("Ônibus", -5), linha("Ônibus", -5)], {
+      transacoes: [transacao({ descricao: "Ônibus", valor: 5, data: "2026-12-09T00:00:00" })],
+    });
+    expect(linhas.map((l) => l.escolhida)).toEqual([false, true]);
+  });
+
+  it("a linha já importada não serve de parecido para outra compra igual", async () => {
+    const primeira = [linha("Ônibus", -5)];
+    const [importada] = await montar(primeira);
+    const linhas = await montar([...primeira, linha("Ônibus", -5)], {
+      transacoes: [transacao({ descricao: "Ônibus", valor: 5, data: "2026-12-09T00:00:00", identificadorImportacao: importada.identificador })],
+    });
+    expect(linhas.map((l) => l.aviso)).toEqual(["Já importado", null]);
+  });
+
+  it("no cartão, compara com a fatura inteira, inclusive as parcelas", async () => {
+    const transacoes = [transacao({ descricao: "Jogo", valor: 30, data: "2026-11-11T00:00:00", cartaoId: NUBANK })];
+    const compras = [
+      {
+        id: 1, descricao: "Mesa", valorTotal: 200, quantidadeParcelas: 2, dataCompra: "2026-11-11", cartaoId: NUBANK, categoriaId: 2,
+        parcelas: [{ id: 1, numero: 1, valor: 100, dataVencimento: "2026-12-17T00:00:00", paga: false }],
+      },
+    ];
+    const linhas = [linha("Steam", -30, "2026-12-05"), linha("Loja de móveis", -100, "2026-12-01"), linha("Steam", -30, "2026-12-15")];
+
+    expect((await montar(linhas, { transacoes, compras }, NUBANK)).map((l) => l.aviso)).toEqual([
+      "Pode já estar lançado: Jogo, 11/11",
+      "Pode já estar lançado: Mesa (1 de 2), 17/12",
+      null, // Depois do fechamento: é a fatura de janeiro.
+    ]);
+    expect((await montar(linhas, { transacoes, compras })).every((l) => l.aviso === null)).toBe(true);
+  });
+
+  it("desmarca pagamento de fatura e saldo na conta", async () => {
+    const linhas = await montar([
+      linha("Pagamento de fatura", -900), linha("PAGTO CARTÃO CRÉDITO", -901), linha("SALDO DO DIA", 100), linha("Pagamento de boleto", -80), linha("Compra no débito 1/2", -7),
+    ]);
+    expect(linhas.map((l) => l.aviso)).toEqual([
+      "As compras já contam no cartão", "As compras já contam no cartão", "Parece um saldo, não um lançamento", null, null,
+    ]);
+  });
+
+  it("desmarca parcela, estorno e pagamento no cartão", async () => {
+    const linhas = await montar(
+      [linha("Notebook - Parcela 2/10", -350), linha("Curso 1 de 3", -40), linha("Estorno Loja", 20), linha("Pagamento recebido", 900), linha("Jantar", -60)],
+      {},
+      NUBANK,
+    );
+    expect(linhas.map((l) => l.aviso)).toEqual([
+      "Parcela: cadastre como compra parcelada", "Parcela: cadastre como compra parcelada", "Estorno ou crédito no cartão", "Pagamento da fatura, não é uma receita", null,
+    ]);
+  });
+
+  it("no cartão, aceita bancos que escrevem a compra como positiva", async () => {
+    const linhas = [linha("Jantar", 60), linha("Mercado", 40), linha("Pagamento recebido", -900)];
+    const tipos = (await montar(linhas, {}, NUBANK)).map((l) => l.tipo);
+    expect(tipos).toEqual([TipoTransacao.Despesa, TipoTransacao.Despesa, TipoTransacao.Receita]);
+
+    const [unica] = await montarLinhas(extrato([linha("Jantar", 60), linha("Pagamento", -60)], "csv"), NUBANK, dados(), HOJE);
+    expect(unica.tipo).toBe(TipoTransacao.Despesa);
+  });
+
+  it("o identificador não muda entre leituras e separa linhas, contas e cartões", async () => {
+    const linhas = [linha("Ônibus", -5), linha("Ônibus", -5), linha("Ônibus", -5, "2026-12-09", "X1")];
+    const ids = async (cartaoId: number | null = null, conta = "") =>
+      (await montar(linhas.map((l) => ({ ...l, conta })), {}, cartaoId)).map((l) => l.identificador);
+
+    const primeira = await ids();
+    expect(primeira).toEqual(await ids());
+    expect(new Set(primeira).size).toBe(3);
+    expect(primeira.every((id) => /^[0-9a-f]{64}$/.test(id))).toBe(true);
+    expect(await ids(NUBANK)).not.toContain(primeira[0]);
+    expect(await ids(null, "260/1")).not.toContain(primeira[0]);
+  });
+});
+
+describe("sugerirCategoria", () => {
+  it("usa o lançamento mais recente do mesmo tipo, com categoria que ainda serve", () => {
+    const transacoes = [
+      transacao({ categoriaId: 2, data: "2026-10-01T00:00:00" }),
+      transacao({ categoriaId: 3, data: "2026-11-01T00:00:00" }),
+      transacao({ categoriaId: 99, data: "2026-12-01T00:00:00" }),
+    ];
+    expect(sugerirCategoria("mercado central", TipoTransacao.Despesa, dados({ transacoes }))).toBe(3);
+    expect(sugerirCategoria("mercado central", TipoTransacao.Receita, dados({ transacoes }))).toBeNull();
+    expect(sugerirCategoria("Outra loja", TipoTransacao.Despesa, dados({ transacoes }))).toBeNull();
+  });
+});
+
+describe("limparDescricao", () => {
+  it.each([
+    ["PAG*LOJA/SP", "PAG LOJA SP"],
+    ["  Açaí   (centro) - R$ 5,00 + 1 ", "Açaí (centro) - R 5,00 + 1"],
+    ["A1", "Lançamento A1"],
+    ["***", "Lançamento"],
+    ["x".repeat(150), "x".repeat(100)],
+  ])("%s vira %s", (texto, limpa) => expect(limparDescricao(texto)).toBe(limpa));
+});
