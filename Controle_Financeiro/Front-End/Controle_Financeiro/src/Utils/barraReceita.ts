@@ -19,3 +19,9 @@ export function partesDaBarra(receita: number, despesa: number): PartesDaBarra {
     percentualGasto: receita > 0 ? (despesa / receita) * 100 : null,
   };
 }
+
+/** O que sobrou da receita depois das despesas e dos investimentos, arredondado para centavos; negativo quando faltou. */
+export function sobraDoMes(receita: number, despesa: number, investimento: number): number {
+  // O "+ 0" troca -0 por 0, para não aparecer "-R$ 0,00".
+  return Math.round((receita - despesa - investimento) * 100) / 100 + 0;
+}

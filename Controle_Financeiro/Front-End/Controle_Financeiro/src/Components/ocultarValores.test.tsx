@@ -97,12 +97,13 @@ describe("valores escondidos nas telas de consulta", () => {
 
 describe("valores escondidos nos gráficos", () => {
   it("DadosDoMes e CustomTooltip mostram R$ •••• e ••%", () => {
-    const { container } = render(<DadosDoMes receita={1000} despesa={600} investimento={100} percentualGasto={160} />);
+    const { container } = render(<DadosDoMes receita={1000} despesa={600} investimento={500} percentualGasto={160} />);
     semValoresNaTela(container);
-    expect(screen.getAllByText("R$ ••••")).toHaveLength(3);
+    expect(screen.getAllByText("R$ ••••")).toHaveLength(4);
     // Sem o número, a cor de alerta também não pode entregar que passou da receita.
     expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("••%");
     expect(screen.getByTestId("percentual-gasto")).not.toHaveClass("text-despesa");
+    expect(screen.getByTestId("sobrou-no-mes")).not.toHaveClass("text-despesa");
 
     const dica = render(<CustomTooltip active label="11/26" payload={[{ dataKey: "receita", value: 1000, name: "Receita", payload: { receita: 1000, despesa: 600 } }]} />);
     semValoresNaTela(dica.container);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partesDaBarra } from "./barraReceita";
+import { partesDaBarra, sobraDoMes } from "./barraReceita";
 
 describe("partesDaBarra", () => {
   it("pinta de vermelho só a parte da receita que foi gasta", () => {
@@ -20,5 +20,20 @@ describe("partesDaBarra", () => {
 
   it("mostra a barra toda verde quando não houve despesa", () => {
     expect(partesDaBarra(800, 0)).toEqual({ gasto: 0, sobra: 800, percentualGasto: 0 });
+  });
+});
+
+describe("sobraDoMes", () => {
+  it("desconta despesas e investimentos da receita", () => {
+    expect(sobraDoMes(6200, 2900, 500)).toBe(2800);
+  });
+
+  it("fica negativa quando gastos e investimentos passam da receita", () => {
+    expect(sobraDoMes(1000, 700, 500)).toBe(-200);
+  });
+
+  it("fecha em zero exato com centavos quebrados", () => {
+    expect(sobraDoMes(0.3, 0.1, 0.2)).toBe(0);
+    expect(sobraDoMes(0.8, 0.7, 0.1)).toBe(0);
   });
 });
