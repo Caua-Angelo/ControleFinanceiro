@@ -77,12 +77,12 @@ A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela 
 
 #### Scenario: Caixinha com os dados do mês clicado
 - **WHEN** o usuário clica, toca ou aperta Enter num mês do gráfico no modal
-- **THEN** o Período muda para esse mês, o modal continua aberto e abre nele uma caixinha com o nome do mês, Receitas, Despesas, Investimentos e o % da receita gasto, sem ficar cortada, no celular e no computador
+- **THEN** o Período muda para esse mês, o modal continua aberto e abre nele uma caixinha com o nome do mês, Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês, sem ficar cortada, no celular e no computador
 - **AND** a caixinha fecha com o botão de fechar, com Esc ou clicando fora dela, sem fechar o modal
 
 #### Scenario: Caixinha no mini card da Visão geral
 - **WHEN** o usuário, no celular, toca num mês do mini card "Evolução · 6 meses" da Visão geral
-- **THEN** o Período muda para esse mês e abre dentro do mini card a caixinha com o nome do mês, Receitas, Despesas, Investimentos e o % da receita gasto, sem sair do card
+- **THEN** o Período muda para esse mês e abre dentro do mini card a caixinha com o nome do mês, Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês, sem sair do card
 - **AND** ela fecha com o botão de fechar, com Esc ou clicando fora dela
 
 #### Scenario: Toque confortável e sem cortes no celular
@@ -103,11 +103,11 @@ A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela 
 - **THEN** a tela de cartões é aberta
 
 ### Requirement: Dados do mês ao passar o mouse no mini card
-No computador, passar o mouse ou pôr o foco do teclado num mês do mini card "Evolução · 6 meses" da Visão geral SHALL mostrar uma dica com o nome do mês, Receitas, Despesas, Investimentos e o % da receita gasto, que some ao tirar o mouse ou o foco. No computador, o clique num mês MUST apenas escolher o Período, sem abrir a caixinha. No celular, o toque SHALL escolher o mês e abrir a caixinha.
+No computador, passar o mouse ou pôr o foco do teclado num mês do mini card "Evolução · 6 meses" da Visão geral SHALL mostrar uma dica com o nome do mês, Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês, que some ao tirar o mouse ou o foco. No computador, o clique num mês MUST apenas escolher o Período, sem abrir a caixinha. No celular, o toque SHALL escolher o mês e abrir a caixinha.
 
 #### Scenario: Dica ao passar o mouse no mini card
 - **WHEN** o usuário, no computador, passa o mouse sobre novembro de 2026 no mini card "Evolução · 6 meses"
-- **THEN** aparece uma dica com "Novembro de 2026", Receitas, Despesas, Investimentos e o % da receita gasto
+- **THEN** aparece uma dica com "Novembro de 2026", Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês
 - **AND** a dica some quando o mouse sai do mês, sem mudar o Período
 
 #### Scenario: Dica pelo teclado
@@ -308,3 +308,18 @@ A aba "Visão geral" SHALL mostrar o card "Metas" abaixo do card "Orçamento". E
 #### Scenario: Conta sem metas
 - **WHEN** a conta não tem metas
 - **THEN** o card mostra uma explicação curta e o botão "Nova meta"
+
+### Requirement: Quanto sobrou no mês
+Os dados do mês, na dica e na caixinha do mini card e do gráfico expandido, SHALL mostrar "Sobrou no mês" abaixo do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
+
+#### Scenario: Mês com sobra
+- **WHEN** o mês tem R$ 6.200,00 de receitas, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
+- **THEN** a dica mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
+
+#### Scenario: Mês em que faltou dinheiro
+- **WHEN** despesas e investimentos somam R$ 200,00 a mais que as receitas
+- **THEN** "Sobrou no mês" mostra -R$ 200,00 em vermelho
+
+#### Scenario: Valores escondidos
+- **WHEN** os valores estão escondidos pelo olhinho
+- **THEN** "Sobrou no mês" mostra "R$ ••••", sem a cor vermelha
