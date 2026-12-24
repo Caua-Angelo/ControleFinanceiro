@@ -71,3 +71,10 @@ Todos os limites de velocidade e de quantidade SHALL poder ser mudados por vari�
 #### Scenario: Limite aumentado
 - **WHEN** a API sobe com uma variável que aumenta o limite de cartões para 50
 - **THEN** a conta pode criar até 50 cartões, sem mudança no código
+
+### Requirement: Quantidade máxima de metas
+Cada conta SHALL ter no máximo 20 metas, com o mesmo comportamento dos outros limites de quantidade.
+
+#### Scenario: Limite de metas
+- **WHEN** uma conta com 20 metas tenta criar outra
+- **THEN** a API responde 409 com uma mensagem que diz o limite, e nada é gravado
