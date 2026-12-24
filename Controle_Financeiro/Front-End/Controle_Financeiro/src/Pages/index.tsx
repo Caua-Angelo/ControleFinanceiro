@@ -31,6 +31,7 @@ import { isMesDisponivel, mesesComLancamento, temLancamentoAposAno } from "../Ut
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
 import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
+import { BotaoVersao } from "../Components/BotaoVersao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Pagina } from "../Components/Pagina";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
@@ -439,6 +440,7 @@ export default function RelatorioFinanceiro() {
           >
             Limpar
           </button>
+          {aba === "visao-geral" && <BotaoVersao />}
         </div>
       </section>
 

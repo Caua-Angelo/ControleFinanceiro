@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { AxiosError } from "axios";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as versao from "../Services/VersaoService";
 import { VersaoPage } from "./VersaoPage";
@@ -28,8 +28,11 @@ function erroDaApi(status: number) {
 
 async function abrir() {
   render(
-    <MemoryRouter>
-      <VersaoPage />
+    <MemoryRouter initialEntries={["/versao"]}>
+      <Routes>
+        <Route path="/versao" element={<VersaoPage />} />
+        <Route path="/" element={<p>Visão geral aberta</p>} />
+      </Routes>
     </MemoryRouter>,
   );
   await act(async () => {
@@ -60,6 +63,16 @@ describe("VersaoPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Tudo em produção");
     expect(within(screen.getByRole("listitem", { name: "API" })).getByText("Atualizado")).toBeInTheDocument();
     expect(within(screen.getByRole("listitem", { name: "Site" })).getByText(/^PR 75, /)).toBeInTheDocument();
+  });
+
+  it("o ícone do Octapod volta para a Visão geral", async () => {
+    await abrir();
+
+    const link = screen.getByRole("link", { name: "Voltar para a Visão geral" });
+    expect(within(link).getByRole("img", { name: "Octapod" })).toBeInTheDocument();
+    await act(async () => link.click());
+
+    expect(screen.getByText("Visão geral aberta")).toBeInTheDocument();
   });
 
   it("com a API atrasada, avisa e atualiza sozinha quando o Render termina", async () => {

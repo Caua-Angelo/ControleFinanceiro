@@ -9,6 +9,7 @@ import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarMetas } from "../Services/MetaService";
 import { listarOrcamentos } from "../Services/OrcamentoService";
+import { buscarCommitDaApi } from "../Services/VersaoService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -21,6 +22,7 @@ vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
+vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn().mockRejectedValue(new Error("404")) }));
 vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
@@ -122,6 +124,15 @@ afterEach(() => {
 });
 
 describe("Resumo com abas", () => {
+  it("mostra o botão Versão ao dono só na Visão geral", async () => {
+    vi.mocked(buscarCommitDaApi).mockResolvedValueOnce("abc");
+    const user = await renderizar();
+    expect(await screen.findByRole("link", { name: "Versão" })).toHaveAttribute("href", "/versao");
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(screen.queryByRole("link", { name: "Versão" })).not.toBeInTheDocument();
+  });
+
   it("abre na Visão geral, com o total da fatura sem centavos na aba Cartões", async () => {
     await renderizar();
 
