@@ -14,7 +14,7 @@ Todo texto que identifica o site para o usuário SHALL usar o nome "Octapod": t�
 - **THEN** a aba do navegador mostra um título que começa com "Octapod"
 
 #### Scenario: Cabeçalho e rodapé das telas logadas
-- **WHEN** o usuário logado abre o Resumo, Categorias, Transações ou Cartões
+- **WHEN** o usuário logado abre o Resumo, Transações, Perfil ou Cartões
 - **THEN** o cabeçalho e o rodapé mostram "Octapod"
 - **AND** o texto "Controle Financeiro" não aparece na página
 
@@ -44,7 +44,7 @@ O site SHALL servir um favicon com o símbolo do Octapod, tanto no ambiente loca
 As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gráficos) SHALL vir da paleta do Octapod, definida em um único lugar. Uma mudança de cor na paleta MUST se refletir em todas as telas sem editar cada tela.
 
 #### Scenario: Botão principal em telas diferentes
-- **WHEN** o usuário vê o botão principal no login, em Transações e em Categorias
+- **WHEN** o usuário vê o botão principal no login, em Transações e em Cartões
 - **THEN** os três têm a mesma cor de fundo e a mesma cor ao passar o mouse
 
 #### Scenario: Gráficos do Resumo
@@ -70,11 +70,11 @@ Todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e t
 - **THEN** o texto dos links tem contraste de pelo menos 4,5:1 com o fundo do cabeçalho
 
 ### Requirement: Mesmos destinos no menu do computador e do celular
-O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Categorias, Perfil e Sair. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo.
+O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Perfil e Sair. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo, nem Categorias, porque a tela não existe mais.
 
 #### Scenario: Cartões no celular
 - **WHEN** o usuário abre o menu em uma tela estreita
-- **THEN** aparecem "Categorias", "Perfil" e "Sair", e não aparecem "Resumo", "Transações" nem "Cartões"
+- **THEN** aparecem "Perfil" e "Sair", e não aparecem "Resumo", "Transações", "Cartões" nem "Categorias"
 - **AND** a tela de cartões é aberta pela aba "Cartões" do Resumo, no botão "Gerenciar cartões →"
 
 ### Requirement: Idioma da página

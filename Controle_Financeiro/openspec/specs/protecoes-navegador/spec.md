@@ -42,7 +42,7 @@ Em produção, a API SHALL liberar chamadas do navegador apenas para o endereço
 A API SHALL mostrar ao usuário apenas mensagens escritas pelo próprio sistema. Para qualquer outro erro, ela SHALL responder "Erro interno no servidor." e guardar o detalhe no log.
 
 #### Scenario: Regra do sistema
-- **WHEN** um pedido desrespeita uma regra, como excluir uma categoria com transações
+- **WHEN** um pedido desrespeita uma regra, como excluir um cartão com lançamentos recorrentes
 - **THEN** a resposta traz a mensagem da regra
 
 #### Scenario: Erro inesperado
