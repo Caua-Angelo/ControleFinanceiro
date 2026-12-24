@@ -115,7 +115,7 @@ Na lista de Cartões, um cartão sem imagem SHALL mostrar um ícone de cartão n
 - **THEN** a imagem do cartão fica acima do nome, e o nome usa a largura toda do card
 
 ### Requirement: Botões de ação iguais nas listas
-Os botões de ação das listas (Editar, Excluir e Ver parcelas) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações e Cartões: contorno e fundo branco, roxo para Editar e Ver parcelas, vermelho para Excluir. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela.
+Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações e Cartões: contorno e fundo branco, roxo para Editar, vermelho para Excluir. No carnê das compras parceladas, Editar e Excluir SHALL ser botões de ícone com nome acessível. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela e à próxima parcela a pagar.
 
 #### Scenario: Editar e Excluir em telas diferentes
 - **WHEN** o usuário compara o botão Editar de Cartões com o de Transações
