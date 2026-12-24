@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { CalendarioMes } from "./CalendarioMes";
 import type { LancamentoDoDia, TipoEtiqueta } from "../Utils/calendario";
+import type { PagamentoDeFatura } from "../Utils/fatura";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 let n = 0;
 const item = (data: string, descricao: string, valor: number, tipo: TipoEtiqueta): LancamentoDoDia => ({ chave: `t-${++n}`, data, descricao, valor, tipo });
@@ -116,5 +118,71 @@ describe("CalendarioMes", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={[]} hoje="2026-12-20" modoLista />);
 
     expect(screen.getByText("Nenhum lançamento neste mês.")).toBeInTheDocument();
+  });
+});
+
+describe("CalendarioMes: feriados e faturas", () => {
+  const NUBANK: PagamentoDeFatura = { chave: "f-1", cartaoNome: "Nubank", total: 480, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13" };
+  const MERCADO = item("2026-10-13", "Mercado", 180, "saida");
+  const outubro = () => render(<CalendarioMes mes="2026-10" lancamentos={[MERCADO]} pagamentos={[NUBANK]} hoje="2026-12-20" />);
+
+  afterEach(() => {
+    act(() => definirValoresVisiveis(true));
+    localStorage.clear();
+  });
+
+  it("marca o feriado com o nome, também para o leitor de tela, e diferencia o fim de semana", () => {
+    outubro();
+
+    expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toBeInTheDocument();
+    expect(dia("2026-10-12")).toHaveAccessibleName("12 de outubro, feriado (N. Sra. Aparecida): sem lançamentos");
+    expect(dia("2026-10-10")).toHaveClass("bg-borda/50");
+    expect(dia("2026-10-13")).toHaveClass("bg-espuma");
+  });
+
+  it("mostra a fatura no dia de pagar, antes dos lançamentos, e explica a mudança ao clicar", async () => {
+    outubro();
+
+    expect(within(dia("2026-10-10")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
+    const etiquetas = [...dia("2026-10-13").querySelectorAll<HTMLElement>("[data-tipo]")].map((e) => e.dataset.tipo);
+    expect(etiquetas).toEqual(["fatura", "saida"]);
+    expect(dia("2026-10-13")).toHaveAccessibleName("13 de outubro: 1 fatura para pagar, 1 lançamento");
+
+    await userEvent.click(dia("2026-10-13"));
+    const lista = screen.getByTestId("lista-do-dia");
+    expect(lista).toHaveTextContent("Fatura Nubank de outubro");
+    expect(lista).toHaveTextContent("Vencimento dia 10, sábado. Dia 12 é feriado.");
+  });
+
+  it("a fatura aparece em Todos e Cartão, e some nos outros filtros", async () => {
+    outubro();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cartão" }));
+    expect(within(dia("2026-10-13")).getByText("Fatura Nubank")).toBeInTheDocument();
+    for (const filtro of ["Entradas", "Saídas", "Investimentos"]) {
+      await userEvent.click(screen.getByRole("button", { name: filtro }));
+      expect(screen.queryByText("Fatura Nubank")).not.toBeInTheDocument();
+    }
+  });
+
+  it("o olhinho esconde o valor da fatura", () => {
+    act(() => definirValoresVisiveis(false));
+    outubro();
+
+    expect(within(dia("2026-10-13")).getByText("Fatura Nubank").parentElement).toHaveTextContent("R$ ••••");
+  });
+
+  it("na lista do celular a fatura cria o dia dela, e o feriado sozinho não cria", () => {
+    render(<CalendarioMes mes="2026-10" lancamentos={[]} pagamentos={[NUBANK]} hoje="2026-12-20" modoLista />);
+
+    const dias = screen.getAllByTestId("dia-lista");
+    expect(dias).toHaveLength(1);
+    expect(dias[0]).toHaveTextContent(/ter, 13\/10.*Fatura Nubank de outubro/i);
+  });
+
+  it("na lista do celular o feriado com lançamento mostra o nome", () => {
+    render(<CalendarioMes mes="2026-10" lancamentos={[item("2026-10-12", "Cinema", 38, "saida")]} hoje="2026-12-20" modoLista />);
+
+    expect(screen.getByTestId("dia-lista")).toHaveTextContent("N. Sra. Aparecida");
   });
 });

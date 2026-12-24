@@ -14,6 +14,7 @@ import type { CartaoResponse } from "../Services/CartaoService";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { cores } from "../theme/cores";
 import { indiceDoClique } from "../Utils/colunaClicada";
+import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
@@ -252,6 +253,8 @@ export function CardFatura({
 
               if (!cartao) return null;
 
+              const motivo = fatura ? motivoDoAdiamento(fatura.vencimento) : null;
+
               return (
                 <>
                   {/* Cabeçalho da fatura */}
@@ -266,6 +269,13 @@ export function CardFatura({
                           ? "Atualizando lançamentos..."
                           : `${fatura?.compras.length ?? 0} ${fatura?.compras.length === 1 ? "lançamento" : "lançamentos"} nesta fatura`}
                       </p>
+
+                      {!loadingFaturas && fatura && (
+                        <p data-testid="pagamento-fatura" className="mt-1 text-xs text-abismo/65">
+                          <span className="font-semibold text-abismo">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
+                          {motivo && <span className="block">{motivo}</span>}
+                        </p>
+                      )}
                     </div>
 
                     <div className="shrink-0 text-right">

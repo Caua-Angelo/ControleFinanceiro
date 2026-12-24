@@ -41,7 +41,7 @@ import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo } from "../Utils/orcamento";
-import { comprasDasFaturas, faturasDoMes, somarCompras } from "../Utils/fatura";
+import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
@@ -374,6 +374,12 @@ export default function RelatorioFinanceiro() {
     return lancamentosDoMes(transacoesDoTipo, comprasDoTipo, mesSelecionado);
   }, [transacoes, comprasParceladas, mesSelecionado, tipoSelecionado]);
 
+  // As faturas aparecem no dia de pagar; como são despesas, somem quando a barra filtra outro tipo.
+  const pagamentosCalendario = useMemo(() => {
+    if (mesSelecionado === TODOS_OS_MESES || (tipoSelecionado !== "todos" && tipoSelecionado !== 2)) return [];
+    return pagamentosDoMes(comprasNasFaturas, cartoes, mesSelecionado);
+  }, [comprasNasFaturas, cartoes, mesSelecionado, tipoSelecionado]);
+
   const hoje = dayjs().format("YYYY-MM-DD");
   const { oculto } = useValoresVisiveis();
 
@@ -463,7 +469,7 @@ export default function RelatorioFinanceiro() {
                     Escolha um mês para ver o calendário de lançamentos.
                   </p>
                 ) : (
-                  <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} hoje={hoje} modoLista={telaCelular} />
+                  <CalendarioMes key={mesSelecionado} mes={mesSelecionado} lancamentos={lancamentosCalendario} pagamentos={pagamentosCalendario} hoje={hoje} modoLista={telaCelular} />
                 )}
                 <CardOrcamento mes={mesSelecionado} despesas={despesasDoMes} />
                 <CardMetas />

@@ -122,6 +122,11 @@ describe("etiquetasDoDia e valorCurto", () => {
     expect(etiquetasDoDia([item(1)])).toMatchObject({ visiveis: [item(1)], restantes: 0 });
   });
 
+  it("põe as faturas antes dos lançamentos, dentro do mesmo limite de 2", () => {
+    expect(etiquetasDoDia([item(1), item(2)], ["nubank"])).toEqual({ faturas: ["nubank"], visiveis: [item(1)], restantes: 1 });
+    expect(etiquetasDoDia([item(1)], ["nubank", "inter", "itau"])).toEqual({ faturas: ["nubank", "inter"], visiveis: [], restantes: 2 });
+  });
+
   it("escreve o valor curto com sinal e centavos só quando há", () => {
     expect(valorCurto({ valor: 6200, tipo: "entrada" })).toBe("+6.200");
     expect(valorCurto({ valor: 1800, tipo: "saida" })).toBe("−1.800");

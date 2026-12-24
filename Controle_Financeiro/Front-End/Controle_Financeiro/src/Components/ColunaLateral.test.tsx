@@ -224,8 +224,8 @@ describe("MiniEvolucao no computador (com mouse)", () => {
 
 describe("ResumoFatura", () => {
   const faturas = [
-    { cartaoId: 1, cartaoNome: "Nubank", total: 810.15, quantidade: 3, compras: [{ descricaoCompra: "Notebook (parcela)" }, { descricaoCompra: "Jantar" }, { descricaoCompra: "Feira" }] },
-    { cartaoId: 2, cartaoNome: "Itaú Personnalité", total: 400, quantidade: 1, compras: [{ descricaoCompra: "Hotel" }] },
+    { cartaoId: 1, cartaoNome: "Nubank", total: 810.15, quantidade: 3, compras: [{ descricaoCompra: "Notebook (parcela)" }, { descricaoCompra: "Jantar" }, { descricaoCompra: "Feira" }], pagamento: "2027-01-11" },
+    { cartaoId: 2, cartaoNome: "Itaú Personnalité", total: 400, quantidade: 1, compras: [{ descricaoCompra: "Hotel" }], pagamento: "2027-01-15" },
   ];
 
   it("mostra o total, o total por cartão e os nomes das compras", async () => {
@@ -238,6 +238,7 @@ describe("ResumoFatura", () => {
     expect(screen.getByTestId("total-resumo-fatura").textContent?.replace(/\s/g, " ")).toBe("R$ 1.210,15");
     expect(within(secao).getByText("Nubank · 3 compras")).toBeInTheDocument();
     expect(within(secao).getByText("Itaú Personnalité · 1 compra")).toBeInTheDocument();
+    expect(within(secao).getAllByRole("listitem").map((item) => within(item).getByText(/^Pagar até/).textContent)).toEqual(["Pagar até seg, 11/01", "Pagar até sex, 15/01"]);
     expect(within(secao).getByText("Notebook (parcela) · Jantar · Feira · +1")).toBeInTheDocument();
 
     await userEvent.click(within(secao).getByRole("button", { name: "Parceladas →" }));

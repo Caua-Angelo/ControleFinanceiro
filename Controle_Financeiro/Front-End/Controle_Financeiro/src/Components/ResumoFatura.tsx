@@ -1,3 +1,4 @@
+import { dataComDiaDaSemana } from "../Utils/diasUteis";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { nomesDasCompras } from "../Utils/resumo";
@@ -8,6 +9,8 @@ export interface FaturaDoCartao {
   total: number;
   quantidade: number;
   compras: Array<{ descricaoCompra: string }>;
+  /** Dia em que a fatura é paga, "YYYY-MM-DD". */
+  pagamento: string;
 }
 
 interface ResumoFaturaProps {
@@ -46,8 +49,11 @@ export function ResumoFatura({ mes, total, faturas, carregando = false, onParcel
             <li key={fatura.cartaoId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <span className="flex min-w-0 items-center gap-2">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${PONTOS[indice % PONTOS.length]}`} aria-hidden="true" />
-                <span className="truncate text-abismo" title={fatura.cartaoNome}>
-                  {fatura.cartaoNome} · {fatura.quantidade} {fatura.quantidade === 1 ? "compra" : "compras"}
+                <span className="min-w-0">
+                  <span className="block truncate text-abismo" title={fatura.cartaoNome}>
+                    {fatura.cartaoNome} · {fatura.quantidade} {fatura.quantidade === 1 ? "compra" : "compras"}
+                  </span>
+                  <span className="block text-xs text-texto-suave">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
                 </span>
               </span>
               <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-abismo">{formatarValor(fatura.total, { oculto })}</span>

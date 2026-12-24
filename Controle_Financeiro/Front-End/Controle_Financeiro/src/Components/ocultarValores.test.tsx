@@ -69,7 +69,7 @@ describe("valores escondidos nas telas de consulta", () => {
       <ResumoFatura
         mes="nov/26"
         total={1210}
-        faturas={[{ cartaoId: 1, cartaoNome: "Nubank", total: 1210, quantidade: 2, compras: [{ descricaoCompra: "Notebook" }] }]}
+        faturas={[{ cartaoId: 1, cartaoNome: "Nubank", total: 1210, quantidade: 2, compras: [{ descricaoCompra: "Notebook" }], pagamento: "2026-11-10" }]}
         onParceladas={vi.fn()}
         onVerFatura={vi.fn()}
       />,

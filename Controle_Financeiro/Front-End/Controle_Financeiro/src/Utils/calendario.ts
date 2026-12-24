@@ -95,10 +95,10 @@ export function filtrarLancamentos(lancamentos: LancamentoDoDia[], filtro: Filtr
   return filtro === "todos" ? lancamentos : lancamentos.filter((item) => item.tipo === filtro);
 }
 
-/** Lançamentos agrupados pela data "YYYY-MM-DD", na ordem em que vieram. */
-export function agruparPorDia(lancamentos: LancamentoDoDia[]): Map<string, LancamentoDoDia[]> {
-  const mapa = new Map<string, LancamentoDoDia[]>();
-  lancamentos.forEach((item) => {
+/** Itens agrupados pela data "YYYY-MM-DD", na ordem em que vieram. */
+export function agruparPorDia<T extends { data: string }>(itens: T[]): Map<string, T[]> {
+  const mapa = new Map<string, T[]>();
+  itens.forEach((item) => {
     const lista = mapa.get(item.data) ?? [];
     lista.push(item);
     mapa.set(item.data, lista);
@@ -106,9 +106,14 @@ export function agruparPorDia(lancamentos: LancamentoDoDia[]): Map<string, Lanca
   return mapa;
 }
 
-/** No quadrinho do dia cabem `maximo` etiquetas; o resto vira "+N". */
-export function etiquetasDoDia(lancamentos: LancamentoDoDia[], maximo = 2) {
-  return { visiveis: lancamentos.slice(0, maximo), restantes: Math.max(lancamentos.length - maximo, 0) };
+/** No quadrinho do dia cabem `maximo` etiquetas, as faturas a pagar primeiro; o resto vira "+N". */
+export function etiquetasDoDia<P>(lancamentos: LancamentoDoDia[], pagamentos: P[] = [], maximo = 2) {
+  const faturas = pagamentos.slice(0, maximo);
+  return {
+    faturas,
+    visiveis: lancamentos.slice(0, maximo - faturas.length),
+    restantes: Math.max(pagamentos.length + lancamentos.length - maximo, 0),
+  };
 }
 
 /** Sinal de cada tipo: só entrada soma. */
