@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { Marca } from "../Components/Marca";
 import {
   buscarCommitDaApi,
@@ -180,7 +181,14 @@ export function VersaoPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
-        <Marca tamanho={34} className="text-abismo" textoClassName="text-lg" />
+        <Link
+          to="/"
+          aria-label="Voltar para a Visão geral"
+          title="Voltar para a Visão geral"
+          className="inline-block rounded-lg transition hover:opacity-80 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+        >
+          <Marca tamanho={34} className="text-abismo" textoClassName="text-lg" />
+        </Link>
 
         {estado.tipo === "carregando" && (
           <p role="status" className="mt-5 text-sm text-texto-suave">
