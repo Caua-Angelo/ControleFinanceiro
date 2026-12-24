@@ -31,6 +31,20 @@ describe("MiniEvolucao", () => {
     expect(parseInt(investimento.style.height)).toBeGreaterThan(0);
   });
 
+  it.each([
+    ["6 meses", 6],
+    ["12 meses", 12],
+  ])("deixa o investimento com a mesma largura da coluna de receita e despesa em %s", (_nome, quantidade) => {
+    const dados = Array.from({ length: quantidade }, (_, i) => ({ chave: `2026-${String(i + 1).padStart(2, "0")}`, receita: 5000, gasto: 2000, sobra: 3000, investimento: 500 }));
+    render(<MiniEvolucao dados={dados} selecionado="2026-03" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+
+    const larguras = (elemento: Element | null | undefined) => [...(elemento?.classList ?? [])].filter((classe) => /(^|:)w-/.test(classe));
+    const mes = screen.getAllByTestId("mini-mes")[2];
+    const coluna = larguras(mes.querySelector('[data-parte="gasto"]')?.parentElement);
+    expect(coluna.length).toBeGreaterThan(0);
+    expect(larguras(mes.querySelector('[data-parte="investimento"]'))).toEqual(coluna);
+  });
+
   it("escolhe o mês e o período, sem deixar escolher mês indisponível", async () => {
     const onEscolher = vi.fn();
     const onPeriodo = vi.fn();
@@ -127,7 +141,7 @@ describe("MiniEvolucao com 12 meses", () => {
     const nomes = screen.getAllByTestId("nome-mini-mes");
     const visiveis = nomes.filter((nome) => !nome.classList.contains("invisible")).map((nome) => nome.textContent);
     expect(visiveis).toEqual(["fev", "abr", "jun", "ago", "out", "dez", "fev", "abr"]);
-    expect(screen.getAllByTestId("mini-mes")[11].querySelector("[data-parte=gasto]")?.parentElement).toHaveClass("w-2.5");
+    expect(screen.getAllByTestId("mini-mes")[11].querySelector("[data-parte=gasto]")?.parentElement).toHaveClass("w-1.5", "sm:w-2");
   });
 
   it("com até 10 colunas mostra o nome de todos os meses", () => {

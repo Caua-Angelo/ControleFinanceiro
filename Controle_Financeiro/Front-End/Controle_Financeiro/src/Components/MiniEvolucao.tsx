@@ -44,6 +44,8 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   const idDica = useId();
   // Mais de 10 colunas (12 meses + os futuros) num card estreito: barras finas e nome de um mês sim, um não.
   const denso = dados.length > 10;
+  // Receita/despesa e investimento usam a mesma largura, como no gráfico grande.
+  const larguraDaColuna = denso ? "w-1.5 sm:w-2" : "w-3 sm:w-3.5";
   const indiceSelecionado = Math.max(0, dados.findIndex((mes) => mes.chave === selecionado));
   const { oculto } = useValoresVisiveis();
   const [mesDaDica, setMesDaDica] = useState<string | null>(null);
@@ -126,11 +128,11 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
             >
               <span className={`flex items-end gap-0.5 ${ativo ? "" : "opacity-45 group-enabled:group-hover:opacity-80"}`}>
-                <span className={`flex flex-col-reverse overflow-hidden rounded-t ${denso ? "w-2.5" : "w-4 sm:w-5"}`}>
+                <span className={`flex flex-col-reverse overflow-hidden rounded-t ${larguraDaColuna}`}>
                   <span data-parte="gasto" className="block bg-despesa" style={{ height: altura(mes.gasto) }} />
                   <span data-parte="sobra" className="block bg-receita" style={{ height: mes.sobra > 0 ? altura(mes.gasto + mes.sobra) - altura(mes.gasto) : 0 }} />
                 </span>
-                <span data-parte="investimento" className={`block rounded-t bg-investimento ${denso ? "w-1" : "w-1.5"}`} style={{ height: altura(mes.investimento) }} />
+                <span data-parte="investimento" className={`block rounded-t bg-investimento ${larguraDaColuna}`} style={{ height: altura(mes.investimento) }} />
               </span>
               <span data-testid="nome-mini-mes" className={`text-[11px] ${ativo ? "font-bold text-abismo" : "text-texto-suave"} ${nomeVisivel ? "" : "invisible"}`}>
                 {nome.format("MMM")}
