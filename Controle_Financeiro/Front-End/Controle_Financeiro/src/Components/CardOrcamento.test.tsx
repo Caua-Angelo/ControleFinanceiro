@@ -31,10 +31,11 @@ async function abrirModal() {
 
 beforeEach(() => {
   vi.mocked(consultarCategoria).mockResolvedValue([
-    { id: 1, descricao: "Mercado", finalidade: Finalidade.Despesa },
     { id: 2, descricao: "Lazer", finalidade: Finalidade.Despesa },
-    { id: 3, descricao: "Transporte", finalidade: Finalidade.Despesa },
+    { id: 1, descricao: "Mercado", finalidade: Finalidade.Despesa },
     { id: 4, descricao: "Saúde", finalidade: Finalidade.Despesa },
+    { id: 3, descricao: "Transporte", finalidade: Finalidade.Despesa },
+    { id: 6, descricao: "Outros", finalidade: Finalidade.Despesa },
     { id: 5, descricao: "Salário", finalidade: Finalidade.Receita },
   ]);
   vi.mocked(listarOrcamentos).mockResolvedValue([
@@ -109,9 +110,9 @@ describe("CardOrcamento", () => {
 });
 
 describe("CardOrcamento: modal de limites", () => {
-  it("lista só as categorias de despesa, em ordem, e salva definindo, trocando e tirando limite", async () => {
+  it("lista só as categorias de despesa, na ordem da API, e salva definindo, trocando e tirando limite", async () => {
     const { user, modal } = await abrirModal();
-    expect(modal.getAllByRole("textbox").map((campo) => campo.closest("label")!.textContent)).toEqual(["Lazer", "Mercado", "Saúde", "Transporte"]);
+    expect(modal.getAllByRole("textbox").map((campo) => campo.closest("label")!.textContent)).toEqual(["Lazer", "Mercado", "Saúde", "Transporte", "Outros"]);
     expect(modal.getByLabelText("Mercado")).toHaveValue("800,00");
 
     await user.clear(modal.getByLabelText("Mercado"));

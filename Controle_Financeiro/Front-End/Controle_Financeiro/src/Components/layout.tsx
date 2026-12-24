@@ -5,10 +5,7 @@ import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
-const destinos = [
-  { para: "/categoria", rotulo: "Categorias" },
-  { para: "/perfil", rotulo: "Perfil" },
-];
+const destinos = [{ para: "/perfil", rotulo: "Perfil" }];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);

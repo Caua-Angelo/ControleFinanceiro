@@ -28,6 +28,8 @@ claim do JWT, e os serviços/repositórios fazem verificações de propriedade.
 
 ### Categorias
 
+> Desde dezembro de 2026 as categorias são fixas e ninguém cria, edita nem exclui. Vale `openspec/specs/categorias`.
+
 - Finalidades atuais: `Despesa`, `Receita` e `Investimento`.
 - Descrição: aparada, de 3 a 60 caracteres; letras/números Unicode, espaços, hífen e parênteses.
 - Há categorias globais (`UsuarioId == null`) e categorias próprias. A API lista as globais e as do
@@ -64,6 +66,8 @@ claim do JWT, e os serviços/repositórios fazem verificações de propriedade.
   a despesas sem cartão.
 
 ### Categorias
+
+> Desde dezembro de 2026 as categorias são fixas e ninguém cria, edita nem exclui. Vale `openspec/specs/categorias`.
 
 - Você cadastra categorias globais diretamente no banco; elas são compartilhadas e não são
   administradas pelos usuários pelas rotas normais.

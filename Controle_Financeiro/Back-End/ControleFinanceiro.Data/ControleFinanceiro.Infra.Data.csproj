@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Migrations\" />
+    <EmbeddedResource Include="Migrations\Scripts\CategoriasFixas.sql" LogicalName="CategoriasFixas.sql" />
   </ItemGroup>
 
 </Project>

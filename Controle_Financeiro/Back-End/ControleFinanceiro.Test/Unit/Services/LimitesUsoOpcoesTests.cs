@@ -16,7 +16,6 @@ public class LimitesUsoOpcoesTests
         limites.GravacoesPorMinuto.Should().Be(60);
         limites.Transacoes.Should().Be(10_000);
         limites.ComprasParceladas.Should().Be(500);
-        limites.Categorias.Should().Be(200);
         limites.Cartoes.Should().Be(30);
         limites.Metas.Should().Be(20);
     }
@@ -31,7 +30,7 @@ public class LimitesUsoOpcoesTests
         var limites = config.GetSection(LimitesUsoOpcoes.Secao).Get<LimitesUsoOpcoes>()!;
 
         limites.Cartoes.Should().Be(50);
-        limites.Categorias.Should().Be(200);
+        limites.Metas.Should().Be(20);
     }
 
     [Fact]

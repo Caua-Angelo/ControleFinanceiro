@@ -25,7 +25,7 @@ namespace ControleFinanceiro.Application.Services
             DomainExceptionValidation.When(limites.DistinctBy(l => l.CategoriaId).Count() != limites.Count,
                 "Cada categoria pode ter só um limite.");
 
-            var categorias = (await _categorias.ListAsync(usuarioId)).ToDictionary(c => c.Id);
+            var categorias = (await _categorias.ListAsync()).ToDictionary(c => c.Id);
             var atuais = (await _orcamentos.ListarAsync(usuarioId)).ToDictionary(o => o.CategoriaId);
 
             // Tudo é gravado de uma vez no fim: um item inválido impede os outros.

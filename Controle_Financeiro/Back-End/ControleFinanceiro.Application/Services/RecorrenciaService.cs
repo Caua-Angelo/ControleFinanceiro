@@ -52,7 +52,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarios.GetByIdTrackedAsync(userId)
                 ?? throw new OperacaoInvalidaException("Usuário não encontrado.");
-            var categoria = await ObterCategoriaAsync(dto.CategoriaId, userId);
+            var categoria = await ObterCategoriaAsync(dto.CategoriaId);
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
             _limites.ConferirRecorrencias(await _recorrencias.ContarAsync(userId));
@@ -69,7 +69,7 @@ namespace ControleFinanceiro.Application.Services
         public async Task<RecorrenciaConsultarDTO> AtualizarAsync(int id, RecorrenciaAtualizarDTO dto, int userId)
         {
             var recorrencia = await ObterAsync(id, userId);
-            var categoria = await ObterCategoriaAsync(dto.CategoriaId, userId);
+            var categoria = await ObterCategoriaAsync(dto.CategoriaId);
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
             recorrencia.Atualizar(dto.Descricao, dto.Valor, categoria, cartao, dto.DiaDoMes, dto.MesFinal, Hoje);
@@ -156,8 +156,8 @@ namespace ControleFinanceiro.Application.Services
             return recorrencia;
         }
 
-        private async Task<Categoria> ObterCategoriaAsync(int categoriaId, int userId) =>
-            await _categorias.GetByIdAsync(categoriaId, userId)
+        private async Task<Categoria> ObterCategoriaAsync(int categoriaId) =>
+            await _categorias.GetByIdAsync(categoriaId)
                 ?? throw new OperacaoInvalidaException("Categoria não encontrada.");
 
         private async Task<Cartao?> ObterCartaoAsync(int? cartaoId, int userId)

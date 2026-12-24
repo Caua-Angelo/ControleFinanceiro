@@ -42,6 +42,18 @@ describe("App: endereço antigo de transações", () => {
   });
 });
 
+describe("App: endereço antigo de categorias", () => {
+  it("/categoria abre o Resumo", async () => {
+    localStorage.setItem("token", "token-de-teste");
+    window.history.pushState({}, "", "/categoria");
+
+    render(<App />);
+
+    expect(await screen.findByTestId("resumo")).toHaveTextContent("/");
+    expect(window.location.pathname).toBe("/");
+  });
+});
+
 describe("App: avisos fora do menu", () => {
   /** Simula a largura da tela e devolve a caixa posicionada do aviso e o próprio aviso. */
   async function mostrarAviso({ celular }: { celular: boolean }) {

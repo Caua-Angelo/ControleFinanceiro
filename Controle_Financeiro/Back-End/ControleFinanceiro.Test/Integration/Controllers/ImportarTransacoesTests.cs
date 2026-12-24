@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.DTO.Cartao;
-using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Domain.Enums;
 using FluentAssertions;
@@ -30,8 +29,8 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
     private async Task<Conta> CriarContaAsync()
     {
         var client = (await LimiteUsoHelper.CriarContaAsync(_factory, "203.0.113.230")).Client;
-        var categoria = await (await LimiteUsoHelper.CriarCategoriaAsync(client, "Mercado")).Content.ReadFromJsonAsync<CategoriaConsultarDTO>();
-        return new Conta(client, categoria!.Id);
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
+        return new Conta(client, categoria);
     }
 
     private static LinhaImportarDTO Linha(int numero, int categoriaId, string descricao = "Mercado Central") => new()
@@ -189,7 +188,7 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
     }
 
     [Fact]
-    public async Task CategoriaOuCartaoDeOutraConta_RecusaAImportacaoInteira()
+    public async Task CategoriaComDonoOuCartaoDeOutraConta_RecusaAImportacaoInteira()
     {
         var conta = await CriarContaAsync();
         var outra = await CriarContaAsync();
@@ -200,10 +199,11 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
             DiaFechamento = 10,
             DiaVencimento = 17
         })).Content.ReadFromJsonAsync<CartaoConsultarDTO>())!;
+        var categoriaComDono = await LimiteUsoHelper.CriarCategoriaComDonoAsync(_factory);
         var comCartaoAlheio = Linha(2, conta.CategoriaId);
         comCartaoAlheio.CartaoId = cartaoAlheio.Id;
 
-        (await ImportarAsync(conta.Client, Linha(1, conta.CategoriaId), Linha(2, outra.CategoriaId))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ImportarAsync(conta.Client, Linha(1, conta.CategoriaId), Linha(2, categoriaComDono))).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await ImportarAsync(conta.Client, Linha(1, conta.CategoriaId), comCartaoAlheio)).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         (await ListarAsync(conta.Client)).Should().BeEmpty();

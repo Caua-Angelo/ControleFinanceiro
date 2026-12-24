@@ -43,7 +43,7 @@ public sealed class OrcamentosMigrationTests
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        context.Remove(await context.Categoria.SingleAsync());
+        context.Remove(await context.Categoria.SingleAsync(c => c.Id == categoria.Id));
         await context.SaveChangesAsync();
 
         (await context.Orcamento.CountAsync()).Should().Be(0);

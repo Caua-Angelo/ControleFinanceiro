@@ -121,17 +121,14 @@ public class RecorrenciaControllerTests : IClassFixture<RecorrenciasFactory>, IC
     }
 
     [Fact]
-    public async Task CategoriaECartaoUsados_NaoSaoExcluidos()
+    public async Task CartaoUsado_NaoEExcluido()
     {
         var (client, categoria, cartao) = await RecorrenciaHelper.CriarContaAsync(_factory);
         // Ainda não lançou nada: quem segura a exclusão é a recorrência.
         await RecorrenciaHelper.CriarAsync(client, RecorrenciaHelper.Aluguel(categoria, new DateOnly(2026, 7, 10), cartao));
 
-        var excluirCategoria = await client.DeleteAsync($"/api/categorias/{categoria}");
         var excluirCartao = await client.DeleteAsync($"/api/Cartao/{cartao}");
 
-        excluirCategoria.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await LimiteUsoHelper.MensagemAsync(excluirCategoria)).Should().StartWith("Há lançamentos recorrentes com esta categoria.");
         excluirCartao.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await LimiteUsoHelper.MensagemAsync(excluirCartao)).Should().StartWith("Há lançamentos recorrentes com este cartão.");
     }

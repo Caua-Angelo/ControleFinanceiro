@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.DTO.Cartao;
-using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Domain.Enums;
@@ -33,8 +32,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
     private static void DeveSer(JsonNode resposta, string esperado) =>
         JsonNode.DeepEquals(resposta, JsonNode.Parse(esperado)).Should().BeTrue("a resposta foi {0}", resposta.ToJsonString());
 
-    private static async Task<int> CriarCategoriaAsync(HttpClient client) =>
-        (int)(await LerAsync(await LimiteUsoHelper.CriarCategoriaAsync(client, "Mercado")))["id"]!;
+    private Task<int> CriarCategoriaAsync() => LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
 
     private static async Task<JsonNode> CriarCartaoAsync(HttpClient client) =>
         await LerAsync(await client.PostAsJsonAsync("/api/Cartao", new CartaoIncluirDTO
@@ -49,14 +47,11 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Categoria()
     {
         var client = await CriarContaAsync();
-        var id = await CriarCategoriaAsync(client);
+        var id = await CriarCategoriaAsync();
         var esperada = $$"""{"id":{{id}},"descricao":"Mercado","finalidade":1}""";
 
         DeveSer(await ConsultarAsync(client, $"/api/categorias/{id}"), esperada);
         DeveSer((await ConsultarAsync(client, "/api/categorias")).AsArray().Single(c => (int)c!["id"]! == id)!, esperada);
-        DeveSer(
-            await LerAsync(await client.PutAsJsonAsync($"/api/categorias/{id}", new CategoriaAlterarDTO { Descricao = "Feira", Finalidade = FinalidadeCategoria.Receita })),
-            $$"""{"id":{{id}},"descricao":"Feira","finalidade":2}""");
     }
 
     [Fact]
@@ -79,7 +74,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Transacao_NoCartao()
     {
         var client = await CriarContaAsync();
-        var categoria = await CriarCategoriaAsync(client);
+        var categoria = await CriarCategoriaAsync();
         var cartao = (int)(await CriarCartaoAsync(client))["id"]!;
         var usuario = (int)(await ConsultarAsync(client, "/api/usuarios/me"))["id"]!;
 
@@ -109,7 +104,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Transacao_SemCartaoVindaDoExtrato()
     {
         var client = await CriarContaAsync();
-        var categoria = await CriarCategoriaAsync(client);
+        var categoria = await CriarCategoriaAsync();
         var usuario = (int)(await ConsultarAsync(client, "/api/usuarios/me"))["id"]!;
         var identificador = new string('a', 64);
         await client.PostAsJsonAsync("/api/transacoes/importar", new TransacoesImportarDTO
@@ -138,7 +133,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Transacao_DeRecorrencia_TrazORecorrenciaId()
     {
         var client = await CriarContaAsync();
-        var categoria = await CriarCategoriaAsync(client);
+        var categoria = await CriarCategoriaAsync();
         var recorrencia = await LerAsync(await client.PostAsJsonAsync("/api/recorrencias", new Application.DTO.Recorrencia.RecorrenciaCriarDTO
         {
             Descricao = "Aluguel",
