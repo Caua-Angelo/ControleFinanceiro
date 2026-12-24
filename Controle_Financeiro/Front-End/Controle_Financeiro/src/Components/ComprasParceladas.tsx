@@ -4,6 +4,7 @@ import { ICONES } from "./iconesAcao";
 import { IconeCartao } from "./IconeCartao";
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CompraParceladaResponse, ParcelaResponse } from "../Types/CompraParceladaResponse";
+import { proximoDiaUtil } from "../Utils/diasUteis";
 import { formatarValor } from "../Utils/formatarValor";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import { valorEmAberto } from "../Utils/parcelas";
@@ -173,13 +174,15 @@ export function ComprasParceladas({
           {parcelas.map((parcela) => {
             const estado = parcela.paga ? "paga" : parcela.id === proximaId ? "proxima" : "aberta";
             const classes = FOLHAS[estado];
+            const vencimento = parcela.dataVencimento.slice(0, 10);
+            const pagamento = proximoDiaUtil(vencimento);
             const nome = `${parcela.paga ? "Reabrir" : "Pagar"} parcela ${parcela.numero} de ${parcelas.length}`;
 
             return (
               <li
                 key={parcela.id}
                 data-estado={estado}
-                className={`flex h-36 flex-col items-center justify-between rounded-b-xl border border-t-3 [border-top-style:dashed] px-0.5 py-2.5 text-center ${classes.folha}`}
+                className={`flex h-40 flex-col items-center justify-between rounded-b-xl border border-t-3 [border-top-style:dashed] px-0.5 py-2.5 text-center ${classes.folha}`}
               >
                 <span className={`text-lg font-bold ${classes.numero}`}>{parcela.numero}</span>
                 {/* Um botão só para pagar e reabrir: o foco do teclado continua na folha depois do clique. */}
@@ -194,7 +197,8 @@ export function ComprasParceladas({
                   {parcelasProcessando.includes(parcela.id) ? "Salvando" : parcela.paga ? "Pago" : "Pagar"}
                 </button>
                 <span className={`text-[11px] leading-5 tabular-nums sm:text-xs ${classes.texto}`}>
-                  <span className="block">{formatarData(parcela.dataVencimento)}</span>
+                  <span className="block">{formatarData(pagamento)}</span>
+                  {pagamento !== vencimento && <span className="block text-[11px] leading-4">vence {formatarData(vencimento).slice(0, 5)}</span>}
                   <span className="block whitespace-nowrap font-semibold">{moeda(parcela.valor)}</span>
                 </span>
               </li>

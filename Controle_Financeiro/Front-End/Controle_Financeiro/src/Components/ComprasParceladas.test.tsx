@@ -165,4 +165,17 @@ describe("ComprasParceladas: celular", () => {
     await userEvent.click(geladeira);
     expect(carne("Geladeira")).toBeInTheDocument();
   });
+
+  it("mostra o dia útil do pagamento e o vencimento original só quando a data muda", () => {
+    const sofa = compra(4, "Sofá", 2, []);
+    sofa.parcelas = [
+      { id: 1, numero: 1, valor: 100, dataVencimento: "2027-01-10T00:00:00", paga: false },
+      { id: 2, numero: 2, valor: 100, dataVencimento: "2027-02-10", paga: false },
+    ];
+    render(<ComprasParceladas {...propriedades([sofa])} />);
+
+    const folhas = within(carne("Sofá")!).getAllByRole("listitem");
+    expect(folhas[0]).toHaveTextContent("1Pagar11/01/2027vence 10/01R$ 100,00");
+    expect(folhas[1]).toHaveTextContent("2Pagar10/02/2027R$ 100,00");
+  });
 });

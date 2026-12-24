@@ -23,11 +23,11 @@ const MERCADO = item(1, "Mercado", 280, { origem: "avista" });
 const NOTEBOOK = item(2, "Notebook", 120);
 const GELADEIRA = item(3, "Geladeira", 100, { paga: true });
 
-function renderizar(compras: CompraDaFatura[]) {
-  const faturas = faturasDoMes(compras, [NUBANK], "2026-12");
+function renderizar(compras: CompraDaFatura[], cartao = NUBANK) {
+  const faturas = faturasDoMes(compras, [cartao], "2026-12");
   render(
     <CardFatura
-      cartoes={[NUBANK]}
+      cartoes={[cartao]}
       faturasPorCartao={faturas}
       historicoFaturas={[{ chave: "2026-12", mes: "dez/26", total: faturas[0]?.total ?? 0 }]}
       mesFaturaSelecionado="2026-12"
@@ -79,5 +79,17 @@ describe("CardFatura", () => {
     expect(screen.getByText("Não há compras neste cartão na fatura de dezembro de 2026.")).toBeInTheDocument();
     expect(screen.getByText("Nenhuma compra nas faturas de dezembro de 2026.")).toBeInTheDocument();
     expect(screen.queryByText(/pendente/)).not.toBeInTheDocument();
+  });
+
+  it("mostra só o dia de pagar quando o vencimento é dia útil", () => {
+    renderizar([MERCADO]);
+
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("Pagar até qui, 17/12");
+  });
+
+  it("mostra o dia adiado e o motivo quando o vencimento cai no fim de semana", () => {
+    renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 });
+
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("Pagar até seg, 14/12Vencimento dia 12, sábado.");
   });
 });

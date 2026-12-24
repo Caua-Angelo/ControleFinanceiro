@@ -1,6 +1,9 @@
+import dayjs from "dayjs";
+
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import { proximoDiaUtil } from "./diasUteis";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 
 export interface CompraDaFatura {
@@ -22,6 +25,22 @@ export interface FaturaPorCartao {
   total: number;
   quantidade: number;
   compras: CompraDaFatura[];
+  /** Vencimento do cartão no mês da fatura, "YYYY-MM-DD". */
+  vencimento: string;
+  /** Dia em que a fatura é paga: o vencimento ou o próximo dia útil. Pode cair no mês seguinte. */
+  pagamento: string;
+}
+
+/** Fatura mostrada no calendário, no dia em que é paga. */
+export interface PagamentoDeFatura {
+  chave: string;
+  cartaoNome: string;
+  total: number;
+  /** Mês da fatura, "YYYY-MM". */
+  mes: string;
+  vencimento: string;
+  /** Dia do pagamento, "YYYY-MM-DD". */
+  data: string;
 }
 
 /**
@@ -81,12 +100,45 @@ export function somarCompras(compras: CompraDaFatura[]): number {
   return compras.reduce((soma, compra) => soma + compra.valor, 0);
 }
 
+/** Vencimento do cartão no mês "YYYY-MM"; em mês curto, vale o último dia. */
+export function vencimentoNoMes(diaVencimento: number, mes: string): string {
+  const inicio = dayjs(`${mes}-01`);
+  return inicio.date(Math.min(diaVencimento, inicio.daysInMonth())).format("YYYY-MM-DD");
+}
+
 /** Fatura do mês de cada cartão; cartão sem compra no mês fica de fora. */
 export function faturasDoMes(compras: CompraDaFatura[], cartoes: CartaoResponse[], mes: string): FaturaPorCartao[] {
   return cartoes
     .map((cartao) => {
       const doCartao = compras.filter((compra) => compra.mes === mes && compra.cartaoId === cartao.id);
-      return { cartaoId: cartao.id, cartaoNome: cartao.nome, total: somarCompras(doCartao), quantidade: doCartao.length, compras: doCartao };
+      const vencimento = vencimentoNoMes(cartao.diaVencimento, mes);
+      return {
+        cartaoId: cartao.id,
+        cartaoNome: cartao.nome,
+        total: somarCompras(doCartao),
+        quantidade: doCartao.length,
+        compras: doCartao,
+        vencimento,
+        pagamento: proximoDiaUtil(vencimento),
+      };
     })
     .filter((fatura) => fatura.quantidade > 0);
+}
+
+/** Faturas pagas no mês "YYYY-MM", inclusive a do mês anterior que o fim de semana ou o feriado empurrou para este. */
+export function pagamentosDoMes(compras: CompraDaFatura[], cartoes: CartaoResponse[], mes: string): PagamentoDeFatura[] {
+  const mesAnterior = dayjs(`${mes}-01`).subtract(1, "month").format("YYYY-MM");
+  return [mesAnterior, mes]
+    .flatMap((mesFatura) =>
+      faturasDoMes(compras, cartoes, mesFatura).map((fatura) => ({
+        chave: `f-${mesFatura}-${fatura.cartaoId}`,
+        cartaoNome: fatura.cartaoNome,
+        total: fatura.total,
+        mes: mesFatura,
+        vencimento: fatura.vencimento,
+        data: fatura.pagamento,
+      })),
+    )
+    .filter((pagamento) => pagamento.data.startsWith(mes))
+    .sort((a, b) => a.data.localeCompare(b.data));
 }

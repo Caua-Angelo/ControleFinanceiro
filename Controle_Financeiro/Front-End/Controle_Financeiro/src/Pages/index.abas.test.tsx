@@ -515,6 +515,20 @@ describe("Resumo com abas", () => {
 
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
     const dias = within(screen.getByTestId("calendario-lista")).getAllByTestId("dia-lista");
-    expect(dias.map((d) => d.querySelector("h3")?.textContent)).toEqual(["qui, 03/12", "sáb, 05/12", "qua, 09/12", "qui, 10/12", "sáb, 12/12", "dom, 20/12Hoje"]);
+    expect(dias.map((d) => d.querySelector("h3")?.textContent)).toEqual(["qui, 03/12", "sáb, 05/12", "seg, 07/12", "qua, 09/12", "qui, 10/12", "sáb, 12/12", "dom, 20/12Hoje"]);
+  });
+
+  it("mostra a fatura no calendário no dia de pagar, sem contar como lançamento", async () => {
+    const user = await renderizar();
+
+    // O cartão vence no dia 5, um sábado: a fatura de dezembro é paga na segunda, dia 7.
+    expect(within(dia("2026-12-07")).getByText("Fatura Nubank")).toBeInTheDocument();
+    expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
+    expect(within(dia("2026-12-05")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
+    expect(dia("2026-12-07")).toHaveAccessibleName("7 de dezembro: 1 fatura para pagar");
+    expect(screen.getByTestId("resumo-fatura")).toHaveTextContent("Pagar até seg, 07/12");
+
+    await user.selectOptions(screen.getByLabelText("Tipo de lançamento"), "1");
+    expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
   });
 });

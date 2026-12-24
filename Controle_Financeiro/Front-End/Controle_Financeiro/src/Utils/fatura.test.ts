@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
-import { comprasDasFaturas, faturasDoMes, somarCompras } from "./fatura";
+import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras, vencimentoNoMes } from "./fatura";
 import type { TransacaoComCartao } from "./mesesLancamento";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
@@ -76,5 +76,37 @@ describe("compras das faturas", () => {
 
     expect(faturasDoMes(compras, [NUBANK, INTER], "2026-11")).toMatchObject([{ cartaoNome: "Nubank", total: 150, quantidade: 2 }]);
     expect(faturasDoMes(compras, [NUBANK, INTER], "2026-12").map((f) => [f.cartaoNome, f.total])).toEqual([["Nubank", 100], ["Inter", 80]]);
+  });
+});
+
+describe("dia de pagamento", () => {
+  const cartao = (diaVencimento: number) => ({ ...NUBANK, diaVencimento });
+
+  it("usa o último dia do mês quando o vencimento não existe nele", () => {
+    expect(vencimentoNoMes(31, "2027-02")).toBe("2027-02-28");
+    expect(vencimentoNoMes(10, "2026-10")).toBe("2026-10-10");
+  });
+
+  it("a fatura que vence no sábado antes de um feriado é paga na terça", () => {
+    const compras = comprasDasFaturas([compra(1, 80, "2026-10-02")], [], [cartao(10)]);
+
+    expect(faturasDoMes(compras, [cartao(10)], "2026-10")[0]).toMatchObject({ vencimento: "2026-10-10", pagamento: "2026-10-13", total: 80 });
+    expect(pagamentosDoMes(compras, [cartao(10)], "2026-10")).toEqual([
+      { chave: "f-2026-10-10", cartaoNome: "Nubank", total: 80, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13" },
+    ]);
+  });
+
+  it("a fatura paga no mês seguinte vai para o calendário dele, sem mudar o mês nem o total da fatura", () => {
+    const compras = comprasDasFaturas([compra(1, 80, "2027-01-05"), compra(2, 30, "2027-02-05")], [], [cartao(31)]);
+
+    expect(pagamentosDoMes(compras, [cartao(31)], "2027-01")).toEqual([]);
+    // 28/02/2027 é domingo: a de fevereiro também passa, para março.
+    expect(pagamentosDoMes(compras, [cartao(31)], "2027-02")).toMatchObject([{ mes: "2027-01", total: 80, data: "2027-02-01" }]);
+    expect(totalDoMes(compras, "2027-01")).toBe(80);
+    expect(totalDoMes(compras, "2027-02")).toBe(30);
+  });
+
+  it("cartão sem compra na fatura não tem pagamento", () => {
+    expect(pagamentosDoMes([], [NUBANK], "2026-10")).toEqual([]);
   });
 });
