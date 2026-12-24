@@ -7,5 +7,5 @@ O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Categ
 
 #### Scenario: Cartões no celular
 - **WHEN** o usuário abre o menu em uma tela estreita
-- **THEN** aparecem "Categorias" e "Sair", e não aparecem "Resumo", "Transações" nem "Cartões"
+- **THEN** aparecem "Categorias", "Perfil" e "Sair", e não aparecem "Resumo", "Transações" nem "Cartões"
 - **AND** a tela de cartões é aberta pela aba "Cartões" do Resumo, no botão "Gerenciar cartões →"
