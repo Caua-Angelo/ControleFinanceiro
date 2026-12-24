@@ -25,7 +25,7 @@ vi.mock("../Services/CompraParceladaService", () => ({
 }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([]) }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", idade: 30, email: "teste@exemplo.test" }) }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test" }) }));
 
 type Transacao = TransacaoResponse & { cartaoId?: number | null };
 

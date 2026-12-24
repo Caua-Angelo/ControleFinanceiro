@@ -34,7 +34,7 @@ function renderizar() {
 describe("PrivateRoute", () => {
   beforeEach(() => {
     paginaMontada.mockClear();
-    vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Ana", idade: 30, email: "ana@teste.com", emailConfirmado: false });
+    vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado: false });
   });
 
   it("sem token vai para o login", () => {

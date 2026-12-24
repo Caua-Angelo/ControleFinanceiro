@@ -12,6 +12,7 @@ import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
 import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
 import { ConfirmarEmailPage } from "./Pages/ConfirmarEmailPage.tsx";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
+import { Perfil } from "./Pages/Perfil.tsx";
 import { VersaoPage } from "./Pages/VersaoPage.tsx";
 import { useTelaPequena } from "./Utils/useTelaPequena";
 
@@ -42,6 +43,7 @@ function App() {
           <Route path="categoria" element={<Categoria />} />
           <Route path="transacao" element={<RedirecionaTransacao />} />
           <Route path="cartao" element={<Cartao />} />
+          <Route path="perfil" element={<Perfil />} />
         </Route>
 
         {/* Só a conta do dono vê a versão; a API responde 404 para as outras. */}

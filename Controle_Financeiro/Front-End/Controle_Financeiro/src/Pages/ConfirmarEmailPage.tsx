@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Marca } from "../Components/Marca";
-import { confirmarEmail } from "../Services/AuthService";
+import { confirmarEmail, logout } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 
@@ -12,6 +12,8 @@ type Situacao = "aguardando" | "enviando" | "confirmado" | "invalido";
 
 export function ConfirmarEmailPage() {
   const [token] = useState(lerTokenDaUrl);
+  const [params] = useSearchParams();
+  const ehTroca = params.get("troca") === "1";
   const [situacao, setSituacao] = useState<Situacao>(token ? "aguardando" : "invalido");
   const [erro, setErro] = useState<string | null>(token ? null : MENSAGEM_LINK_INVALIDO);
   const navigate = useNavigate();
@@ -24,6 +26,8 @@ export function ConfirmarEmailPage() {
     setErro(null);
     try {
       await confirmarEmail(token);
+      // A troca encerra as sessões: sem isto, este navegador ainda tentaria usar a antiga.
+      if (ehTroca) logout();
       setSituacao("confirmado");
     } catch (error) {
       const linkRecusado = axios.isAxiosError(error) && error.response?.status === 400;
@@ -40,12 +44,12 @@ export function ConfirmarEmailPage() {
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
           <h2 className="text-xl font-semibold text-abismo">Confirmar e-mail</h2>
-          {!terminou && <p className="text-texto-suave text-sm">Falta só um clique para usar o Octapod</p>}
+          {!terminou && <p className="text-texto-suave text-sm">{ehTroca ? "Falta só um clique para trocar o e-mail da sua conta" : "Falta só um clique para usar o Octapod"}</p>}
         </div>
 
         {situacao === "confirmado" && (
           <p role="status" className="mb-4 rounded-lg bg-receita/10 px-3 py-2 text-sm text-receita">
-            E-mail confirmado.
+            {ehTroca ? "E-mail trocado. Entre com o e-mail novo e a mesma senha." : "E-mail confirmado."}
           </p>
         )}
         {erro && (

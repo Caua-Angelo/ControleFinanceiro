@@ -11,8 +11,11 @@ namespace ControleFinanceiro.Application.Services
         // Contar e gravar precisam ser um passo só; sem isso, pedidos simultâneos passariam juntos pelo limite.
         private static readonly SemaphoreSlim Reserva = new(1, 1);
 
+        private static readonly TimeSpan EsperaDoAviso = TimeSpan.FromSeconds(10);
+
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ITokenConfirmacaoEmailRepository _tokenRepository;
+        private readonly ITokenRecuperacaoSenhaRepository _tokenSenhaRepository;
         private readonly IEmailSender _emailSender;
         private readonly ConfirmacaoEmailOpcoes _opcoes;
         private readonly RecuperacaoSenhaOpcoes _site;
@@ -22,6 +25,7 @@ namespace ControleFinanceiro.Application.Services
         public ConfirmacaoEmailService(
             IUsuarioRepository usuarioRepository,
             ITokenConfirmacaoEmailRepository tokenRepository,
+            ITokenRecuperacaoSenhaRepository tokenSenhaRepository,
             IEmailSender emailSender,
             ConfirmacaoEmailOpcoes opcoes,
             RecuperacaoSenhaOpcoes site,
@@ -30,6 +34,7 @@ namespace ControleFinanceiro.Application.Services
         {
             _usuarioRepository = usuarioRepository;
             _tokenRepository = tokenRepository;
+            _tokenSenhaRepository = tokenSenhaRepository;
             _emailSender = emailSender;
             _opcoes = opcoes;
             _site = site;
@@ -57,6 +62,39 @@ namespace ControleFinanceiro.Application.Services
             if (usuario.EmailConfirmadoEm is not null)
                 return ResultadoEnvioConfirmacao.JaConfirmado;
 
+            return await EnviarLinkAsync(usuario, novoEmail: null, cancellationToken);
+        }
+
+        public async Task<ResultadoEnvioConfirmacao> SolicitarTrocaAsync(
+            int usuarioId, string novoEmail, string senha, CancellationToken cancellationToken = default)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(usuarioId)
+                ?? throw new NaoEncontradoException("Usuário não encontrado.");
+
+            DomainExceptionValidation.When(
+                string.IsNullOrEmpty(senha) || !BCrypt.Net.BCrypt.Verify(senha, usuario.HashSenha),
+                ConfirmacaoEmailOpcoes.MensagemSenhaIncorreta);
+
+            var email = Usuario.NormalizarEmail(novoEmail);
+            DomainExceptionValidation.When(
+                email.Length > ConfirmacaoEmailOpcoes.TamanhoMaximoEmail || !RecuperacaoSenhaService.EmailValido(email),
+                ConfirmacaoEmailOpcoes.MensagemEmailInvalido);
+            DomainExceptionValidation.When(email == Usuario.NormalizarEmail(usuario.Email), ConfirmacaoEmailOpcoes.MensagemMesmoEmail);
+            await RecusarEmailEmUsoAsync(email);
+
+            return await EnviarLinkAsync(usuario, email, cancellationToken);
+        }
+
+        private async Task RecusarEmailEmUsoAsync(string email)
+        {
+            if (await _usuarioRepository.GetByEmailAsync(email) is not null)
+                throw new OperacaoInvalidaException(ConfirmacaoEmailOpcoes.MensagemEmailJaCadastrado);
+        }
+
+        /// <summary>Com <paramref name="novoEmail"/>, o link vai para ele e conclui a troca.</summary>
+        private async Task<ResultadoEnvioConfirmacao> EnviarLinkAsync(Usuario usuario, string? novoEmail, CancellationToken cancellationToken)
+        {
+            var usuarioId = usuario.Id;
             var token = TokenDeEmail.Gerar();
             TokenConfirmacaoEmail registro;
 
@@ -74,7 +112,7 @@ namespace ControleFinanceiro.Application.Services
                 }
 
                 registro = new TokenConfirmacaoEmail(
-                    usuarioId, TokenDeEmail.CalcularHash(token), agora, agora.AddHours(_opcoes.ValidadeHoras));
+                    usuarioId, TokenDeEmail.CalcularHash(token), agora, agora.AddHours(_opcoes.ValidadeHoras), novoEmail);
                 await _tokenRepository.AddAsync(registro);
                 await _tokenRepository.SaveAsync();
             }
@@ -83,10 +121,13 @@ namespace ControleFinanceiro.Application.Services
                 Reserva.Release();
             }
 
-            var link = $"{_site.FrontendBaseUrl.TrimEnd('/')}/confirmar-email#token={token}";
+            var pagina = $"{_site.FrontendBaseUrl.TrimEnd('/')}/confirmar-email";
             try
             {
-                await _emailSender.EnviarLinkConfirmacaoEmailAsync(usuario.Email, usuario.Nome, link, cancellationToken);
+                if (novoEmail is null)
+                    await _emailSender.EnviarLinkConfirmacaoEmailAsync(usuario.Email, usuario.Nome, $"{pagina}#token={token}", cancellationToken);
+                else
+                    await _emailSender.EnviarLinkTrocaEmailAsync(novoEmail, usuario.Nome, $"{pagina}?troca=1#token={token}", cancellationToken);
             }
             catch (Exception ex)
             {
@@ -113,9 +154,39 @@ namespace ControleFinanceiro.Application.Services
             if (registro is null || !registro.EstaValido(agora))
                 throw new DomainExceptionValidation(ConfirmacaoEmailOpcoes.MensagemLinkInvalido);
 
+            if (registro.NovoEmail is not null)
+            {
+                await ConcluirTrocaAsync(registro, registro.NovoEmail, agora);
+                return;
+            }
+
             registro.Usuario.ConfirmarEmail(agora);
             registro.MarcarComoUsado(agora);
             await _tokenRepository.SaveAsync();
+        }
+
+        private async Task ConcluirTrocaAsync(TokenConfirmacaoEmail registro, string novoEmail, DateTime agora)
+        {
+            await RecusarEmailEmUsoAsync(novoEmail);
+
+            var usuario = registro.Usuario;
+            var emailAntigo = usuario.Email;
+            usuario.TrocarEmail(novoEmail, agora);
+            registro.MarcarComoUsado(agora);
+            // Os links de senha em aberto foram para o e-mail antigo.
+            await _tokenSenhaRepository.InvalidarAbertosAsync(usuario.Id, agora);
+            // Salva tudo junto; se outra conta pegou o e-mail neste instante, o índice único recusa.
+            await _usuarioRepository.SaveAsync();
+
+            try
+            {
+                using var espera = new CancellationTokenSource(EsperaDoAviso);
+                await _emailSender.EnviarAvisoTrocaEmailAsync(emailAntigo, usuario.Nome, espera.Token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Falha ao avisar a troca de e-mail do usuário {UsuarioId}: {Erro}", usuario.Id, ex.GetType().Name);
+            }
         }
     }
 }

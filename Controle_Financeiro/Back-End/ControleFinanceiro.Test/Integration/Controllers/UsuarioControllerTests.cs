@@ -97,6 +97,11 @@ public class UsuarioControllerTests : IClassFixture<CustomWebApplicationFactory>
             .ReadFromJsonAsync<UsuarioConsultarDTO>();
 
         body!.Nome.Should().Be("Novo Nome");
+
+        // Lê de novo: a resposta certa não prova que gravou.
+        var salvo = await _client.GetFromJsonAsync<UsuarioConsultarDTO>("/api/usuarios/me");
+        salvo!.Nome.Should().Be("Novo Nome");
+        salvo.DataNascimento.Should().Be(new DateOnly(1995, 1, 1));
     }
 
     [Fact]

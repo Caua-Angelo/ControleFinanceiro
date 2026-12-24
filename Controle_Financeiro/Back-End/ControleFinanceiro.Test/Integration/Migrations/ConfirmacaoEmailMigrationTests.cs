@@ -40,8 +40,11 @@ public sealed class ConfirmacaoEmailMigrationTests
         nova.RegistrarCriacao(agora.AddDays(-8));
         context.Usuario.Add(nova);
         await context.SaveChangesAsync();
-        context.TokenConfirmacaoEmail.Add(new TokenConfirmacaoEmail(nova.Id, "abc", agora.AddDays(-8), agora.AddDays(-7)));
-        await context.SaveChangesAsync();
+        // Por SQL: neste ponto das migrations a tabela ainda não tem as colunas mais novas do modelo.
+        await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO public."TokenConfirmacaoEmail" ("UsuarioId", "HashToken", "CriadoEm", "ExpiraEm")
+            VALUES ({nova.Id}, 'abc', {agora.AddDays(-8)}, {agora.AddDays(-7)})
+            """);
         context.ChangeTracker.Clear();
 
         (await new TokenConfirmacaoEmailRepository(context).ApagarContasAbandonadasAsync(agora.AddDays(-7))).Should().Be(1);
