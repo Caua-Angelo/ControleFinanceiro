@@ -3,7 +3,6 @@ using ControleFinanceiro.API.Middlewares;
 using ControleFinanceiro.API.Seguranca;
 using ControleFinanceiro.API.Workers;
 using ControleFinanceiro.Application.Interfaces;
-using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Infra.Data.Repositories;
@@ -112,10 +111,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = VersaoSessaoJwt.ValidarAsync
         };
     });
-
-
-builder.Services.AddAutoMapper(cfg => cfg.AddMaps(typeof(MappingProfile).Assembly));
-
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

@@ -1,8 +1,8 @@
 ﻿using ControleFinanceiro.Domain.Validation;
 
-using AutoMapper;
 using ControleFinanceiro.Application.DTO.Cartao;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
 
@@ -14,26 +14,23 @@ namespace ControleFinanceiro.Application.Services
         private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IRecorrenciaRepository _recorrenciaRepository;
-        private readonly IMapper _mapper;
 
         public CartaoService(
             ICartaoRepository cartaoRepository,
             IUsuarioRepository usuarioRepository,
             IRecorrenciaRepository recorrenciaRepository,
-            IMapper mapper,
             LimitesUsoOpcoes limites)
         {
             _recorrenciaRepository = recorrenciaRepository;
             _limites = limites;
             _cartaoRepository = cartaoRepository;
             _usuarioRepository = usuarioRepository;
-            _mapper = mapper;
         }
 
         public async Task<IEnumerable<CartaoConsultarDTO>> ListAsync(int usuarioId)
         {
             var cartoes = await _cartaoRepository.ListAsync(usuarioId);
-            return _mapper.Map<IEnumerable<CartaoConsultarDTO>>(cartoes);
+            return cartoes.Select(x => x.ParaDTO()).ToList();
         }
 
         public async Task<CartaoConsultarDTO> GetByIdAsync(int id, int usuarioId)
@@ -44,7 +41,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoEncontradoException(
                     $"Cartão com ID {id} não encontrado.");
 
-            return _mapper.Map<CartaoConsultarDTO>(cartao);
+            return cartao.ParaDTO();
         }
 
         public async Task<CartaoConsultarDTO> AddAsync(
@@ -67,7 +64,7 @@ namespace ControleFinanceiro.Application.Services
             await _cartaoRepository.AddAsync(cartao);
             await _cartaoRepository.SaveAsync();
 
-            return _mapper.Map<CartaoConsultarDTO>(cartao);
+            return cartao.ParaDTO();
         }
 
         public async Task<CartaoConsultarDTO> UpdateAsync(
@@ -88,7 +85,7 @@ namespace ControleFinanceiro.Application.Services
 
             await _cartaoRepository.SaveAsync();
 
-            return _mapper.Map<CartaoConsultarDTO>(cartao);
+            return cartao.ParaDTO();
         }
 
         public async Task DeleteAsync(int id, int usuarioId)

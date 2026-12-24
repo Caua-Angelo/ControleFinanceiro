@@ -34,6 +34,16 @@ public class PacotesDoBackEndTests
     }
 
     [Fact]
+    public void Projetos_NaoReferenciamAutoMapper()
+    {
+        Directory.EnumerateFiles(PastaDaSolucao(), "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(p => XDocument.Load(p).Descendants("PackageReference")
+                .Select(r => $"{Path.GetFileName(p)}: {r.Attribute("Include")?.Value}"))
+            .Where(r => r.Contains("AutoMapper", StringComparison.OrdinalIgnoreCase))
+            .Should().BeEmpty("a licença pede uma chave renovada todo ano, e o projeto tem mapeamento próprio");
+    }
+
+    [Fact]
     public void PacotesDeTeste_FicamSoNoProjetoDeTestes()
     {
         // O FluentAssertions 8.12.1 quebrou a publicação no Render: ele roda um passo no build que falha dentro do Docker.

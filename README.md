@@ -37,7 +37,7 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - .NET 11 e ASP.NET Core Web API
 - Entity Framework Core 11 e PostgreSQL (Npgsql)
 - JWT Bearer e BCrypt
-- AutoMapper, Serilog e Swagger
+- Serilog e Swagger
 - xUnit e ASP.NET Core WebApplicationFactory para testes
 
 ### 💻 Frontend

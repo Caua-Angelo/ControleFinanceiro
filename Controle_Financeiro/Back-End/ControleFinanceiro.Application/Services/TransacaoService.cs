@@ -1,7 +1,7 @@
 ﻿using ControleFinanceiro.Domain.Validation;
-using AutoMapper;
 using ControleFinanceiro.Application.DTO.Transacao;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Domain.Enums;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
@@ -16,7 +16,6 @@ namespace ControleFinanceiro.Application.Services
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly ICartaoRepository _cartaoRepository;
         private readonly IRecorrenciaService _recorrencias;
-        private readonly IMapper _mapper;
 
         public TransacaoService(
             ITransacaoRepository transacaoRepository,
@@ -24,7 +23,6 @@ namespace ControleFinanceiro.Application.Services
             ICategoriaRepository categoriaRepository,
             ICartaoRepository cartaoRepository,
             IRecorrenciaService recorrencias,
-            IMapper mapper,
             LimitesUsoOpcoes limites)
         {
             _recorrencias = recorrencias;
@@ -33,7 +31,6 @@ namespace ControleFinanceiro.Application.Services
             _usuarioRepository = usuarioRepository;
             _categoriaRepository = categoriaRepository;
             _cartaoRepository = cartaoRepository;
-            _mapper = mapper;
         }
 
 
@@ -47,7 +44,7 @@ namespace ControleFinanceiro.Application.Services
             if (transacao.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
 
-            return _mapper.Map<TransacaoConsultarDTO>(transacao);
+            return transacao.ParaDTO();
         }
 
 
@@ -57,7 +54,7 @@ namespace ControleFinanceiro.Application.Services
             await _recorrencias.LancarVencidasAsync(userId);
 
             var transacoes = await _transacaoRepository.ListByUserAsync(userId);
-            return _mapper.Map<IEnumerable<TransacaoConsultarDTO>>(transacoes);
+            return transacoes.Select(x => x.ParaDTO()).ToList();
         }
 
         public async Task<TransacaoConsultarDTO> AddAsync(TransacaoCriarDTO dto, int userId)
@@ -88,7 +85,7 @@ namespace ControleFinanceiro.Application.Services
             await _transacaoRepository.AddAsync(transacao);
             await _transacaoRepository.SaveAsync();
 
-            return _mapper.Map<TransacaoConsultarDTO>(transacao);
+            return transacao.ParaDTO();
         }
 
         public async Task<TransacoesImportadasDTO> ImportarAsync(TransacoesImportarDTO dto, int userId)
@@ -176,7 +173,7 @@ namespace ControleFinanceiro.Application.Services
 
             await _transacaoRepository.SaveAsync();
 
-            return _mapper.Map<TransacaoConsultarDTO>(transacao);
+            return transacao.ParaDTO();
         }
 
         public async Task DeleteAsync(int id, int userId)
