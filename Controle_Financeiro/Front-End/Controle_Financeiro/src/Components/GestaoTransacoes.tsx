@@ -217,6 +217,29 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     return false;
   });
 
+  const campoCategoriaEdit = (
+    <div className="mb-4">
+      <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+        Categoria
+      </label>
+
+      <select
+        id="categoria-edit"
+        className={classeCampo}
+        value={categoriaIdEdit}
+        onChange={(e) => setCategoriaIdEdit(e.target.value === "" ? "" : Number(e.target.value))}
+      >
+        <option value="">Selecione</option>
+
+        {categoriasFiltradasEdit.map((categoria) => (
+          <option key={categoria.id} value={categoria.id}>
+            {categoria.descricao}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   async function listarTodasTransacoes() {
     const dados = await listarTransacoes();
 
@@ -349,6 +372,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     setTransacaoSelecionada(null);
 
     setCompraParceladaSelecionada(compra);
+
+    setTipoEdit(TipoTransacao.Despesa);
 
     setCategoriaIdEdit(compra.categoriaId);
 
@@ -1144,6 +1169,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
               {compraParceladaSelecionada ? (
                 <>
+                  {campoCategoriaEdit}
+
                   <div className="mb-4">
                     <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                       Quantidade de parcelas
@@ -1219,26 +1246,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                     </select>
                   </div>
 
-                  <div className="mb-4">
-                    <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                      Categoria
-                    </label>
-
-                    <select
-                      id="categoria-edit"
-                      className={classeCampo}
-                      value={categoriaIdEdit}
-                      onChange={(e) => setCategoriaIdEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                    >
-                      <option value="">Selecione</option>
-
-                      {categoriasFiltradasEdit.map((categoria) => (
-                        <option key={categoria.id} value={categoria.id}>
-                          {categoria.descricao}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {campoCategoriaEdit}
 
                   {tipoEdit === 2 && (
                     <div className="mb-4">

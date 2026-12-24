@@ -287,6 +287,57 @@ describe("GestaoTransacoes: fechar o modal de edição", () => {
   });
 });
 
+describe("GestaoTransacoes: categoria na edição da compra parcelada", () => {
+  async function abrirCompra() {
+    vi.mocked(consultarCategoria).mockResolvedValue([
+      { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
+      { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
+      { id: 3, descricao: "Lazer", finalidade: Finalidade.Despesa },
+      { id: 4, descricao: "Criptomoedas", finalidade: Finalidade.Investimento },
+    ]);
+    const user = userEvent.setup();
+    renderizar({ lista: "parceladas" });
+    await user.click(await screen.findByRole("button", { name: "Editar compra" }));
+    const modal = screen.getByRole("dialog", { name: "Editar compra parcelada" });
+    return { user, modal, categoria: within(modal).getByLabelText("Categoria") };
+  }
+
+  it("abre com a categoria atual e só lista categorias de despesa", async () => {
+    const { categoria } = await abrirCompra();
+
+    expect(categoria).toHaveValue("2");
+    expect(within(categoria).getAllByRole("option").map((opcao) => opcao.textContent)).toEqual(["Selecione", "Mercado", "Lazer"]);
+  });
+
+  it("salva a categoria nova sem mudar os outros dados", async () => {
+    vi.mocked(atualizarCompraParcelada).mockResolvedValue(undefined as never);
+    const { user, modal, categoria } = await abrirCompra();
+
+    await user.selectOptions(categoria, "3");
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
+
+    expect(atualizarCompraParcelada).toHaveBeenCalledWith(1, {
+      descricao: "Notebook",
+      valorTotal: 300,
+      quantidadeParcelas: 2,
+      dataCompra: "2026-10-05",
+      cartaoId: 10,
+      categoriaId: 3,
+    });
+  });
+
+  it("não salva sem categoria escolhida", async () => {
+    const erro = vi.spyOn(toast, "error");
+    const { user, modal, categoria } = await abrirCompra();
+
+    await user.selectOptions(categoria, "");
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
+
+    expect(erro).toHaveBeenCalledWith("Selecione uma categoria para a compra parcelada.");
+    expect(atualizarCompraParcelada).not.toHaveBeenCalled();
+  });
+});
+
 describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
   beforeEach(() => localStorage.setItem("valores-visiveis", "0"));
   afterEach(() => localStorage.clear());
