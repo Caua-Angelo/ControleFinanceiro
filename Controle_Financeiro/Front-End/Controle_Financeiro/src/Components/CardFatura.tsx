@@ -16,32 +16,9 @@ import { cores } from "../theme/cores";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
+import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
-
-import nubank from "../assets/Cartoes/Cartao-Nubank.png";
-import santander from "../assets/Cartoes/Cartao-Santander.png";
-import bradesco from "../assets/Cartoes/Cartao-Bradesco.png";
-import inter from "../assets/Cartoes/Cartao-Inter.png";
-import amazonPrime from "../assets/Cartoes/Cartao-Amazon-Prime.png";
-import bancoBrasil from "../assets/Cartoes/Cartao-Banco-Brasil.png";
-import caixa from "../assets/Cartoes/Cartao-Caixa.png";
-
-const CARTOES_DISPONIVEIS = [
-  { nome: "Nubank", imagem: "nubank.png", src: nubank },
-  { nome: "Santander", imagem: "santander.png", src: santander },
-  { nome: "Bradesco", imagem: "bradesco.png", src: bradesco },
-  { nome: "Inter", imagem: "inter.png", src: inter },
-  { nome: "Amazon Prime", imagem: "amazon-prime.png", src: amazonPrime },
-  { nome: "Banco do Brasil", imagem: "banco-do-brasil.png", src: bancoBrasil },
-  { nome: "Caixa", imagem: "caixa.png", src: caixa },
-];
-
-function obterImagem(imagem: string | null | undefined) {
-  if (!imagem) return undefined;
-
-  return CARTOES_DISPONIVEIS.find((cartao) => cartao.imagem === imagem)?.src;
-}
 
 const LARGURA_MINIMA_MES_FATURA = 28;
 
@@ -215,9 +192,9 @@ export function CardFatura({
                         : "border-borda bg-white hover:border-receita hover:bg-receita/10"
                     }`}
                   >
-                    {obterImagem(cartao.imagem) ? (
+                    {imagemDoCartao(cartao.imagem) ? (
                       <img
-                        src={obterImagem(cartao.imagem)}
+                        src={imagemDoCartao(cartao.imagem)}
                         alt={`Cartão ${cartao.nome}`}
                         className="h-9 w-12 shrink-0 rounded-md object-contain"
                       />

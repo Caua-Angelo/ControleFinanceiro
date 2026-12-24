@@ -1,0 +1,168 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ComprasParceladas } from "./ComprasParceladas";
+import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
+
+function compra(id: number, descricao: string, total: number, pagas: number[]): CompraParceladaResponse {
+  return {
+    id,
+    descricao,
+    valorTotal: total * 100,
+    quantidadeParcelas: total,
+    dataCompra: "2026-08-20T00:00:00",
+    cartaoId: 10,
+    categoriaId: 2,
+    // Fora de ordem de propósito: o carnê ordena pelo número.
+    parcelas: Array.from({ length: total }, (_, i) => ({
+      id: id * 100 + i + 1,
+      numero: i + 1,
+      valor: 100,
+      dataVencimento: `2026-09-${String((i % 28) + 1).padStart(2, "0")}T00:00:00`,
+      paga: pagas.includes(i + 1),
+    })).reverse(),
+  };
+}
+
+const NOTEBOOK = compra(1, "Notebook", 4, [1, 2]);
+const GELADEIRA = compra(2, "Geladeira", 3, []);
+
+function propriedades(compras = [NOTEBOOK, GELADEIRA]) {
+  return {
+    compras,
+    quantidade: compras.length,
+    totalEmAberto: 500,
+    cartoes: [{ id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 }],
+    parcelasProcessando: [] as number[],
+    excluindoId: null,
+    edicaoBloqueada: false,
+    onAlternarPagamento: vi.fn(),
+    onEditar: vi.fn(),
+    onExcluir: vi.fn(),
+  };
+}
+
+function telaPequena() {
+  vi.stubGlobal("matchMedia", (consulta: string) => ({
+    matches: consulta.includes("max-width"),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
+const carne = (nome: string) => screen.queryByRole("region", { name: `Carnê de ${nome}` });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe("ComprasParceladas: lista e carnê", () => {
+  it("abre o carnê da primeira compra e troca ao escolher outra", async () => {
+    render(<ComprasParceladas {...propriedades()} />);
+
+    expect(carne("Notebook")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Notebook/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Notebook/ })).toHaveTextContent("2 de 4 pagas");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Geladeira/ }));
+    expect(carne("Geladeira")).toBeInTheDocument();
+    expect(carne("Notebook")).not.toBeInTheDocument();
+  });
+
+  it("volta para a primeira compra quando a escolhida sai da página", async () => {
+    const { rerender } = render(<ComprasParceladas {...propriedades()} />);
+    await userEvent.click(screen.getByRole("button", { name: /^Geladeira/ }));
+
+    rerender(<ComprasParceladas {...propriedades([NOTEBOOK])} />);
+    expect(carne("Notebook")).toBeInTheDocument();
+  });
+
+  it("mostra as folhas em ordem, com a próxima em destaque", () => {
+    render(<ComprasParceladas {...propriedades()} />);
+
+    const folhas = within(carne("Notebook")!).getAllByRole("listitem");
+    expect(folhas.map((folha) => folha.dataset.estado)).toEqual(["paga", "paga", "proxima", "aberta"]);
+    expect(folhas[0]).toHaveTextContent("1Pago01/09/2026R$ 100,00");
+    expect(folhas[3]).toHaveTextContent("4Pagar04/09/2026R$ 100,00");
+  });
+
+  it("mostra Quitada e nenhuma folha em destaque quando tudo foi pago", () => {
+    render(<ComprasParceladas {...propriedades([compra(3, "Fogão", 2, [1, 2])])} />);
+
+    expect(screen.getByRole("button", { name: /^Fogão/ })).toHaveTextContent("Quitada");
+    expect(within(carne("Fogão")!).getAllByRole("listitem").every((folha) => folha.dataset.estado === "paga")).toBe(true);
+  });
+
+  it("esconde todos os valores com o olhinho e mantém datas e progresso", () => {
+    definirValoresVisiveis(false);
+    const { container } = render(<ComprasParceladas {...propriedades()} />);
+
+    expect(container.textContent).not.toMatch(/R\$\s*\d/);
+    expect(container).toHaveTextContent("R$ ••••");
+    expect(container).toHaveTextContent("01/09/2026");
+    expect(container).toHaveTextContent("2 de 4 pagas");
+  });
+});
+
+describe("ComprasParceladas: ações", () => {
+  it("paga a próxima, adianta uma futura e reabre uma paga", async () => {
+    const props = propriedades();
+    render(<ComprasParceladas {...props} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 3 de 4" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 4 de 4" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reabrir parcela 1 de 4" }));
+
+    expect(props.onAlternarPagamento.mock.calls).toEqual([
+      [103, false],
+      [104, false],
+      [101, true],
+    ]);
+  });
+
+  it("trava a folha enquanto salva", () => {
+    render(<ComprasParceladas {...propriedades()} parcelasProcessando={[103]} />);
+
+    expect(screen.getByRole("button", { name: "Pagar parcela 3 de 4" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pagar parcela 4 de 4" })).toBeEnabled();
+  });
+
+  it("só deixa editar a compra sem parcela paga, e excluir qualquer uma", async () => {
+    const props = propriedades();
+    render(<ComprasParceladas {...props} />);
+
+    expect(screen.getByRole("button", { name: "Editar compra" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar compra" })).toHaveAttribute("title", "Não é possível editar uma compra com parcelas pagas");
+    await userEvent.click(screen.getByRole("button", { name: "Excluir compra" }));
+    expect(props.onExcluir).toHaveBeenCalledWith(NOTEBOOK);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Geladeira/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Editar compra" }));
+    expect(props.onEditar).toHaveBeenCalledWith(GELADEIRA);
+  });
+});
+
+describe("ComprasParceladas: celular", () => {
+  it("abre o carnê dentro da compra tocada e fecha ao tocar de novo", async () => {
+    telaPequena();
+    render(<ComprasParceladas {...propriedades()} />);
+
+    const geladeira = screen.getByRole("button", { name: /^Geladeira/ });
+    await userEvent.click(geladeira);
+    expect(geladeira).toHaveAttribute("aria-expanded", "true");
+    expect(geladeira.closest("li")).toContainElement(carne("Geladeira"));
+    expect(carne("Notebook")).not.toBeInTheDocument();
+    expect(carne("Geladeira")).toHaveTextContent("Comprado em 20/08/2026 por R$ 300,00");
+    expect(within(carne("Geladeira")!).getByRole("button", { name: "Editar compra" })).toBeEnabled();
+
+    await userEvent.click(geladeira);
+    expect(geladeira).toHaveAttribute("aria-expanded", "false");
+    expect(carne("Geladeira")).not.toBeInTheDocument();
+
+    await userEvent.click(geladeira);
+    expect(carne("Geladeira")).toBeInTheDocument();
+  });
+});

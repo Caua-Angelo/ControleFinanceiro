@@ -8,23 +8,8 @@ import { IconeCartao } from "../Components/IconeCartao";
 import { Pagina } from "../Components/Pagina";
 import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
-import nubank from "../assets/Cartoes/Cartao-Nubank.png";
-import santander from "../assets/Cartoes/Cartao-Santander.png";
-import bradesco from "../assets/Cartoes/Cartao-Bradesco.png";
-import inter from "../assets/Cartoes/Cartao-Inter.png";
-import amazonPrime from "../assets/Cartoes/Cartao-Amazon-Prime.png";
-import bancoBrasil from "../assets/Cartoes/Cartao-Banco-Brasil.png";
-import caixa from "../assets/Cartoes/Cartao-Caixa.png";
+import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
 
-const CARTOES_DISPONIVEIS = [
-  { nome: "Nubank", imagem: "nubank.png", src: nubank },
-  { nome: "Santander", imagem: "santander.png", src: santander },
-  { nome: "Bradesco", imagem: "bradesco.png", src: bradesco },
-  { nome: "Inter", imagem: "inter.png", src: inter },
-  { nome: "Amazon Prime", imagem: "amazon-prime.png", src: amazonPrime },
-  { nome: "Banco do Brasil", imagem: "banco-do-brasil.png", src: bancoBrasil },
-  { nome: "Caixa", imagem: "caixa.png", src: caixa },
-];
 
 const ITENS_POR_PAGINA = 4;
 
@@ -55,10 +40,6 @@ export default function Cartao() {
     } finally {
       setCarregando(false);
     }
-  }
-
-  function obterImagem(imagem: string) {
-    return CARTOES_DISPONIVEIS.find((cartao) => cartao.imagem === imagem)?.src;
   }
 
   useEffect(() => {
@@ -218,10 +199,10 @@ export default function Cartao() {
                   className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-                    {obterImagem(cartao.imagem) ? (
+                    {imagemDoCartao(cartao.imagem) ? (
                       <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
                         <img
-                          src={obterImagem(cartao.imagem)}
+                          src={imagemDoCartao(cartao.imagem)}
                           alt={`Cartão ${cartao.nome}`}
                           className="h-full w-full object-contain"
                           onError={(event) => {
@@ -355,7 +336,7 @@ export default function Cartao() {
                 {imagem && (
                   <div className="mt-3 flex h-28 items-center justify-center rounded-lg bg-espuma p-3">
                     <img
-                      src={obterImagem(imagem)}
+                      src={imagemDoCartao(imagem)}
                       alt="Prévia do cartão"
                       className="h-full max-w-full object-contain"
                       onError={(event) => {
