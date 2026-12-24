@@ -1,8 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buscarCommitDaApi } from "../Services/VersaoService";
 import Layout from "./layout";
+
+vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn() }));
+
+// A API só informa a versão ao dono; para as outras contas responde 404.
+beforeEach(() => {
+  vi.mocked(buscarCommitDaApi).mockReset().mockRejectedValue(new Error("404"));
+});
 
 function renderizar(rota = "/perfil") {
   return render(
@@ -42,13 +50,13 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
   });
 
-  it("mostra no menu do computador só Perfil e Sair, sem Resumo, Transações, Cartões e Categorias", () => {
+  it("mostra no menu do computador só Perfil e Sair, sem Versão, Resumo, Transações, Cartões e Categorias", () => {
     renderizar();
 
     const banner = screen.getByRole("banner");
     expect(within(banner).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
     expect(within(banner).getByRole("button", { name: "Sair" })).toBeInTheDocument();
-    for (const nome of ["Resumo", "Transações", "Cartões", "Categorias"]) {
+    for (const nome of ["Versão", "Resumo", "Transações", "Cartões", "Categorias"]) {
       expect(within(banner).queryByRole("link", { name: nome })).not.toBeInTheDocument();
     }
   });
@@ -72,5 +80,30 @@ describe("Layout", () => {
     await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Perfil" }));
 
     expect(screen.getByText("Tela de Perfil")).toBeInTheDocument();
+  });
+
+  it("para o dono, mostra Versão à esquerda de Perfil, no computador e no celular", async () => {
+    vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
+    renderizar();
+
+    const versao = await screen.findByRole("link", { name: "Versão" });
+    expect(versao).toHaveAttribute("href", "/versao");
+    expect(versao.nextElementSibling).toBe(screen.getByRole("link", { name: "Perfil" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const menu = screen.getByTestId("menu-mobile");
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Versão", "Perfil"]);
+  });
+
+  it("consulta a API uma vez só ao trocar de tela", async () => {
+    vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
+    renderizar();
+    await screen.findByRole("link", { name: "Versão" });
+
+    await userEvent.click(screen.getByRole("link", { name: "Octapod" }));
+
+    expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Versão" })).toBeInTheDocument();
+    expect(buscarCommitDaApi).toHaveBeenCalledOnce();
   });
 });

@@ -3,12 +3,15 @@ import { useState } from "react";
 
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
+import { useEhDono } from "../Utils/useEhDono";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
-const destinos = [{ para: "/perfil", rotulo: "Perfil" }];
+const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
+const DESTINOS_DO_DONO = [{ para: "/versao", rotulo: "Versão" }, ...DESTINOS];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const destinos = useEhDono() ? DESTINOS_DO_DONO : DESTINOS;
 
   function logout() {
     localStorage.removeItem("token");
