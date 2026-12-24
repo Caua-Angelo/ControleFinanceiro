@@ -1,7 +1,7 @@
 ﻿using ControleFinanceiro.Domain.Validation;
-using AutoMapper;
 using ControleFinanceiro.Application.DTO.Usuario;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
 
@@ -10,12 +10,10 @@ namespace ControleFinanceiro.Application.Services
     public class UsuarioService : IUsuarioService
     {
         private readonly IUsuarioRepository _usuarioRepository;
-        private readonly IMapper _mapper;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository, IMapper mapper)
+        public UsuarioService(IUsuarioRepository usuarioRepository)
         {
             _usuarioRepository = usuarioRepository;
-            _mapper = mapper;
         }
 
         public async Task<UsuarioConsultarDTO> GetByIdAsync(int id)
@@ -24,7 +22,7 @@ namespace ControleFinanceiro.Application.Services
             if (usuario == null)
                 throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 
-            return _mapper.Map<UsuarioConsultarDTO>(usuario);
+            return usuario.ParaDTO();
         }
 
         
@@ -34,12 +32,16 @@ namespace ControleFinanceiro.Application.Services
             if (existente != null)
                 throw new OperacaoInvalidaException("Já existe um usuário cadastrado com este e-mail.");
 
-            var usuario = _mapper.Map<Usuario>(dto);
+            var usuario = new Usuario(
+                dto.Nome,
+                dto.DataNascimento,
+                dto.Email,
+                BCrypt.Net.BCrypt.HashPassword(dto.Senha));
 
             await _usuarioRepository.AddAsync(usuario);
             await _usuarioRepository.SaveAsync();
 
-            return _mapper.Map<UsuarioConsultarDTO>(usuario);
+            return usuario.ParaDTO();
         }
 
         
@@ -53,7 +55,7 @@ namespace ControleFinanceiro.Application.Services
 
             await _usuarioRepository.SaveAsync();
 
-            return _mapper.Map<UsuarioConsultarDTO>(usuario);
+            return usuario.ParaDTO();
         }
 
         

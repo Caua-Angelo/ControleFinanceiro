@@ -9,7 +9,6 @@
 		<BuildProject>false</BuildProject>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="AutoMapper" Version="17.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 		<!-- Vem do System.IdentityModel.Tokens.Jwt em uma versão vulnerável (GHSA-jhxf-6qff-p2jg); aqui fica fixada a corrigida. -->
 		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />

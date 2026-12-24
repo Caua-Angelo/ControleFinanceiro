@@ -10,7 +10,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
         public TipoTransacao Tipo { get; set; }
 
         public int UsuarioId { get; set; }
-        public string UsuarioNome { get; set; } = string.Empty;
+        /// <summary>Vazio na lista, que não carrega o usuário.</summary>
+        public string? UsuarioNome { get; set; }
 
         public int CategoriaId { get; set; }
         public string CategoriaDescricao { get; set; } = string.Empty;

@@ -1,7 +1,7 @@
 ﻿using ControleFinanceiro.Domain.Validation;
-using AutoMapper;
 using ControleFinanceiro.Application.DTO.Categoria;
 using ControleFinanceiro.Application.Interfaces;
+using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Domain.Models;
 
@@ -12,25 +12,22 @@ namespace ControleFinanceiro.Application.Services
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly LimitesUsoOpcoes _limites;
         private readonly IRecorrenciaRepository _recorrenciaRepository;
-        private readonly IMapper _mapper;
 
         public CategoriaService(
             ICategoriaRepository categoriaRepository,
             IRecorrenciaRepository recorrenciaRepository,
-            IMapper mapper,
             LimitesUsoOpcoes limites)
         {
             _recorrenciaRepository = recorrenciaRepository;
             _limites = limites;
             _categoriaRepository = categoriaRepository;
-            _mapper = mapper;
         }
 
 
         public async Task<IEnumerable<CategoriaConsultarDTO>> ListAsync(int usuarioId)
         {
             var categorias = await _categoriaRepository.ListAsync(usuarioId);
-            return _mapper.Map<IEnumerable<CategoriaConsultarDTO>>(categorias);
+            return categorias.Select(x => x.ParaDTO()).ToList();
         }
 
         
@@ -40,7 +37,7 @@ namespace ControleFinanceiro.Application.Services
             if (categoria == null)
                 throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
 
-            return _mapper.Map<CategoriaConsultarDTO>(categoria);
+            return categoria.ParaDTO();
         }
 
         
@@ -48,13 +45,13 @@ namespace ControleFinanceiro.Application.Services
         {
             _limites.ConferirCategorias(await _categoriaRepository.ContarAsync(usuarioId));
 
-            var categoria = _mapper.Map<Categoria>(dto);
+            var categoria = new Categoria(dto.Descricao, dto.Finalidade);
             categoria.UsuarioId = usuarioId;
 
             await _categoriaRepository.AddAsync(categoria);
             await _categoriaRepository.SaveAsync();
 
-            return _mapper.Map<CategoriaConsultarDTO>(categoria);
+            return categoria.ParaDTO();
         }
 
         
@@ -72,7 +69,7 @@ namespace ControleFinanceiro.Application.Services
 
             await _categoriaRepository.SaveAsync();
 
-            return _mapper.Map<CategoriaConsultarDTO>(categoriaExistente);
+            return categoriaExistente.ParaDTO();
         }
 
         

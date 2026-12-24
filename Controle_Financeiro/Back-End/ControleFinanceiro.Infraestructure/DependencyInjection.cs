@@ -1,5 +1,4 @@
 ﻿using ControleFinanceiro.Application.Interfaces;
-using ControleFinanceiro.Application.Mapping;
 using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Infra.Data.Repositories;
@@ -33,9 +32,6 @@ namespace ControleFinanceiro.Infra.IoC
             services.AddScoped<IUsuarioService, UsuarioService>();
             services.AddScoped<ICategoriaService, CategoriaService>();
             services.AddScoped<ITransacaoService, TransacaoService>();
-
-            //  AutoMapper
-            services.AddAutoMapper(cfg => cfg.AddMaps(typeof(MappingProfile).Assembly));
 
             return services;
         }
