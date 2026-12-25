@@ -106,6 +106,17 @@ describe("GestaoTransacoes: lista do mês", () => {
     expect(screen.getByText(/novembro de 2026/i)).toBeInTheDocument();
   });
 
+  it.each([
+    { caso: "transações e parceladas", mes: "2026-11", tipo: "todos", esperado: "2 transações e 1 parcelada" },
+    { caso: "só transações", mes: "2026-11", tipo: 1, esperado: "1 transação" },
+    { caso: "só parceladas", mes: "2026-11", tipo: "todos", lista: "parceladas", esperado: "1 parcelada" },
+    { caso: "nada", mes: "2027-02", tipo: "todos", esperado: "Nenhum lançamento" },
+  ] as const)("conta no topo o que está na lista: $caso", async ({ esperado, ...tela }) => {
+    renderizar(tela);
+    expect(await screen.findByText(esperado)).toBeInTheDocument();
+    await vi.waitFor(() => expect(listarComprasParceladas).toHaveBeenCalled());
+  });
+
   it("deixa de fora a parcelada sem parcela no mês", async () => {
     renderizar({ mes: "2027-02" });
 
@@ -164,7 +175,7 @@ describe("GestaoTransacoes: busca", () => {
     renderizar({ mes: "2026-11" });
     await buscar("petr4");
 
-    expect(await screen.findByText("3 resultado(s)")).toBeInTheDocument();
+    expect(await screen.findByText("3 transações")).toBeInTheDocument();
     expect(screen.getAllByText("08/08/2026").length).toBeGreaterThan(0);
     expect(soma()).toHaveTextContent("Receitas R$ 658,75");
     expect(soma()).toHaveTextContent("Investimentos R$ 300,00");
@@ -176,7 +187,7 @@ describe("GestaoTransacoes: busca", () => {
     await buscar("petr4");
     await userEvent.click(screen.getByRole("button", { name: "Só nov/2026" }));
 
-    expect(screen.getByText("2 resultado(s)")).toBeInTheDocument();
+    expect(screen.getByText("2 transações")).toBeInTheDocument();
     expect(screen.queryByText("08/08/2026")).not.toBeInTheDocument();
     expect(soma()).toHaveTextContent("Receitas R$ 18,75");
 
@@ -216,7 +227,7 @@ describe("GestaoTransacoes: busca", () => {
     renderizar({ mes: "2026-11", tipo: 3 });
     await buscar("petr4");
 
-    expect(await screen.findByText("1 resultado(s)")).toBeInTheDocument();
+    expect(await screen.findByText("1 transação")).toBeInTheDocument();
   });
 
   it("esconde a soma com o olhinho fechado", async () => {

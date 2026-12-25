@@ -23,6 +23,8 @@ interface FaixaTotaisProps {
   historico?: TotaisDoMes[];
   /** Com filtro de tipo faltam receitas ou saídas, e a barra da receita não aparece. */
   filtrado?: boolean;
+  /** Antes de os dados chegarem, guarda o lugar da barra, do histórico e dos botões, para a tela não pular. */
+  carregando?: boolean;
   /** Limite do total de gastos do mês; nulo quando não foi definido ou não se aplica. */
   limite?: LimiteDoTotal | null;
   /** Abre a janela de limites; sem ele, o botão não aparece. */
@@ -67,9 +69,14 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
       aria-label={`Da receita: ${partes.map((parte) => `${textoDoPercentual((parte.valor / receitas) * 100)} ${parte.rotulo}`).join(", ")}`}
       className="flex h-10 gap-1 overflow-hidden rounded-xl"
     >
-      {partes.map(({ id, rotulo, valor, cor }) => {
+      {partes.map(({ id, rotulo, valor, cor }, indice) => {
+        const parte = (valor / total) * 100;
+        // Quando o risco corta a parte, o texto fica no lado maior, para o risco não passar por cima dele.
+        const inicio = partes.slice(0, indice).reduce((soma, anterior) => soma + (anterior.valor / total) * 100, 0);
+        const corte = comRisco && posicao > inicio && posicao < inicio + parte ? posicao - inicio : null;
+        const antes = corte !== null && corte >= parte / 2;
+        const largura = corte === null ? parte : Math.max(corte, parte - corte);
         // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
-        const largura = (valor / total) * 100;
         return (
           <div
             key={id}
@@ -78,7 +85,11 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
             style={{ flex: `${valor} 0 0px` }}
           >
             {largura >= 3 && (
-              <span className={`${largura < 8 ? "hidden md:inline" : ""} ${largura < 20 ? "w-full text-center" : "px-3"}`}>
+              <span
+                // Margem no texto, e não na parte, para não mudar a proporção da barra.
+                style={corte === null ? undefined : { [antes ? "marginRight" : "marginLeft"]: `${((parte - largura) / parte) * 100}%` }}
+                className={`${largura < 8 ? "hidden md:inline" : ""} ${largura < 20 ? "flex-1 text-center" : "px-3"}`}
+              >
                 {textoDoPercentual((valor / receitas) * 100)}
                 {largura >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
               </span>
@@ -148,7 +159,7 @@ function comparar(id: IdTotal, historico: TotaisDoMes[], oculto: boolean) {
   return `${formatarValor(Math.abs(diferenca), { oculto })} a ${diferenca > 0 ? "mais" : "menos"} que ${mes}`;
 }
 
-function Total({ id, valor, historico }: { id: IdTotal; valor: number; historico: TotaisDoMes[] }) {
+function Total({ id, valor, historico, carregando }: { id: IdTotal; valor: number; historico: TotaisDoMes[]; carregando: boolean }) {
   const { oculto } = useValoresVisiveis();
   const estilo = estiloDo(id, valor);
   const maior = Math.max(...historico.map((mes) => Math.abs(mes[id])));
@@ -168,6 +179,7 @@ function Total({ id, valor, historico }: { id: IdTotal; valor: number; historico
             <ValorAnimado valor={valor} oculto={oculto} />
           </p>
         </div>
+        {carregando && <div aria-hidden="true" className="h-11 w-24 rounded-md bg-espuma" />}
         {historico.length > 0 && (
           <ul data-testid={`historico-${id}`} aria-label={`${estilo.rotulo} nos últimos ${historico.length} meses`} className="flex h-11 w-24 min-w-0 items-end gap-1">
             {historico.map((mes, indice) => {
@@ -187,6 +199,7 @@ function Total({ id, valor, historico }: { id: IdTotal; valor: number; historico
           </ul>
         )}
       </div>
+      {carregando && <p aria-hidden="true" className="mt-1.5 text-xs">&nbsp;</p>}
       {historico.length > 1 && (
         <p data-testid={`comparacao-${id}`} className="mt-1.5 text-xs text-texto-suave">
           {comparar(id, historico, oculto)}
@@ -206,13 +219,15 @@ export function FaixaTotais({
   mes,
   historico = [],
   filtrado = false,
+  carregando = false,
   limite = null,
   onDefinirLimites,
   onExportar,
   onImposto,
 }: FaixaTotaisProps) {
   const { oculto } = useValoresVisiveis();
-  const comBarra = receitas > 0 && !filtrado;
+  const comBarra = !carregando && receitas > 0 && !filtrado;
+  const meses = carregando ? [] : historico;
   const passou = Math.round(-saldo * 100) / 100;
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
 
@@ -227,15 +242,16 @@ export function FaixaTotais({
             {comBarra ? `${lancamentos}. Para onde foi o que entrou:` : lancamentos}
           </p>
         </div>
-        {(onDefinirLimites || onExportar || onImposto) && (
+        {(carregando || onDefinirLimites || onExportar || onImposto) && (
           <div className="flex flex-wrap gap-2">
-            {onDefinirLimites && <Button label="Definir limites" variant="acao" onClick={onDefinirLimites} />}
-            {onExportar && <Button label="Exportar" variant="acao" onClick={onExportar} />}
+            {(carregando || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
+            {(carregando || onExportar) && <Button label="Exportar" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
             {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
           </div>
         )}
       </div>
 
+      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-8 mb-7.5 h-10 rounded-xl bg-espuma" />}
       {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
       {comBarra && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
@@ -246,10 +262,10 @@ export function FaixaTotais({
       {limite && <FraseDoLimite limite={limite} />}
 
       <div data-testid="grade-totais" className="mt-2 grid grid-cols-1 md:mt-5 md:grid-cols-2 md:gap-x-10 md:gap-y-5 xl:grid-cols-4 xl:gap-x-0">
-        <Total id="receitas" valor={receitas} historico={historico} />
-        <Total id="despesas" valor={despesas} historico={historico} />
-        <Total id="investimentos" valor={investimentos} historico={historico} />
-        <Total id="saldo" valor={saldo} historico={historico} />
+        <Total id="receitas" valor={receitas} historico={meses} carregando={carregando} />
+        <Total id="despesas" valor={despesas} historico={meses} carregando={carregando} />
+        <Total id="investimentos" valor={investimentos} historico={meses} carregando={carregando} />
+        <Total id="saldo" valor={saldo} historico={meses} carregando={carregando} />
       </div>
     </section>
   );

@@ -498,6 +498,7 @@ export default function RelatorioFinanceiro() {
                 mes={mesSelecionado}
                 historico={historicoDosTotais}
                 filtrado={tipoSelecionado !== "todos"}
+                carregando={dadosCompletos === null || limites.estado === "carregando"}
                 limite={limiteDoMes}
                 onDefinirLimites={limites.estado === "pronto" ? () => setLimitesAbertos(true) : undefined}
                 onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}

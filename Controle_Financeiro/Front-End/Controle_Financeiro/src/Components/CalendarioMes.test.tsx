@@ -41,12 +41,12 @@ describe("CalendarioMes", () => {
 
     const salario = within(dia("2026-11-05")).getByText("Salário").closest("[data-tipo]") as HTMLElement;
     expect(salario).toHaveAttribute("data-tipo", "entrada");
-    expect(salario).toHaveClass("text-receita");
+    expect(salario).toHaveClass("text-receita-escura");
     expect(within(salario).getByText("+6.200")).toBeInTheDocument();
 
     const tesouro = within(dia("2026-11-20")).getByText("Tesouro Selic").closest("[data-tipo]") as HTMLElement;
-    expect(tesouro).toHaveClass("text-investimento");
-    expect(within(dia("2026-11-09")).getByText("Mercado").closest("[data-tipo]")).toHaveClass("text-despesa");
+    expect(tesouro).toHaveClass("text-investimento-escuro");
+    expect(within(dia("2026-11-09")).getByText("Mercado").closest("[data-tipo]")).toHaveClass("text-despesa-escura");
     expect(within(dia("2026-11-12")).getByText("Jantar").closest("[data-tipo]")).toHaveClass("text-tinta-escura");
   });
 

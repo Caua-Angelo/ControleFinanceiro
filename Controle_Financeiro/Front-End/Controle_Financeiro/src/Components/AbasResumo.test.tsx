@@ -44,6 +44,13 @@ describe("AbasResumo", () => {
     expect(screen.getByText("· R$ 1.210")).toHaveClass("max-sm:hidden");
   });
 
+  it("o fundo da aba tem camada própria, senão o Chrome desenha os cantos retos em telas comuns", () => {
+    render(<Abas />);
+
+    expect(screen.getByTestId("fundo-da-aba")).toHaveClass("will-change-transform");
+    expect(screen.getByTestId("fundo-da-aba").style.clipPath).toContain("round 9px");
+  });
+
   it("troca de aba ao clicar", async () => {
     render(<Abas />);
 

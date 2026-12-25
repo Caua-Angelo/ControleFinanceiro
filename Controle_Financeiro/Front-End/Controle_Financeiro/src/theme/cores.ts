@@ -11,10 +11,13 @@ export const cores = {
   borda: "#D5DFEA",
   "texto-suave": "#4A5D73",
   receita: "#187A4F",
+  "receita-escura": "#11633F",
   "receita-clara": "#4ADE9A",
   despesa: "#C93A3A",
+  "despesa-escura": "#AD2B2B",
   "despesa-clara": "#FF7B7B",
   investimento: "#2563A8",
+  "investimento-escuro": "#1D5391",
   branco: "#FFFFFF",
 } as const;
 

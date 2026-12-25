@@ -22,10 +22,13 @@
   --color-borda: #D5DFEA;
   --color-texto-suave: #4A5D73;
   --color-receita: #187A4F;
+  --color-receita-escura: #11633F;
   --color-receita-clara: #4ADE9A;
   --color-despesa: #C93A3A;
+  --color-despesa-escura: #AD2B2B;
   --color-despesa-clara: #FF7B7B;
   --color-investimento: #2563A8;
+  --color-investimento-escuro: #1D5391;
 }
 
 /* reset essencial */

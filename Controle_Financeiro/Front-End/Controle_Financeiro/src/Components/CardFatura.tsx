@@ -334,7 +334,7 @@ export function CardFatura({
                                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                       <span
                                         className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                                          isParcela ? "bg-despesa/10 text-despesa" : "bg-receita/10 text-receita"
+                                          isParcela ? "bg-despesa/10 text-despesa-escura" : "bg-receita/10 text-receita"
                                         }`}
                                       >
                                         {isParcela ? "Parcela" : "Compra à vista"}
