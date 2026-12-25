@@ -147,3 +147,15 @@ Nos dois gráficos, o mês escolhido SHALL ficar destacado, com os outros meses 
 #### Scenario: Usar o gráfico pelo teclado
 - **WHEN** o usuário chega com Tab aos botões de mês de um dos gráficos e aperta Enter ou Espaço em "Ver novembro de 2026"
 - **THEN** o resultado é o mesmo de clicar na coluna de novembro de 2026
+
+### Requirement: Um seletor de mês na aba Cartões
+Na aba Cartões, a barra de cima SHALL mostrar só as abas e o olhinho. O mês SHALL ser escolhido em "Mês da fatura". O Período escolhido antes MUST continuar valendo nas outras abas.
+
+#### Scenario: Abrir a aba Cartões
+- **WHEN** a pessoa abre a aba Cartões
+- **THEN** só o seletor "Mês da fatura" aparece, sem o filtro de tipo nem o "Limpar"
+
+#### Scenario: Voltar para a Visão geral
+- **GIVEN** o Período está em novembro de 2026
+- **WHEN** a pessoa abre Cartões, escolhe janeiro de 2027 em "Mês da fatura" e volta para a Visão geral
+- **THEN** o Período continua em novembro de 2026
