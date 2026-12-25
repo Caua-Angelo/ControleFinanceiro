@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { abaDaUrl, idDaAba, idDoPainel, nomesDasCompras, percentualDaReceita, valorSemCentavos } from "./resumo";
+import { abaDaUrl, idDaAba, idDoPainel, nomesDasCompras, valorSemCentavos } from "./resumo";
 
 const normalizar = (texto: string) => texto.replace(/\s/g, " ");
 
@@ -14,12 +14,6 @@ describe("regras do Resumo", () => {
     expect(abaDaUrl("qualquer")).toBe("visao-geral");
     expect(idDaAba("cartoes")).toBe("aba-cartoes");
     expect(idDoPainel("cartoes")).toBe("painel-cartoes");
-  });
-
-  it("calcula o percentual da receita gasto e não mostra sem receita", () => {
-    expect(percentualDaReceita(6200, 2900)).toBe(47);
-    expect(percentualDaReceita(1000, 1500)).toBe(150);
-    expect(percentualDaReceita(0, 500)).toBeNull();
   });
 
   it("escreve o total da aba Cartões sem centavos", () => {

@@ -1,8 +1,13 @@
-import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
+import dayjs from "dayjs";
+import "dayjs/locale/pt-br";
+
+import { formatarPercentual, formatarValor, PERCENTUAL_OCULTO } from "../Utils/formatarValor";
+import type { TotaisDoMes } from "../Utils/historicoTotais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { percentualDaReceita } from "../Utils/resumo";
 
 import { Button } from "./Button";
+
+type IdTotal = "receitas" | "despesas" | "investimentos" | "saldo";
 
 interface FaixaTotaisProps {
   receitas: number;
@@ -10,66 +15,187 @@ interface FaixaTotaisProps {
   investimentos: number;
   saldo: number;
   quantidadeLancamentos: number;
+  /** Mês do Período ("YYYY-MM") ou "todos". */
+  mes: string;
+  /** Meses até o do Período, que é o último; vazio em "Todos os meses". */
+  historico?: TotaisDoMes[];
+  /** Com filtro de tipo faltam receitas ou saídas, e a barra da receita não aparece. */
+  filtrado?: boolean;
   /** Abre a janela de exportar; sem ele, o botão não aparece. */
   onExportar?: () => void;
   /** Abre o resumo para o imposto de renda; sem ele, o botão não aparece. */
   onImposto?: () => void;
 }
 
-function Total({ id, rotulo, valor, cor }: { id: string; rotulo: string; valor: number; cor: string }) {
+const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format("MMM");
+
+const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual < 1 ? "<1%" : formatarPercentual(percentual));
+
+/** Quanto da receita foi gasto, investido e sobrou. Se as saídas passam da receita, elas ocupam a barra toda. */
+function BarraDaReceita({ receitas, despesas, investimentos, saldo }: Record<IdTotal, number>) {
   const { oculto } = useValoresVisiveis();
+
+  if (oculto) {
+    return (
+      <div data-testid="barra-receita" className="mt-4 flex h-10 items-center rounded-xl bg-borda px-3 text-sm font-bold text-texto-suave md:mt-5">
+        {PERCENTUAL_OCULTO} da receita gasta
+      </div>
+    );
+  }
+
+  const partes = [
+    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-despesa" },
+    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-investimento" },
+    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-receita" },
+  ].filter((parte) => parte.valor > 0);
+  const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
+
   return (
-    <div data-testid={`indicador-${id}`} className="min-w-0 rounded-xl bg-espuma px-3 py-2.5 md:bg-transparent md:px-0 md:py-0">
-      <p className="text-xs font-medium text-texto-suave">{rotulo}</p>
-      <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-lg font-bold tracking-tight md:text-xl xl:text-2xl ${cor}`}>
-        {formatarValor(valor, { oculto })}
-      </p>
+    <div
+      data-testid="barra-receita"
+      role="img"
+      aria-label={`Da receita: ${partes.map((parte) => `${textoDoPercentual((parte.valor / receitas) * 100)} ${parte.rotulo}`).join(", ")}`}
+      className="mt-4 flex h-10 gap-1 overflow-hidden rounded-xl md:mt-5"
+    >
+      {partes.map(({ id, rotulo, valor, cor }) => {
+        // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
+        const largura = (valor / total) * 100;
+        return (
+          <div
+            key={id}
+            data-testid={`parte-${id}`}
+            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-white md:text-sm ${cor}`}
+            style={{ flex: `${valor} 0 0px` }}
+          >
+            {largura >= 3 && (
+              <span className={`${largura < 8 ? "hidden md:inline" : ""} ${largura < 20 ? "w-full text-center" : "px-3"}`}>
+                {textoDoPercentual((valor / receitas) * 100)}
+                {largura >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Faixa de totais da Visão geral: no celular, grade 2x2; no computador, em linha com o saldo em bloco escuro. */
-export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantidadeLancamentos, onExportar, onImposto }: FaixaTotaisProps) {
+const ESTILO: Record<IdTotal, { rotulo: string; texto: string; forte: string; fraca: string }> = {
+  receitas: { rotulo: "Receitas", texto: "text-abismo", forte: "bg-abismo", fraca: "bg-abismo/25" },
+  despesas: { rotulo: "Despesas", texto: "text-despesa", forte: "bg-despesa", fraca: "bg-despesa/25" },
+  investimentos: { rotulo: "Investimentos", texto: "text-investimento", forte: "bg-investimento", fraca: "bg-investimento/25" },
+  saldo: { rotulo: "Saldo final", texto: "text-receita", forte: "bg-receita", fraca: "bg-receita/25" },
+};
+const SALDO_NEGATIVO = { ...ESTILO.saldo, texto: "text-despesa", forte: "bg-despesa", fraca: "bg-despesa/25" };
+
+const estiloDo = (id: IdTotal, valor: number) => (id === "saldo" && valor < 0 ? SALDO_NEGATIVO : ESTILO[id]);
+
+function comparar(id: IdTotal, historico: TotaisDoMes[], oculto: boolean) {
+  const [anterior, atual] = historico.slice(-2);
+  const mes = nomeCurto(anterior.chave);
+  if (!anterior.receitas && !anterior.despesas && !anterior.investimentos) return `Nada lançado em ${mes}`;
+  const diferenca = Math.round((atual[id] - anterior[id]) * 100) / 100;
+  if (diferenca === 0) return `Igual a ${mes}`;
+  return `${formatarValor(Math.abs(diferenca), { oculto })} a ${diferenca > 0 ? "mais" : "menos"} que ${mes}`;
+}
+
+function Total({ id, valor, historico }: { id: IdTotal; valor: number; historico: TotaisDoMes[] }) {
   const { oculto } = useValoresVisiveis();
-  const numero = percentualDaReceita(receitas, despesas);
-  const percentual = numero === null ? null : formatarPercentual(numero, { oculto });
+  const estilo = estiloDo(id, valor);
+  const maior = Math.max(...historico.map((mes) => Math.abs(mes[id])));
+
+  return (
+    <div
+      data-testid={`indicador-${id}`}
+      className="min-w-0 border-b border-borda py-3 last:border-b-0 last:pb-0 md:border-b-0 md:py-0 xl:border-l xl:px-5 xl:first:border-l-0 xl:first:pl-0 xl:last:pr-0"
+    >
+      <div className="flex items-end justify-between gap-3">
+        <div className="shrink-0">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-texto-suave">
+            <span className={`size-2.5 rounded-xs ${estilo.forte}`} aria-hidden="true" />
+            {estilo.rotulo}
+          </p>
+          <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
+            {formatarValor(valor, { oculto })}
+          </p>
+        </div>
+        {historico.length > 0 && (
+          <ul data-testid={`historico-${id}`} aria-label={`${estilo.rotulo} nos últimos ${historico.length} meses`} className="flex h-11 w-24 min-w-0 items-end gap-1">
+            {historico.map((mes, indice) => {
+              const doMes = estiloDo(id, mes[id]);
+              const texto = `${nomeCurto(mes.chave)}: ${formatarValor(mes[id], { oculto })}`;
+              return (
+                <li
+                  key={mes.chave}
+                  title={texto}
+                  className={`min-h-0.5 flex-1 rounded-t-xs ${indice === historico.length - 1 ? doMes.forte : doMes.fraca}`}
+                  style={{ height: `${maior > 0 ? (Math.abs(mes[id]) / maior) * 100 : 0}%` }}
+                >
+                  <span className="sr-only">{texto}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      {historico.length > 1 && (
+        <p data-testid={`comparacao-${id}`} className="mt-1.5 text-xs text-texto-suave">
+          {comparar(id, historico, oculto)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Totais da Visão geral: para onde foi a receita do mês e cada total com os últimos meses. */
+export function FaixaTotais({
+  receitas,
+  despesas,
+  investimentos,
+  saldo,
+  quantidadeLancamentos,
+  mes,
+  historico = [],
+  filtrado = false,
+  onExportar,
+  onImposto,
+}: FaixaTotaisProps) {
+  const { oculto } = useValoresVisiveis();
+  const comBarra = receitas > 0 && !filtrado;
+  const passou = Math.round(-saldo * 100) / 100;
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
 
   return (
-    <section
-      data-testid="indicadores"
-      aria-label="Totais do mês"
-      className="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 md:flex-row md:items-center md:justify-between sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:block">
+    <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Resumo do mês</p>
-          <p data-testid="resumo-lancamentos" className="mt-1 text-sm text-texto-suave">
-            {lancamentos}
-            {percentual !== null && ` · ${percentual} da receita gasta`}
+          <h2 className="text-lg font-bold tracking-tight text-abismo">
+            Resumo de {mes === "todos" ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM")}
+          </h2>
+          <p data-testid="resumo-lancamentos" className="mt-0.5 text-sm text-texto-suave">
+            {comBarra ? `${lancamentos}. Para onde foi o que entrou:` : lancamentos}
           </p>
         </div>
         {(onExportar || onImposto) && (
-          <div className="flex flex-wrap gap-2 md:mt-3">
+          <div className="flex flex-wrap gap-2">
             {onExportar && <Button label="Exportar" variant="acao" onClick={onExportar} />}
             {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
           </div>
         )}
       </div>
 
-      <div data-testid="grade-totais" className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-6 xl:gap-9">
-        <Total id="receitas" rotulo="Receitas" valor={receitas} cor="text-receita" />
-        <Total id="despesas" rotulo={percentual === null ? "Despesas" : `Despesas · ${percentual}`} valor={despesas} cor="text-despesa" />
-        <Total id="investimentos" rotulo="Investimentos" valor={investimentos} cor="text-investimento" />
-        <div data-testid="indicador-saldo" className="min-w-0 rounded-xl bg-abismo px-3 py-2.5 md:px-4 md:py-3">
-          <p className="text-xs font-medium text-white/75">Saldo final</p>
-          <p
-            data-testid="valor-saldo"
-            className={`whitespace-nowrap tabular-nums text-lg font-bold tracking-tight md:text-xl xl:text-2xl ${saldo >= 0 ? "text-receita-clara" : "text-despesa-clara"}`}
-          >
-            {formatarValor(saldo, { oculto })}
-          </p>
-        </div>
+      {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} />}
+      {comBarra && passou > 0 && (
+        <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
+          As saídas passaram {formatarValor(passou, { oculto })} do que entrou.
+        </p>
+      )}
+
+      <div data-testid="grade-totais" className="mt-2 grid grid-cols-1 md:mt-5 md:grid-cols-2 md:gap-x-10 md:gap-y-5 xl:grid-cols-4 xl:gap-x-0">
+        <Total id="receitas" valor={receitas} historico={historico} />
+        <Total id="despesas" valor={despesas} historico={historico} />
+        <Total id="investimentos" valor={investimentos} historico={historico} />
+        <Total id="saldo" valor={saldo} historico={historico} />
       </div>
     </section>
   );

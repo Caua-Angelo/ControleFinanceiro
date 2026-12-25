@@ -37,6 +37,7 @@ import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
 import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { ModalEvolucao } from "../Components/ModalEvolucao";
 import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
+import { historicoTotais } from "../Utils/historicoTotais";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo } from "../Utils/orcamento";
@@ -304,6 +305,11 @@ export default function RelatorioFinanceiro() {
 
   const saldoGeralFinal = totalGeralReceitas - totalGeralDespesas - totalGeralInvestimentos;
 
+  const historicoDosTotais = useMemo(
+    () => (loading ? [] : historicoTotais(transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado)),
+    [loading, transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado],
+  );
+
   // Meses com lançamento do usuário logado (as listagens da API já vêm filtradas pelo token).
   // Enquanto os dados carregam, o conjunto fica vazio e os meses futuros ficam desabilitados.
   const mesesComLancamentos = useMemo(
@@ -460,6 +466,9 @@ export default function RelatorioFinanceiro() {
               investimentos={totalGeralInvestimentos}
               saldo={saldoGeralFinal}
               quantidadeLancamentos={transacoesFiltradas.length}
+              mes={mesSelecionado}
+              historico={historicoDosTotais}
+              filtrado={tipoSelecionado !== "todos"}
               onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
               onImposto={() => navigate("/imposto-de-renda")}
             />
