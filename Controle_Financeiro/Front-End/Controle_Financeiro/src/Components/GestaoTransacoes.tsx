@@ -29,6 +29,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
+import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -84,6 +85,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [usuario, setUsuario] = useState<UsuarioLogadoResponse | null>(null);
 
   const [filtroDescricao, setFiltroDescricao] = useState("");
+  const [buscaSoNoMes, setBuscaSoNoMes] = useState(false);
+  const buscando = filtroDescricao.trim() !== "";
+  // A busca procura em todos os meses, a não ser que a pessoa peça só o mês do Período.
+  const mesDaLista = buscando && !buscaSoNoMes ? "todos" : mes;
 
   // O tipo vem do filtro "Todos os tipos" da barra do Resumo.
   const filtroTipo: number | "" = tipoDaBarra === "todos" ? "" : tipoDaBarra;
@@ -108,7 +113,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const PARCELADAS_POR_PAGINA = 6;
 
   // Trocar qualquer filtro volta para a primeira página. Ajustar durante a renderização evita um efeito só para isso.
-  const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mes]);
+  const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mesDaLista]);
   const [filtrosAnteriores, setFiltrosAnteriores] = useState(filtros);
   if (filtros !== filtrosAnteriores) {
     setFiltrosAnteriores(filtros);
@@ -613,12 +618,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     return cartoes.find((cartao) => cartao.id === id)?.nome ?? "Cartão";
   }
 
+  const combina = criarBusca(filtroDescricao);
+
   const transacoesFiltradas = transacoes.filter((t) => {
     if (tipoLancamento === "parceladas" || verRecorrentes) return false;
 
-    if (mes !== "todos" && dayjs(t.data).format("YYYY-MM") !== mes) return false;
+    if (mesDaLista !== "todos" && dayjs(t.data).format("YYYY-MM") !== mesDaLista) return false;
 
-    if (filtroDescricao && !t.descricao.toLowerCase().includes(filtroDescricao.toLowerCase())) {
+    if (buscando && !combina(t.descricao, [t.valor])) {
       return false;
     }
 
@@ -635,9 +642,9 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     if (tipoLancamento === "normais" || verRecorrentes) return false;
 
     // Compra parcelada entra no mês em que alguma parcela vence.
-    if (mes !== "todos" && !compra.parcelas.some((parcela) => dayjs(parcela.dataVencimento).format("YYYY-MM") === mes)) return false;
+    if (mesDaLista !== "todos" && !compra.parcelas.some((parcela) => dayjs(parcela.dataVencimento).format("YYYY-MM") === mesDaLista)) return false;
 
-    if (filtroDescricao && !compra.descricao.toLowerCase().includes(filtroDescricao.toLowerCase())) {
+    if (buscando && !combina(compra.descricao, [compra.valorTotal, ...compra.parcelas.map((parcela) => parcela.valor)])) {
       return false;
     }
 
@@ -665,7 +672,18 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     paginaParceladas * PARCELADAS_POR_PAGINA,
   );
 
-  const nomeDoMes = mes === "todos" ? "Todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM [de] YYYY");
+  // Soma do que a busca achou. No mês, a compra parcelada entra só com a parcela dele.
+  const totaisDaBusca = { receita: 0, despesa: 0, investimento: 0 };
+  transacoesFiltradas.forEach((t) => (totaisDaBusca[grupoDoLancamento(t.tipo, t.finalidadeCategoria)] += t.valor));
+  comprasParceladasFiltradas.forEach((compra) => {
+    totaisDaBusca.despesa +=
+      mesDaLista === "todos"
+        ? compra.valorTotal
+        : compra.parcelas.filter((p) => dayjs(p.dataVencimento).format("YYYY-MM") === mesDaLista).reduce((total, p) => total + p.valor, 0);
+  });
+
+  const mesCurto = dayjs(`${mes}-01`).locale("pt-br").format("MMM/YYYY");
+  const nomeDoMes = mesDaLista === "todos" ? "Todos os meses" : dayjs(`${mesDaLista}-01`).locale("pt-br").format("MMMM [de] YYYY");
 
   const totalParcelasPagas = comprasParceladas.reduce((total, compra) => total + compra.parcelas.filter((parcela) => parcela.paga).length, 0);
 
@@ -676,7 +694,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
       {/* LISTAGEM UNIFICADA */}
 
       <CardSecao
-        sobretitulo="Atividade do mês"
+        sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
         icone={<IconeLista />}
         descricao={<span className="inline-block first-letter:uppercase">{verRecorrentes ? "Repetem todo mês, em qualquer período" : nomeDoMes}</span>}
@@ -742,13 +760,15 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
             <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Descrição</label>
+                <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
 
                 <input
+                  id="busca-transacoes"
+                  type="search"
                   className={classeCampo}
                   value={filtroDescricao}
                   onChange={(e) => setFiltroDescricao(e.target.value)}
-                  placeholder="Buscar por descrição"
+                  placeholder="Descrição, ativo ou valor"
                 />
               </div>
 
@@ -782,6 +802,38 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 Limpar filtros
               </button>
             </div>
+
+            {buscando && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-texto-suave" role="group" aria-label="Soma do resultado">
+                  {([["Receitas", "receita", 1], ["Despesas", "despesa", 2], ["Investimentos", "investimento", 3]] as const)
+                    .filter(([, grupo]) => totaisDaBusca[grupo] > 0)
+                    .map(([rotulo, grupo, tipo]) => (
+                      <span key={grupo}>
+                        {rotulo} <strong className={classeTextoDoTipo(tipo)}>{formatarMoedaComum(totaisDaBusca[grupo], { oculto })}</strong>
+                      </span>
+                    ))}
+                </div>
+
+                {mes !== "todos" && (
+                  <div role="group" aria-label="Onde buscar" className="flex flex-wrap gap-1 rounded-xl bg-espuma p-1">
+                    {([[false, "Todos os meses"], [true, `Só ${mesCurto}`]] as const).map(([soNoMes, rotulo]) => (
+                      <button
+                        key={rotulo}
+                        type="button"
+                        aria-pressed={buscaSoNoMes === soNoMes}
+                        onClick={() => setBuscaSoNoMes(soNoMes)}
+                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
+                          buscaSoNoMes === soNoMes ? "bg-white text-abismo shadow-sm" : "text-texto-suave hover:text-abismo"
+                        }`}
+                      >
+                        {rotulo}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 
