@@ -263,9 +263,12 @@ describe("Resumo com abas", () => {
     const grade = screen.getByTestId("grade-visao-geral");
     expect(grade).toContainElement(screen.getByTestId("calendario"));
     expect(grade).toContainElement(screen.getByTestId("coluna-lateral"));
-    for (const id of ["mini-evolucao", "resumo-fatura", "ultimas-transacoes"]) {
-      expect(within(screen.getByTestId("coluna-lateral")).getByTestId(id)).toBeInTheDocument();
-    }
+    expect([...screen.getByTestId("coluna-lateral").children].map((card) => card.getAttribute("data-testid"))).toEqual([
+      "mini-evolucao",
+      "gastos-por-categoria",
+      "resumo-fatura",
+      "ultimas-transacoes",
+    ]);
 
     // Calendário de dezembro: hoje marcado, investimento em azul e compra parcelada no dia da compra.
     expect(dia("2026-12-20")).toHaveAttribute("aria-current", "date");
@@ -290,6 +293,22 @@ describe("Resumo com abas", () => {
     await user.click(screen.getByRole("button", { name: "Limpar" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     expect(casa).toHaveTextContent(/R\$\s1\.000,00 de R\$\s5\.000,00/);
+  });
+
+  it("os gastos por categoria seguem o Período, somam igual ao total de Despesas e ignoram o filtro de tipo", async () => {
+    const user = await renderizar();
+    const card = within(screen.getByTestId("gastos-por-categoria"));
+
+    // Mercado, Aluguel, Jantar (cartão) e a parcela do Notebook; o Tesouro Selic é investimento.
+    expect(await card.findByRole("listitem")).toHaveTextContent(/^CategoriaR\$\s3\.710,15100%$/);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s3\.710,15/);
+
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: /próximo mês/i }));
+    expect(card.getByText("jan/27")).toBeInTheDocument();
+    expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s1\.000,00/);
   });
 
   it("as metas ficam abaixo do orçamento e não mudam com o Período nem com o tipo", async () => {
