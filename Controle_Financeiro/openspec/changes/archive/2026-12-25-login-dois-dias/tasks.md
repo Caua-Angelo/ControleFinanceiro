@@ -8,4 +8,4 @@
 ## 2. Conferência geral
 
 - [x] 2.1 Rodar os testes do back-end, sem erros.
-- [ ] 2.2 Depois de publicado, o Cauã abre /versao para confirmar a API no ar e entra de novo no app.
+- [x] 2.2 Depois de publicado, o Cauã abre /versao para confirmar a API no ar e entra de novo no app.
