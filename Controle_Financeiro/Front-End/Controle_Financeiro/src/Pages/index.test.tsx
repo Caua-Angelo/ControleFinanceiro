@@ -408,10 +408,10 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
 });
 
 describe("Resumo financeiro: cores da paleta Octapod", () => {
-  it("mostra receitas em verde, despesas em vermelho e investimentos em azul", async () => {
+  it("mostra receitas em azul-escuro, despesas em vermelho e investimentos em azul", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Receitas")).toHaveClass("text-receita");
+    expect(elementoDoValor("Receitas")).toHaveClass("text-abismo");
     expect(elementoDoValor("Despesas")).toHaveClass("text-despesa");
     expect(elementoDoValor("Investimentos")).toHaveClass("text-investimento");
   });
@@ -419,14 +419,14 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
   it("mostra saldo positivo em verde", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Saldo final")).toHaveClass("text-receita-clara");
+    expect(elementoDoValor("Saldo final")).toHaveClass("text-receita");
   });
 
   it("mostra saldo negativo em vermelho", async () => {
     mockarDados({ transacoes: [transacao({ id: 1, descricao: "Aluguel", valor: 900, data: "2026-12-05T00:00:00" })], compras: [] });
     await renderizarTela();
 
-    expect(elementoDoValor("Saldo final")).toHaveClass("text-despesa-clara");
+    expect(elementoDoValor("Saldo final")).toHaveClass("text-despesa");
   });
 
   it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
@@ -456,11 +456,10 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(parseInt(screen.getByTestId("area-evolucao").style.maxWidth, 10)).toBeGreaterThan(largura6);
   });
 
-  it("mostra o saldo final em bloco escuro e os totais em grade 2x2 no celular", async () => {
+  it("mostra os totais um embaixo do outro no celular e lado a lado no computador", async () => {
     await renderizarTela();
 
-    expect(screen.getByTestId("indicador-saldo")).toHaveClass("bg-abismo");
-    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
+    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-1", "xl:grid-cols-4");
   });
 
   it("dá selo de ícone aos cards de Evolução, Transações e Fatura, cabeçalho escuro à Fatura e linhas em espuma na lista", async () => {

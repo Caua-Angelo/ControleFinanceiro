@@ -257,8 +257,8 @@ describe("Resumo com abas", () => {
     await renderizar();
 
     // Despesas: 700 + 1.800 + 210,15 (cartão) + 1.000 (parcela) = 3.710,15 → 60% de 6.200.
-    expect(screen.getByText("Despesas · 60%")).toBeInTheDocument();
-    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 lançamentos · 60% da receita gasta");
+    expect(screen.getByRole("img", { name: "Da receita: 60% gasto, 8% investido, 32% sobrou" })).toBeInTheDocument();
+    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 lançamentos");
 
     const grade = screen.getByTestId("grade-visao-geral");
     expect(grade).toContainElement(screen.getByTestId("calendario"));
@@ -275,6 +275,28 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-20")).getByText("Tesouro Selic").closest("[data-tipo]")).toHaveAttribute("data-tipo", "investimento");
     expect(within(dia("2026-12-03")).getByText("Notebook (2x)").closest("[data-tipo]")).toHaveAttribute("data-tipo", "cartao");
     expect(within(screen.getByTestId("lista-do-dia")).getByText("Investimento")).toBeInTheDocument();
+  });
+
+  it("o histórico dos totais termina no mês do Período, com o mesmo valor do total, também com filtro de tipo", async () => {
+    const user = await renderizar();
+    const confere = (mes: string) => {
+      for (const id of ["receitas", "despesas", "investimentos", "saldo"]) {
+        const ultimo = screen.getByTestId(`historico-${id}`).lastElementChild;
+        expect(ultimo?.textContent).toBe(`${mes}: ${screen.getByTestId(`valor-${id}`).textContent}`);
+      }
+    };
+    confere("dez");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "2");
+    confere("dez");
+    expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: /próximo mês/i }));
+    confere("jan");
+    expect(screen.getByRole("heading", { name: "Resumo de janeiro" })).toBeInTheDocument();
+    // Dezembro teve 3.710,15 de despesas e janeiro só tem a parcela de 1.000.
+    expect(screen.getByTestId("comparacao-despesas")).toHaveTextContent(/R\$\s2\.710,15 a menos que dez/);
   });
 
   it("o orçamento segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {

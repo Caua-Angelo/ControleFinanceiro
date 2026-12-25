@@ -1,47 +1,106 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import type { TotaisDoMes } from "../Utils/historicoTotais";
 import { FaixaTotais } from "./FaixaTotais";
 
-const normalizar = (texto: string | null) => (texto ?? "").replace(/\s/g, " ");
+const texto = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ");
+const dezembro = { receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800, quantidadeLancamentos: 4, mes: "2026-12" };
+const mes = (chave: string, receitas: number, despesas: number, investimentos: number): TotaisDoMes => ({
+  chave,
+  receitas,
+  despesas,
+  investimentos,
+  saldo: receitas - despesas - investimentos,
+});
 
 describe("FaixaTotais", () => {
-  it("mostra os quatro totais, o percentual da receita gasto e a quantidade de lançamentos", () => {
-    render(<FaixaTotais receitas={6200} despesas={2900} investimentos={500} saldo={2800} quantidadeLancamentos={4} />);
+  it("mostra o mês, os quatro totais e a quantidade de lançamentos", () => {
+    render(<FaixaTotais {...dezembro} />);
 
-    expect(normalizar(screen.getByTestId("valor-receitas").textContent)).toBe("R$ 6.200,00");
-    expect(normalizar(screen.getByTestId("valor-despesas").textContent)).toBe("R$ 2.900,00");
-    expect(normalizar(screen.getByTestId("valor-investimentos").textContent)).toBe("R$ 500,00");
-    expect(normalizar(screen.getByTestId("valor-saldo").textContent)).toBe("R$ 2.800,00");
-    expect(screen.getByText("Despesas · 47%")).toBeInTheDocument();
-    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("4 lançamentos · 47% da receita gasta");
+    expect(screen.getByRole("heading", { name: "Resumo de dezembro" })).toBeInTheDocument();
+    expect(texto("valor-receitas")).toBe("R$ 6.200,00");
+    expect(texto("valor-despesas")).toBe("R$ 2.900,00");
+    expect(texto("valor-investimentos")).toBe("R$ 500,00");
+    expect(texto("valor-saldo")).toBe("R$ 2.800,00");
+    expect(screen.getByTestId("valor-receitas")).toHaveClass("text-abismo");
+    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita");
+    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("4 lançamentos");
+    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-1", "xl:grid-cols-4");
   });
 
-  it("não mostra percentual sem receita e usa singular com um lançamento", () => {
-    render(<FaixaTotais receitas={0} despesas={300} investimentos={0} saldo={-300} quantidadeLancamentos={1} />);
+  it("divide a receita entre gasto, investido e o que sobrou", () => {
+    render(<FaixaTotais {...dezembro} />);
 
-    expect(screen.getByText("Despesas")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Da receita: 47% gasto, 8% investido, 45% sobrou" })).toBeInTheDocument();
+    expect(screen.getByTestId("parte-gasto").style.flexGrow).toBe("2900");
+    expect(screen.getByTestId("parte-investido").style.flexGrow).toBe("500");
+    expect(screen.getByTestId("parte-sobrou").style.flexGrow).toBe("2800");
+    expect(screen.queryByTestId("aviso-passou")).not.toBeInTheDocument();
+  });
+
+  it("deixa a parte pequena sem texto, mas o leitor de tela recebe a porcentagem", () => {
+    render(<FaixaTotais {...dezembro} receitas={10000} despesas={9950} investimentos={50} saldo={0} />);
+
+    expect(screen.getByTestId("parte-investido")).toHaveTextContent(/^$/);
+    expect(screen.getByRole("img", { name: "Da receita: 100% gasto, <1% investido" })).toBeInTheDocument();
+  });
+
+  it("com saídas maiores que a receita, ocupa a barra toda com elas e avisa quanto passou", () => {
+    render(<FaixaTotais {...dezembro} receitas={1000} despesas={1200} investimentos={100} saldo={-300} />);
+
+    expect(screen.getByRole("img", { name: "Da receita: 120% gasto, 10% investido" })).toBeInTheDocument();
+    expect(screen.queryByTestId("parte-sobrou")).not.toBeInTheDocument();
+    expect(texto("aviso-passou")).toBe("As saídas passaram R$ 300,00 do que entrou.");
+    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-despesa");
+  });
+
+  it("não mostra a barra sem receita nem com filtro de tipo, e usa singular com um lançamento", () => {
+    const { rerender } = render(<FaixaTotais {...dezembro} receitas={0} saldo={-3400} quantidadeLancamentos={1} />);
+    expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("aviso-passou")).not.toBeInTheDocument();
     expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent(/^1 lançamento$/);
-    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-despesa-clara");
+
+    rerender(<FaixaTotais {...dezembro} despesas={0} investimentos={0} saldo={6200} filtrado />);
+    expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
   });
 
-  it("põe o saldo em bloco escuro e os totais em grade 2x2 no celular", () => {
-    render(<FaixaTotais receitas={100} despesas={0} investimentos={0} saldo={100} quantidadeLancamentos={1} />);
+  it("mostra o histórico de cada total e a diferença para o mês anterior", () => {
+    render(<FaixaTotais {...dezembro} despesas={2677.8} saldo={3022.2} historico={[mes("2026-10", 3100, 3500, 0), mes("2026-11", 6200, 2900, 400), mes("2026-12", 6200, 2677.8, 500)]} />);
 
-    expect(screen.getByTestId("indicador-saldo")).toHaveClass("bg-abismo");
-    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita-clara");
-    expect(screen.getByTestId("grade-totais")).toHaveClass("grid", "grid-cols-2", "md:flex");
+    expect(texto("comparacao-receitas")).toBe("Igual a nov");
+    expect(texto("comparacao-despesas")).toBe("R$ 222,20 a menos que nov");
+    expect(texto("comparacao-investimentos")).toBe("R$ 100,00 a mais que nov");
+    expect(texto("comparacao-saldo")).toBe("R$ 122,20 a mais que nov");
+
+    const barras = within(screen.getByTestId("historico-receitas")).getAllByRole("listitem");
+    expect(barras.map((barra) => barra.style.height)).toEqual(["50%", "100%", "100%"]);
+    expect(barras[2]).toHaveClass("bg-abismo");
+    // Mês com saldo negativo fica em vermelho.
+    expect(within(screen.getByTestId("historico-saldo")).getAllByRole("listitem")[0]).toHaveClass("bg-despesa/25");
+  });
+
+  it("diz quando o mês anterior não tem nada", () => {
+    render(<FaixaTotais {...dezembro} historico={[mes("2026-11", 0, 0, 0), mes("2026-12", 6200, 2900, 500)]} />);
+    expect(texto("comparacao-saldo")).toBe("Nada lançado em nov");
+  });
+
+  it("em todos os meses fica sem histórico e sem diferença", () => {
+    render(<FaixaTotais {...dezembro} mes="todos" />);
+    expect(screen.getByRole("heading", { name: "Resumo de todos os meses" })).toBeInTheDocument();
+    expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
+    expect(screen.queryByTestId("historico-receitas")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("comparacao-receitas")).not.toBeInTheDocument();
   });
 
   it("os botões Exportar e Imposto de renda só aparecem com a ação deles", async () => {
-    const totais = { receitas: 0, despesas: 0, investimentos: 0, saldo: 0, quantidadeLancamentos: 0 };
     const onExportar = vi.fn();
     const onImposto = vi.fn();
-    const { rerender } = render(<FaixaTotais {...totais} />);
+    const { rerender } = render(<FaixaTotais {...dezembro} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
-    rerender(<FaixaTotais {...totais} onExportar={onExportar} onImposto={onImposto} />);
+    rerender(<FaixaTotais {...dezembro} onExportar={onExportar} onImposto={onImposto} />);
     await userEvent.click(screen.getByRole("button", { name: "Imposto de renda" }));
     expect(onImposto).toHaveBeenCalledOnce();
     expect(onExportar).not.toHaveBeenCalled();

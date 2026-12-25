@@ -24,19 +24,36 @@ beforeEach(() => localStorage.setItem("valores-visiveis", "0"));
 afterEach(() => localStorage.clear());
 
 describe("valores escondidos nas telas de consulta", () => {
-  it("FaixaTotais esconde totais, saldo e porcentagem gasta", () => {
-    const { container } = render(<FaixaTotais receitas={6200} despesas={2900} investimentos={500} saldo={2800} quantidadeLancamentos={4} />);
+  const totais = {
+    receitas: 6200,
+    despesas: 2900,
+    investimentos: 500,
+    saldo: 2800,
+    quantidadeLancamentos: 4,
+    mes: "2026-12",
+    historico: [
+      { chave: "2026-11", receitas: 6000, despesas: 2900, investimentos: 500, saldo: 2600 },
+      { chave: "2026-12", receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800 },
+    ],
+  };
+
+  it("FaixaTotais esconde totais, diferenças, partes da barra e porcentagens", () => {
+    const { container } = render(<FaixaTotais {...totais} />);
     semValoresNaTela(container);
+    container.querySelectorAll("[title]").forEach((el) => expect(el.getAttribute("title")).not.toMatch(TEM_REAIS));
+    expect(container.textContent).not.toMatch(/\d%/);
     expect(screen.getByTestId("valor-saldo")).toHaveTextContent("R$ ••••");
-    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("••% da receita gasta");
-    expect(screen.getByText("Despesas · ••%")).toBeInTheDocument();
+    expect(screen.getByTestId("comparacao-receitas")).toHaveTextContent("R$ •••• a mais que nov");
+    expect(screen.getByTestId("barra-receita")).toHaveTextContent("••% da receita gasta");
+    expect(screen.getByTestId("barra-receita").children).toHaveLength(0);
+    expect(screen.getByTestId("historico-receitas").children).toHaveLength(2);
   });
 
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {
-    render(<FaixaTotais receitas={6200} despesas={2900} investimentos={500} saldo={2800} quantidadeLancamentos={4} />);
+    render(<FaixaTotais {...totais} />);
     act(() => definirValoresVisiveis(true));
     expect(screen.getByTestId("valor-saldo").textContent).toMatch(/R\$\s2\.800,00/);
-    expect(screen.getByText("Despesas · 47%")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /47% gasto/ })).toBeInTheDocument();
   });
 
   it("UltimasTransacoes mostra o sinal e esconde o valor", () => {

@@ -21,11 +21,6 @@ export function valorSemCentavos(valor: number, { oculto = false }: OpcoesOculta
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0, minimumFractionDigits: 0 });
 }
 
-/** Quanto da receita foi gasto com despesas, em % inteiro; null sem receita. */
-export function percentualDaReceita(receitas: number, despesas: number): number | null {
-  return receitas > 0 ? Math.round((despesas / receitas) * 100) : null;
-}
-
 /** Nomes das compras da fatura, sem repetir, para caber numa linha. */
 export function nomesDasCompras(faturas: Array<{ compras: Array<{ descricaoCompra: string }> }>, maximo = 3) {
   const nomes = [...new Set(faturas.flatMap((f) => f.compras.map((c) => c.descricaoCompra)))];
