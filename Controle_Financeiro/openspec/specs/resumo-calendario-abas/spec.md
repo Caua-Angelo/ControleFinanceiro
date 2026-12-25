@@ -7,7 +7,7 @@ Organizar o Resumo financeiro em abas (Visão geral, Evolução, Transações e 
 ## Requirements
 
 ### Requirement: Abas do Resumo
-O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações" e "Cartões · R$ <total da fatura do Mês da fatura>", com o seletor de mês, o filtro de tipo e "Limpar" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
+O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartões · R$ <total da fatura do Mês da fatura>" e "Análise", com o seletor de mês, o filtro de tipo e "Limpar" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
 
 #### Scenario: Trocar de aba pelo teclado
 - **WHEN** o foco está na aba "Visão geral" e o usuário aperta a seta para a direita
@@ -24,6 +24,10 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações" e "Cart�
 #### Scenario: Link antigo da aba Evolução
 - **WHEN** o usuário abre `/?aba=evolucao`
 - **THEN** a aba "Visão geral" está selecionada e não existe aba "Evolução"
+
+#### Scenario: Abrir a análise
+- **WHEN** o usuário abre `/?aba=analise`
+- **THEN** a aba "Análise" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
 
 ### Requirement: Faixa de totais
 A aba "Visão geral" SHALL mostrar, num card com o nome do mês escolhido, Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. No computador os quatro totais SHALL ficar lado a lado e no celular, um embaixo do outro.
