@@ -137,7 +137,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
               type="button"
               onClick={baixar}
               disabled={gerando}
-              className="mt-6 w-full rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
+              className="botao-cheio mt-6 w-full rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
             >
               {gerando ? "Gerando..." : "Baixar"}
             </button>

@@ -178,7 +178,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
               <p className="mt-1 text-sm text-texto-suave">
                 Baixe no site ou no app do seu banco o extrato da conta ou a fatura do cartão, em OFX ou CSV. Você confere tudo antes de lançar.
               </p>
-              <label className="mt-5 flex cursor-pointer items-center justify-center rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition focus-within:ring-4 focus-within:ring-tinta/30 hover:bg-tinta-escura has-disabled:cursor-not-allowed has-disabled:opacity-50">
+              <label className="botao-cheio mt-5 flex cursor-pointer items-center justify-center rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition focus-within:ring-4 focus-within:ring-tinta/30 hover:bg-tinta-escura has-disabled:cursor-not-allowed has-disabled:opacity-50">
                 {ocupado ? "Lendo..." : "Escolher arquivo"}
                 {/* Sem "accept": alguns celulares não conhecem .ofx e deixariam o arquivo apagado. */}
                 <input
@@ -263,7 +263,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                 type="button"
                 onClick={onFechar}
                 disabled={ocupado !== null}
-                className="rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-abismo transition hover:bg-espuma disabled:opacity-50"
+                className="botao-contorno rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-abismo transition hover:bg-espuma disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -271,7 +271,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                 type="button"
                 onClick={importar}
                 disabled={ocupado !== null || escolhidas.length === 0 || semCategoria.length > 0}
-                className="rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
+                className="botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
               >
                 {ocupado === "importando"
                   ? "Importando..."

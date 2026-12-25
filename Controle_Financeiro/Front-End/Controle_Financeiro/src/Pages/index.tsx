@@ -13,6 +13,7 @@ import "dayjs/locale/pt-br";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
 import { mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { useTitulo } from "../Utils/useTitulo";
 import { useTelaPequena } from "../Utils/useTelaPequena";
 
 import { listarTransacoes } from "../Services/TransacaoService";
@@ -72,6 +73,13 @@ function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
   toast.error(mensagem, { id: mensagem });
 }
 
+const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
+  "visao-geral": "Visão geral",
+  transacoes: "Transações",
+  cartoes: "Cartões",
+  analise: "Análise",
+};
+
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
 
@@ -117,6 +125,8 @@ export default function RelatorioFinanceiro() {
       { replace: true },
     );
   };
+
+  useTitulo(TITULO_DA_ABA[aba]);
 
   // Abaixo de 768px o calendário vira lista por dia.
   const telaCelular = useTelaPequena("(max-width: 767px)");
@@ -425,7 +435,7 @@ export default function RelatorioFinanceiro() {
     <button
       type="button"
       onClick={() => setCadastroAberto(true)}
-      className="alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4"
+      className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4"
     >
       + Nova transação
     </button>
@@ -456,6 +466,11 @@ export default function RelatorioFinanceiro() {
               ))}
             </div>
           </div>
+        ) : aba === "cartoes" ? (
+          // O mês da fatura é escolhido no próprio card.
+          <div className="flex items-center lg:justify-end">
+            <BotaoOcultarValores />
+          </div>
         ) : (
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
@@ -470,14 +485,14 @@ export default function RelatorioFinanceiro() {
               onChange={escolherMes}
               isMesDisponivel={mesDisponivel}
               permiteAnoSeguinte={permiteAnoSeguinte}
-              className="flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
+              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
             />
           </div>
           <FiltroTipo valor={tipoSelecionado} onTrocar={setTipoSelecionado} />
           <button
             onClick={limparFiltros}
             disabled={!filtrosAtivos}
-            className="rounded-lg border border-borda px-3 py-2 text-sm font-bold text-abismo transition hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
+            className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-abismo transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
           >
             Limpar
           </button>

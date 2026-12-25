@@ -51,6 +51,12 @@ describe("AbasResumo", () => {
     expect(screen.getByTestId("fundo-da-aba").style.clipPath).toContain("round 9px");
   });
 
+  it("a aba ganha fundo com o mouse em cima", () => {
+    render(<Abas />);
+
+    expect(screen.getByRole("tab", { name: "Transações" })).toHaveClass("hover:bg-tinta/12");
+  });
+
   it("troca de aba ao clicar", async () => {
     render(<Abas />);
 

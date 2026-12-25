@@ -27,6 +27,18 @@ function renderizar(rota = "/perfil") {
 }
 
 describe("Layout", () => {
+  it("o primeiro Tab chega em Pular para o conteúdo, que aponta para o conteúdo", async () => {
+    renderizar();
+
+    await userEvent.tab();
+
+    const atalho = screen.getByRole("link", { name: "Pular para o conteúdo" });
+    expect(atalho).toHaveFocus();
+    expect(atalho).toHaveAttribute("href", "#conteudo");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "conteudo");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+  });
+
   it("mostra Octapod no cabeçalho e no rodapé, sem o nome antigo", () => {
     renderizar();
 

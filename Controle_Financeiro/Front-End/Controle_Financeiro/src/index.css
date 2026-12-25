@@ -56,6 +56,49 @@ body,
   }
 }
 
+/*
+ * Reação ao mouse igual em todos os botões. Só com mouse de verdade (no toque o efeito ficaria preso) e nunca em botão desligado.
+ * Com movimento reduzido ficam a cor e a sombra, sem sair do lugar.
+ */
+@utility botao-cheio {
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      translate: 0 -2px;
+      box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--color-tinta) 75%, transparent);
+    }
+  }
+
+  &:active:not(:disabled) {
+    translate: 0 0;
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+    scale: none !important;
+  }
+}
+
+@utility botao-contorno {
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      translate: 0 -2px;
+      border-color: var(--contorno, var(--color-tinta));
+      box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--contorno, var(--color-tinta)) 45%, transparent);
+    }
+  }
+
+  &:active:not(:disabled) {
+    translate: 0 0;
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+    scale: none !important;
+  }
+}
+
 /* Título em degradê que se move devagar, como o Gradient Text do React Bits. Vai no lugar da cor do texto. */
 @utility titulo-degrade {
   width: fit-content;

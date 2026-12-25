@@ -59,6 +59,15 @@ describe("CardFatura", () => {
     expect(within(linha("Mercado")).queryByText("Paga")).not.toBeInTheDocument();
   });
 
+  it("o extrato aparece inteiro no celular e, no computador, rola no card e recebe o foco", () => {
+    renderizar([MERCADO, NOTEBOOK]);
+
+    const lista = screen.getByRole("group", { name: "Compras da fatura Nubank" });
+    expect(lista).toHaveAttribute("tabindex", "0");
+    expect(lista).toHaveClass("lg:absolute", "lg:overflow-y-auto");
+    expect(lista).not.toHaveClass("absolute", "overflow-y-auto");
+  });
+
   it("sem parcela paga, não mostra o valor já pago", () => {
     renderizar([MERCADO, NOTEBOOK]);
 

@@ -102,7 +102,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false }: Gastos
               type="button"
               aria-expanded={mostrarTodas}
               onClick={() => setMostrarTodas((atual) => !atual)}
-              className="alvo-toque mt-1.5 text-sm font-semibold text-tinta-escura hover:underline"
+              className="alvo-toque min-h-6 mt-1.5 text-sm font-semibold text-tinta-escura hover:underline"
             >
               {mostrarTodas ? "Mostrar menos" : `Ver mais ${restantes} ${restantes === 1 ? "categoria" : "categorias"}`}
             </button>

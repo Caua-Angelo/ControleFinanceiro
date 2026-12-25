@@ -185,7 +185,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
             tabIndex={selecionada ? 0 : -1}
             onClick={() => onTrocar(aba.id)}
             onKeyDown={(evento) => aoTeclar(evento, indice)}
-            className={`alvo-toque ${CLASSE_ABA} text-texto-suave transition-colors hover:text-abismo focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${selecionada ? "cursor-grab" : ""}`}
+            className={`alvo-toque ${CLASSE_ABA} text-texto-suave transition-colors hover:bg-tinta/12 hover:text-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${selecionada ? "cursor-grab" : ""}`}
           >
             <span>
               {nome}

@@ -113,6 +113,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   // 0 até a primeira carga: listar as transações é o que lança as recorrentes vencidas, então a lista de recorrentes vem depois.
   const [versaoTransacoes, setVersaoTransacoes] = useState(0);
 
+  const carregando = versaoTransacoes === 0;
+
   function avisarAlteracao() {
     onAlterou?.();
   }
@@ -612,7 +614,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     return `${dia}/${mes}/${ano}`;
   }
 
-  function obterNomeCartao(transacao: TransacaoResponse) {
+  /** Nulo quando a transação não foi paga com cartão. */
+  function cartaoDaTransacao(transacao: TransacaoResponse) {
     const transacaoComCartao = transacao as TransacaoComCartao;
 
     if (transacaoComCartao.cartao?.nome) {
@@ -621,10 +624,12 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
     const id = transacaoComCartao.cartaoId;
 
-    if (id == null) return "Nenhum";
+    if (id == null) return null;
 
     return cartoes.find((cartao) => cartao.id === id)?.nome ?? "Cartão";
   }
+
+  const obterNomeCartao = (transacao: TransacaoResponse) => cartaoDaTransacao(transacao) ?? "Nenhum";
 
   const combina = criarBusca(filtroDescricao);
 
@@ -709,21 +714,24 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         acoes={
           <div className="flex flex-wrap items-center gap-2">
             {!verRecorrentes && (
-              <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
-                {contarLancamentos(transacoesFiltradas.length, comprasParceladasFiltradas.length)}
+              // No celular a contagem tem a linha só dela: quando os dados chegam e o texto cresce, os botões não saem do lugar.
+              <span className="basis-full sm:basis-auto">
+                <span data-testid="contagem" className="inline-block rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
+                  {carregando ? "Carregando..." : contarLancamentos(transacoesFiltradas.length, comprasParceladasFiltradas.length)}
+                </span>
               </span>
             )}
             <button
               type="button"
               onClick={() => setImportacaoAberta(true)}
-              className="inline-flex items-center justify-center rounded-lg border border-borda bg-white px-4 py-2.5 text-sm font-bold text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-white px-4 py-2.5 text-sm font-bold text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
               Importar extrato
             </button>
             <button
               type="button"
               onClick={() => setCadastroAberto(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
               + Nova transação
             </button>
@@ -781,9 +789,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+                <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
 
                 <select
+                  id="filtro-categoria"
                   className={classeCampo}
                   value={filtroCategoriaId}
                   onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -800,7 +809,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
               <button
                 type="button"
-                className="rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+                className="botao-contorno rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
                 onClick={() => {
                   setFiltroDescricao("");
 
@@ -876,39 +885,21 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               </div>
             </div>
 
-            <div className="mb-3 rounded-2xl border border-borda bg-white p-4 shadow-sm transition-shadow hover:shadow-md md:hidden">
-              <div className="font-semibold text-lg text-abismo mb-3">
-                {t.descricao}
-                {t.recorrenciaId != null && <EtiquetaRecorrente />}
+            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-white px-3.5 py-3 shadow-sm md:hidden">
+              <div className="flex items-baseline justify-between gap-3">
+                <div className="min-w-0 font-semibold text-abismo wrap-break-word">
+                  {t.descricao}
+                  {t.recorrenciaId != null && <EtiquetaRecorrente />}
+                </div>
+
+                <span className={`shrink-0 whitespace-nowrap font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</span>
               </div>
 
-              <div className="space-y-2 text-abismo">
-                <div className="flex justify-between gap-4">
-                  <span>Valor</span>
+              <p className="mt-0.5 text-sm text-texto-suave">
+                {[formatarData(t.data), obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t)].filter(Boolean).join(" · ")}
+              </p>
 
-                  <span className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</span>
-                </div>
-
-                <div className="flex justify-between gap-4">
-                  <span>Data</span>
-
-                  <span>{formatarData(t.data)}</span>
-                </div>
-
-                <div className="flex justify-between gap-4">
-                  <span>Tipo</span>
-
-                  <span>{obterDescricaoTipo(t.tipo, t.finalidadeCategoria)}</span>
-                </div>
-
-                <div className="flex justify-between gap-4">
-                  <span>Cartão</span>
-
-                  <span className="min-w-0 text-right">{obterNomeCartao(t)}</span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-4">
+              <div className="mt-2.5 flex gap-2">
                 <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
 
                 <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
@@ -928,7 +919,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaTransacoes(paginaTransacoes - 1)}
                 disabled={paginaTransacoes === 1}
-                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Anterior
               </button>
@@ -939,7 +930,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaTransacoes(paginaTransacoes + 1)}
                 disabled={paginaTransacoes >= totalPaginasTransacoes}
-                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Próxima
               </button>
@@ -976,7 +967,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaParceladas(paginaParceladas - 1)}
                 disabled={paginaParceladas === 1}
-                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Anterior
               </button>
@@ -987,7 +978,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaParceladas(paginaParceladas + 1)}
                 disabled={paginaParceladas >= totalPaginasParceladas}
-                className="rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Próxima
               </button>
@@ -995,7 +986,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           </div>
         )}
 
-        {!verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
+        {!carregando && !verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
           <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
               <span className="text-xl">⌕</span>

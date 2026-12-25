@@ -382,7 +382,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
             type="button"
             onClick={onFechar}
             disabled={salvando}
-            className="rounded-xl border border-borda bg-white px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
+            className="botao-contorno rounded-xl border border-borda bg-white px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -390,7 +390,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
             type="button"
             onClick={salvar}
             disabled={salvando}
-            className="rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
+            className="botao-cheio rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
           >
             {salvando ? "Salvando..." : "Salvar"}
           </button>

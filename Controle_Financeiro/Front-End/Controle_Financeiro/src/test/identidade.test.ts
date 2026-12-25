@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerArquivo, listarArquivos } from "./arquivos";
+import { existe, lerArquivo, listarArquivos } from "./arquivos";
 
 const ehTeste = (caminho: string) => /\.test\.tsx?$/.test(caminho) || caminho.startsWith("src/test/");
 const codigo = listarArquivos("src", (c) => /\.tsx?$/.test(c) && !ehTeste(c));
@@ -24,10 +24,30 @@ describe("identidade visual Octapod", () => {
     expect(comHex).toEqual([]);
   });
 
+  it("tem descrição, título e imagem para o link compartilhado", () => {
+    const pagina = new DOMParser().parseFromString(lerArquivo("index.html"), "text/html");
+    const conteudo = (seletor: string) => pagina.querySelector(seletor)?.getAttribute("content") ?? "";
+
+    expect(conteudo('meta[name="description"]').length).toBeGreaterThan(50);
+    expect(conteudo('meta[property="og:title"]')).toMatch(/^Octapod/);
+    expect(conteudo('meta[property="og:description"]')).toBe(conteudo('meta[name="description"]'));
+    const imagem = new URL(conteudo('meta[property="og:image"]'));
+    expect(existe(`public${imagem.pathname}`)).toBe(true);
+  });
+
+  it("toda tela dá um título à aba do navegador", () => {
+    const telas = codigo.filter((c) => /^src\/Pages\/[^/]+\.tsx$/.test(c));
+
+    expect(telas.length).toBeGreaterThan(5);
+    expect(telas.filter((c) => !lerArquivo(c).includes("useTitulo("))).toEqual([]);
+  });
+
   it("não mostra o nome antigo em nenhuma tela", () => {
     const comNomeAntigo = codigo.filter((c) => /Controle Financeiro/i.test(lerArquivo(c)));
 
     expect(comNomeAntigo).toEqual([]);
-    expect(lerArquivo("index.html")).not.toMatch(/controle[- ]financeiro/i);
+    // O endereço do site na Vercel ainda tem o nome antigo e precisa estar completo na prévia do link.
+    const pagina = lerArquivo("index.html").replaceAll("https://controle-financeiro-theta-sooty.vercel.app", "");
+    expect(pagina).not.toMatch(/controle[- ]financeiro/i);
   });
 });

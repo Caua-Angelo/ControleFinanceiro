@@ -118,10 +118,10 @@ describe("Resumo com o olhinho fechado", () => {
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
   });
 
-  it("o olhinho vem antes do seletor de mês em todas as abas", async () => {
+  it("o olhinho vem antes do seletor de mês nas abas que têm o Período", async () => {
     const user = await renderizar();
 
-    for (const aba of ["Visão geral", "Transações", /^Cartões/]) {
+    for (const aba of ["Visão geral", "Transações"]) {
       await user.click(screen.getByRole("tab", { name: aba }));
       const botao = screen.getByRole("button", { name: "Esconder valores" });
       const seletor = document.getElementById("select-mes")!;

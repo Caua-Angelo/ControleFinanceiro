@@ -117,6 +117,40 @@ describe("GestaoTransacoes: lista do mês", () => {
     await vi.waitFor(() => expect(listarComprasParceladas).toHaveBeenCalled());
   });
 
+  it("diz que está carregando, sem falar em lista vazia, e não empurra os botões no celular", async () => {
+    let responder: (lista: TransacaoResponse[]) => void = () => {};
+    vi.mocked(listarTransacoes).mockReturnValueOnce(new Promise((resolve) => (responder = resolve)));
+    renderizar({ mes: "2027-02" });
+
+    expect(screen.getByTestId("contagem")).toHaveTextContent("Carregando...");
+    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
+    expect(screen.getByTestId("contagem").parentElement).toHaveClass("basis-full", "sm:basis-auto");
+
+    responder([]);
+
+    expect(await screen.findByText("Nenhum lançamento encontrado")).toBeInTheDocument();
+    expect(screen.getByTestId("contagem")).toHaveTextContent("Nenhum lançamento");
+  });
+
+  it("resume a transação em duas linhas no celular, com o cartão só quando existe", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValueOnce([
+      transacao("Mercado", "2026-11-09", 2, Finalidade.Despesa),
+      { ...transacao("Pizza", "2026-11-08", 2, Finalidade.Despesa), cartaoId: 10 } as TransacaoResponse,
+    ]);
+    renderizar();
+
+    const [mercado, pizza] = await screen.findAllByTestId("transacao-celular");
+    expect(within(mercado).getByText("09/11/2026 · Despesa")).toBeInTheDocument();
+    expect(within(pizza).getByText("08/11/2026 · Despesa · Nubank")).toBeInTheDocument();
+    expect(within(pizza).getByRole("button", { name: "Editar" })).toBeInTheDocument();
+  });
+
+  it("o campo Categoria tem nome para o leitor de tela", async () => {
+    renderizar();
+
+    expect(await screen.findByRole("combobox", { name: "Categoria" })).toBeInTheDocument();
+  });
+
   it("deixa de fora a parcelada sem parcela no mês", async () => {
     renderizar({ mes: "2027-02" });
 
@@ -567,7 +601,7 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" }));
 
     expect(marcarParcelaComoPaga).toHaveBeenCalledWith(1);
-    expect(await screen.findByRole("button", { name: "Reabrir parcela 1 de 2" })).toHaveTextContent("Pago");
+    expect(await screen.findByRole("button", { name: "Pago, reabrir parcela 1 de 2" })).toHaveTextContent("Pago");
     expect(onAlterou).toHaveBeenCalled();
   });
 
@@ -576,7 +610,7 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     vi.mocked(reabrirParcela).mockResolvedValue(undefined as never);
     renderizar({ lista: "parceladas" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reabrir parcela 1 de 2" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pago, reabrir parcela 1 de 2" }));
 
     expect(reabrirParcela).toHaveBeenCalledWith(1);
     expect(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" })).toBeInTheDocument();

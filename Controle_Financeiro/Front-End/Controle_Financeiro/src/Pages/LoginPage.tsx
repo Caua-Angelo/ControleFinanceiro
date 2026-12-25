@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
@@ -7,6 +8,7 @@ import toast from "react-hot-toast";
 import axios from "axios";
 
 export function LoginPage() {
+  useTitulo("Entrar");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [manterConectado, setManterConectado] = useState(false);
@@ -36,7 +38,7 @@ export function LoginPage() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Entrar no Sistema</h2>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Entrar no Sistema</h1>
           <p className="text-texto-suave text-sm">Acesse sua conta para continuar</p>
         </div>
 
@@ -84,7 +86,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => navigate("/esqueci-senha")}
-                className="alvo-toque text-sm font-semibold text-tinta hover:underline"
+                className="alvo-toque min-h-6 text-sm font-semibold text-tinta hover:underline"
               >
                 Esqueci minha senha
               </button>
@@ -92,14 +94,14 @@ export function LoginPage() {
           </div>
 
           {/* Botão */}
-          <button type="submit" className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
+          <button type="submit" className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}
           </button>
           <div>
             {/* Botão de entrar */}
             <button
               type="button"
-              className="w-full border border-tinta text-tinta py-2 rounded-lg font-semibold hover:bg-tinta/10 transition"
+              className="botao-contorno w-full border border-tinta text-tinta py-2 rounded-lg font-semibold hover:bg-tinta/10 transition"
               onClick={() => navigate("/register")}
               disabled={isLoading}
             >
