@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
-import { despesasDoPeriodo, lerLimite, linhasDoOrcamento } from "./orcamento";
+import type { TotaisDoMes } from "./historicoTotais";
+import { despesasDoPeriodo, escreverPercentual, lerLimite, lerPercentual, limiteDoTotal, limiteEmReais, linhasDoOrcamento, receitaDosLimites } from "./orcamento";
 import type { TransacaoComCartao } from "./mesesLancamento";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
@@ -80,9 +81,10 @@ describe("linhasDoOrcamento", () => {
   }));
   const linhas = (limites: Array<[number, number]>, gastos: Array<[number, number]>, lista = categorias) =>
     linhasDoOrcamento(
-      limites.map(([categoriaId, valor]) => ({ categoriaId, valor })),
+      limites.map(([categoriaId, valor]) => ({ categoriaId, valor, percentual: null })),
       lista,
       gastos.map(([categoriaId, valor]) => ({ categoriaId, valor })),
+      0,
     );
 
   it("separa folga (até 80%), atenção (até 100%) e passou, do mais apertado ao mais folgado", () => {
@@ -105,6 +107,59 @@ describe("linhasDoOrcamento", () => {
 
   it("categoria que deixou de ser de despesa ou não existe mais sai da lista", () => {
     expect(linhas([[1, 100], [77, 100]], [], [{ id: 1, descricao: "Virou receita", finalidade: Finalidade.Receita }])).toEqual([]);
+  });
+});
+
+describe("limites em % da receita", () => {
+  const mes = (chave: string, receitas: number): TotaisDoMes => ({ chave, receitas, despesas: 0, investimentos: 0, saldo: receitas });
+  const dezembro = { mes: "2026-12", valor: 6200, doMesAnterior: false };
+
+  it("no mês atual e nos futuros usa a maior receita entre ele e o anterior", () => {
+    expect(receitaDosLimites(mes("2026-11", 6200), mes("2026-12", 30), "2026-12")).toEqual({ mes: "2026-11", valor: 6200, doMesAnterior: true });
+    expect(receitaDosLimites(mes("2026-11", 6200), mes("2026-12", 6300), "2026-12")).toEqual({ mes: "2026-12", valor: 6300, doMesAnterior: false });
+    expect(receitaDosLimites(mes("2026-12", 6200), mes("2027-01", 0), "2026-12")).toMatchObject({ mes: "2026-12", doMesAnterior: true });
+  });
+
+  it("em mês passado usa só a receita dele", () => {
+    expect(receitaDosLimites(mes("2026-09", 9000), mes("2026-10", 5000), "2026-12")).toEqual({ mes: "2026-10", valor: 5000, doMesAnterior: false });
+  });
+
+  it("transforma a % em reais, com centavos, e não calcula sem receita", () => {
+    expect(limiteEmReais({ valor: null, percentual: 10 }, 6200)).toBe(620);
+    expect(limiteEmReais({ valor: null, percentual: 12.5 }, 1234.56)).toBe(154.32);
+    expect(limiteEmReais({ valor: null, percentual: 10 }, 0)).toBeNull();
+    expect(limiteEmReais({ valor: 800, percentual: null }, 0)).toBe(800);
+  });
+
+  it("o limite do total compara com a soma das despesas", () => {
+    const limites = [{ categoriaId: null, valor: null, percentual: 60 }, { categoriaId: 1, valor: 10, percentual: null }];
+    expect(limiteDoTotal(limites, [{ valor: 2000 }, { valor: 677.8 }], dezembro)).toEqual({ percentual: 60, limite: 3720, gasto: 2677.8, situacao: "folga", receita: dezembro });
+    expect(limiteDoTotal(limites, [{ valor: 3720.01 }], dezembro)?.situacao).toBe("passou");
+    expect(limiteDoTotal(limites.slice(1), [], dezembro)).toBeNull();
+  });
+
+  it("categoria em % sem receita fica por último, sem limite em reais", () => {
+    const categorias = [1, 2].map((id) => ({ id, descricao: `C${id}`, finalidade: Finalidade.Despesa }));
+    const limites = [{ categoriaId: 1, valor: null, percentual: 10 }, { categoriaId: 2, valor: 100, percentual: null }];
+    expect(linhasDoOrcamento(limites, categorias, [{ categoriaId: 1, valor: 50 }], 0).map((l) => [l.descricao, l.gasto, l.limite])).toEqual([["C2", 0, 100], ["C1", 50, null]]);
+    expect(linhasDoOrcamento(limites, categorias, [{ categoriaId: 1, valor: 50 }], 400)[0]).toMatchObject({ limite: 40, percentual: 125, percentualDaReceita: 10, situacao: "passou" });
+  });
+
+  it.each([
+    ["10", 10],
+    ["12,5", 12.5],
+    ["12,5%", 12.5],
+    ["100 %", 100],
+    ["100,01", null],
+    ["1.800", null],
+    ["0,004", null],
+    ["0", null],
+    ["", null],
+    ["abc", null],
+  ])("lê a %% %j como %j", (texto, esperado) => expect(lerPercentual(texto)).toBe(esperado));
+
+  it("escreve a % sem zeros à toa", () => {
+    expect([60, 12.5, 0.25].map(escreverPercentual)).toEqual(["60%", "12,5%", "0,25%"]);
   });
 });
 

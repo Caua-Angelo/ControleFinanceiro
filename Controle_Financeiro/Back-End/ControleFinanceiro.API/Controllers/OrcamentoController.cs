@@ -22,14 +22,14 @@ namespace ControleFinanceiro.API.Controllers
         private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         [HttpGet]
-        [SwaggerOperation(Summary = "Lista os limites por mês das categorias de despesa")]
+        [SwaggerOperation(Summary = "Lista os limites por mês do total de gastos e das categorias de despesa")]
         public async Task<IActionResult> Listar() =>
             Ok(await _orcamentoService.ListarAsync(UsuarioId));
 
         [HttpPut]
         [SwaggerOperation(
             Summary = "Define os limites da conta",
-            Description = "Recebe a lista inteira. A categoria que não vier fica sem limite.")]
+            Description = "Recebe a lista inteira. Cada limite é em reais ou em % da receita; sem categoria, é o do total. O que não vier fica sem limite.")]
         public async Task<IActionResult> Definir(List<OrcamentoDTO> limites) =>
             Ok(await _orcamentoService.DefinirAsync(limites, UsuarioId));
     }
