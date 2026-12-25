@@ -50,7 +50,7 @@ Quando a pessoa desligou as animações no aparelho, os totais e os cards SHALL 
 - **THEN** os cards e os valores finais já aparecem, sem movimento
 
 ### Requirement: Abas elásticas
-Ao trocar de aba no Resumo, o fundo escuro SHALL esticar até a aba escolhida e se encolher nela. A pessoa SHALL poder arrastar o fundo até outra aba. Com movimento reduzido, o fundo SHALL mudar de aba sem animação.
+Ao trocar de aba no Resumo, o fundo escuro SHALL esticar até a aba escolhida e se encolher nela. A pessoa SHALL poder arrastar o fundo até outra aba. Com movimento reduzido, o fundo SHALL mudar de aba sem animação. Os cantos do fundo SHALL ser arredondados em qualquer aba e em qualquer escala de tela.
 
 #### Scenario: Trocar de aba
 - **WHEN** a pessoa está na "Visão geral" e clica em "Análise"
@@ -59,6 +59,10 @@ Ao trocar de aba no Resumo, o fundo escuro SHALL esticar até a aba escolhida e 
 #### Scenario: Arrastar
 - **WHEN** a pessoa arrasta o fundo escuro da "Visão geral" até "Transações" e solta
 - **THEN** a aba "Transações" abre
+
+#### Scenario: Tela comum de computador
+- **WHEN** a pessoa abre a aba "Transações" numa tela com escala de 100% ou 125%
+- **THEN** o fundo da aba tem os quatro cantos arredondados
 
 ### Requirement: Meta enchendo
 Cada meta SHALL ter um tanque com líquido na altura do percentual guardado. Com os valores escondidos, o tanque MUST NOT aparecer.
