@@ -82,7 +82,10 @@ const TEM_REAIS = /R\$\s?-?\d/;
 const TEM_PERCENTUAL = /\d+\s?%/;
 
 function semValores(elemento: HTMLElement) {
-  const texto = (elemento.textContent ?? "").replace(/\s/g, " ");
+  // O CSS dos componentes do React Bits fica em <style> dentro da página; só conta o que a pessoa lê.
+  const copia = elemento.cloneNode(true) as HTMLElement;
+  copia.querySelectorAll("style").forEach((estilo) => estilo.remove());
+  const texto = (copia.textContent ?? "").replace(/\s/g, " ");
   expect(texto.match(new RegExp(".{0,60}" + TEM_REAIS.source + ".{0,20}"))?.[0] ?? "").toBe("");
   expect(texto).not.toMatch(TEM_PERCENTUAL);
   elemento.querySelectorAll("[aria-label], [title]").forEach((el) => {

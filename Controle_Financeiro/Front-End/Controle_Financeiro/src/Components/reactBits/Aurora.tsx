@@ -304,7 +304,6 @@ const Aurora = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  // eslint-disable-next-line react-hooks/refs -- como no original
   settingsRef.current = settings;
 
   useEffect(() => {

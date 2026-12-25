@@ -12,6 +12,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { erroDaApi } from "../test/erroDaApi";
+import { escolherTipo } from "../test/interacoes";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -232,7 +233,7 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
 
     await renderizarTela();
 
-    expect(screen.getByRole("combobox")).toHaveValue("2");
+    expect(screen.getByRole("combobox")).toHaveTextContent("Despesas");
     expect(valorIndicador("Receitas")).toBe(brl(0));
   });
 
@@ -240,14 +241,14 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
     const user = await renderizarTela();
 
     await escolherMes(user, 2024, "março");
-    await user.selectOptions(screen.getByRole("combobox"), "2");
+    await escolherTipo(user, "Despesas");
 
     expect(seletorPeriodo()).toHaveTextContent("Março de 2024");
 
     await user.click(screen.getByRole("button", { name: "Limpar" }));
 
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
-    expect(screen.getByRole("combobox")).toHaveValue("todos");
+    expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
     expect(screen.getByRole("button", { name: "Limpar" })).toBeDisabled();
   });
 });
@@ -262,7 +263,7 @@ describe("Resumo financeiro: filtro de investimentos", () => {
     mockarDados({ transacoes: comInvestimento });
     const user = await renderizarTela();
 
-    await user.selectOptions(screen.getByRole("combobox"), "Investimentos");
+    await escolherTipo(user, "Investimentos");
 
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(valorIndicador("Despesas")).toBe(brl(0));
@@ -281,10 +282,10 @@ describe("Resumo financeiro: filtro de investimentos", () => {
   it("Limpar tira o filtro de investimentos", async () => {
     const user = await renderizarTela();
 
-    await user.selectOptions(screen.getByRole("combobox"), "Investimentos");
+    await escolherTipo(user, "Investimentos");
     await user.click(screen.getByRole("button", { name: "Limpar" }));
 
-    expect(screen.getByRole("combobox")).toHaveValue("todos");
+    expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
     expect(valorIndicador("Despesas")).toBe(brl(650));
   });
 });

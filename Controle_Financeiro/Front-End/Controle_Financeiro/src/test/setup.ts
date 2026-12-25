@@ -13,6 +13,28 @@ if (!("ResizeObserver" in globalThis)) {
   (globalThis as unknown as { ResizeObserver: typeof ResizeObserverStub }).ResizeObserver = ResizeObserverStub;
 }
 
+// Também faltam IntersectionObserver e matchMedia. Aqui os testes rodam como num aparelho com "reduzir movimento",
+// para nada ficar no meio de uma animação; quem testa animação usa simularTela, de test/tela.ts.
+if (!("IntersectionObserver" in globalThis)) {
+  (globalThis as unknown as { IntersectionObserver: typeof ResizeObserverStub }).IntersectionObserver = ResizeObserverStub;
+}
+if (typeof window !== "undefined" && !window.matchMedia) {
+  window.matchMedia = ((media: string) => ({
+    matches: media.includes("prefers-reduced-motion"),
+    media,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+}
+
+// O jsdom também não tem a captura do ponteiro, usada ao arrastar.
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+
+// Sem WebGL: os componentes desenhados em canvas mostram a versão parada.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

@@ -16,6 +16,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarExcel } from "../Utils/exportarExcel";
 import { formatarValor } from "../Utils/formatarValor";
+import { escolherTipo, segurar } from "../test/interacoes";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
@@ -308,7 +309,7 @@ describe("Resumo com abas", () => {
     };
     confere("dez");
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "2");
+    await escolherTipo(user, "Despesas");
     confere("dez");
     expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
 
@@ -327,7 +328,7 @@ describe("Resumo com abas", () => {
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda restam R\$\s629,85\./);
     expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "70%" });
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "2");
+    await escolherTipo(user, "Despesas");
     expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
 
     // Janeiro ainda não tem receita: usa a de dezembro.
@@ -366,7 +367,7 @@ describe("Resumo com abas", () => {
     expect(casa).toHaveTextContent(/R\$\s3\.710,15 de R\$\s5\.000,00/);
     expect(screen.getAllByText(/^R\$\s3\.710,15$/).length).toBeGreaterThan(1);
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await escolherTipo(user, "Receitas");
     expect(casa).toHaveTextContent(/R\$\s3\.710,15/);
 
     await user.click(screen.getByRole("button", { name: "Limpar" }));
@@ -392,7 +393,7 @@ describe("Resumo com abas", () => {
     ]);
     await user.keyboard("{Escape}");
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await escolherTipo(user, "Receitas");
     expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s3\.710,15/);
 
     await user.click(screen.getByRole("button", { name: "Limpar" }));
@@ -409,7 +410,7 @@ describe("Resumo com abas", () => {
     const antes = card.textContent;
     expect(screen.getByTestId("gastos-por-categoria").compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await escolherTipo(user, "Receitas");
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
 
     expect(screen.getByTestId("card-metas").textContent).toBe(antes);
@@ -433,7 +434,7 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
     const naTela = (id: string) => screen.getByTestId(`valor-${id}`).textContent;
     const esperado = ["receitas", "despesas", "investimentos", "saldo"].map(naTela);
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await escolherTipo(user, "Receitas");
 
     await user.click(screen.getByRole("button", { name: "Exportar" }));
     expect(screen.getByLabelText("Qual mês")).toHaveValue("2026-12");
@@ -455,7 +456,7 @@ describe("Resumo com abas", () => {
   it("o filtro de tipo da barra também vale para o calendário", async () => {
     const user = await renderizar();
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Tipo de lançamento" }), "1");
+    await escolherTipo(user, "Receitas");
 
     expect(within(dia("2026-12-05")).getByText("Salário")).toBeInTheDocument();
     expect(within(dia("2026-12-09")).queryByText("Mercado")).not.toBeInTheDocument();
@@ -485,7 +486,7 @@ describe("Resumo com abas", () => {
     const painel = screen.getByRole("tabpanel");
     expect((await within(painel).findAllByText("Mercado")).length).toBeGreaterThan(0);
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
+    await escolherTipo(user, "Receitas");
     expect(within(painel).getAllByText("Salário").length).toBeGreaterThan(0);
     expect(within(painel).queryByText("Mercado")).not.toBeInTheDocument();
 
@@ -532,13 +533,11 @@ describe("Resumo com abas", () => {
     const painel = screen.getByRole("tabpanel");
     await within(painel).findAllByText("Mercado");
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
     vi.mocked(listarTransacoes).mockResolvedValue(transacoes.filter((t) => t.descricao !== "Mercado"));
     const linha = within(painel).getAllByText("Mercado")[0].parentElement as HTMLElement;
-    await user.click(within(linha).getByRole("button", { name: "Excluir" }));
+    await segurar(within(linha).getByRole("button", { name: "Excluir" }), () => expect(deletarTransacao).toHaveBeenCalledWith(2));
 
-    expect(deletarTransacao).toHaveBeenCalledWith(2);
     await vi.waitFor(() => expect(within(painel).queryByText("Mercado")).not.toBeInTheDocument());
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     await vi.waitFor(() => expect(despesas()).toBeCloseTo(antes - 700));
@@ -592,31 +591,15 @@ describe("Resumo com abas", () => {
     expect(screen.getByText("Tela de Cartões")).toBeInTheDocument();
   });
 
-  it("escolher um mês no mini gráfico muda o Período e o calendário", async () => {
+  it("escolher um mês na linha dos gastos muda o Período e o calendário", async () => {
     const user = await renderizar();
 
-    await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: /^novembro de 2026/ }));
+    within(screen.getByTestId("mini-evolucao")).getByRole("slider").focus();
+    await user.keyboard("{ArrowLeft}");
 
     expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
     expect(dia("2026-11-01")).toBeInTheDocument();
-    // E abre a caixinha com os dados de novembro dentro do mini card.
-    expect(within(screen.getByTestId("mini-evolucao")).getByRole("dialog", { name: /novembro de 2026/i })).toHaveTextContent("Receitas");
-  });
-
-  it("no computador (com mouse) escolher um mês no mini gráfico muda o Período sem abrir a caixinha", async () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((consulta: string) => ({ matches: consulta.includes("hover: hover"), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
-    const user = await renderizar();
-
-    const novembro = within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: /^novembro de 2026/ });
-    await user.hover(novembro);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(/novembro de 2026/i);
-    await user.click(novembro);
-
-    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("mini-evolucao")).getByRole("slider", { name: "Gastos de novembro de 2026" })).toBeInTheDocument();
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {
@@ -641,7 +624,7 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-05")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
     expect(dia("2026-12-07")).toHaveAccessibleName("7 de dezembro: 1 fatura para pagar");
 
-    await user.selectOptions(screen.getByLabelText("Tipo de lançamento"), "1");
+    await escolherTipo(user, "Receitas");
     expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
   });
 });

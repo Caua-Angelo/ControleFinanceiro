@@ -1,7 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import dayjs from "dayjs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MiniEvolucao } from "./MiniEvolucao";
 
@@ -11,95 +10,87 @@ const MESES = [
   { chave: "2027-01", receita: 0, gasto: 0, sobra: 0, investimento: 0 },
 ];
 
+/** Largura de 100px: com dois meses, o meio da linha fica em x = 50. */
+function linhaDosGastos() {
+  const linha = screen.getByRole("slider");
+  vi.spyOn(linha, "getBoundingClientRect").mockReturnValue({ left: 0, width: 100 } as DOMRect);
+  return linha;
+}
+
 describe("MiniEvolucao", () => {
-  it("desenha a receita com a parte gasta e o investimento ao lado, destacando o mês escolhido", () => {
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 20, 12, 0, 0));
+  });
+  afterEach(() => vi.useRealTimers());
 
+  const semJaneiro = (chave: string) => chave !== "2027-01";
+
+  it("mostra os gastos na linha e os outros números do mês embaixo", () => {
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+
+    const card = screen.getByTestId("mini-evolucao");
     expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
-    const novembro = screen.getByRole("button", { name: /^novembro de 2026/ });
-    expect(novembro).toHaveAttribute("aria-pressed", "true");
-    const gasto = novembro.querySelector('[data-parte="gasto"]') as HTMLElement;
-    const sobra = novembro.querySelector('[data-parte="sobra"]') as HTMLElement;
-    const investimento = novembro.querySelector('[data-parte="investimento"]') as HTMLElement;
-    // A coluna mais alta (receita de novembro) usa a altura toda; o gasto é proporcional.
-    expect(parseInt(gasto.style.height) + parseInt(sobra.style.height)).toBe(104);
-    expect(parseInt(gasto.style.height)).toBe(Math.round((2900 / 6200) * 104));
-    expect(parseInt(investimento.style.height)).toBeGreaterThan(0);
+    expect(screen.getByRole("slider", { name: "Gastos de novembro de 2026" })).toHaveAttribute("aria-valuetext", expect.stringMatching(/2\.900,00/));
+    expect(card).toHaveTextContent(/Receitas\s*R\$\s6\.200,00/);
+    expect(card).toHaveTextContent(/Investimentos\s*R\$\s500,00/);
+    // Novembro: 2900 de 6200 → 47%.
+    expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("47%");
+    expect(screen.getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 2.800,00");
   });
 
-  it.each([
-    ["6 meses", 6],
-    ["12 meses", 12],
-  ])("deixa o investimento com a mesma largura da coluna de receita e despesa em %s", (_nome, quantidade) => {
-    const dados = Array.from({ length: quantidade }, (_, i) => ({ chave: `2026-${String(i + 1).padStart(2, "0")}`, receita: 5000, gasto: 2000, sobra: 3000, investimento: 500 }));
-    render(<MiniEvolucao dados={dados} selecionado="2026-03" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    const larguras = (elemento: Element | null | undefined) => [...(elemento?.classList ?? [])].filter((classe) => /(^|:)w-/.test(classe));
-    const mes = screen.getAllByTestId("mini-mes")[2];
-    const coluna = larguras(mes.querySelector('[data-parte="gasto"]')?.parentElement);
-    expect(coluna.length).toBeGreaterThan(0);
-    expect(larguras(mes.querySelector('[data-parte="investimento"]'))).toEqual(coluna);
-  });
-
-  it("escolhe o mês e o período, sem deixar escolher mês indisponível", async () => {
+  it("passar o mouse mostra os números do mês sem mudar o Período, e tirar volta ao mês escolhido", () => {
     const onEscolher = vi.fn();
-    const onPeriodo = vi.fn();
-    render(
-      <MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={onPeriodo} onEscolher={onEscolher} mesDisponivel={(chave) => chave !== "2027-01"} />,
-    );
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^outubro de 2026/ }));
-    expect(onEscolher).toHaveBeenCalledWith("2026-10");
-    expect(screen.getByRole("button", { name: /^janeiro de 2027/ })).toBeDisabled();
+    const linha = linhaDosGastos();
+    fireEvent.pointerMove(linha, { pointerType: "mouse", clientX: 5 });
+    expect(linha).toHaveAccessibleName("Gastos de outubro de 2026");
+    expect(screen.getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 4.000,00");
+
+    fireEvent.pointerOut(linha, { relatedTarget: document.body });
+    expect(linha).toHaveAccessibleName("Gastos de novembro de 2026");
+    expect(onEscolher).not.toHaveBeenCalled();
+  });
+
+  it("soltar o clique ou o dedo escolhe o mês", () => {
+    const onEscolher = vi.fn();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
+
+    const linha = linhaDosGastos();
+    fireEvent.pointerDown(linha, { button: 0, isPrimary: true, clientX: 5 });
+    expect(onEscolher).not.toHaveBeenCalled();
+    fireEvent.pointerUp(linha);
+    expect(onEscolher).toHaveBeenCalledExactlyOnceWith("2026-10");
+  });
+
+  it("as setas do teclado escolhem o mês", async () => {
+    const onEscolher = vi.fn();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
+
+    screen.getByRole("slider").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(onEscolher).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(onEscolher).toHaveBeenCalledExactlyOnceWith("2026-10");
+  });
+
+  it("vai até o mês atual, ou até o mês futuro que estiver escolhido", () => {
+    const card = (selecionado: string) => <MiniEvolucao dados={MESES} selecionado={selecionado} periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />;
+    const { rerender } = render(card("2026-11"));
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "1");
+
+    rerender(card("2027-01"));
+    expect(screen.getByRole("slider", { name: "Gastos de janeiro de 2027" })).toHaveAttribute("aria-valuemax", "2");
+  });
+
+  it("troca entre 3, 6 e 12 meses", async () => {
+    const onPeriodo = vi.fn();
+    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={onPeriodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
 
     expect(screen.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "12m" }));
     expect(onPeriodo).toHaveBeenCalledWith(12);
-  });
-
-  it("abre a caixinha com os dados do mês clicado, dentro do mini card, e fecha com Esc, X e clique fora", async () => {
-    const user = userEvent.setup();
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^novembro de 2026/ }));
-    const caixa = screen.getByRole("dialog", { name: /novembro de 2026/i });
-    expect(screen.getByTestId("mini-evolucao")).toContainElement(caixa);
-    expect(caixa).toHaveClass("inset-x-2", "bottom-2");
-    expect(caixa).toHaveTextContent("Receitas");
-    expect(caixa).toHaveTextContent("Despesas");
-    expect(caixa).toHaveTextContent("Investimentos");
-    // Novembro: 2900 de 6200 → 47%.
-    expect(within(caixa).getByTestId("percentual-gasto")).toHaveTextContent("47%");
-    expect(within(caixa).getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 2.800,00");
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^novembro de 2026/ }));
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^novembro de 2026/ }));
-    await user.click(screen.getByRole("heading", { name: "Evolução · 6 meses" }));
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-  });
-
-  it("abre a caixinha pelo teclado e não abre em mês indisponível", async () => {
-    const user = userEvent.setup();
-    render(
-      <MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={(chave) => chave !== "2027-01"} />,
-    );
-
-    await user.click(screen.getByRole("button", { name: /^janeiro de 2027/ }));
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-
-    screen.getByRole("button", { name: /^novembro de 2026/ }).focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
-    // O foco vai para o X, para fechar com Enter também.
-    expect(screen.getByRole("button", { name: "Fechar" })).toHaveFocus();
   });
 });
 
@@ -123,97 +114,5 @@ describe("MiniEvolucao: gráfico expandido", () => {
     expect(grupo).not.toHaveClass("gap-2");
     for (const botao of within(grupo).getAllByRole("button")) expect(botao).toHaveClass("px-1", "sm:px-1.5");
     expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).not.toHaveClass("ml-1");
-  });
-});
-
-describe("MiniEvolucao com 12 meses", () => {
-  it("com mais de 10 colunas usa barras finas e mostra o nome de um mês sim, um não, sempre com o mês escolhido", () => {
-    const meses = Array.from({ length: 16 }, (_, i) => {
-      const data = dayjs("2026-01-01").add(i, "month");
-      return { ...MESES[0], mes: data.format("MM/YY"), chave: data.format("YYYY-MM") };
-    });
-    render(<MiniEvolucao dados={meses} selecionado="2026-12" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    const nomes = screen.getAllByTestId("nome-mini-mes");
-    const visiveis = nomes.filter((nome) => !nome.classList.contains("invisible")).map((nome) => nome.textContent);
-    expect(visiveis).toEqual(["fev", "abr", "jun", "ago", "out", "dez", "fev", "abr"]);
-    expect(screen.getAllByTestId("mini-mes")[11].querySelector("[data-parte=gasto]")?.parentElement).toHaveClass("w-1.5", "sm:w-2");
-  });
-
-  it("com até 10 colunas mostra o nome de todos os meses", () => {
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    expect(screen.getAllByTestId("nome-mini-mes").every((nome) => !nome.classList.contains("invisible"))).toBe(true);
-  });
-});
-
-describe("MiniEvolucao no computador (com mouse)", () => {
-  const comMouse = () =>
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("mostra a dica com os dados do mês ao passar o mouse e esconde ao tirar", async () => {
-    comMouse();
-    const user = userEvent.setup();
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    const novembro = screen.getByRole("button", { name: /^novembro de 2026/ });
-    await user.hover(novembro);
-    const dica = screen.getByRole("tooltip");
-    expect(dica).toHaveTextContent(/novembro de 2026/i);
-    expect(dica).toHaveTextContent("Receitas");
-    expect(dica).toHaveTextContent("Despesas");
-    expect(dica).toHaveTextContent("Investimentos");
-    expect(within(dica).getByTestId("percentual-gasto")).toHaveTextContent("47%");
-    expect(within(dica).getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 2.800,00");
-    expect(novembro).toHaveAttribute("aria-describedby", dica.id);
-    // Presa ao mini card, logo abaixo dele (sem cobrir as colunas) e sem receber o mouse.
-    expect(screen.getByTestId("mini-evolucao")).toContainElement(dica);
-    expect(dica).toHaveClass("pointer-events-none", "top-full");
-
-    await user.unhover(novembro);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-  });
-
-  it("mostra a dica no foco, esconde com Esc e fica presa à borda do lado do mês", async () => {
-    comMouse();
-    const user = userEvent.setup();
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    // Primeira coluna (outubro): dica presa à esquerda.
-    screen.getByRole("button", { name: /^outubro de 2026/ }).focus();
-    expect(await screen.findByRole("tooltip")).toHaveClass("left-2");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-
-    // Última coluna (janeiro): dica presa à direita.
-    screen.getByRole("button", { name: /^janeiro de 2027/ }).focus();
-    expect(await screen.findByRole("tooltip")).toHaveClass("right-2");
-  });
-
-  it("no computador o clique só escolhe o mês, sem abrir a caixinha", async () => {
-    comMouse();
-    const onEscolher = vi.fn();
-    const user = userEvent.setup();
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={() => true} />);
-
-    await user.click(screen.getByRole("button", { name: /^outubro de 2026/ }));
-    expect(onEscolher).toHaveBeenCalledWith("2026-10");
-    expect(screen.queryByTestId("caixa-mes")).not.toBeInTheDocument();
-  });
-
-  it("no celular (sem mouse) não mostra dica e o toque abre a caixinha", async () => {
-    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
-    const user = userEvent.setup();
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
-
-    const novembro = screen.getByRole("button", { name: /^novembro de 2026/ });
-    await user.hover(novembro);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    await user.click(novembro);
-    expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
   });
 });

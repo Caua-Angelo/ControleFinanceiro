@@ -9,9 +9,10 @@ describe("identidade visual Octapod", () => {
     expect(codigo).toContain("src/Components/layout.tsx");
   });
 
+  // Os componentes copiados do React Bits têm cores próprias; quem usa passa as da paleta.
   it("não tem cor em hex fora de src/theme/cores.ts", () => {
     const comHex = codigo
-      .filter((c) => c !== "src/theme/cores.ts")
+      .filter((c) => c !== "src/theme/cores.ts" && !c.startsWith("src/Components/reactBits/"))
       .flatMap((c) =>
         lerArquivo(c)
           .split("\n")

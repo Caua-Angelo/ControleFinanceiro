@@ -107,7 +107,7 @@ describe("valores escondidos nos gráficos", () => {
     expect(container.querySelector("text")).toHaveTextContent(/^$/);
   });
 
-  it("MiniEvolucao mantém as barras e tira os valores dos rótulos", () => {
+  it("MiniEvolucao mantém a linha e tira os valores", () => {
     const { container } = render(
       <MiniEvolucao
         dados={[
@@ -122,9 +122,7 @@ describe("valores escondidos nos gráficos", () => {
       />,
     );
     semValoresNaTela(container);
-    const gasto = container.querySelectorAll('[data-parte="gasto"]');
-    expect(gasto).toHaveLength(2);
-    expect((gasto[1] as HTMLElement).style.height).not.toBe("0px");
-    expect(screen.getAllByTestId("mini-mes")[1]).toHaveAttribute("aria-label", expect.stringContaining("receitas R$ ••••"));
+    expect(screen.getByRole("slider", { name: "Gastos de novembro de 2026" })).toHaveAttribute("aria-valuetext", expect.stringContaining("R$ ••••"));
+    expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("••%");
   });
 });

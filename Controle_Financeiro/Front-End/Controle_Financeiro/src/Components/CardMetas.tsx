@@ -11,10 +11,12 @@ import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaC
 import { lerLimite } from "../Utils/orcamento";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { cores } from "../theme/cores";
 
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
 import { IconeBandeira } from "./IconesSecao";
+import SloshGauge from "./reactBits/SloshGauge";
 
 const CLASSE_CAMPO =
   "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15";
@@ -148,7 +150,14 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
   else if (prazo) situacao = oculto || porMes === null ? `Até ${prazo}` : `Guarde ${formatarValor(porMes)} por mês até ${prazo}`;
 
   return (
-    <li aria-label={meta.nome}>
+    <li aria-label={meta.nome} className="flex items-center gap-4">
+      {!oculto && (
+        // O percentual também está escrito ao lado; o tanque é só visual.
+        <div aria-hidden="true" data-testid="tanque-da-meta" className="shrink-0">
+          <SloshGauge value={percentual} liquidColor={cores.tinta} glassColor={cores.espuma} width={72} height={104} radius={16} viscosity={0.2} splash={0.5} />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-abismo">
         <span className="min-w-0 font-semibold wrap-break-word">
           {posicao !== null && `${posicao}º `}
@@ -180,6 +189,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
           )}
         </div>
         <Button label="Editar" variant="acao" onClick={onEditar} />
+      </div>
       </div>
     </li>
   );
