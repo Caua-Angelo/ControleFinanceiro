@@ -52,6 +52,7 @@ import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { ModalExportar } from "../Components/ModalExportar";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
+import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
 import { ResumoFatura } from "../Components/ResumoFatura";
 import { UltimasTransacoes } from "../Components/UltimasTransacoes";
@@ -289,7 +290,7 @@ export default function RelatorioFinanceiro() {
 
   const totalGeralReceitas = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalReceitas, 0), [resumoPorUsuario]);
 
-  // Mesma lista para o total de Despesas e para o orçamento por categoria.
+  // Mesma lista para o total de Despesas, os gastos por categoria e o orçamento.
   const despesasDoMes = useMemo(
     () => despesasDoPeriodo(transacoes, comprasParceladas, cartoes, mesSelecionado),
     [transacoes, comprasParceladas, cartoes, mesSelecionado],
@@ -498,6 +499,7 @@ export default function RelatorioFinanceiro() {
                   mesDisponivel={mesDisponivel}
                   onExpandir={abrirEvolucaoExpandida}
                 />
+                <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
                 <ResumoFatura
                   mes={mesFaturaCurto}
                   total={totalFaturaAtual}
