@@ -14,6 +14,7 @@ import { getUsuarioLogado } from "../Services/UsuarioService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
 
 vi.mock("../Services/TransacaoService", () => ({
@@ -139,6 +140,91 @@ describe("GestaoTransacoes: lista do mês", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "À vista / Normais" }));
     expect(onLista).toHaveBeenCalledWith("normais");
+  });
+});
+
+describe("GestaoTransacoes: busca", () => {
+  const com = (descricao: string, valor: number, data: string, tipo: number, finalidade: Finalidade) => ({ ...transacao(descricao, data, tipo, finalidade), valor });
+  const buscar = async (texto: string) => userEvent.type(await screen.findByLabelText("Buscar"), texto);
+  const soma = () => screen.getByRole("group", { name: "Soma do resultado" });
+
+  beforeEach(() => {
+    vi.mocked(listarTransacoes).mockResolvedValue([
+      com("PETR4", 300, "2026-11-16", 3, Finalidade.Investimento),
+      com("PETR4", 18.75, "2026-11-20", 1, Finalidade.Receita),
+      com("PETR4", 640, "2026-08-08", 1, Finalidade.Receita),
+      com("Farmácia São João", 45.9, "2026-07-03", 2, Finalidade.Despesa),
+      com("Padaria", 45, "2026-11-02", 2, Finalidade.Despesa),
+    ]);
+  });
+  afterEach(() => definirValoresVisiveis(true));
+
+  it("acha o ativo em todos os meses e soma por tipo", async () => {
+    renderizar({ mes: "2026-11" });
+    await buscar("petr4");
+
+    expect(await screen.findByText("3 resultado(s)")).toBeInTheDocument();
+    expect(screen.getAllByText("08/08/2026").length).toBeGreaterThan(0);
+    expect(soma()).toHaveTextContent("Receitas R$ 658,75");
+    expect(soma()).toHaveTextContent("Investimentos R$ 300,00");
+    expect(soma()).not.toHaveTextContent("Despesas");
+  });
+
+  it("fica só no mês quando a pessoa pede, e volta ao mês ao limpar", async () => {
+    renderizar({ mes: "2026-11" });
+    await buscar("petr4");
+    await userEvent.click(screen.getByRole("button", { name: "Só nov/2026" }));
+
+    expect(screen.getByText("2 resultado(s)")).toBeInTheDocument();
+    expect(screen.queryByText("08/08/2026")).not.toBeInTheDocument();
+    expect(soma()).toHaveTextContent("Receitas R$ 18,75");
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getAllByText("Padaria").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Farmácia São João")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Soma do resultado" })).not.toBeInTheDocument();
+  });
+
+  it("não oferece o seletor de mês com Todos os meses", async () => {
+    renderizar({ mes: "todos" });
+    await buscar("petr4");
+
+    expect(screen.queryByRole("group", { name: "Onde buscar" })).not.toBeInTheDocument();
+  });
+
+  it("acha pelo valor", async () => {
+    renderizar({ mes: "2026-11" });
+    await buscar("45,90");
+
+    expect(screen.getAllByText("Farmácia São João").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Padaria")).not.toBeInTheDocument();
+  });
+
+  it("acha a compra parcelada pela parcela e soma o total, ou só a parcela do mês", async () => {
+    renderizar({ mes: "2026-11" });
+    await buscar("150,00");
+
+    expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
+    expect(soma()).toHaveTextContent("Despesas R$ 300,00");
+
+    await userEvent.click(screen.getByRole("button", { name: "Só nov/2026" }));
+    expect(soma()).toHaveTextContent("Despesas R$ 150,00");
+  });
+
+  it("continua respeitando o tipo da barra", async () => {
+    renderizar({ mes: "2026-11", tipo: 3 });
+    await buscar("petr4");
+
+    expect(await screen.findByText("1 resultado(s)")).toBeInTheDocument();
+  });
+
+  it("esconde a soma com o olhinho fechado", async () => {
+    definirValoresVisiveis(false);
+    renderizar({ mes: "2026-11" });
+    await buscar("petr4");
+
+    expect(soma()).toHaveTextContent("R$ ••••");
+    expect(soma()).not.toHaveTextContent(/\d/);
   });
 });
 
@@ -420,7 +506,7 @@ describe("GestaoTransacoes: recorrentes", () => {
     expect(await screen.findByText("Nenhum lançamento recorrente")).toBeInTheDocument();
     expect(screen.queryByText("Salário de novembro")).not.toBeInTheDocument();
     expect(screen.queryByText("Notebook")).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("Buscar por descrição")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Buscar")).not.toBeInTheDocument();
     expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
     expect(screen.queryByText(/resultado\(s\)/)).not.toBeInTheDocument();
   });
