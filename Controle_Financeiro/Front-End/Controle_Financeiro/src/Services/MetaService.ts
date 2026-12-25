@@ -1,17 +1,24 @@
 import { api } from "./ApiService";
 
-/** Meta de economia. O total guardado é informado pela pessoa e não tem ligação com as transações. */
+/** Meta de economia. O total guardado hoje é o valor daqui mais a sobra dos meses, calculada em `Utils/metas.ts`. */
 export interface Meta {
   id: number;
   nome: string;
   valor: number;
+  /** O que já estava guardado antes, sem a sobra dos meses. */
   guardado: number;
+  /** Primeiro dia do mês em que a sobra começa a contar ("YYYY-MM-01"). */
+  desde: string;
   /** Primeiro dia do mês limite ("YYYY-MM-01") ou `null` sem prazo. */
   prazo: string | null;
 }
 
-export type MetaRequest = Pick<Meta, "nome" | "valor" | "prazo">;
+export type MetaRequest = Pick<Meta, "nome" | "valor" | "prazo" | "guardado"> & {
+  /** Posição na ordem, a partir de 1. Sem ela, a meta nova vai para o fim e a existente fica onde está. */
+  posicao?: number;
+};
 
+/** As metas na ordem em que a sobra enche cada uma. */
 export async function listarMetas() {
   const response = await api.get("/metas");
   return response.data as Meta[];
@@ -24,16 +31,6 @@ export async function criarMeta(data: MetaRequest) {
 
 export async function alterarMeta(id: number, data: MetaRequest) {
   const response = await api.put(`/metas/${id}`, data);
-  return response.data as Meta;
-}
-
-export async function guardarNaMeta(id: number, valor: number) {
-  const response = await api.patch(`/metas/${id}/guardar`, { valor });
-  return response.data as Meta;
-}
-
-export async function retirarDaMeta(id: number, valor: number) {
-  const response = await api.patch(`/metas/${id}/retirar`, { valor });
   return response.data as Meta;
 }
 

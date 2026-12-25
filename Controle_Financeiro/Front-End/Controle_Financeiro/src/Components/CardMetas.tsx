@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import toast from "react-hot-toast";
 
-import { alterarMeta, criarMeta, excluirMeta, guardarNaMeta, listarMetas, retirarDaMeta, type Meta } from "../Services/MetaService";
+import { alterarMeta, criarMeta, excluirMeta, listarMetas, type Meta } from "../Services/MetaService";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
-import { ordenarMetas, progressoDaMeta } from "../Utils/metas";
+import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
 import { lerLimite } from "../Utils/orcamento";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -21,18 +21,26 @@ const CLASSE_CAMPO =
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 const CLASSE_SALVAR = "rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
 
-type Acao = "guardar" | "retirar";
-type ModalAberto = { tipo: "nova" } | { tipo: "editar"; meta: Meta } | { tipo: Acao; meta: Meta };
-
 const hojeTexto = () => dayjs().format("YYYY-MM-DD");
+const nomeDoMes = (somar: number) => dayjs().startOf("month").add(somar, "month").locale("pt-br").format("MMMM");
 
-/** Metas de economia na Visão geral. São um acumulado e não seguem o Período. */
-export function CardMetas() {
+interface CardMetasProps {
+  /** Saldo final de um mês ("YYYY-MM"), sem os filtros da tela. */
+  sobraDe: (mes: string) => number;
+  /** Falso se algum lançamento não carregou: a conta sairia errada. Nulo até a primeira resposta. */
+  dadosCompletos: boolean | null;
+}
+
+/** Metas de economia na Visão geral, que avançam com a sobra de cada mês. Não seguem o Período. */
+export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
   const { oculto } = useValoresVisiveis();
   const [metas, setMetas] = useState<Meta[]>([]);
   const [estado, setEstado] = useState<"carregando" | "pronto" | "falhou">("carregando");
-  const [modal, setModal] = useState<ModalAberto | null>(null);
+  const [versao, setVersao] = useState(0);
+  // `null` fecha o modal; "nova" abre o de criar.
+  const [modal, setModal] = useState<MetaCalculada | "nova" | null>(null);
 
+  // Lê de novo depois de cada mudança, porque uma meta pode mudar a ordem das outras.
   useEffect(() => {
     let cancelado = false;
     listarMetas()
@@ -49,13 +57,17 @@ export function CardMetas() {
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [versao]);
 
-  const fechar = () => setModal(null);
+  const calculo = useMemo(() => calcularMetas(metas, sobraDe, dayjs().format("YYYY-MM")), [metas, sobraDe]);
+  const { abertas, concluidas } = separarMetas(calculo.metas);
+  const carregando = estado === "carregando" || (estado === "pronto" && dadosCompletos === null);
+  const falhou = estado === "falhou" || dadosCompletos === false;
+  const pronto = !carregando && !falhou;
 
-  function aoSalvar(salva: Meta) {
-    setMetas((atuais) => [...atuais.filter((meta) => meta.id !== salva.id), salva]);
-    fechar();
+  function aoMudar() {
+    setModal(null);
+    setVersao((atual) => atual + 1);
   }
 
   return (
@@ -63,58 +75,72 @@ export function CardMetas() {
       <CardSecao
         titulo="Metas"
         icone={<IconeBandeira />}
-        acoes={estado === "pronto" && <Button label="Nova meta" variant="acao" onClick={() => setModal({ tipo: "nova" })} />}
+        acoes={pronto && <Button label="Nova meta" variant="acao" onClick={() => setModal("nova")} />}
       >
-        {estado === "carregando" && <p className="text-sm text-texto-suave">Carregando metas...</p>}
-        {estado === "falhou" && <p className="text-sm text-texto-suave">Não foi possível carregar as metas. Atualize a página para tentar de novo.</p>}
-        {estado === "pronto" &&
+        {falhou ? (
+          <p className="text-sm text-texto-suave">
+            {estado === "falhou" ? "Não foi possível carregar as metas." : "Não foi possível calcular as metas, porque faltam lançamentos."} Atualize a página
+            para tentar de novo.
+          </p>
+        ) : (
+          carregando && <p className="text-sm text-texto-suave">Carregando metas...</p>
+        )}
+        {pronto &&
           (metas.length === 0 ? (
             <p className="text-sm text-texto-suave">
-              Crie uma meta para o que quer juntar, como uma viagem ou uma reserva, e acompanhe aqui quanto já guardou e quanto falta.
+              Crie uma meta para o que quer juntar, como uma viagem ou uma reserva. O que sobrar em cada mês entra nela sozinho.
             </p>
           ) : (
-            <ul className="space-y-5">
-              {ordenarMetas(metas).map((meta) => (
-                <Linha
-                  key={meta.id}
-                  meta={meta}
-                  oculto={oculto}
-                  onMover={(tipo) => setModal({ tipo, meta })}
-                  onEditar={() => setModal({ tipo: "editar", meta })}
-                />
-              ))}
-            </ul>
+            <>
+              {!oculto && <Sobra {...calculo.sobra} />}
+              <ul className="space-y-5">
+                {[...abertas, ...concluidas].map((meta, indice) => (
+                  <Linha
+                    key={meta.id}
+                    meta={meta}
+                    posicao={abertas.length > 1 && indice < abertas.length ? indice + 1 : null}
+                    oculto={oculto}
+                    onEditar={() => setModal(meta)}
+                  />
+                ))}
+              </ul>
+            </>
           ))}
       </CardSecao>
 
-      {(modal?.tipo === "nova" || modal?.tipo === "editar") && (
-        <ModalMeta
-          meta={modal.tipo === "editar" ? modal.meta : null}
-          onFechar={fechar}
-          onSalvou={aoSalvar}
-          onExcluiu={(id) => {
-            setMetas((atuais) => atuais.filter((meta) => meta.id !== id));
-            fechar();
-          }}
-        />
+      {modal && <ModalMeta meta={modal === "nova" ? null : modal} metas={calculo.metas} onFechar={() => setModal(null)} onMudou={aoMudar} />}
+    </div>
+  );
+}
+
+function Sobra({ mesPassado, mesAtual }: SobraDoCard) {
+  return (
+    <div data-testid="sobra-das-metas" className="mb-5 rounded-xl bg-espuma px-3.5 py-3 text-[13px] text-texto-suave">
+      {mesPassado !== null && (
+        <p>
+          {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="text-abismo">{formatarValor(Math.abs(mesPassado))}</strong>
+        </p>
       )}
-      {(modal?.tipo === "guardar" || modal?.tipo === "retirar") && (
-        <ModalMover meta={modal.meta} acaoInicial={modal.tipo} oculto={oculto} onFechar={fechar} onSalvou={aoSalvar} />
-      )}
+      <p>
+        <span className="capitalize">{nomeDoMes(0)}</span> até agora: <strong className="text-abismo">{formatarValor(mesAtual)}</strong>,{" "}
+        {mesAtual < 0 ? "desconta" : "entra"} quando o mês fechar
+      </p>
     </div>
   );
 }
 
 interface LinhaProps {
-  meta: Meta;
+  meta: MetaCalculada;
+  /** Lugar na ordem; `null` quando não há outra meta aberta para comparar. */
+  posicao: number | null;
   oculto: boolean;
-  onMover: (acao: Acao) => void;
   onEditar: () => void;
 }
 
-function Linha({ meta, oculto, onMover, onEditar }: LinhaProps) {
+function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
   const { concluida, prazoVencido, percentual, falta, porMes } = progressoDaMeta(meta, hojeTexto());
   const prazo = meta.prazo && dayjs(meta.prazo).locale("pt-br").format("MMM/YY");
+  const percentualPrevisto = Math.min((Math.max(meta.previsto, 0) * 100) / meta.valor, 100 - percentual);
 
   let situacao = "Sem prazo";
   if (concluida) situacao = "Concluída";
@@ -124,14 +150,20 @@ function Linha({ meta, oculto, onMover, onEditar }: LinhaProps) {
   return (
     <li aria-label={meta.nome}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-abismo">
-        <span className="min-w-0 font-semibold wrap-break-word">{meta.nome}</span>
+        <span className="min-w-0 font-semibold wrap-break-word">
+          {posicao !== null && `${posicao}º `}
+          {meta.nome}
+        </span>
         <span className="tabular-nums">
           <strong>{formatarValor(meta.guardado, { oculto })}</strong> de {formatarValor(meta.valor, { oculto })}
         </span>
       </div>
-      <div className="my-1.5 h-2.5 overflow-hidden rounded-full bg-borda/60" aria-hidden="true">
+      <div className="my-1.5 flex h-2.5 overflow-hidden rounded-full bg-borda/60" aria-hidden="true">
         {!oculto && (
-          <div data-testid="barra-meta" className={`h-full rounded-full ${concluida ? "bg-receita" : "bg-tinta"}`} style={{ width: `${percentual}%` }} />
+          <>
+            <div data-testid="barra-meta" className={`h-full ${concluida ? "bg-receita" : "bg-tinta"}`} style={{ width: `${percentual}%` }} />
+            {percentualPrevisto > 0 && <div data-testid="barra-prevista" className="h-full bg-tinta-clara" style={{ width: `${percentualPrevisto}%` }} />}
+          </>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -141,15 +173,13 @@ function Linha({ meta, oculto, onMover, onEditar }: LinhaProps) {
             {!oculto && !concluida && ` · faltam ${formatarValor(falta)}`}
           </p>
           <p className={concluida ? "font-semibold text-receita" : prazoVencido ? "font-semibold text-amber-800" : ""}>{situacao}</p>
-        </div>
-        <div className="flex gap-2">
-          {concluida ? (
-            <Button label="Retirar" variant="acao" onClick={() => onMover("retirar")} />
-          ) : (
-            <Button label="Guardar" variant="acao" onClick={() => onMover("guardar")} />
+          {!oculto && meta.previsto !== 0 && (
+            <p className={`font-semibold ${meta.previsto > 0 ? "text-receita" : "text-despesa"}`}>
+              {meta.previsto > 0 ? "+" : "−"} {formatarValor(Math.abs(meta.previsto))} previstos em {nomeDoMes(0)}
+            </p>
           )}
-          <Button label="Editar" variant="acao" onClick={onEditar} />
         </div>
+        <Button label="Editar" variant="acao" onClick={onEditar} />
       </div>
     </li>
   );
@@ -157,16 +187,25 @@ function Linha({ meta, oculto, onMover, onEditar }: LinhaProps) {
 
 interface ModalMetaProps {
   /** Meta em edição ou `null` para criar. */
-  meta: Meta | null;
+  meta: MetaCalculada | null;
+  /** Todas as metas, para escolher a ordem. */
+  metas: MetaCalculada[];
   onFechar: () => void;
-  onSalvou: (meta: Meta) => void;
-  onExcluiu: (id: number) => void;
+  onMudou: () => void;
 }
 
-function ModalMeta({ meta, onFechar, onSalvou, onExcluiu }: ModalMetaProps) {
+const emTexto = (valor: number) => valor.toFixed(2).replace(".", ",");
+
+function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   const [nome, setNome] = useState(meta?.nome ?? "");
-  const [valor, setValor] = useState(meta ? meta.valor.toFixed(2).replace(".", ",") : "");
+  const [valor, setValor] = useState(meta ? emTexto(meta.valor) : "");
   const [prazo, setPrazo] = useState(meta?.prazo ?? "");
+  const [guardado, setGuardado] = useState(meta?.inicial ? emTexto(meta.inicial) : "");
+  const { abertas } = separarMetas(metas);
+  const lugarAtual = meta ? abertas.indexOf(meta) : abertas.length;
+  // Uma meta concluída não recebe mais nada, então não tem lugar na ordem.
+  const ordens = lugarAtual < 0 ? [] : opcoesDeOrdem(metas, meta?.id ?? null);
+  const [lugar, setLugar] = useState(lugarAtual);
   const [salvando, setSalvando] = useState(false);
 
   const meses = mesesFinais(hojeTexto());
@@ -185,13 +224,25 @@ function ModalMeta({ meta, onFechar, onSalvou, onExcluiu }: ModalMetaProps) {
       toast.error("Informe um valor válido.");
       return;
     }
+    const semGuardado = /^[0.,\s]*$/.test(guardado);
+    const guardadoNumerico = semGuardado ? 0 : lerLimite(guardado);
+    if (guardadoNumerico === null) {
+      toast.error("Informe um valor já guardado válido.");
+      return;
+    }
 
-    const dados = { nome: nome.trim(), valor: valorNumerico, prazo: prazo || null };
+    const dados = {
+      nome: nome.trim(),
+      valor: valorNumerico,
+      prazo: prazo || null,
+      guardado: guardadoNumerico,
+      ...(lugar !== lugarAtual && { posicao: ordens[lugar].posicao }),
+    };
     try {
       setSalvando(true);
-      const salva = meta ? await alterarMeta(meta.id, dados) : await criarMeta(dados);
+      await (meta ? alterarMeta(meta.id, dados) : criarMeta(dados));
       toast.success(meta ? "Meta atualizada com sucesso!" : "Meta criada com sucesso!");
-      onSalvou(salva);
+      onMudou();
     } catch (error) {
       console.error(error);
       toast.error(mensagemErroApi(error, "Erro ao salvar a meta."));
@@ -200,12 +251,12 @@ function ModalMeta({ meta, onFechar, onSalvou, onExcluiu }: ModalMetaProps) {
   }
 
   async function excluir(id: number) {
-    if (!window.confirm(`Excluir a meta "${nome.trim() || meta?.nome}"? As suas transações e o saldo não mudam.`)) return;
+    if (!window.confirm(`Excluir a meta "${nome.trim() || meta?.nome}"? A sobra que estava nela passa para as outras metas. As suas transações e o saldo não mudam.`)) return;
     try {
       setSalvando(true);
       await excluirMeta(id);
       toast.success("Meta excluída.");
-      onExcluiu(id);
+      onMudou();
     } catch (error) {
       console.error(error);
       toast.error(mensagemErroApi(error, "Erro ao excluir a meta."));
@@ -255,6 +306,36 @@ function ModalMeta({ meta, onFechar, onSalvou, onExcluiu }: ModalMetaProps) {
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="meta-guardado" className={CLASSE_ROTULO}>
+            Já guardado antes (opcional)
+          </label>
+          <input
+            id="meta-guardado"
+            inputMode="decimal"
+            className={CLASSE_CAMPO}
+            placeholder="0,00"
+            value={guardado}
+            onChange={(e) => setGuardado(e.target.value)}
+          />
+        </div>
+        {ordens.length > 0 && (
+          <div>
+            <label htmlFor="meta-ordem" className={CLASSE_ROTULO}>
+              Ordem para encher
+            </label>
+            <select id="meta-ordem" className={CLASSE_CAMPO} value={lugar} onChange={(e) => setLugar(Number(e.target.value))}>
+              {ordens.map((ordem, indice) => (
+                <option key={ordem.posicao} value={indice}>
+                  {ordem.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <p className="text-xs text-texto-suave">
+          Você não precisa lançar nada aqui: o que sobrar em cada mês entra na meta quando ele fechar. Um mês no vermelho desconta.
+        </p>
       </div>
       <div className="mt-6 flex items-center justify-between gap-3">
         {meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => excluir(meta.id)} disabled={salvando} />}
@@ -262,80 +343,6 @@ function ModalMeta({ meta, onFechar, onSalvou, onExcluiu }: ModalMetaProps) {
           {salvando ? "Salvando..." : meta ? "Salvar" : "Criar meta"}
         </button>
       </div>
-    </Modal>
-  );
-}
-
-interface ModalMoverProps {
-  meta: Meta;
-  acaoInicial: Acao;
-  oculto: boolean;
-  onFechar: () => void;
-  onSalvou: (meta: Meta) => void;
-}
-
-function ModalMover({ meta, acaoInicial, oculto, onFechar, onSalvou }: ModalMoverProps) {
-  const [acao, setAcao] = useState<Acao>(acaoInicial);
-  const [valor, setValor] = useState("");
-  const [salvando, setSalvando] = useState(false);
-
-  async function salvar() {
-    const valorNumerico = lerLimite(valor);
-    if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
-      return;
-    }
-
-    try {
-      setSalvando(true);
-      const salva = await (acao === "guardar" ? guardarNaMeta : retirarDaMeta)(meta.id, valorNumerico);
-      const alcancou = acao === "guardar" && progressoDaMeta(salva, hojeTexto()).concluida;
-      toast.success(alcancou ? "Parabéns, você alcançou a meta!" : acao === "guardar" ? "Valor guardado na meta." : "Valor retirado da meta.");
-      onSalvou(salva);
-    } catch (error) {
-      console.error(error);
-      toast.error(mensagemErroApi(error, acao === "guardar" ? "Erro ao guardar o valor." : "Erro ao retirar o valor."));
-      setSalvando(false);
-    }
-  }
-
-  return (
-    <Modal titulo={meta.nome} ocupado={salvando} onFechar={onFechar} onEnviar={salvar}>
-      <p className="mt-1 text-sm text-texto-suave">
-        {formatarValor(meta.guardado, { oculto })} guardados de {formatarValor(meta.valor, { oculto })}
-      </p>
-      <div role="group" aria-label="O que fazer" className="mt-4 flex rounded-xl bg-espuma p-1">
-        {(["guardar", "retirar"] as const).map((opcao) => (
-          <button
-            key={opcao}
-            type="button"
-            aria-pressed={acao === opcao}
-            onClick={() => setAcao(opcao)}
-            className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-              acao === opcao ? "bg-abismo text-white" : "text-texto-suave hover:text-abismo"
-            }`}
-          >
-            {opcao === "guardar" ? "Guardar" : "Retirar"}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4">
-        <label htmlFor="meta-movimento" className={CLASSE_ROTULO}>
-          Valor
-        </label>
-        <input
-          id="meta-movimento"
-          inputMode="decimal"
-          className={CLASSE_CAMPO}
-          placeholder="0,00"
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-        />
-        <p className="mt-2 text-xs text-texto-suave">Não cria transação e não muda o seu saldo.</p>
-      </div>
-      <button type="submit" disabled={salvando} className={`${CLASSE_SALVAR} mt-5 w-full`}>
-        {salvando ? "Salvando..." : acao === "guardar" ? "Guardar valor" : "Retirar valor"}
-      </button>
     </Modal>
   );
 }

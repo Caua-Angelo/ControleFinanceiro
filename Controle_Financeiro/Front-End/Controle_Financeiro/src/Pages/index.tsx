@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import toast from "react-hot-toast";
 
@@ -37,7 +37,7 @@ import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
 import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { ModalEvolucao } from "../Components/ModalEvolucao";
 import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
-import { historicoTotais } from "../Utils/historicoTotais";
+import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
@@ -312,6 +312,12 @@ export default function RelatorioFinanceiro() {
     [loading, transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado],
   );
 
+  // As metas usam o saldo final do mês inteiro, mesmo com filtro de tipo.
+  const sobraDe = useCallback(
+    (mes: string) => totaisDoMes(transacoes, comprasParceladas, cartoes, "todos", mes).saldo,
+    [transacoes, comprasParceladas, cartoes],
+  );
+
   // Os limites em % usam a receita inteira do mês, mesmo com filtro de tipo. Em "Todos os meses", a janela usa o mês atual.
   const receitaParaLimites = useMemo(() => {
     const mes = mesSelecionado === TODOS_OS_MESES ? mesAtual : mesSelecionado;
@@ -528,7 +534,7 @@ export default function RelatorioFinanceiro() {
                   onExpandir={abrirEvolucaoExpandida}
                 />
                 <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
-                <CardMetas />
+                <CardMetas sobraDe={sobraDe} dadosCompletos={dadosCompletos} />
               </div>
             </div>
           </>

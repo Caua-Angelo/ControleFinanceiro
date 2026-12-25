@@ -1,6 +1,4 @@
-using ControleFinanceiro.Application.Services;
-using ControleFinanceiro.Domain.Models;
-using ControleFinanceiro.Domain.Validation;
+using ControleFinanceiro.Infra.Data.Migrations;
 using ControleFinanceiro.Infra.Data.Repositories;
 using ControleFinanceiro.Infraestructure.Data;
 using ControleFinanceiro.Test.Fixtures;
@@ -24,7 +22,7 @@ public sealed class MetasMigrationTests
 
         await migrator.MigrateAsync(PostgresMigrationFixture.MetasMigration);
         (await context.Usuario.CountAsync()).Should().Be(1);
-        (await context.Meta.CountAsync()).Should().Be(0);
+        (await context.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM public."Meta" """).SingleAsync()).Should().Be(0);
 
         await migrator.MigrateAsync(PostgresMigrationFixture.TrocaEmailMigration);
         (await context.Usuario.CountAsync()).Should().Be(1);
@@ -34,34 +32,37 @@ public sealed class MetasMigrationTests
     }
 
     [Fact]
-    public async Task GravacoesAoMesmoTempo_NenhumValorSePerde()
+    public async Task PelaSobra_MantemAsMetas_ContaDesteMes_EAceitaRodarDeNovo()
     {
-        var fixture = new PostgresMigrationFixture();
-        await using var context = await fixture.CreateContextAsync();
-        await context.GetService<IMigrator>().MigrateAsync();
-        var usuario = new Usuario("Ana", new DateOnly(1999, 1, 1), "ana@teste.local", "hash");
-        context.Add(usuario);
+        await using var context = await new PostgresMigrationFixture().CreateContextAsync();
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync(PostgresMigrationFixture.LimitesEmPercentualMigration);
+        var usuario = await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "ana@teste.local");
+        await InserirMetaAntigaAsync(context, usuario.Id, "Viagem");
+        await InserirMetaAntigaAsync(context, usuario.Id, "Reserva");
+
+        await migrator.MigrateAsync(PostgresMigrationFixture.MetasPelaSobraMigration);
+        // Entre o script e a publicação, a API anterior ainda grava sem as colunas novas.
+        await InserirMetaAntigaAsync(context, usuario.Id, "Carro");
+
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+        var metas = await new MetaRepository(context).ListarAsync(usuario.Id);
+        metas.Select(m => m.Nome).Should().Equal("Viagem", "Reserva", "Carro");
+        metas.Should().OnlyContain(m => m.Guardado == 700m && m.Desde == new DateOnly(hoje.Year, hoje.Month, 1));
+
+        metas[2].DefinirOrdem(-1);
         await context.SaveChangesAsync();
-        var meta = new Meta(usuario.Id, "Viagem", 2000m, null, new DateOnly(2026, 12, 24));
-        context.Add(meta);
-        await context.SaveChangesAsync();
-        await using var outroContext = new ApplicationDBContext(
-            new DbContextOptionsBuilder<ApplicationDBContext>().UseNpgsql(fixture.ConnectionString).Options);
-        // Este contexto continua com o total antigo (zero) enquanto o outro grava.
-        var atrasado = Servico(context);
-        var outro = Servico(outroContext);
+        await context.Database.ExecuteSqlRawAsync(MetasPelaSobra.Script());
+        (await new MetaRepository(context).ListarAsync(usuario.Id))[0].Nome.Should().Be("Carro");
 
-        await outro.GuardarAsync(meta.Id, 50m, usuario.Id);
-        (await atrasado.GuardarAsync(meta.Id, 50m, usuario.Id)).Guardado.Should().Be(100m);
-
-        // Agora o outro está atrasado: ele ainda acha que há 50 e tenta retirar mais do que sobrou.
-        await atrasado.RetirarAsync(meta.Id, 80m, usuario.Id);
-        var acao = () => outro.RetirarAsync(meta.Id, 50m, usuario.Id);
-
-        await acao.Should().ThrowAsync<DomainExceptionValidation>();
-        (await context.Meta.AsNoTracking().SingleAsync()).Guardado.Should().Be(20m);
+        await migrator.MigrateAsync(PostgresMigrationFixture.LimitesEmPercentualMigration);
+        (await context.Database.SqlQuery<decimal>($"""
+            SELECT SUM("Guardado") AS "Value" FROM public."Meta"
+            """).SingleAsync()).Should().Be(2100m);
     }
 
-    private static MetaService Servico(ApplicationDBContext context) =>
-        new(new MetaRepository(context), new LimitesUsoOpcoes(), TimeProvider.System);
+    private static Task InserirMetaAntigaAsync(ApplicationDBContext context, int usuarioId, string nome) =>
+        context.Database.ExecuteSqlAsync($"""
+            INSERT INTO public."Meta" ("UsuarioId", "Nome", "Valor", "Guardado") VALUES ({usuarioId}, {nome}, 2000, 700)
+            """);
 }

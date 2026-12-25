@@ -8,8 +8,6 @@ namespace ControleFinanceiro.Application.Services
 {
     public class MetaService : IMetaService
     {
-        private const int Tentativas = 5;
-
         private readonly IMetaRepository _metas;
         private readonly LimitesUsoOpcoes _limites;
         private readonly TimeProvider _relogio;
@@ -26,40 +24,55 @@ namespace ControleFinanceiro.Application.Services
 
         public async Task<MetaDTO> CriarAsync(MetaSalvarDTO dto, int usuarioId)
         {
-            _limites.ConferirMetas(await _metas.ContarAsync(usuarioId));
+            var metas = await _metas.ListarAsync(usuarioId);
+            _limites.ConferirMetas(metas.Count);
 
             var meta = new Meta(usuarioId, dto.Nome, dto.Valor, dto.Prazo, _relogio.HojeEmBrasilia());
+            meta.InformarGuardado(dto.Guardado ?? 0);
+            Posicionar(metas, meta, dto.Posicao ?? metas.Count + 1);
             _metas.Adicionar(meta);
-            await _metas.SalvarAsync();
+            await SalvarAsync();
 
             return ParaDTO(meta);
         }
 
-        public Task<MetaDTO> AlterarAsync(int id, MetaSalvarDTO dto, int usuarioId) =>
-            MudarAsync(id, usuarioId, meta => meta.Alterar(dto.Nome, dto.Valor, dto.Prazo, _relogio.HojeEmBrasilia()));
-
-        public Task<MetaDTO> GuardarAsync(int id, decimal valor, int usuarioId) =>
-            MudarAsync(id, usuarioId, meta => meta.Guardar(valor));
-
-        public Task<MetaDTO> RetirarAsync(int id, decimal valor, int usuarioId) =>
-            MudarAsync(id, usuarioId, meta => meta.Retirar(valor));
-
-        public Task ExcluirAsync(int id, int usuarioId) => MudarAsync(id, usuarioId, _metas.Excluir);
-
-        /// <summary>Aplica a mudança sobre o valor atual. Se outra chamada gravou antes, lê de novo e repete.</summary>
-        private async Task<MetaDTO> MudarAsync(int id, int usuarioId, Action<Meta> mudar)
+        public async Task<MetaDTO> AlterarAsync(int id, MetaSalvarDTO dto, int usuarioId)
         {
-            for (var i = 0; i < Tentativas; i++)
-            {
-                var meta = await _metas.BuscarAsync(id, usuarioId)
-                    ?? throw new NaoEncontradoException("Meta não encontrada.");
+            var metas = await _metas.ListarAsync(usuarioId);
+            var meta = Encontrar(metas, id);
 
-                mudar(meta);
-                if (await _metas.SalvarAsync())
-                    return ParaDTO(meta);
-            }
+            meta.Alterar(dto.Nome, dto.Valor, dto.Prazo, _relogio.HojeEmBrasilia());
+            if (dto.Guardado is { } guardado)
+                meta.InformarGuardado(guardado);
+            if (dto.Posicao is { } posicao)
+                Posicionar(metas, meta, posicao);
+            await SalvarAsync();
 
-            throw new OperacaoInvalidaException("Esta meta acabou de mudar. Atualize a página e tente de novo.");
+            return ParaDTO(meta);
+        }
+
+        public async Task ExcluirAsync(int id, int usuarioId)
+        {
+            _metas.Excluir(Encontrar(await _metas.ListarAsync(usuarioId), id));
+            await SalvarAsync();
+        }
+
+        private static Meta Encontrar(List<Meta> metas, int id) =>
+            metas.Find(m => m.Id == id) ?? throw new NaoEncontradoException("Meta não encontrada.");
+
+        /// <summary>Põe a meta na posição pedida, contada a partir de 1, e numera todas de novo.</summary>
+        private static void Posicionar(List<Meta> metas, Meta meta, int posicao)
+        {
+            metas.Remove(meta);
+            metas.Insert(Math.Clamp(posicao, 1, metas.Count + 1) - 1, meta);
+            for (var i = 0; i < metas.Count; i++)
+                metas[i].DefinirOrdem(i + 1);
+        }
+
+        private async Task SalvarAsync()
+        {
+            if (!await _metas.SalvarAsync())
+                throw new OperacaoInvalidaException("As metas acabaram de mudar. Atualize a página e tente de novo.");
         }
 
         private static MetaDTO ParaDTO(Meta meta) => new()
@@ -68,6 +81,7 @@ namespace ControleFinanceiro.Application.Services
             Nome = meta.Nome,
             Valor = meta.Valor,
             Guardado = meta.Guardado,
+            Desde = meta.Desde,
             Prazo = meta.Prazo
         };
     }

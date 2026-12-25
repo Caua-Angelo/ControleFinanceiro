@@ -23,6 +23,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Migrations\Scripts\CategoriasFixas.sql" LogicalName="CategoriasFixas.sql" />
     <EmbeddedResource Include="Migrations\Scripts\LimitesEmPercentual.sql" LogicalName="LimitesEmPercentual.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\MetasPelaSobra.sql" LogicalName="MetasPelaSobra.sql" />
   </ItemGroup>
 
 </Project>

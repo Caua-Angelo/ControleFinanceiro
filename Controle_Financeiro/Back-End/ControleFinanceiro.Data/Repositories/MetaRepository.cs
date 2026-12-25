@@ -17,15 +17,9 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public Task<List<Meta>> ListarAsync(int usuarioId) =>
             _context.Meta
                 .Where(m => m.UsuarioId == usuarioId)
-                .OrderBy(m => m.Id)
-                .AsNoTracking()
+                .OrderBy(m => m.Ordem)
+                .ThenBy(m => m.Id)
                 .ToListAsync();
-
-        public Task<Meta?> BuscarAsync(int id, int usuarioId) =>
-            _context.Meta.FirstOrDefaultAsync(m => m.Id == id && m.UsuarioId == usuarioId);
-
-        public Task<int> ContarAsync(int usuarioId) =>
-            _context.Meta.CountAsync(m => m.UsuarioId == usuarioId);
 
         public void Adicionar(Meta meta) => _context.Meta.Add(meta);
 
@@ -40,8 +34,6 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             }
             catch (DbUpdateConcurrencyException)
             {
-                // Sem isto, a próxima busca devolveria a mesma cópia desatualizada.
-                _context.ChangeTracker.Clear();
                 return false;
             }
         }
