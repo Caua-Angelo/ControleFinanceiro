@@ -8,19 +8,22 @@ import { Entrada } from "../Components/Entrada";
 import { IconeEnvelope, IconePessoa } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
 import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
+import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 
 const CAMPO =
   "w-full rounded-lg border border-borda bg-white px-3 py-2 text-abismo focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
 const ROTULO = "mb-1 block text-sm font-medium text-abismo";
+const FORMULARIO = "grid grid-cols-1 items-end gap-4 sm:grid-cols-2";
 const BOTAO =
-  "botao-cheio alvo-toque rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Dados da própria conta: nome, data de nascimento e troca de e-mail. */
 export function Perfil() {
   useTitulo("Perfil");
   const [carregado, setCarregado] = useState(false);
   const [nome, setNome] = useState("");
+  const [nomeSalvo, setNomeSalvo] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -38,6 +41,7 @@ export function Perfil() {
       .then((usuario) => {
         if (cancelado) return;
         setNome(usuario.nome);
+        setNomeSalvo(usuario.nome);
         setDataNascimento(usuario.dataNascimento);
         setEmail(usuario.email);
         setCarregado(true);
@@ -58,6 +62,7 @@ export function Perfil() {
     try {
       const usuario = await atualizarUsuario({ nome, dataNascimento });
       setNome(usuario.nome);
+      setNomeSalvo(usuario.nome);
       toast.success("Dados salvos!");
     } catch (erro) {
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
@@ -86,106 +91,118 @@ export function Perfil() {
   return (
     <Pagina>
       <h1 className="sr-only">Perfil</h1>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <Entrada>
-          <CardSecao titulo="Dados pessoais" descricao="Os dados da sua conta no Octapod." icone={<IconePessoa />}>
-            <form onSubmit={aoSalvar} className="space-y-4">
-              <div>
-                <label htmlFor="perfil-nome" className={ROTULO}>
-                  Nome
-                </label>
-                <input
-                  id="perfil-nome"
-                  type="text"
-                  autoComplete="name"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  disabled={!carregado}
-                  className={CAMPO}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="perfil-nascimento" className={ROTULO}>
-                  Data de nascimento
-                </label>
-                <input
-                  id="perfil-nascimento"
-                  type="date"
-                  autoComplete="bday"
-                  value={dataNascimento}
-                  onChange={(e) => setDataNascimento(e.target.value)}
-                  max={dayjs().subtract(1, "day").format("YYYY-MM-DD")}
-                  disabled={!carregado}
-                  className={CAMPO}
-                  required
-                />
-              </div>
-              <button type="submit" disabled={!carregado || salvando} className={BOTAO}>
-                {salvando ? "Salvando..." : "Salvar"}
-              </button>
-            </form>
-          </CardSecao>
-        </Entrada>
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-[17rem_1fr] lg:gap-10 lg:pt-6">
+        <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-white lg:block lg:pt-3">
+          <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white text-2xl font-bold text-tinta lg:h-22 lg:w-22 lg:text-3xl">
+            {iniciais(nomeSalvo)}
+          </span>
+          <div className="min-w-0 lg:mt-4">
+            <p className="wrap-anywhere text-xl font-bold tracking-tight lg:text-3xl">{nomeSalvo || "Sua conta"}</p>
+            <p className="wrap-anywhere mt-0.5 text-sm">{email}</p>
+          </div>
+        </div>
 
-        <Entrada>
-          <CardSecao
-            titulo="E-mail"
-            descricao={
-              <>
-                Você entra com <strong className="wrap-anywhere text-abismo">{email || "..."}</strong>
-              </>
-            }
-            icone={<IconeEnvelope />}
-          >
-            <form onSubmit={aoPedirTroca} className="space-y-4">
-              <div>
-                <label htmlFor="perfil-novo-email" className={ROTULO}>
-                  Novo e-mail
-                </label>
-                <input
-                  id="perfil-novo-email"
-                  type="email"
-                  autoComplete="off"
-                  value={novoEmail}
-                  onChange={(e) => setNovoEmail(e.target.value)}
-                  disabled={!carregado}
-                  className={CAMPO}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="perfil-senha" className={ROTULO}>
-                  Senha atual
-                </label>
-                <input
-                  id="perfil-senha"
-                  type="password"
-                  autoComplete="current-password"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  disabled={!carregado}
-                  className={CAMPO}
-                  required
-                />
-              </div>
-              <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
-                {enviando ? "Enviando..." : "Enviar link"}
-              </button>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Entrada>
+            <CardSecao titulo="Dados pessoais" descricao="Os dados da sua conta no Octapod." icone={<IconePessoa />}>
+              <form onSubmit={aoSalvar} className={FORMULARIO}>
+                <div>
+                  <label htmlFor="perfil-nome" className={ROTULO}>
+                    Nome
+                  </label>
+                  <input
+                    id="perfil-nome"
+                    type="text"
+                    autoComplete="name"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    disabled={!carregado}
+                    className={CAMPO}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="perfil-nascimento" className={ROTULO}>
+                    Data de nascimento
+                  </label>
+                  <input
+                    id="perfil-nascimento"
+                    type="date"
+                    autoComplete="bday"
+                    value={dataNascimento}
+                    onChange={(e) => setDataNascimento(e.target.value)}
+                    max={dayjs().subtract(1, "day").format("YYYY-MM-DD")}
+                    disabled={!carregado}
+                    className={CAMPO}
+                    required
+                  />
+                </div>
+                <button type="submit" disabled={!carregado || salvando} className={BOTAO}>
+                  {salvando ? "Salvando..." : "Salvar"}
+                </button>
+              </form>
+            </CardSecao>
+          </Entrada>
 
-              {enviadoPara && (
-                <p role="status" className="wrap-anywhere rounded-lg bg-receita/10 px-3 py-2 text-sm text-receita">
-                  Enviamos um link para {enviadoPara}. O e-mail só muda depois que você abrir o link e confirmar. Ele vale por 24 horas.
-                </p>
-              )}
-              {erroTroca && (
-                <p role="alert" className="rounded-lg bg-despesa/10 px-3 py-2 text-sm text-despesa">
-                  {erroTroca}
-                </p>
-              )}
-            </form>
-          </CardSecao>
-        </Entrada>
+          <Entrada>
+            <CardSecao
+              titulo="E-mail"
+              descricao={
+                <>
+                  Você entra com <strong className="wrap-anywhere text-abismo">{email || "..."}</strong>
+                </>
+              }
+              icone={<IconeEnvelope />}
+            >
+              <form onSubmit={aoPedirTroca} className={FORMULARIO}>
+                <div>
+                  <label htmlFor="perfil-novo-email" className={ROTULO}>
+                    Novo e-mail
+                  </label>
+                  <input
+                    id="perfil-novo-email"
+                    type="email"
+                    autoComplete="off"
+                    value={novoEmail}
+                    onChange={(e) => setNovoEmail(e.target.value)}
+                    disabled={!carregado}
+                    className={CAMPO}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="perfil-senha" className={ROTULO}>
+                    Senha atual
+                  </label>
+                  <input
+                    id="perfil-senha"
+                    type="password"
+                    autoComplete="current-password"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    disabled={!carregado}
+                    className={CAMPO}
+                    required
+                  />
+                </div>
+                <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
+                  {enviando ? "Enviando..." : "Enviar link"}
+                </button>
+
+                {enviadoPara && (
+                  <p role="status" className="wrap-anywhere rounded-lg bg-receita/10 sm:col-span-2 px-3 py-2 text-sm text-receita">
+                    Enviamos um link para {enviadoPara}. O e-mail só muda depois que você abrir o link e confirmar. Ele vale por 24 horas.
+                  </p>
+                )}
+                {erroTroca && (
+                  <p role="alert" className="rounded-lg bg-despesa/10 sm:col-span-2 px-3 py-2 text-sm text-despesa">
+                    {erroTroca}
+                  </p>
+                )}
+              </form>
+            </CardSecao>
+          </Entrada>
+        </div>
       </div>
     </Pagina>
   );

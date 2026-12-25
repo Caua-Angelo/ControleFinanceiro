@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { StrictMode } from "react";
@@ -44,7 +44,23 @@ describe("Perfil", () => {
     await renderizar();
 
     expect(screen.getByLabelText("Data de nascimento")).toHaveValue("1998-05-10");
-    expect(screen.getByText("ana@exemplo.test")).toBeInTheDocument();
+    const conta = within(screen.getByTestId("identificacao"));
+    expect(conta.getByText("AS")).toBeInTheDocument();
+    expect(conta.getByText("Ana Souza")).toBeInTheDocument();
+    expect(conta.getByText("ana@exemplo.test")).toBeInTheDocument();
+  });
+
+  it("o nome em destaque só muda depois de salvo", async () => {
+    vi.mocked(atualizarUsuario).mockResolvedValue({ ...ANA, nome: "Bia Lima" });
+    await renderizar();
+    const conta = within(screen.getByTestId("identificacao"));
+    await userEvent.clear(nome());
+    await userEvent.type(nome(), "Bia Lima");
+    expect(conta.getByText("Ana Souza")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await conta.findByText("Bia Lima")).toBeInTheDocument();
+    expect(conta.getByText("BL")).toBeInTheDocument();
   });
 
   it("resposta atrasada de uma consulta repetida não apaga o que foi digitado", async () => {
@@ -90,7 +106,23 @@ describe("Perfil", () => {
 
     expect(pedirTrocaDeEmail).toHaveBeenCalledWith("nova@exemplo.test", "senha1234");
     expect(await screen.findByRole("status")).toHaveTextContent("Enviamos um link para nova@exemplo.test.");
-    expect(screen.getByText("ana@exemplo.test")).toBeInTheDocument();
+    const conta = within(screen.getByTestId("identificacao"));
+    expect(conta.getByText("AS")).toBeInTheDocument();
+    expect(conta.getByText("Ana Souza")).toBeInTheDocument();
+    expect(conta.getByText("ana@exemplo.test")).toBeInTheDocument();
+  });
+
+  it("o nome em destaque só muda depois de salvo", async () => {
+    vi.mocked(atualizarUsuario).mockResolvedValue({ ...ANA, nome: "Bia Lima" });
+    await renderizar();
+    const conta = within(screen.getByTestId("identificacao"));
+    await userEvent.clear(nome());
+    await userEvent.type(nome(), "Bia Lima");
+    expect(conta.getByText("Ana Souza")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await conta.findByText("Bia Lima")).toBeInTheDocument();
+    expect(conta.getByText("BL")).toBeInTheDocument();
     expect(senha()).toHaveValue("");
   });
 

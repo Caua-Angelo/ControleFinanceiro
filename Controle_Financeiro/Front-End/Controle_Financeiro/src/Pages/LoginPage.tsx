@@ -34,12 +34,24 @@ export function LoginPage() {
   };
 
   return (
-    <TelaCentral>
+    <TelaCentral
+      tentaculos="esquerda"
+      apresentacao={
+        <div className="text-white">
+          <p className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[54px]">
+            Todo o seu dinheiro,
+            <br />
+            um mês de cada vez.
+          </p>
+          <p className="mt-5 max-w-md text-lg">Contas, cartões, metas e investimentos no mesmo calendário.</p>
+        </div>
+      }
+    >
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Entrar no Sistema</h1>
-          <p className="text-texto-suave text-sm">Acesse sua conta para continuar</p>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Que bom te ver de novo</h1>
+          <p className="text-texto-suave text-sm">Entre para ver como está o seu mês.</p>
         </div>
 
         {mensagem && (
