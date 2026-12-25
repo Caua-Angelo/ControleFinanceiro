@@ -20,10 +20,3 @@ export function valorSemCentavos(valor: number, { oculto = false }: OpcoesOculta
   if (oculto) return VALOR_OCULTO;
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0, minimumFractionDigits: 0 });
 }
-
-/** Nomes das compras da fatura, sem repetir, para caber numa linha. */
-export function nomesDasCompras(faturas: Array<{ compras: Array<{ descricaoCompra: string }> }>, maximo = 3) {
-  const nomes = [...new Set(faturas.flatMap((f) => f.compras.map((c) => c.descricaoCompra)))];
-  const visiveis = nomes.slice(0, maximo).join(" · ");
-  return nomes.length > maximo ? `${visiveis} · +${nomes.length - maximo}` : visiveis;
-}

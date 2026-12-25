@@ -6,10 +6,7 @@ import { CalendarioMes } from "./CalendarioMes";
 import { CustomTooltip, DadosDoMes } from "./CustomTooltip";
 import { FaixaTotais } from "./FaixaTotais";
 import { MiniEvolucao } from "./MiniEvolucao";
-import { ResumoFatura } from "./ResumoFatura";
 import { TickEixoMoeda } from "./TickEixoMoeda";
-import { UltimasTransacoes } from "./UltimasTransacoes";
-import { Finalidade } from "../Types/Finalidade";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 // Com o olhinho fechado, nenhum valor em reais nem porcentagem gasta pode aparecer no texto nem nos rótulos de acessibilidade.
@@ -62,45 +59,6 @@ describe("valores escondidos nas telas de consulta", () => {
     act(() => definirValoresVisiveis(true));
     expect(screen.getByTestId("valor-saldo").textContent).toMatch(/R\$\s2\.800,00/);
     expect(screen.getByRole("img", { name: /47% gasto/ })).toBeInTheDocument();
-  });
-
-  it("UltimasTransacoes mostra o sinal e esconde o valor", () => {
-    const { container } = render(
-      <UltimasTransacoes
-        onVerTodas={vi.fn()}
-        transacoes={[
-          {
-            id: 1,
-            descricao: "Salário",
-            valor: 6200,
-            tipo: 1,
-            data: "2026-11-05T00:00:00",
-            usuarioId: 1,
-            usuarioNome: "Cauã",
-            categoriaId: 1,
-            categoriaDescricao: "Salário",
-            finalidadeCategoria: Finalidade.Receita,
-          },
-        ]}
-      />,
-    );
-    semValoresNaTela(container);
-    expect(container.textContent).not.toMatch(/6\.200/);
-    expect(container.textContent).toContain("+••••");
-  });
-
-  it("ResumoFatura esconde o total e o total de cada cartão", () => {
-    const { container } = render(
-      <ResumoFatura
-        mes="nov/26"
-        total={1210}
-        faturas={[{ cartaoId: 1, cartaoNome: "Nubank", total: 1210, quantidade: 2, compras: [{ descricaoCompra: "Notebook" }], pagamento: "2026-11-10" }]}
-        onParceladas={vi.fn()}
-        onVerFatura={vi.fn()}
-      />,
-    );
-    semValoresNaTela(container);
-    expect(screen.getByTestId("total-resumo-fatura")).toHaveTextContent("R$ ••••");
   });
 
   it("CalendarioMes esconde os valores das etiquetas e da lista do dia", () => {

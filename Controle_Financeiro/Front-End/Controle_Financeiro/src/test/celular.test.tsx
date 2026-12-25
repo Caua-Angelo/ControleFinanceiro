@@ -7,9 +7,7 @@ import { lerArquivo } from "./arquivos";
 import { Button } from "../Components/Button";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
-import { ResumoFatura } from "../Components/ResumoFatura";
 import { TickEixoMoeda } from "../Components/TickEixoMoeda";
-import { UltimasTransacoes } from "../Components/UltimasTransacoes";
 import { RegisterPage } from "../Pages/RegisterPage";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
@@ -36,8 +34,6 @@ describe("Celular: área de toque", () => {
       <>
         <CalendarioMes mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
         <MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />
-        <ResumoFatura mes="nov/26" total={0} faturas={[]} onParceladas={vi.fn()} onVerFatura={vi.fn()} />
-        <UltimasTransacoes transacoes={[]} onVerTodas={vi.fn()} />
       </>,
     );
 
@@ -45,7 +41,7 @@ describe("Celular: área de toque", () => {
     expect(chips).toHaveClass("gap-y-3");
     for (const chip of within(chips).getAllByRole("button")) expect(chip).toHaveClass("alvo-toque");
 
-    for (const nome of ["3m", "6m", "12m", "Fatura de nov/26", "Parceladas →", "Ver todas →"]) {
+    for (const nome of ["3m", "6m", "12m"]) {
       expect(screen.getByRole("button", { name: nome })).toHaveClass("alvo-toque");
     }
   });

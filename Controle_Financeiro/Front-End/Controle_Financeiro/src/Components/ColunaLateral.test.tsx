@@ -4,10 +4,6 @@ import dayjs from "dayjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MiniEvolucao } from "./MiniEvolucao";
-import { ResumoFatura } from "./ResumoFatura";
-import { UltimasTransacoes } from "./UltimasTransacoes";
-import { Finalidade } from "../Types/Finalidade";
-import type { TransacaoResponse } from "../Types/TransacaoResponse";
 
 const MESES = [
   { chave: "2026-10", receita: 6000, gasto: 2000, sobra: 4000, investimento: 0 },
@@ -219,63 +215,5 @@ describe("MiniEvolucao no computador (com mouse)", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     await user.click(novembro);
     expect(screen.getByRole("dialog", { name: /novembro de 2026/i })).toBeInTheDocument();
-  });
-});
-
-describe("ResumoFatura", () => {
-  const faturas = [
-    { cartaoId: 1, cartaoNome: "Nubank", total: 810.15, quantidade: 3, compras: [{ descricaoCompra: "Notebook (parcela)" }, { descricaoCompra: "Jantar" }, { descricaoCompra: "Feira" }], pagamento: "2027-01-11" },
-    { cartaoId: 2, cartaoNome: "Itaú Personnalité", total: 400, quantidade: 1, compras: [{ descricaoCompra: "Hotel" }], pagamento: "2027-01-15" },
-  ];
-
-  it("mostra o total, o total por cartão e os nomes das compras", async () => {
-    const onParceladas = vi.fn();
-    const onVerFatura = vi.fn();
-    render(<ResumoFatura mes="jan/27" total={1210.15} faturas={faturas} onParceladas={onParceladas} onVerFatura={onVerFatura} />);
-
-    const secao = screen.getByTestId("resumo-fatura");
-    expect(within(secao).getByRole("heading", { name: "Fatura de jan/27" })).toBeInTheDocument();
-    expect(screen.getByTestId("total-resumo-fatura").textContent?.replace(/\s/g, " ")).toBe("R$ 1.210,15");
-    expect(within(secao).getByText("Nubank · 3 compras")).toBeInTheDocument();
-    expect(within(secao).getByText("Itaú Personnalité · 1 compra")).toBeInTheDocument();
-    expect(within(secao).getAllByRole("listitem").map((item) => within(item).getByText(/^Pagar até/).textContent)).toEqual(["Pagar até seg, 11/01", "Pagar até sex, 15/01"]);
-    expect(within(secao).getByText("Notebook (parcela) · Jantar · Feira · +1")).toBeInTheDocument();
-
-    await userEvent.click(within(secao).getByRole("button", { name: "Parceladas →" }));
-    expect(onParceladas).toHaveBeenCalled();
-    await userEvent.click(within(secao).getByRole("button", { name: "Fatura de jan/27" }));
-    expect(onVerFatura).toHaveBeenCalled();
-  });
-
-  it("avisa quando não há compras nos cartões", () => {
-    render(<ResumoFatura mes="dez/26" total={0} faturas={[]} onParceladas={vi.fn()} onVerFatura={vi.fn()} />);
-
-    expect(screen.getByText("Nenhuma compra nos cartões neste mês.")).toBeInTheDocument();
-  });
-});
-
-describe("UltimasTransacoes", () => {
-  const base = { usuarioId: 1, usuarioNome: "Cauã", categoriaId: 1, categoriaDescricao: "Cat" };
-  const transacoes: TransacaoResponse[] = [
-    { ...base, id: 1, descricao: "Salário", valor: 6200, tipo: 1, finalidadeCategoria: Finalidade.Receita, data: "2026-11-05T00:00:00" },
-    { ...base, id: 2, descricao: "Mercado", valor: 700, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-11-09T00:00:00" },
-    { ...base, id: 3, descricao: "Aluguel", valor: 1800, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-11-10T00:00:00" },
-    { ...base, id: 4, descricao: "Tesouro Selic", valor: 500, tipo: 2, finalidadeCategoria: Finalidade.Investimento, data: "2026-11-20T00:00:00" },
-    { ...base, id: 5, descricao: "Padaria", valor: 20, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-11-01T00:00:00" },
-  ];
-
-  it("mostra as 4 mais recentes com data, sinal e cor do tipo, investimento em azul", async () => {
-    const onVerTodas = vi.fn();
-    render(<UltimasTransacoes transacoes={transacoes} onVerTodas={onVerTodas} />);
-
-    const itens = within(screen.getByTestId("ultimas-transacoes")).getAllByRole("listitem");
-    expect(itens).toHaveLength(4);
-    expect(itens[0]).toHaveTextContent("20/11 · Tesouro Selic (Investimento)");
-    expect(within(itens[0]).getByText("−500,00")).toHaveClass("text-investimento");
-    expect(within(itens[3]).getByText("+6.200,00")).toHaveClass("text-receita");
-    expect(screen.queryByText(/Padaria/)).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Ver todas →" }));
-    expect(onVerTodas).toHaveBeenCalled();
   });
 });
