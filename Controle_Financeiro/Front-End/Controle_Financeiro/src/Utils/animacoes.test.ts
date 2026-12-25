@@ -17,6 +17,8 @@ describe("animacoesLigadas", () => {
   });
 
   it("não anima num navegador sem IntersectionObserver", () => {
+    simularTela();
+    vi.stubGlobal("IntersectionObserver", undefined);
     expect(animacoesLigadas()).toBe(false);
   });
 });

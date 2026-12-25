@@ -1,3 +1,4 @@
+import { Brilho } from "../Components/Brilho";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import axios from "axios";
@@ -201,20 +202,22 @@ export default function Cartao() {
                     className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-                      {imagemDoCartao(cartao.imagem) ? (
-                        <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
-                          <img
-                            src={imagemDoCartao(cartao.imagem)}
-                            alt={`Cartão ${cartao.nome}`}
-                            className="h-full w-full object-contain"
-                            onError={(event) => {
-                              event.currentTarget.style.display = "none";
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        <IconeCartao className="h-16 w-24 rounded-lg sm:h-20 sm:w-32" />
-                      )}
+                      <Brilho>
+                        {imagemDoCartao(cartao.imagem) ? (
+                          <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
+                            <img
+                              src={imagemDoCartao(cartao.imagem)}
+                              alt={`Cartão ${cartao.nome}`}
+                              className="h-full w-full object-contain"
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <IconeCartao className="h-16 w-24 rounded-lg sm:h-20 sm:w-32" />
+                        )}
+                      </Brilho>
 
                       <div className="min-w-0">
                         <h3 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h3>

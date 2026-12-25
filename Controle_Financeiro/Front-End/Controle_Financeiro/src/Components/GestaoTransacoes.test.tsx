@@ -16,6 +16,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
+import { segurar } from "../test/interacoes";
 
 vi.mock("../Services/TransacaoService", () => ({
   listarTransacoes: vi.fn(),
@@ -257,13 +258,12 @@ describe("GestaoTransacoes: paginação", () => {
     const lista = compras(7);
     vi.mocked(listarTransacoes).mockResolvedValueOnce(lista).mockResolvedValue(lista.slice(0, 6));
     vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
-    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
     renderizar({ lista: "normais" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
     expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByRole("button", { name: /excluir/i })[0]);
+    await segurar(screen.getAllByRole("button", { name: "Excluir" })[0], () => expect(deletarTransacao).toHaveBeenCalled());
 
     expect(await screen.findByText("Página 1 de 1")).toBeInTheDocument();
     expect(screen.getAllByText("Compra 1").length).toBeGreaterThan(0);
@@ -460,15 +460,13 @@ describe("GestaoTransacoes: limites da API", () => {
   const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
 
   it("mostra a mensagem da API quando a exclusão é recusada", async () => {
-    const user = userEvent.setup();
     const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(deletarTransacao).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
     renderizar();
 
     await screen.findAllByText("Mercado de novembro");
-    await user.click(screen.getAllByRole("button", { name: /Excluir/ })[0]);
+    await segurar(screen.getAllByRole("button", { name: "Excluir" })[0], () => expect(deletarTransacao).toHaveBeenCalled());
 
     await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
     vi.restoreAllMocks();

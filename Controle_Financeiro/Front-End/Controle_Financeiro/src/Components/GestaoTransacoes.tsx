@@ -38,6 +38,7 @@ import type { TipoLancamento } from "../Types/TipoLancamento";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
+import { BotaoSegurar } from "./BotaoSegurar";
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
 import { ComprasParceladas } from "./ComprasParceladas";
@@ -272,8 +273,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   }
 
   async function DeletarTransacao(id: number) {
-    if (!window.confirm("Tem certeza que deseja excluir esta transação?")) return;
-
     try {
       setDeletingId(id);
 
@@ -842,7 +841,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         {transacoesPaginadas.map((t, index) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_180px] items-center gap-3 rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
+              className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_205px] items-center gap-3 rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
                 index % 2 === 0 ? "bg-white" : "bg-espuma"
               } hover:bg-tinta/5`}
             >
@@ -864,13 +863,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               <div className="flex justify-start gap-2">
                 <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
 
-                <Button
-                  onClick={() => DeletarTransacao(t.id)}
-                  label={deletingId === t.id ? "Excluindo..." : "Excluir"}
-                  variant="acaoPerigo"
-                  icone="excluir"
-                  disabled={deletingId === t.id}
-                />
+                <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
             </div>
 
@@ -909,13 +902,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               <div className="flex gap-2 mt-4">
                 <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
 
-                <Button
-                  onClick={() => DeletarTransacao(t.id)}
-                  label={deletingId === t.id ? "Excluindo..." : "Excluir"}
-                  variant="acaoPerigo"
-                  icone="excluir"
-                  disabled={deletingId === t.id}
-                />
+                <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
             </div>
           </Fragment>

@@ -61,15 +61,11 @@ describe("Celular: área de toque", () => {
 });
 
 describe("Celular: mini gráfico de Evolução", () => {
-  it("cabe sem rolagem: as colunas dividem a largura e ocupam a altura toda para o toque", () => {
+  it("a linha dos gastos ocupa a largura do card e deixa a página rolar com o dedo", () => {
     render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
 
-    const colunas = screen.getByTestId("colunas-mini");
-    expect(colunas).not.toHaveClass("overflow-x-auto");
-    for (const mes of screen.getAllByTestId("mini-mes")) {
-      expect(mes).toHaveClass("min-w-0", "flex-1", "self-stretch", "justify-end");
-      expect(mes).not.toHaveClass("min-w-7");
-    }
+    expect(screen.getByTestId("mini-evolucao").querySelector(".overflow-x-auto")).toBeNull();
+    expect(screen.getByRole("slider").className).toContain("touch-pan-y");
   });
 });
 

@@ -48,6 +48,7 @@ import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
 import { CardFatura } from "../Components/CardFatura";
 import { Entrada } from "../Components/Entrada";
+import { FiltroTipo } from "../Components/FiltroTipo";
 import { FaixaTotais } from "../Components/FaixaTotais";
 import { CardMetas } from "../Components/CardMetas";
 import { CardOrcamento } from "../Components/CardOrcamento";
@@ -472,20 +473,7 @@ export default function RelatorioFinanceiro() {
               className="flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
             />
           </div>
-          <label className="sr-only" htmlFor="select-tipo">
-            Tipo de lançamento
-          </label>
-          <select
-            id="select-tipo"
-            value={tipoSelecionado}
-            onChange={(e) => setTipoSelecionado(e.target.value === "todos" ? "todos" : Number(e.target.value))}
-            className="rounded-lg border border-borda bg-white px-3 py-2 text-sm font-semibold text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
-          >
-            <option value="todos">Todos os tipos</option>
-            <option value={1}>Receitas</option>
-            <option value={2}>Despesas</option>
-            <option value={3}>Investimentos</option>
-          </select>
+          <FiltroTipo valor={tipoSelecionado} onTrocar={setTipoSelecionado} />
           <button
             onClick={limparFiltros}
             disabled={!filtrosAtivos}

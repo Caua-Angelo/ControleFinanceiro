@@ -1,0 +1,18 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { expect } from "vitest";
+
+/** Escolhe um tipo no filtro do Resumo pelo teclado: abre, digita a primeira letra e confirma. */
+export async function escolherTipo(user: UserEvent, nome: "Todos os tipos" | "Receitas" | "Despesas" | "Investimentos") {
+  const filtro = screen.getByRole("combobox", { name: "Tipo de lançamento" });
+  filtro.focus();
+  await user.keyboard(`{ArrowDown}${nome[0].toLowerCase()}{Enter}`);
+  await waitFor(() => expect(filtro).toHaveTextContent(nome));
+}
+
+/** Segura o botão até ele encher (1,2 segundo) e solta. */
+export async function segurar(botao: HTMLElement, aconteceu: () => void) {
+  fireEvent.pointerDown(botao, { button: 0, isPrimary: true, pointerId: 1 });
+  await waitFor(aconteceu, { timeout: 3000 });
+  fireEvent.pointerUp(botao, { pointerId: 1 });
+}

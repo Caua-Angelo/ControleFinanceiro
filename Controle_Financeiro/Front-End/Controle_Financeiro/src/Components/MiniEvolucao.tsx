@@ -1,13 +1,13 @@
-import { useEffect, useId, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { CaixaDoMes } from "./CaixaDoMes";
-import { DadosDoMes } from "./CustomTooltip";
-import { useTemHover } from "../Utils/useTemHover";
-import { formatarValor } from "../Utils/formatarValor";
+import { cores } from "../theme/cores";
+import { sobraDoMes } from "../Utils/barraReceita";
+import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import ActivityRibbon from "./reactBits/ActivityRibbon";
 
 export interface MesDaMiniEvolucao {
   /** YYYY-MM */
@@ -31,44 +31,36 @@ interface MiniEvolucaoProps {
   onExpandir?: () => void;
 }
 
-const ALTURA_MAXIMA = 104;
-
-/** Mini gráfico de evolução da Visão geral: a coluna é a receita com a parte gasta preenchida de vermelho, investimento ao lado. */
+/** Card "Evolução" da Visão geral: a linha dos gastos por mês e, embaixo, os outros números do mês marcado. */
 export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel, onExpandir }: MiniEvolucaoProps) {
-  const maior = Math.max(1, ...dados.map((m) => Math.max(m.gasto + m.sobra, m.investimento)));
-  const altura = (valor: number) => (valor > 0 ? Math.max(4, Math.round((valor / maior) * ALTURA_MAXIMA)) : 0);
-
-  // No computador (com mouse) os dados do mês aparecem numa dica ao passar o mouse ou pôr o foco, e o clique só escolhe o mês.
-  // No celular (só toque) o toque escolhe o mês e abre a caixinha, que fecha com o X, Esc ou toque fora.
-  const temHover = useTemHover();
-  const idDica = useId();
-  // Mais de 10 colunas (12 meses + os futuros) num card estreito: barras finas e nome de um mês sim, um não.
-  const denso = dados.length > 10;
-  // Receita/despesa e investimento usam a mesma largura, como no gráfico grande.
-  const larguraDaColuna = denso ? "w-1.5 sm:w-2" : "w-3 sm:w-3.5";
-  const indiceSelecionado = Math.max(0, dados.findIndex((mes) => mes.chave === selecionado));
   const { oculto } = useValoresVisiveis();
-  const [mesDaDica, setMesDaDica] = useState<string | null>(null);
-  const [caixaAberta, setCaixaAberta] = useState(false);
-  const mesDaCaixa = caixaAberta && !temHover ? dados.find((mes) => mes.chave === selecionado) : undefined;
-  const indiceDaDica = mesDaDica === null ? -1 : dados.findIndex((mes) => mes.chave === mesDaDica);
-  const dica = indiceDaDica >= 0 ? dados[indiceDaDica] : undefined;
-  // A dica abre logo abaixo do mini card, sem cobrir as colunas, presa à borda do lado do mês.
-  const ladoDaDica = indiceDaDica < dados.length / 2 ? "left-2" : "right-2";
+  // Mês marcado enquanto a pessoa passa o mouse ou arrasta; só vira o Período ao soltar.
+  const [marcado, setMarcado] = useState<string | null>(null);
+  const ultimoMarcado = useRef<string | null>(null);
 
-  const clicarMes = (chave: string) => {
-    onEscolher(chave);
-    if (!temHover) setCaixaAberta(true);
-  };
+  const mesAtual = dayjs().format("YYYY-MM");
+  const limite = selecionado > mesAtual ? selecionado : mesAtual;
+  const meses = dados.filter((mes) => mes.chave <= limite && (mes.chave <= mesAtual || mesDisponivel(mes.chave)));
+  const chaves = meses.map((mes) => `${mes.chave}:${mes.gasto}`).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as chaves já dizem se os meses mudaram
+  const pontos = useMemo(() => meses.map((mes) => ({ label: dayjs(`${mes.chave}-01`).locale("pt-br").format("MMM/YY"), value: mes.gasto })), [chaves]);
 
-  useEffect(() => {
-    if (mesDaDica === null) return;
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setMesDaDica(null);
-    };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [mesDaDica]);
+  const posicao = (chave: string | null) => meses.findIndex((mes) => mes.chave === chave);
+  const indice = [posicao(marcado), posicao(selecionado), meses.length - 1].find((i) => i >= 0);
+  const mes = indice === undefined ? undefined : meses[indice];
+  const sobrou = mes ? sobraDoMes(mes.receita, mes.gasto, mes.investimento) : 0;
+  const percentual = mes && mes.receita > 0 ? (mes.gasto / mes.receita) * 100 : null;
+
+  function marcar(chave: string | null) {
+    ultimoMarcado.current = chave;
+    setMarcado(chave);
+  }
+
+  function escolher() {
+    const chave = ultimoMarcado.current;
+    if (chave && chave !== selecionado && mesDisponivel(chave)) onEscolher(chave);
+    marcar(null);
+  }
 
   return (
     <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
@@ -104,80 +96,69 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
         </div>
       </div>
 
-      <div data-testid="colunas-mini" className="flex items-end justify-between gap-0.5 pb-1" style={{ minHeight: ALTURA_MAXIMA + 24 }}>
-        {dados.map((mes, indice) => {
-          const ativo = mes.chave === selecionado;
-          // Com muitos meses (12m + futuros) não cabe o nome de todos: mostra um sim, um não, sempre com o mês escolhido.
-          const nomeVisivel = !denso || Math.abs(indice - indiceSelecionado) % 2 === 0;
-          const disponivel = mesDisponivel(mes.chave);
-          const nome = dayjs(`${mes.chave}-01`).locale("pt-br");
-          return (
-            <button
-              key={mes.chave}
-              type="button"
-              data-testid="mini-mes"
-              disabled={!disponivel}
-              aria-pressed={ativo}
-              aria-describedby={temHover && mesDaDica === mes.chave ? idDica : undefined}
-              onMouseEnter={temHover && disponivel ? () => setMesDaDica(mes.chave) : undefined}
-              onMouseLeave={temHover ? () => setMesDaDica(null) : undefined}
-              onFocus={temHover ? () => setMesDaDica(mes.chave) : undefined}
-              onBlur={temHover ? () => setMesDaDica(null) : undefined}
-              aria-label={`${nome.format("MMMM [de] YYYY")}: receitas ${formatarValor(mes.receita, { oculto })}, investimentos ${formatarValor(mes.investimento, { oculto })}`}
-              onClick={() => clicarMes(mes.chave)}
-              className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1 self-stretch rounded-md pt-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
-            >
-              <span className={`flex items-end gap-0.5 ${ativo ? "" : "opacity-45 group-enabled:group-hover:opacity-80"}`}>
-                <span className={`flex flex-col-reverse overflow-hidden rounded-t ${larguraDaColuna}`}>
-                  <span data-parte="gasto" className="block bg-despesa" style={{ height: altura(mes.gasto) }} />
-                  <span data-parte="sobra" className="block bg-receita" style={{ height: mes.sobra > 0 ? altura(mes.gasto + mes.sobra) - altura(mes.gasto) : 0 }} />
-                </span>
-                <span data-parte="investimento" className={`block rounded-t bg-investimento ${larguraDaColuna}`} style={{ height: altura(mes.investimento) }} />
-              </span>
-              <span data-testid="nome-mini-mes" className={`text-[11px] ${ativo ? "font-bold text-abismo" : "text-texto-suave"} ${nomeVisivel ? "" : "invisible"}`}>
-                {nome.format("MMM")}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {mes && (
+        <>
+          <div onPointerUp={escolher} onPointerCancel={() => marcar(null)} onPointerLeave={() => marcar(null)} onKeyDown={escolher}>
+            <ActivityRibbon
+              label={`Gastos de ${dayjs(`${mes.chave}-01`).locale("pt-br").format("MMMM [de] YYYY")}`}
+              unit=""
+              data={pontos}
+              index={indice}
+              onIndexChange={(i) => marcar(meses[i].chave)}
+              formatValue={(valor) => formatarValor(valor, { oculto })}
+              color={cores.despesa}
+              width={600}
+              showGrid={false}
+              showDelta={false}
+              showRange={false}
+              className="p-0! shadow-none! [&_[data-measure]]:text-[26px] [&_[data-stamp]]:hidden"
+            />
+            <NomesDosMeses chaves={meses.map(({ chave }) => chave)} marcado={mes.chave} />
+          </div>
 
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-texto-suave">
-        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-receita" />receita</li>
-        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-despesa" />parte gasta</li>
-        <li className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-investimento" />investido</li>
-      </ul>
-
-      {temHover && dica && (
-        // Dica sem receber o mouse (pointer-events-none), por cima do card de baixo, para não esconder o gráfico.
-        <div
-          id={idDica}
-          role="tooltip"
-          data-testid="dica-mini-mes"
-          className={`pointer-events-none absolute top-full z-20 mt-2 w-64 rounded-xl border border-borda bg-white px-4 py-3 shadow-lg shadow-abismo/25 ${ladoDaDica}`}
-        >
-          <p className="mb-3 text-sm font-bold text-abismo first-letter:uppercase">{dayjs(`${dica.chave}-01`).locale("pt-br").format("MMMM [de] YYYY")}</p>
-          <DadosDoMes
-            receita={dica.receita}
-            despesa={dica.gasto}
-            investimento={dica.investimento}
-            percentualGasto={dica.receita > 0 ? (dica.gasto / dica.receita) * 100 : null}
-          />
-        </div>
-      )}
-
-      {mesDaCaixa && (
-        // Presa à base do mini card, na largura dele, para não ficar cortada nem no celular.
-        <CaixaDoMes
-          chave={mesDaCaixa.chave}
-          receita={mesDaCaixa.receita}
-          despesa={mesDaCaixa.gasto}
-          investimento={mesDaCaixa.investimento}
-          percentualGasto={mesDaCaixa.receita > 0 ? (mesDaCaixa.gasto / mesDaCaixa.receita) * 100 : null}
-          onFechar={() => setCaixaAberta(false)}
-          className="inset-x-2 bottom-2"
-        />
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-borda pt-3 text-xs text-texto-suave">
+            <Numero nome="Receitas" valor={formatarValor(mes.receita, { oculto })} cor="text-receita" />
+            <Numero nome="Investimentos" valor={formatarValor(mes.investimento, { oculto })} cor="text-investimento" />
+            <Numero
+              nome="% da receita gasto"
+              valor={percentual === null ? "—" : formatarPercentual(percentual, { oculto })}
+              cor={!oculto && percentual !== null && percentual > 100 ? "text-despesa" : "text-abismo"}
+              teste="percentual-gasto"
+            />
+            <Numero nome="Sobrou no mês" valor={formatarValor(sobrou, { oculto })} cor={!oculto && sobrou < 0 ? "text-despesa" : "text-abismo"} teste="sobrou-no-mes" />
+          </dl>
+        </>
       )}
     </section>
+  );
+}
+
+/** Todos os meses do gráfico, cada um embaixo do seu ponto na linha. O leitor de tela já ouve o mês na própria linha. */
+function NomesDosMeses({ chaves, marcado }: { chaves: string[]; marcado: string }) {
+  // Com meses futuros a lista pode passar de 12: a letra diminui para todos caberem a partir de 360px.
+  const tamanho = chaves.length > 12 ? "text-[9px]" : chaves.length > 7 ? "text-[11px]" : "text-xs";
+  return (
+    <div aria-hidden="true" data-testid="meses-da-linha" className={`pointer-events-none relative -mt-5 h-5 leading-5 ${tamanho}`}>
+      {chaves.map((chave, i) => (
+        <span
+          key={chave}
+          style={{ left: `${chaves.length === 1 ? 50 : (i / (chaves.length - 1)) * 100}%` }}
+          className={`absolute -translate-x-1/2 rounded-md px-0.5 ${chave === marcado ? "bg-abismo font-semibold text-white" : "text-texto-suave"}`}
+        >
+          {dayjs(`${chave}-01`).locale("pt-br").format("MMM")}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Numero({ nome, valor, cor, teste }: { nome: string; valor: string; cor: string; teste?: string }) {
+  return (
+    <div>
+      <dt>{nome}</dt>
+      <dd data-testid={teste} className={`text-sm font-bold ${cor}`}>
+        {valor}
+      </dd>
+    </div>
   );
 }

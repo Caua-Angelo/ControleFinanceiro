@@ -20,4 +20,17 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Código copiado do React Bits: as regras de estilo do React não valem para ele.
+    files: ['src/Components/reactBits/**'],
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    rules: {
+      'no-empty': 'off',
+      'react-hooks/exhaustive-deps': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
 ])

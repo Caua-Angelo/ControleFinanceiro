@@ -62,6 +62,7 @@ describe("CardMetas", () => {
     expect(viagem).toHaveTextContent(/30% · faltam R\$\s1\.400,00/);
     expect(viagem).toHaveTextContent(new RegExp(`Guarde R\\$\\s200,00 por mês até ${mes(6).locale("pt-br").format("MMM/YY")}`));
     expect(within(viagem).getByTestId("barra-meta")).toHaveStyle({ width: "30%" });
+    expect(within(viagem).getByTestId("tanque-da-meta")).toHaveTextContent("30");
 
     expect(await linha("Reserva")).toHaveTextContent(/75% · faltam R\$\s1\.500,00Sem prazo/);
 
@@ -86,6 +87,7 @@ describe("CardMetas", () => {
     act(() => definirValoresVisiveis(false));
 
     expect(screen.queryByTestId("barra-meta")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tanque-da-meta")).not.toBeInTheDocument();
     expect(screen.getByTestId("card-metas")).not.toHaveTextContent(/600|2\.000|1\.400|200,00|30%|75%|faltam|Guarde/);
     expect(await linha("Viagem")).toHaveTextContent("••%");
     expect(screen.queryByTestId("sobra-das-metas")).not.toBeInTheDocument();

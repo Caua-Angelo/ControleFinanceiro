@@ -1,3 +1,4 @@
+import { Brilho } from "./Brilho";
 import { useState } from "react";
 
 import dayjs from "dayjs";
@@ -194,15 +195,17 @@ export function CardFatura({
                         : "border-borda bg-white hover:border-receita hover:bg-receita/10"
                     }`}
                   >
-                    {imagemDoCartao(cartao.imagem) ? (
-                      <img
-                        src={imagemDoCartao(cartao.imagem)}
-                        alt={`Cartão ${cartao.nome}`}
-                        className="h-9 w-12 shrink-0 rounded-md object-contain"
-                      />
-                    ) : (
-                      <IconeCartao />
-                    )}
+                    <Brilho>
+                      {imagemDoCartao(cartao.imagem) ? (
+                        <img
+                          src={imagemDoCartao(cartao.imagem)}
+                          alt={`Cartão ${cartao.nome}`}
+                          className="h-9 w-12 shrink-0 rounded-md object-contain"
+                        />
+                      ) : (
+                        <IconeCartao />
+                      )}
+                    </Brilho>
 
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-abismo" title={cartao.nome}>
