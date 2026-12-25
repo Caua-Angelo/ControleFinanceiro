@@ -304,7 +304,7 @@ A Visão geral SHALL mostrar, abaixo do calendário, o card "Orçamento" com as 
 - **THEN** os valores, as porcentagens e o tamanho das barras não aparecem
 
 ### Requirement: Card Metas na Visão geral
-A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "Gastos por categoria". Ele MUST NOT mudar com o seletor de mês nem com o filtro de tipo. Sem nenhuma meta, SHALL explicar para que serve e oferecer criar a primeira.
+A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "Gastos por categoria". Ele MUST NOT mudar com o seletor de mês nem com o filtro de tipo, e SHALL ser atualizado quando os lançamentos mudam. Se algum lançamento não carregar, o card MUST NOT mostrar valores calculados. Sem nenhuma meta, SHALL explicar para que serve e oferecer criar a primeira.
 
 #### Scenario: Trocar o mês
 - **WHEN** a pessoa troca o Período para outro mês
@@ -313,6 +313,10 @@ A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "
 #### Scenario: Conta sem metas
 - **WHEN** a conta não tem metas
 - **THEN** o card mostra uma explicação curta e o botão "Nova meta"
+
+#### Scenario: Lançamentos incompletos
+- **WHEN** as compras parceladas não carregam
+- **THEN** o card avisa que não conseguiu calcular as metas
 
 ### Requirement: Quanto sobrou no mês
 Os dados do mês, na dica e na caixinha do mini card e do gráfico expandido, SHALL mostrar "Sobrou no mês" abaixo do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
