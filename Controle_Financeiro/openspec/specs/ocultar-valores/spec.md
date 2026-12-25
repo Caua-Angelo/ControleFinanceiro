@@ -84,3 +84,10 @@ O botão de mostrar e esconder valores SHALL ficar imediatamente à esquerda do 
 - **WHEN** a pessoa abre o Resumo em qualquer aba
 - **THEN** o botão "Esconder valores" aparece à esquerda do seletor de mês
 - **AND** pelo teclado, o foco chega ao botão antes de chegar ao seletor de mês
+
+### Requirement: Barra e histórico dos totais escondidos
+Com os valores escondidos, a barra da receita SHALL aparecer inteira numa cor neutra, sem as partes, e as diferenças para o mês anterior SHALL mostrar `R$ ••••`. O histórico SHALL continuar desenhado, sem números.
+
+#### Scenario: Barra escondida
+- **WHEN** os valores estão escondidos
+- **THEN** a barra não mostra as partes e aparece `••%` no lugar das porcentagens
