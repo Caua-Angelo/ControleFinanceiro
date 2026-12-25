@@ -75,6 +75,7 @@ describe("ModalEvolucao", () => {
     await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
     await user.click(screen.getByTestId("fundo-modal-evolucao"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).toHaveFocus();
   });
 
   it("prende o foco: Tab no último volta ao primeiro e Shift+Tab no primeiro vai ao último", async () => {

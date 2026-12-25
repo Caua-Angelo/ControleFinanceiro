@@ -302,6 +302,17 @@ describe("Resumo com abas", () => {
     // Mercado, Aluguel, Jantar (cartão) e a parcela do Notebook; o Tesouro Selic é investimento.
     expect(await card.findByRole("listitem")).toHaveTextContent(/^CategoriaR\$\s3\.710,15100%$/);
 
+    // O modal traz as compras no cartão e a parcela do mês, sem o investimento.
+    await user.click(card.getByRole("button", { name: /^Categoria/ }));
+    const gastos = within(screen.getByRole("dialog", { name: "Categoria" })).getAllByRole("listitem");
+    expect(gastos.map((gasto) => gasto.textContent)).toEqual([
+      expect.stringMatching(/^Aluguel10\/12\/26R\$\s1\.800,00$/),
+      expect.stringMatching(/^NotebookParcela 1 de 2 · vence 10\/12\/26 · NubankR\$\s1\.000,00$/),
+      expect.stringMatching(/^Mercado09\/12\/26R\$\s700,00$/),
+      expect.stringMatching(/^Jantar12\/12\/26 · NubankR\$\s210,15$/),
+    ]);
+    await user.keyboard("{Escape}");
+
     await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
     expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s3\.710,15/);
 

@@ -4,11 +4,19 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
-import { lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 
-interface Despesa {
+export interface Despesa {
+  /** Única entre transações e parcelas. */
+  chave: string;
   categoriaId: number;
   valor: number;
+  descricao: string;
+  /** Dia do gasto ou, na parcela, do vencimento ("YYYY-MM-DD"). */
+  data: string | null;
+  /** Nome do cartão, quando foi no cartão. */
+  cartao: string | null;
+  parcela: { numero: number; quantidade: number } | null;
 }
 
 /**
@@ -23,16 +31,35 @@ export function despesasDoPeriodo(
 ): Despesa[] {
   const noPeriodo = (data: ReturnType<typeof lerData>) => data !== null && (mes === "todos" || data.format("YYYY-MM") === mes);
 
+  const dia = (valor: string) => lerData(valor)?.format("YYYY-MM-DD") ?? null;
+  const nomeDoCartao = (id: number | null) => cartoes.find((cartao) => cartao.id === id)?.nome ?? null;
+
   const comuns = transacoes
     // Despesa antiga com categoria de investimento conta como investimento.
     .filter((t) => t.tipo === TipoTransacao.Despesa && t.finalidadeCategoria !== Finalidade.Investimento)
     .filter((t) => noPeriodo(mesCompetenciaTransacao(t, cartoes)))
-    .map((t) => ({ categoriaId: t.categoriaId, valor: Number(t.valor) || 0 }));
+    .map((t) => ({
+      chave: `t-${t.id}`,
+      categoriaId: t.categoriaId,
+      valor: Number(t.valor) || 0,
+      descricao: t.descricao,
+      data: dia(t.data),
+      cartao: nomeDoCartao(cartaoIdDaTransacao(t)),
+      parcela: null,
+    }));
 
   const parcelas = compras.flatMap((compra) =>
     (compra.parcelas ?? [])
       .filter((parcela) => noPeriodo(lerData(parcela.dataVencimento)))
-      .map((parcela) => ({ categoriaId: compra.categoriaId, valor: Number(parcela.valor) || 0 })),
+      .map((parcela) => ({
+        chave: `p-${parcela.id}`,
+        categoriaId: compra.categoriaId,
+        valor: Number(parcela.valor) || 0,
+        descricao: compra.descricao,
+        data: dia(parcela.dataVencimento),
+        cartao: nomeDoCartao(compra.cartaoId),
+        parcela: { numero: parcela.numero, quantidade: compra.quantidadeParcelas },
+      })),
   );
 
   return [...comuns, ...parcelas];
@@ -49,7 +76,7 @@ export interface LinhaOrcamento {
 }
 
 /** Categorias de despesa com limite, da mais perto de estourar para a mais folgada. */
-export function linhasDoOrcamento(limites: Orcamento[], categorias: CategoriaResponse[], despesas: Despesa[]): LinhaOrcamento[] {
+export function linhasDoOrcamento(limites: Orcamento[], categorias: CategoriaResponse[], despesas: Array<Pick<Despesa, "categoriaId" | "valor">>): LinhaOrcamento[] {
   return limites
     .flatMap(({ categoriaId, valor: limite }) => {
       const categoria = categorias.find((c) => c.id === categoriaId && c.finalidade === Finalidade.Despesa);

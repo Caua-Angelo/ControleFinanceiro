@@ -46,9 +46,19 @@ describe("despesasDoPeriodo", () => {
 
   it("cada parcela conta no mês em que vence, paga ou não, na categoria da compra", () => {
     for (const mes of ["2026-11", "2026-12", "2027-01"]) {
-      expect(despesasDoPeriodo([], [SOFA], [NUBANK], mes)).toEqual([{ categoriaId: 2, valor: 100 }]);
+      expect(despesasDoPeriodo([], [SOFA], [NUBANK], mes)).toMatchObject([{ categoriaId: 2, valor: 100 }]);
     }
     expect(despesasDoPeriodo([], [SOFA], [NUBANK], "todos")).toHaveLength(3);
+  });
+
+  it("leva o que identifica cada gasto: descrição, dia, cartão e parcela", () => {
+    const transacoes = [gasto(1, 50, "2026-11-29", { id: 7, descricao: "Tênis", cartaoId: 10 }), gasto(1, 30, "2026-12-31", { id: 8, descricao: "Pão" })];
+
+    expect(despesasDoPeriodo(transacoes, [SOFA], [NUBANK], "2026-12")).toEqual([
+      { chave: "t-7", categoriaId: 1, valor: 50, descricao: "Tênis", data: "2026-11-29", cartao: "Nubank", parcela: null },
+      { chave: "t-8", categoriaId: 1, valor: 30, descricao: "Pão", data: "2026-12-31", cartao: null, parcela: null },
+      { chave: "p-2", categoriaId: 2, valor: 100, descricao: "Sofá", data: "2026-12-17", cartao: "Nubank", parcela: { numero: 2, quantidade: 3 } },
+    ]);
   });
 
   it("receita, investimento e despesa antiga de investimento ficam de fora", () => {
