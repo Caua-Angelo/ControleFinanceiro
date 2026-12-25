@@ -10,6 +10,9 @@ namespace ControleFinanceiro.Infra.Data.Services
 {
     public class JwtService : IJwtService
     {
+        /// <summary>Quanto tempo o login vale, contado da entrada. Trocar a senha ou o e-mail encerra antes.</summary>
+        public static readonly TimeSpan Validade = TimeSpan.FromDays(2);
+
         //Nota: estou deixando esses comentários porquê ainda estou aprendendo sobre JWT e achei importante entender cada passo do processo de geração do token
         private readonly IConfiguration _config;
 
@@ -48,12 +51,12 @@ namespace ControleFinanceiro.Infra.Data.Services
             // monta o token com todas as informações:
             // issuer  — quem emitiu (a API)
             // audience — pra quem foi emitido (o frontend)
-            // expires  — expira em 8 horas, depois disso o usuário precisa logar de novo
+            // expires  — expira no prazo de Validade; depois disso o usuário precisa logar de novo
             var token = new JwtSecurityToken(
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(8),
+                expires: DateTime.UtcNow.Add(Validade),
                 signingCredentials: credentials
             );
 
