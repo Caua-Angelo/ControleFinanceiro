@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { abaDaUrl, idDaAba, idDoPainel, nomesDasCompras, valorSemCentavos } from "./resumo";
+import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos } from "./resumo";
 
 const normalizar = (texto: string) => texto.replace(/\s/g, " ");
 
@@ -20,14 +20,5 @@ describe("regras do Resumo", () => {
     expect(normalizar(valorSemCentavos(1210.15))).toBe("R$ 1.210");
     expect(normalizar(valorSemCentavos(0))).toBe("R$ 0");
     expect(valorSemCentavos(1210.15, { oculto: true })).toBe("R$ ••••");
-  });
-
-  it("junta os nomes das compras da fatura sem repetir", () => {
-    const faturas = [
-      { compras: [{ descricaoCompra: "Notebook" }, { descricaoCompra: "Jantar" }] },
-      { compras: [{ descricaoCompra: "Feira" }, { descricaoCompra: "Notebook" }, { descricaoCompra: "Uber" }] },
-    ];
-    expect(nomesDasCompras(faturas)).toBe("Notebook · Jantar · Feira · +1");
-    expect(nomesDasCompras([])).toBe("");
   });
 });

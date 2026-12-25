@@ -108,7 +108,7 @@ afterEach(() => {
 });
 
 describe("Nova transação pela Visão geral", () => {
-  it("cadastra e continua na Visão geral, com totais, calendário e últimas transações atualizados", async () => {
+  it("cadastra e continua na Visão geral, com totais e calendário atualizados", async () => {
     const user = await renderizar();
     const painel = screen.getByRole("tabpanel");
     expect(texto(painel)).not.toContain("Farmácia");
@@ -125,11 +125,10 @@ describe("Nova transação pela Visão geral", () => {
     await user.click(modal.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
     await user.click(modal.getByRole("button", { name: "Criar Transação" }));
 
-    expect(await within(screen.getByTestId("ultimas-transacoes")).findByText(/Farmácia/)).toBeInTheDocument();
+    expect(await within(screen.getByTestId("calendario")).findByText("Farmácia")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
     expect(texto(painel)).toContain("R$ 3.810,15");
-    expect(screen.getAllByText(/Farmácia/).length).toBeGreaterThan(1);
     expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Farmácia", valor: 100, tipo: 2 }));
   });
 

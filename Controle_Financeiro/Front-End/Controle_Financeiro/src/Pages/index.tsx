@@ -57,8 +57,6 @@ import { ModalLimites } from "../Components/ModalLimites";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
-import { ResumoFatura } from "../Components/ResumoFatura";
-import { UltimasTransacoes } from "../Components/UltimasTransacoes";
 
 dayjs.extend(customParseFormat);
 
@@ -403,8 +401,6 @@ export default function RelatorioFinanceiro() {
   const hoje = dayjs().format("YYYY-MM-DD");
   const { oculto } = useValoresVisiveis();
 
-  const mesFaturaCurto = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMM/YY");
-
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
@@ -519,7 +515,6 @@ export default function RelatorioFinanceiro() {
                   estado={limites.estado}
                   onDefinir={() => setLimitesAbertos(true)}
                 />
-                <CardMetas />
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
@@ -533,15 +528,7 @@ export default function RelatorioFinanceiro() {
                   onExpandir={abrirEvolucaoExpandida}
                 />
                 <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
-                <ResumoFatura
-                  mes={mesFaturaCurto}
-                  total={totalFaturaAtual}
-                  faturas={faturasPorCartao}
-                  carregando={loadingFaturas}
-                  onParceladas={abrirParceladas}
-                  onVerFatura={() => trocarAba("cartoes")}
-                />
-                <UltimasTransacoes transacoes={transacoesFiltradas} carregando={loading} onVerTodas={() => trocarAba("transacoes")} />
+                <CardMetas />
               </div>
             </div>
           </>

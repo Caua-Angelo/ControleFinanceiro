@@ -46,7 +46,7 @@ describe("contraste", () => {
     expect(contraste(cores["texto-suave"], tingido(cor, 0.06))).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Linhas de Últimas transações: fundo espuma com valores em verde, vermelho e azul.
+  // Linhas de transações: fundo espuma com valores em verde, vermelho e azul.
   it.each(["receita", "despesa", "investimento", "abismo"] as NomeCor[])("%s sobre espuma tem pelo menos 4,5:1", (cor) => {
     expect(contraste(cores[cor], cores.espuma)).toBeGreaterThanOrEqual(4.5);
   });

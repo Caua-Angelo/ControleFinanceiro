@@ -138,12 +138,12 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "aba-visao-geral");
   });
 
-  it("parcela paga continua na fatura: o mesmo total na aba, na Visão geral e no card", async () => {
+  it("parcela paga continua na fatura: o mesmo total na aba, no calendário e no card", async () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([{ ...compras[0], parcelas: compras[0].parcelas.map((p) => ({ ...p, paga: true })) }]);
     const user = await renderizar();
 
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
-    expect(screen.getByTestId("total-resumo-fatura")).toHaveTextContent(/R\$\s1\.210,15/);
+    expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
     expect(screen.getByTestId("total-fatura")).toHaveTextContent(/R\$\s1\.210,15/);
@@ -266,9 +266,10 @@ describe("Resumo com abas", () => {
     expect([...screen.getByTestId("coluna-lateral").children].map((card) => card.getAttribute("data-testid"))).toEqual([
       "mini-evolucao",
       "gastos-por-categoria",
-      "resumo-fatura",
-      "ultimas-transacoes",
+      "card-metas",
     ]);
+    // A fatura fica na aba Cartões, e as transações, na aba Transações.
+    expect(screen.queryByRole("heading", { name: /^(Fatura|Últimas transações)/ })).not.toBeInTheDocument();
 
     // Calendário de dezembro: hoje marcado, investimento em azul e compra parcelada no dia da compra.
     expect(dia("2026-12-20")).toHaveAttribute("aria-current", "date");
@@ -380,13 +381,13 @@ describe("Resumo com abas", () => {
     expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s1\.000,00/);
   });
 
-  it("as metas ficam abaixo do orçamento e não mudam com o Período nem com o tipo", async () => {
+  it("as metas ficam abaixo dos gastos por categoria e não mudam com o Período nem com o tipo", async () => {
     vi.mocked(listarMetas).mockResolvedValueOnce([{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null }]);
     const user = await renderizar();
     await screen.findByRole("listitem", { name: "Viagem" });
     const card = screen.getByTestId("card-metas");
     const antes = card.textContent;
-    expect(screen.getByTestId("card-orcamento").compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByTestId("gastos-por-categoria").compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "1");
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
@@ -428,10 +429,10 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-03")).queryByText("Notebook (2x)")).not.toBeInTheDocument();
   });
 
-  it("Ver todas abre a aba Transações, que é a tela única de transações do mês", async () => {
+  it("a aba Transações é a tela única de transações do mês", async () => {
     const user = await renderizar();
 
-    await user.click(screen.getByRole("button", { name: "Ver todas →" }));
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
 
     expect(screen.getByRole("tab", { name: "Transações" })).toHaveAttribute("aria-selected", "true");
     const painel = screen.getByRole("tabpanel");
@@ -542,14 +543,6 @@ describe("Resumo com abas", () => {
     expect(await within(screen.getByRole("tabpanel")).findByRole("button", { name: "Parceladas" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("Parceladas, no resumo da fatura da Visão geral, abre a aba Transações já em Parceladas", async () => {
-    const user = await renderizar();
-
-    await user.click(within(screen.getByTestId("resumo-fatura")).getByRole("button", { name: /^Parceladas/ }));
-
-    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=transacoes&lista=parceladas");
-  });
-
   it("Gerenciar cartões, na aba Cartões, abre a tela de cartões", async () => {
     const user = await renderizar("/?aba=cartoes");
 
@@ -564,14 +557,6 @@ describe("Resumo com abas", () => {
     await user.click(screen.getByRole("button", { name: /^Gerenciar cartões/ }));
 
     expect(screen.getByText("Tela de Cartões")).toBeInTheDocument();
-  });
-
-  it("clicar no título da fatura na Visão geral abre a aba Cartões", async () => {
-    const user = await renderizar();
-
-    await user.click(within(screen.getByTestId("resumo-fatura")).getByRole("button", { name: "Fatura de dez/26" }));
-
-    expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("escolher um mês no mini gráfico muda o Período e o calendário", async () => {
@@ -622,7 +607,6 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
     expect(within(dia("2026-12-05")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
     expect(dia("2026-12-07")).toHaveAccessibleName("7 de dezembro: 1 fatura para pagar");
-    expect(screen.getByTestId("resumo-fatura")).toHaveTextContent("Pagar até seg, 07/12");
 
     await user.selectOptions(screen.getByLabelText("Tipo de lançamento"), "1");
     expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
