@@ -33,6 +33,13 @@ beforeEach(() => {
 });
 
 describe("Perfil", () => {
+  it("tem título principal e título na aba do navegador", async () => {
+    await renderizar();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Perfil" })).toBeInTheDocument();
+    expect(document.title).toBe("Perfil · Octapod");
+  });
+
   it("mostra os dados da conta logada", async () => {
     await renderizar();
 

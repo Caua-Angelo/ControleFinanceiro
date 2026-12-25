@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
@@ -7,6 +8,7 @@ import { login, Register } from "../Services/AuthService";
 import axios from "axios";
 
 export function RegisterPage() {
+  useTitulo("Criar conta");
   const [nome, setNome] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
@@ -47,7 +49,7 @@ export function RegisterPage() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Registrar-se</h2>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Registrar-se</h1>
           <p className="text-texto-suave text-sm">Crie sua conta para continuar</p>
         </div>
 
@@ -110,7 +112,7 @@ export function RegisterPage() {
             {/* Botão de registrar */}
             <button
               type="submit"
-              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isLoading}
             >
               {isLoading ? "Registrando..." : "Registrar"}

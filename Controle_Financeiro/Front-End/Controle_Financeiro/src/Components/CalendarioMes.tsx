@@ -228,13 +228,14 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       data-data={data}
                       aria-pressed={selecionado}
                       aria-current={ehHoje ? "date" : undefined}
-                      aria-label={`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length)}`}
                       onClick={() => setDiaSelecionado(data)}
                       className={`flex h-full min-h-24 w-full flex-col gap-1 rounded-xl p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 xl:min-h-28 xl:p-2 ${
                         selecionado ? "border-2 border-tinta bg-white" : `border-2 border-transparent hover:border-borda ${fundo}`
                       }`}
                     >
+                      <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length)}`}. </span>
                       <span
+                        aria-hidden="true"
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                           ehHoje ? "bg-tinta text-white" : doDia.length + faturasDoDia.length > 0 ? "text-abismo" : "text-texto-suave"
                         }`}

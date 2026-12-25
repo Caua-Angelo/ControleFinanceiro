@@ -58,7 +58,7 @@ describe("CalendarioMes", () => {
     expect(within(doze).getByText("Farmácia")).toBeInTheDocument();
     expect(within(doze).queryByText("Uber")).not.toBeInTheDocument();
     expect(within(doze).getByText("+2")).toBeInTheDocument();
-    expect(doze).toHaveAccessibleName("12 de novembro: 4 lançamentos");
+    expect(doze).toHaveAccessibleName(/^12 de novembro: 4 lançamentos\..*Jantar.*Farmácia/);
   });
 
   it("filtra pelos chips", async () => {
@@ -141,7 +141,7 @@ describe("CalendarioMes: feriados e faturas", () => {
     outubro();
 
     expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toBeInTheDocument();
-    expect(dia("2026-10-12")).toHaveAccessibleName("12 de outubro, feriado (N. Sra. Aparecida): sem lançamentos");
+    expect(dia("2026-10-12")).toHaveAccessibleName(/^12 de outubro, feriado \(N\. Sra\. Aparecida\): sem lançamentos\./);
     expect(dia("2026-10-10")).toHaveClass("bg-borda/50");
     expect(dia("2026-10-13")).toHaveClass("bg-espuma");
   });
@@ -152,7 +152,7 @@ describe("CalendarioMes: feriados e faturas", () => {
     expect(within(dia("2026-10-10")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
     const etiquetas = [...dia("2026-10-13").querySelectorAll<HTMLElement>("[data-tipo]")].map((e) => e.dataset.tipo);
     expect(etiquetas).toEqual(["fatura", "saida"]);
-    expect(dia("2026-10-13")).toHaveAccessibleName("13 de outubro: 1 fatura para pagar, 1 lançamento");
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura para pagar, 1 lançamento\..*Fatura Nubank.*Mercado/);
 
     await userEvent.click(dia("2026-10-13"));
     const lista = screen.getByTestId("lista-do-dia");

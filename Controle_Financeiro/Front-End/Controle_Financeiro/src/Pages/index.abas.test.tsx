@@ -575,6 +575,22 @@ describe("Resumo com abas", () => {
     expect(await within(screen.getByRole("tabpanel")).findByRole("button", { name: "Parceladas" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("na aba Cartões, a barra fica só com as abas e o olhinho, e o mês é o da fatura", async () => {
+    const user = await renderizar("/?aba=cartoes");
+
+    expect(document.getElementById("select-mes")).toBeNull();
+    expect(document.getElementById("select-mes-fatura")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Esconder valores" })).toBeInTheDocument();
+    expect(document.title).toBe("Cartões · Octapod");
+
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+
+    expect(document.getElementById("select-mes")).toBeInTheDocument();
+    expect(document.title).toBe("Visão geral · Octapod");
+  });
+
   it("Gerenciar cartões, na aba Cartões, abre a tela de cartões", async () => {
     const user = await renderizar("/?aba=cartoes");
 
@@ -622,7 +638,7 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-07")).getByText("Fatura Nubank")).toBeInTheDocument();
     expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
     expect(within(dia("2026-12-05")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
-    expect(dia("2026-12-07")).toHaveAccessibleName("7 de dezembro: 1 fatura para pagar");
+    expect(dia("2026-12-07")).toHaveAccessibleName(/^7 de dezembro: 1 fatura para pagar\..*Fatura Nubank/);
 
     await escolherTipo(user, "Receitas");
     expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();

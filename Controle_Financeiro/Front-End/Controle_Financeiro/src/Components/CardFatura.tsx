@@ -92,7 +92,7 @@ export function CardFatura({
           </button>
           <button
             onClick={onGerenciarCartoes}
-            className="alvo-toque inline-flex items-center justify-center rounded-lg bg-tinta px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus:ring-4 focus:ring-white/20"
+            className="botao-cheio alvo-toque inline-flex items-center justify-center rounded-lg bg-tinta px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus:ring-4 focus:ring-white/20"
           >
             Gerenciar cartões
             <span className="ml-1.5">→</span>
@@ -315,8 +315,14 @@ export function CardFatura({
                         </p>
                       </div>
 
-                      <div className="relative min-h-60 flex-1">
-                        <div className="absolute inset-0 space-y-1.5 overflow-y-auto pr-1">
+                      <div className="relative flex-1 lg:min-h-60">
+                        {/* No computador a lista rola dentro do card, e por isso recebe o foco do teclado. */}
+                        <div
+                          role="group"
+                          aria-label={`Compras da fatura ${cartao.nome}`}
+                          tabIndex={0}
+                          className="space-y-1.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1"
+                        >
                           {fatura.compras.map((compra) => {
                             const isParcela = compra.origem === "parcela";
 

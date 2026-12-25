@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -13,10 +14,11 @@ const CAMPO =
   "w-full rounded-lg border border-borda bg-white px-3 py-2 text-abismo focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
 const ROTULO = "mb-1 block text-sm font-medium text-abismo";
 const BOTAO =
-  "alvo-toque rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-cheio alvo-toque rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Dados da própria conta: nome, data de nascimento e troca de e-mail. */
 export function Perfil() {
+  useTitulo("Perfil");
   const [carregado, setCarregado] = useState(false);
   const [nome, setNome] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
@@ -83,6 +85,7 @@ export function Perfil() {
 
   return (
     <Pagina>
+      <h1 className="sr-only">Perfil</h1>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Entrada>
           <CardSecao titulo="Dados pessoais" descricao="Os dados da sua conta no Octapod." icone={<IconePessoa />}>

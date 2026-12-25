@@ -20,6 +20,18 @@ function erroDaApi(status: number, mensagem: string) {
 }
 
 describe("LoginPage", () => {
+  it("tem título principal, título na aba do navegador e link com altura mínima", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: "Entrar no Sistema" })).toBeInTheDocument();
+    expect(document.title).toBe("Entrar · Octapod");
+    expect(screen.getByRole("button", { name: "Esqueci minha senha" })).toHaveClass("min-h-6");
+  });
+
   it.each([
     [429, "Muitas tentativas. Tente de novo em alguns minutos.", "Muitas tentativas. Tente de novo em alguns minutos."],
     [401, "Credenciais inválidas.", "Credenciais inválidas"],

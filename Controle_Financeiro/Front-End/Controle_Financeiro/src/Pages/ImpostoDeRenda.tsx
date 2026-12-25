@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
@@ -37,6 +38,7 @@ interface Conta {
 
 /** Proventos, vendas e gastos dedutíveis de um ano, para preencher e conferir a declaração. */
 export function ImpostoDeRenda() {
+  useTitulo("Imposto de renda");
   const [conta, setConta] = useState<Conta | null>(null);
   const [falhou, setFalhou] = useState(false);
 
@@ -142,10 +144,10 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} border border-borda text-abismo hover:bg-espuma`}>
+              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} botao-contorno border border-borda text-abismo hover:bg-espuma`}>
                 Baixar Excel
               </button>
-              <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} bg-tinta text-white hover:bg-tinta-escura`}>
+              <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} botao-cheio bg-tinta text-white hover:bg-tinta-escura`}>
                 Baixar PDF
               </button>
             </div>

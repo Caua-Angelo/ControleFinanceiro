@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
@@ -12,6 +13,7 @@ const MENSAGEM_LINK_INVALIDO = "Link inválido, expirado ou já usado. Entre na 
 type Situacao = "aguardando" | "enviando" | "confirmado" | "invalido";
 
 export function ConfirmarEmailPage() {
+  useTitulo("Confirmar e-mail");
   const [token] = useState(lerTokenDaUrl);
   const [params] = useSearchParams();
   const ehTroca = params.get("troca") === "1";
@@ -44,7 +46,7 @@ export function ConfirmarEmailPage() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Confirmar e-mail</h2>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Confirmar e-mail</h1>
           {!terminou && <p className="text-texto-suave text-sm">{ehTroca ? "Falta só um clique para trocar o e-mail da sua conta" : "Falta só um clique para usar o Octapod"}</p>}
         </div>
 
@@ -64,7 +66,7 @@ export function ConfirmarEmailPage() {
           type="button"
           onClick={terminou ? () => navigate("/") : aoConfirmar}
           disabled={situacao === "enviando"}
-          className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {terminou ? "Entrar no Octapod" : situacao === "enviando" ? "Confirmando..." : "Confirmar e-mail"}
         </button>

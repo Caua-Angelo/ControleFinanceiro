@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { Brilho } from "../Components/Brilho";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
@@ -16,6 +17,7 @@ import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
 const ITENS_POR_PAGINA = 4;
 
 export default function Cartao() {
+  useTitulo("Gerenciar cartões");
   const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -171,6 +173,7 @@ export default function Cartao() {
   return (
     <Fragment>
       <Pagina>
+      <h1 className="sr-only">Gerenciar cartões</h1>
         <Entrada>
           <CardSecao
             titulo="Cartões"
@@ -180,7 +183,7 @@ export default function Cartao() {
               <button
                 type="button"
                 onClick={abrirCadastro}
-                className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
+                className="botao-cheio rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
               >
                 + Novo cartão
               </button>
@@ -394,7 +397,7 @@ export default function Cartao() {
                   type="button"
                   onClick={fecharFormulario}
                   disabled={salvando}
-                  className="rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma disabled:opacity-50"
+                  className="botao-contorno rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -402,7 +405,7 @@ export default function Cartao() {
                 <button
                   type="submit"
                   disabled={salvando}
-                  className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
+                  className="botao-cheio rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {salvando ? "Salvando..." : cartaoEditando ? "Salvar alterações" : "Cadastrar cartão"}
                 </button>
@@ -425,7 +428,7 @@ export default function Cartao() {
               <button
                 type="button"
                 onClick={() => setCartaoExcluindo(null)}
-                className="rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma"
+                className="botao-contorno rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma"
               >
                 Cancelar
               </button>

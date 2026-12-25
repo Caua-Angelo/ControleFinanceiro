@@ -114,7 +114,7 @@ describe("ComprasParceladas: ações", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 3 de 4" }));
     await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 4 de 4" }));
-    await userEvent.click(screen.getByRole("button", { name: "Reabrir parcela 1 de 4" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pago, reabrir parcela 1 de 4" }));
 
     expect(props.onAlternarPagamento.mock.calls).toEqual([
       [103, false],

@@ -5,9 +5,9 @@ import { ICONES } from "./iconesAcao";
 // Ações das listas (Editar e Excluir): contorno e fundo branco.
 // O fundo roxo cheio fica só para a ação principal de cada tela.
 export const CLASSE_ACAO =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-tinta bg-white px-3 text-sm font-medium text-tinta transition hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-contorno inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-tinta bg-white px-3 text-sm font-medium text-tinta transition hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-50";
 export const CLASSE_ACAO_PERIGO =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-white px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-contorno [--contorno:var(--color-despesa)] inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-white px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
 interface ButtonProps {
   label: string;
   onClick: () => void;
@@ -35,8 +35,8 @@ export function Button({ label, onClick, className = "", variant = "primary", ic
 
   const variantClass =
     {
-      primary: "bg-tinta hover:bg-tinta-escura w-full h-11",
-      saveModal: "px-4 py-2 bg-tinta text-white rounded hover:bg-tinta-escura",
+      primary: "botao-cheio bg-tinta hover:bg-tinta-escura w-full h-11 transition",
+      saveModal: "botao-cheio px-4 py-2 bg-tinta text-white rounded hover:bg-tinta-escura transition",
       cancelModal: "px-4 py-2 bg-borda text-abismo rounded hover:bg-espuma",
       paginacao: "w-fit mx-auto",
     }[variant] ?? "";

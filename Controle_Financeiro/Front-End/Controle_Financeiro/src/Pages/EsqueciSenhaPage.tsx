@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -9,6 +10,7 @@ const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MENSAGEM_NEUTRA = "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.";
 
 export function EsqueciSenhaPage() {
+  useTitulo("Esqueci minha senha");
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function EsqueciSenhaPage() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Esqueci minha senha</h2>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Esqueci minha senha</h1>
           <p className="text-texto-suave text-sm">Informe o e-mail da sua conta para receber um link de nova senha</p>
         </div>
 
@@ -75,7 +77,7 @@ export function EsqueciSenhaPage() {
 
             <button
               type="submit"
-              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={enviando}
             >
               {enviando ? "Enviando..." : "Enviar link"}

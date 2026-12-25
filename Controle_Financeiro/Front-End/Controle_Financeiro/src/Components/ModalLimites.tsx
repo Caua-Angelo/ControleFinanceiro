@@ -131,7 +131,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
             <button
               type="submit"
               disabled={salvando}
-              className="mt-5 rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
+              className="botao-cheio mt-5 rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
             >
               {salvando ? "Salvando..." : "Salvar limites"}
             </button>

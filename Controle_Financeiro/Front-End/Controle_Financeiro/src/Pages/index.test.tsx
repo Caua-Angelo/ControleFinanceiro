@@ -396,9 +396,10 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
 
 describe("Resumo financeiro: fatura acompanha o seletor", () => {
   it("fatura acompanha o mês escolhido no seletor", async () => {
-    const user = await renderizarTela("cartoes");
+    const user = await renderizarTela();
 
     await escolherMes(user, 2027, "março");
+    await abrirAba(user, /^Cartões/);
 
     expect(cabecalhoFatura()).toBe("março de 2027");
     expect(totalFatura()).toBe(brl(200));
@@ -406,9 +407,10 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
   });
 
   it("Todos os meses não muda o mês da fatura", async () => {
-    const user = await renderizarTela("cartoes");
+    const user = await renderizarTela();
 
     await escolherTodosOsMeses(user);
+    await abrirAba(user, /^Cartões/);
 
     expect(cabecalhoFatura()).toBe("dezembro de 2026");
     expect(totalFatura()).toBe(brl(350));
@@ -425,6 +427,7 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
     expect(cabecalhoFatura()).toBe("janeiro de 2027");
     // Janeiro/2027: compra de 15/12 após o fechamento (400) + parcela do notebook (150).
     expect(totalFatura()).toBe(brl(550));
+    await abrirAba(user, "Visão geral");
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
   });
 });
@@ -661,6 +664,7 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
 
     expect(cabecalhoFatura()).toBe("janeiro de 2027");
     expect(totalFatura()).toBe(brl(550));
+    await abrirAba(user, "Visão geral");
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
   });
 });

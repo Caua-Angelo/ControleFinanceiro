@@ -117,7 +117,7 @@ export function ModalConfirmarEmail() {
             type="button"
             onClick={aoEnviar}
             disabled={ocupado !== null}
-            className="w-full rounded-lg bg-tinta py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
+            className="botao-cheio w-full rounded-lg bg-tinta py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ocupado === "enviando" ? "Enviando..." : "Enviar link"}
           </button>
@@ -125,7 +125,7 @@ export function ModalConfirmarEmail() {
             type="button"
             onClick={aoConferir}
             disabled={ocupado !== null}
-            className="w-full rounded-lg border border-tinta py-2 font-semibold text-tinta transition hover:bg-tinta/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className="botao-contorno w-full rounded-lg border border-tinta py-2 font-semibold text-tinta transition hover:bg-tinta/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ocupado === "conferindo" ? "Conferindo..." : "Já confirmei"}
           </button>

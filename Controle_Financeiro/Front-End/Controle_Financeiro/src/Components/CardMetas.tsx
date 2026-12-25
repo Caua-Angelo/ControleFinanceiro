@@ -21,7 +21,7 @@ import SloshGauge from "./reactBits/SloshGauge";
 const CLASSE_CAMPO =
   "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15";
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
-const CLASSE_SALVAR = "rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
+const CLASSE_SALVAR = "botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
 
 const hojeTexto = () => dayjs().format("YYYY-MM-DD");
 const nomeDoMes = (somar: number) => dayjs().startOf("month").add(somar, "month").locale("pt-br").format("MMMM");

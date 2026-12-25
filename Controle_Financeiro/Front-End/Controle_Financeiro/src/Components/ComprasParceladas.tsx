@@ -176,7 +176,7 @@ export function ComprasParceladas({
             const classes = FOLHAS[estado];
             const vencimento = parcela.dataVencimento.slice(0, 10);
             const pagamento = proximoDiaUtil(vencimento);
-            const nome = `${parcela.paga ? "Reabrir" : "Pagar"} parcela ${parcela.numero} de ${parcelas.length}`;
+            const nome = `${parcela.paga ? "Pago, reabrir" : "Pagar"} parcela ${parcela.numero} de ${parcelas.length}`;
 
             return (
               <li

@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -10,6 +11,7 @@ export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha."
 const MENSAGEM_LINK_INVALIDO = "Link inválido ou expirado. Peça um novo.";
 
 export function RedefinirSenhaPage() {
+  useTitulo("Nova senha");
   const [token] = useState(lerTokenDaUrl);
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
@@ -55,7 +57,7 @@ export function RedefinirSenhaPage() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Nova senha</h2>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Nova senha</h1>
           <p className="text-texto-suave text-sm">Escolha a nova senha da sua conta</p>
         </div>
 
@@ -102,7 +104,7 @@ export function RedefinirSenhaPage() {
 
             <button
               type="submit"
-              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={enviando}
             >
               {enviando ? "Salvando..." : "Salvar nova senha"}
@@ -116,7 +118,7 @@ export function RedefinirSenhaPage() {
             <button
               type="button"
               onClick={() => navigate("/esqueci-senha")}
-              className="w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition"
+              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition"
             >
               Pedir um novo link
             </button>

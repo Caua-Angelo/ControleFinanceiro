@@ -25,6 +25,12 @@ export default function Layout() {
 
   return (
     <div className="relative isolate min-h-screen w-full flex flex-col bg-oceano">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-abismo"
+      >
+        Pular para o conteúdo
+      </a>
       <FundoAurora />
       {/* Navbar */}
       <header className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md">
@@ -72,7 +78,7 @@ export default function Layout() {
       </header>
 
       {/* Conteúdo */}
-      <main className="flex-1 p-4 md:p-6">
+      <main id="conteudo" tabIndex={-1} className="outline-none flex-1 p-4 md:p-6">
         <Outlet />
       </main>
 
@@ -82,4 +88,4 @@ export default function Layout() {
   );
 }
 
-const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white/85 hover:bg-oceano hover:text-white transition-colors";
+const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white/85 hover:bg-tinta hover:text-white transition-colors";

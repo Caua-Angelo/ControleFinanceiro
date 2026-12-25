@@ -1,3 +1,4 @@
+import { useTitulo } from "../Utils/useTitulo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -117,6 +118,7 @@ function LinhaParte({ nome, parte }: { nome: string; parte: Parte }) {
 }
 
 export function VersaoPage() {
+  useTitulo("Versão");
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [conferindo, setConferindo] = useState(false);
   const main = useRef<Mudanca | null>(null);
@@ -230,7 +232,7 @@ export function VersaoPage() {
             type="button"
             onClick={() => void conferirAgora()}
             disabled={conferindo}
-            className="mt-2 w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="botao-cheio mt-2 w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {conferindo ? "Conferindo..." : estado.tipo === "erro" ? "Tentar de novo" : "Conferir agora"}
           </button>

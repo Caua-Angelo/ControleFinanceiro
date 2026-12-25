@@ -74,7 +74,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
                 type="button"
                 aria-pressed={periodo === p}
                 onClick={() => onPeriodo(p)}
-                className={`alvo-toque rounded-md px-1 py-0.5 transition sm:px-1.5 ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
+                className={`alvo-toque rounded-md px-1 py-1 transition sm:px-1.5 ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
               >
                 {p}m
               </button>
