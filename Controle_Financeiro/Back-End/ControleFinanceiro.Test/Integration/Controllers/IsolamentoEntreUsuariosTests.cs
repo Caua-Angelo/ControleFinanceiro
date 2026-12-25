@@ -316,19 +316,15 @@ public class IsolamentoEntreUsuariosTests : IClassFixture<CustomWebApplicationFa
     // Metas
 
     [Theory]
-    [InlineData("PUT", "")]
-    [InlineData("DELETE", "")]
-    [InlineData("PATCH", "/guardar")]
-    [InlineData("PATCH", "/retirar")]
-    public async Task Meta_DeOutraConta_Retorna404ENaoMuda(string metodo, string acao)
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task Meta_DeOutraConta_Retorna404ENaoMuda(string metodo)
     {
         var dona = await CriarContaAsync();
         var outra = await CriarContaAsync();
-        var criada = await CriarAsync<MetaDTO>(dona.Client, "/api/metas", new MetaSalvarDTO { Nome = "Viagem", Valor = 2000m });
-        await dona.Client.PatchAsJsonAsync($"/api/metas/{criada.Id}/guardar", new MetaMovimentoDTO { Valor = 100m });
+        var criada = await CriarAsync<MetaDTO>(dona.Client, "/api/metas", new MetaSalvarDTO { Nome = "Viagem", Valor = 2000m, Guardado = 100m });
 
-        // O mesmo corpo serve para alterar (nome e valor) e para guardar ou retirar (valor).
-        var response = await outra.Client.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), $"/api/metas/{criada.Id}{acao}")
+        var response = await outra.Client.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), $"/api/metas/{criada.Id}")
         {
             Content = JsonContent.Create(new MetaSalvarDTO { Nome = "Invadida", Valor = 50m })
         });

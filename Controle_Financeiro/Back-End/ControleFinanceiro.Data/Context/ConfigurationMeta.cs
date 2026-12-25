@@ -20,11 +20,9 @@ namespace ControleFinanceiro.Infraestructure.Data
                    .IsRequired()
                    .HasColumnType("decimal(18,2)");
 
-            // Se dois valores chegam juntos, só o primeiro encontra o total antigo. O outro soma sobre o total novo.
             builder.Property(m => m.Guardado)
                    .IsRequired()
-                   .HasColumnType("decimal(18,2)")
-                   .IsConcurrencyToken();
+                   .HasColumnType("decimal(18,2)");
 
             builder.HasOne<Usuario>()
                    .WithMany()

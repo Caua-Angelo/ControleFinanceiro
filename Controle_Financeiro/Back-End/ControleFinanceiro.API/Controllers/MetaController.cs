@@ -22,7 +22,7 @@ namespace ControleFinanceiro.API.Controllers
         private int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         [HttpGet]
-        [SwaggerOperation(Summary = "Lista as metas de economia do usuário autenticado")]
+        [SwaggerOperation(Summary = "Lista as metas de economia do usuário autenticado, na ordem em que a sobra enche cada uma")]
         public async Task<IActionResult> Listar() =>
             Ok(await _metaService.ListarAsync(UsuarioId));
 
@@ -32,23 +32,9 @@ namespace ControleFinanceiro.API.Controllers
             StatusCode(StatusCodes.Status201Created, await _metaService.CriarAsync(dto, UsuarioId));
 
         [HttpPut("{id:int}")]
-        [SwaggerOperation(Summary = "Altera o nome, o valor e o prazo, sem mudar o total guardado")]
+        [SwaggerOperation(Summary = "Altera uma meta e, se pedido, a posição dela na ordem")]
         public async Task<IActionResult> Alterar(int id, MetaSalvarDTO dto) =>
             Ok(await _metaService.AlterarAsync(id, dto, UsuarioId));
-
-        [HttpPatch("{id:int}/guardar")]
-        [SwaggerOperation(
-            Summary = "Soma um valor ao total guardado",
-            Description = "Não cria transação e não muda o saldo.")]
-        public async Task<IActionResult> Guardar(int id, MetaMovimentoDTO dto) =>
-            Ok(await _metaService.GuardarAsync(id, dto.Valor, UsuarioId));
-
-        [HttpPatch("{id:int}/retirar")]
-        [SwaggerOperation(
-            Summary = "Tira um valor do total guardado",
-            Description = "Não cria transação e não muda o saldo.")]
-        public async Task<IActionResult> Retirar(int id, MetaMovimentoDTO dto) =>
-            Ok(await _metaService.RetirarAsync(id, dto.Valor, UsuarioId));
 
         [HttpDelete("{id:int}")]
         [SwaggerOperation(Summary = "Exclui uma meta, sem mexer nas transações")]

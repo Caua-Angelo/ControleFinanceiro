@@ -4,17 +4,13 @@ namespace ControleFinanceiro.Domain.Interfaces
 {
     public interface IMetaRepository
     {
+        /// <summary>As metas da conta, na ordem em que a sobra enche cada uma.</summary>
         Task<List<Meta>> ListarAsync(int usuarioId);
-        Task<Meta?> BuscarAsync(int id, int usuarioId);
-        Task<int> ContarAsync(int usuarioId);
 
         void Adicionar(Meta meta);
         void Excluir(Meta meta);
 
-        /// <summary>
-        /// Devolve falso, sem gravar nada, quando outra chamada mudou a meta depois da leitura.
-        /// A próxima busca lê o valor atual do banco.
-        /// </summary>
+        /// <summary>Devolve falso, sem gravar nada, quando outra chamada excluiu uma das metas depois da leitura.</summary>
         Task<bool> SalvarAsync();
     }
 }

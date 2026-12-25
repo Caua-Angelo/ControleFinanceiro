@@ -3,8 +3,8 @@ using ControleFinanceiro.Domain.Validation;
 namespace ControleFinanceiro.Domain.Models
 {
     /// <summary>
-    /// Quanto a conta quer juntar para um objetivo. O valor guardado é informado pela pessoa
-    /// e não tem ligação com as transações.
+    /// Quanto a conta quer juntar para um objetivo. O site soma a sobra de cada mês,
+    /// calculada pelas transações, ao que a pessoa já tinha guardado.
     /// </summary>
     public class Meta
     {
@@ -19,7 +19,14 @@ namespace ControleFinanceiro.Domain.Models
 
         public decimal Valor { get; private set; }
 
+        /// <summary>O que já estava guardado antes. Não inclui a sobra dos meses.</summary>
         public decimal Guardado { get; private set; }
+
+        /// <summary>Primeiro dia do mês em que a sobra começa a contar para a meta.</summary>
+        public DateOnly Desde { get; private set; }
+
+        /// <summary>A sobra enche primeiro a meta de menor ordem.</summary>
+        public int Ordem { get; private set; }
 
         /// <summary>Primeiro dia do mês limite; nulo quando não tem prazo.</summary>
         public DateOnly? Prazo { get; private set; }
@@ -29,6 +36,7 @@ namespace ControleFinanceiro.Domain.Models
         public Meta(int usuarioId, string nome, decimal valor, DateOnly? prazo, DateOnly hoje)
         {
             UsuarioId = usuarioId;
+            Desde = PrimeiroDia(hoje);
             Alterar(nome, valor, prazo, hoje);
         }
 
@@ -52,28 +60,17 @@ namespace ControleFinanceiro.Domain.Models
             Prazo = mes;
         }
 
-        public void Guardar(decimal valor)
-        {
-            valor = ValidarMovimento(valor);
-            DomainExceptionValidation.When(valor > ValorMaximo - Guardado, "O total guardado ficaria alto demais.");
-
-            Guardado += valor;
-        }
-
-        public void Retirar(decimal valor)
-        {
-            valor = ValidarMovimento(valor);
-            DomainExceptionValidation.When(valor > Guardado, "Não dá para retirar mais do que há guardado na meta.");
-
-            Guardado -= valor;
-        }
-
-        private static decimal ValidarMovimento(decimal valor)
+        /// <summary>Quanto a pessoa já tinha guardado antes de a sobra dos meses começar a somar.</summary>
+        public void InformarGuardado(decimal valor)
         {
             valor = EmCentavos(valor);
-            DomainExceptionValidation.When(valor <= 0, "O valor deve ser maior que zero.");
-            return valor;
+            DomainExceptionValidation.When(valor < 0, "O valor já guardado não pode ser negativo.");
+            DomainExceptionValidation.When(valor > ValorMaximo, "O valor já guardado é alto demais.");
+
+            Guardado = valor;
         }
+
+        public void DefinirOrdem(int ordem) => Ordem = ordem;
 
         // O banco guarda centavos. Arredondar antes impede que 0,001 passe como valor maior que zero.
         private static decimal EmCentavos(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);

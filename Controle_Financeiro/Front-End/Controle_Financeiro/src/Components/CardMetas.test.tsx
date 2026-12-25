@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CardMetas } from "./CardMetas";
-import { alterarMeta, criarMeta, excluirMeta, guardarNaMeta, listarMetas, retirarDaMeta } from "../Services/MetaService";
+import { alterarMeta, criarMeta, excluirMeta, listarMetas } from "../Services/MetaService";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
 
@@ -13,24 +13,32 @@ vi.mock("../Services/MetaService", () => ({
   listarMetas: vi.fn(),
   criarMeta: vi.fn(),
   alterarMeta: vi.fn(),
-  guardarNaMeta: vi.fn(),
-  retirarDaMeta: vi.fn(),
   excluirMeta: vi.fn(),
 }));
 
 // Prazos contados a partir de hoje, para o teste valer em qualquer mês.
 const mes = (somar: number) => dayjs().startOf("month").add(somar, "month");
 const EM_SEIS_MESES = mes(6).format("YYYY-MM-DD");
-const FONE = { id: 1, nome: "Fone novo", valor: 350, guardado: 350, prazo: null };
-const VIAGEM = { id: 2, nome: "Viagem", valor: 2000, guardado: 600, prazo: EM_SEIS_MESES };
-const RESERVA = { id: 3, nome: "Reserva", valor: 6000, guardado: 4500, prazo: null };
-const CURSO = { id: 4, nome: "Curso", valor: 500, guardado: 100, prazo: mes(-1).format("YYYY-MM-DD") };
+const ESTE_MES = mes(0).format("YYYY-MM-DD");
+const nomeDoMes = (somar: number) => mes(somar).locale("pt-br").format("MMMM");
+const FONE = { id: 1, nome: "Fone novo", valor: 350, guardado: 350, prazo: null, desde: ESTE_MES };
+const VIAGEM = { id: 2, nome: "Viagem", valor: 2000, guardado: 600, prazo: EM_SEIS_MESES, desde: ESTE_MES };
+const RESERVA = { id: 3, nome: "Reserva", valor: 6000, guardado: 4500, prazo: null, desde: ESTE_MES };
+const CURSO = { id: 4, nome: "Curso", valor: 500, guardado: 100, prazo: mes(-1).format("YYYY-MM-DD"), desde: ESTE_MES };
 
 const linha = (nome: string) => screen.findByRole("listitem", { name: nome });
 
+/** Card com a sobra de cada mês informada em `sobras`: 0 é o mês atual, -1 o passado. */
+const card = (sobras: Record<number, number> = {}, dadosCompletos: boolean | null = true) => (
+  <CardMetas
+    dadosCompletos={dadosCompletos}
+    sobraDe={(chave) => Object.entries(sobras).find(([somar]) => mes(Number(somar)).format("YYYY-MM") === chave)?.[1] ?? 0}
+  />
+);
+
 async function abrir(meta: string, botao: string, dialogo: string) {
   const user = userEvent.setup();
-  render(<CardMetas />);
+  render(card());
   await user.click(within(await linha(meta)).getByRole("button", { name: botao }));
   return { user, modal: within(screen.getByRole("dialog", { name: dialogo })) };
 }
@@ -47,7 +55,7 @@ afterEach(() => {
 
 describe("CardMetas", () => {
   it("mostra o progresso de cada meta, com as concluídas no fim", async () => {
-    render(<CardMetas />);
+    render(card());
 
     const viagem = await linha("Viagem");
     expect(viagem).toHaveTextContent(/R\$\s600,00 de R\$\s2\.000,00/);
@@ -64,13 +72,15 @@ describe("CardMetas", () => {
     const fone = await linha("Fone novo");
     expect(fone).toHaveTextContent("100%Concluída");
     expect(within(fone).getByTestId("barra-meta")).toHaveClass("bg-receita");
-    expect(within(fone).queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Guardar|Retirar/ })).not.toBeInTheDocument();
+    // Sem sobra nenhuma, não há previsão para mostrar.
+    expect(screen.getByTestId("card-metas")).not.toHaveTextContent("previstos");
 
     expect(screen.getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["Viagem", "Reserva", "Curso", "Fone novo"]);
   });
 
-  it("com o olhinho fechado somem os valores, as porcentagens e as barras", async () => {
-    render(<CardMetas />);
+  it("com o olhinho fechado somem os valores, as porcentagens, as barras e a sobra", async () => {
+    render(card({ 0: 480 }));
     await linha("Viagem");
 
     act(() => definirValoresVisiveis(false));
@@ -78,26 +88,75 @@ describe("CardMetas", () => {
     expect(screen.queryByTestId("barra-meta")).not.toBeInTheDocument();
     expect(screen.getByTestId("card-metas")).not.toHaveTextContent(/600|2\.000|1\.400|200,00|30%|75%|faltam|Guarde/);
     expect(await linha("Viagem")).toHaveTextContent("••%");
-    await userEvent.click(within(await linha("Viagem")).getByRole("button", { name: "Guardar" }));
-    expect(screen.getByRole("dialog", { name: "Viagem" })).not.toHaveTextContent("600");
+    expect(screen.queryByTestId("sobra-das-metas")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-metas")).not.toHaveTextContent("previstos");
   });
 
   it("se as metas não carregam, avisa", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(listarMetas).mockRejectedValue(new Error("falhou"));
-    render(<CardMetas />);
+    render(card());
 
     expect(await screen.findByText(/Não foi possível carregar as metas/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nova meta" })).not.toBeInTheDocument();
   });
 });
 
+describe("CardMetas: sobra do mês", () => {
+  it("avança com os meses fechados e mostra o atual como previsão, na ordem das metas", async () => {
+    const desde = mes(-1).format("YYYY-MM-DD");
+    vi.mocked(listarMetas).mockResolvedValue([
+      { ...RESERVA, valor: 1500, guardado: 640, desde },
+      { ...VIAGEM, guardado: 0, desde },
+    ]);
+    render(card({ [-1]: 710, 0: 480 }));
+
+    const reserva = await linha("Reserva");
+    expect(reserva).toHaveTextContent(/1º Reserva.*R\$\s1\.350,00 de R\$\s1\.500,00/);
+    expect(reserva).toHaveTextContent(new RegExp(`\\+ R\\$\\s150,00 previstos em ${nomeDoMes(0)}`));
+    expect(within(reserva).getByTestId("barra-prevista")).toHaveStyle({ width: "10%" });
+    const viagem = await linha("Viagem");
+    expect(viagem).toHaveTextContent(/2º Viagem.*R\$\s0,00 de/);
+    expect(viagem).toHaveTextContent(/\+ R\$\s330,00 previstos/);
+
+    const sobra = screen.getByTestId("sobra-das-metas");
+    expect(sobra).toHaveTextContent(new RegExp(`Sobrou em ${nomeDoMes(-1)}: R\\$\\s710,00`));
+    expect(sobra).toHaveTextContent(new RegExp(`${nomeDoMes(0)} até agora: R\\$\\s480,00, entra quando o mês fechar`));
+  });
+
+  it("mês no vermelho mostra que desconta, sem barra prevista", async () => {
+    vi.mocked(listarMetas).mockResolvedValue([VIAGEM]);
+    render(card({ 0: -80 }));
+
+    const viagem = await linha("Viagem");
+    expect(viagem).toHaveTextContent(/600,00 de/);
+    expect(viagem).toHaveTextContent(/− R\$\s80,00 previstos/);
+    expect(viagem).not.toHaveTextContent("1º");
+    expect(within(viagem).queryByTestId("barra-prevista")).not.toBeInTheDocument();
+    expect(screen.getByTestId("sobra-das-metas")).toHaveTextContent(/desconta quando o mês fechar/);
+    expect(screen.getByTestId("sobra-das-metas")).not.toHaveTextContent(/Sobrou|Faltou/);
+  });
+
+  it("espera os lançamentos e, se faltarem, avisa em vez de calcular", async () => {
+    const { rerender } = render(card({}, null));
+    await act(async () => {});
+    expect(screen.getByText("Carregando metas...")).toBeInTheDocument();
+
+    rerender(card({}, false));
+    expect(screen.getByText(/Não foi possível calcular as metas/)).toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+    rerender(card({}, true));
+    expect(await linha("Viagem")).toBeInTheDocument();
+  });
+});
+
 describe("CardMetas: criar, editar e excluir", () => {
   it("sem metas explica para que serve e cria a primeira, com prazo", async () => {
-    vi.mocked(listarMetas).mockResolvedValue([]);
-    vi.mocked(criarMeta).mockResolvedValue({ ...VIAGEM, guardado: 0 });
+    vi.mocked(listarMetas).mockResolvedValueOnce([]).mockResolvedValue([{ ...VIAGEM, guardado: 300 }]);
+    vi.mocked(criarMeta).mockResolvedValue(VIAGEM);
     const user = userEvent.setup();
-    render(<CardMetas />);
+    render(card());
     expect(await screen.findByText(/Crie uma meta para o que quer juntar/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Nova meta" }));
@@ -105,10 +164,12 @@ describe("CardMetas: criar, editar e excluir", () => {
     await user.type(modal.getByLabelText("Nome"), " Viagem ");
     await user.type(modal.getByLabelText("Quanto quer juntar"), "2.000");
     await user.selectOptions(modal.getByLabelText("Até (opcional)"), EM_SEIS_MESES);
+    await user.type(modal.getByLabelText("Já guardado antes (opcional)"), "300");
+    expect(modal.queryByLabelText("Ordem para encher")).not.toBeInTheDocument();
     await user.click(modal.getByRole("button", { name: "Criar meta" }));
 
-    expect(criarMeta).toHaveBeenCalledWith({ nome: "Viagem", valor: 2000, prazo: EM_SEIS_MESES });
-    expect(await linha("Viagem")).toHaveTextContent(/R\$\s0,00 de R\$\s2\.000,00/);
+    expect(criarMeta).toHaveBeenCalledWith({ nome: "Viagem", valor: 2000, prazo: EM_SEIS_MESES, guardado: 300 });
+    expect(await linha("Viagem")).toHaveTextContent(/R\$\s300,00 de R\$\s2\.000,00/);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -124,21 +185,59 @@ describe("CardMetas: criar, editar e excluir", () => {
     await user.clear(modal.getByLabelText("Quanto quer juntar"));
     await user.type(modal.getByLabelText("Quanto quer juntar"), "abc{Enter}");
     expect(erro).toHaveBeenLastCalledWith("Informe um valor válido.");
+
+    await user.clear(modal.getByLabelText("Quanto quer juntar"));
+    await user.type(modal.getByLabelText("Quanto quer juntar"), "2000");
+    await user.clear(modal.getByLabelText("Já guardado antes (opcional)"));
+    await user.type(modal.getByLabelText("Já guardado antes (opcional)"), "-5{Enter}");
+    expect(erro).toHaveBeenLastCalledWith("Informe um valor já guardado válido.");
     expect(alterarMeta).not.toHaveBeenCalled();
   });
 
-  it("editar mantém um prazo que já passou e troca a meta na lista", async () => {
-    vi.mocked(alterarMeta).mockImplementation(async (id, dados) => ({ ...CURSO, ...dados, id }));
+  it("editar mantém um prazo que já passou e o valor já guardado, e lê a lista de novo", async () => {
+    vi.mocked(alterarMeta).mockResolvedValue(CURSO);
     const { user, modal } = await abrir("Curso", "Editar", "Editar meta");
     expect(modal.getByLabelText("Quanto quer juntar")).toHaveValue("500,00");
     expect(modal.getByLabelText("Até (opcional)")).toHaveValue(CURSO.prazo);
+    expect(modal.getByLabelText("Já guardado antes (opcional)")).toHaveValue("100,00");
+    expect(modal.getByLabelText("Ordem para encher")).toHaveDisplayValue("3º, depois de Reserva");
 
+    vi.mocked(listarMetas).mockResolvedValue([{ ...CURSO, nome: "Curso de inglês" }]);
     await user.type(modal.getByLabelText("Nome"), " de inglês");
     await user.click(modal.getByRole("button", { name: "Salvar" }));
 
-    expect(alterarMeta).toHaveBeenCalledWith(4, { nome: "Curso de inglês", valor: 500, prazo: CURSO.prazo });
+    expect(alterarMeta).toHaveBeenCalledWith(4, { nome: "Curso de inglês", valor: 500, prazo: CURSO.prazo, guardado: 100 });
     expect(await linha("Curso de inglês")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("mudar a ordem manda a posição contando também as concluídas", async () => {
+    vi.mocked(alterarMeta).mockResolvedValue(CURSO);
+    const { user, modal } = await abrir("Curso", "Editar", "Editar meta");
+
+    await user.selectOptions(modal.getByLabelText("Ordem para encher"), "1º, antes de Viagem");
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
+
+    // O "Fone novo", já concluído, continua na posição 1.
+    expect(alterarMeta).toHaveBeenCalledWith(4, expect.objectContaining({ posicao: 2 }));
+  });
+
+  it("uma meta concluída não tem lugar na ordem", async () => {
+    const { modal } = await abrir("Fone novo", "Editar", "Editar meta");
+    expect(modal.queryByLabelText("Ordem para encher")).not.toBeInTheDocument();
+  });
+
+  it("quando a API recusa, mostra o motivo e mantém o modal; o Esc fecha", async () => {
+    const erro = vi.spyOn(toast, "error");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(alterarMeta).mockRejectedValue(erroDaApi(400, "O valor já guardado é alto demais."));
+    const { user, modal } = await abrir("Viagem", "Editar", "Editar meta");
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("O valor já guardado é alto demais."));
+    await user.click(modal.getByLabelText("Nome"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("excluir pede confirmação antes", async () => {
@@ -149,63 +248,13 @@ describe("CardMetas: criar, editar e excluir", () => {
     await user.click(modal.getByRole("button", { name: "Excluir" }));
     expect(excluirMeta).not.toHaveBeenCalled();
 
+    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining("passa para as outras metas"));
+
     confirmar.mockReturnValue(true);
+    vi.mocked(listarMetas).mockResolvedValue([FONE, RESERVA, CURSO]);
     await user.click(modal.getByRole("button", { name: "Excluir" }));
     expect(excluirMeta).toHaveBeenCalledWith(2);
     await vi.waitFor(() => expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-});
-
-describe("CardMetas: guardar e retirar", () => {
-  it("guarda o valor e atualiza o progresso", async () => {
-    vi.mocked(guardarNaMeta).mockResolvedValue({ ...VIAGEM, guardado: 1000 });
-    const { user, modal } = await abrir("Viagem", "Guardar", "Viagem");
-    expect(modal.getByText("Não cria transação e não muda o seu saldo.")).toBeInTheDocument();
-
-    await user.type(modal.getByLabelText("Valor"), "400{Enter}");
-
-    expect(guardarNaMeta).toHaveBeenCalledWith(2, 400);
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await linha("Viagem")).toHaveTextContent(/50% · faltam R\$\s1\.000,00/);
-  });
-
-  it("ao alcançar a meta dá os parabéns", async () => {
-    const sucesso = vi.spyOn(toast, "success");
-    vi.mocked(guardarNaMeta).mockResolvedValue({ ...VIAGEM, guardado: 2000 });
-    const { user, modal } = await abrir("Viagem", "Guardar", "Viagem");
-    await user.type(modal.getByLabelText("Valor"), "1.400{Enter}");
-
-    await vi.waitFor(() => expect(sucesso).toHaveBeenCalledWith("Parabéns, você alcançou a meta!"));
-    expect(await linha("Viagem")).toHaveTextContent("Concluída");
-  });
-
-  it("uma meta concluída ainda deixa retirar", async () => {
-    vi.mocked(retirarDaMeta).mockResolvedValue({ ...FONE, guardado: 300 });
-    const { user, modal } = await abrir("Fone novo", "Retirar", "Fone novo");
-    expect(modal.getByRole("button", { name: "Retirar" })).toHaveAttribute("aria-pressed", "true");
-
-    await user.type(modal.getByLabelText("Valor"), "50");
-    await user.click(modal.getByRole("button", { name: "Retirar valor" }));
-
-    expect(retirarDaMeta).toHaveBeenCalledWith(1, 50);
-    expect(await linha("Fone novo")).toHaveTextContent(/85% · faltam R\$\s50,00/);
-  });
-
-  it("quando a API recusa, mostra o motivo e mantém o valor; o Esc fecha", async () => {
-    const erro = vi.spyOn(toast, "error");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(retirarDaMeta).mockRejectedValue(erroDaApi(400, "Não dá para retirar mais do que há guardado na meta."));
-    const { user, modal } = await abrir("Viagem", "Guardar", "Viagem");
-    await user.click(modal.getByRole("button", { name: "Retirar" }));
-    await user.type(modal.getByLabelText("Valor"), "900{Enter}");
-
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não dá para retirar mais do que há guardado na meta."));
-    expect(modal.getByLabelText("Valor")).toHaveValue("900");
-
-    await user.click(modal.getByLabelText("Valor"));
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(await linha("Viagem")).toHaveTextContent("30%");
   });
 });

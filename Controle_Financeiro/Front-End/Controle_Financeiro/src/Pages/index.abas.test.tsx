@@ -382,7 +382,7 @@ describe("Resumo com abas", () => {
   });
 
   it("as metas ficam abaixo dos gastos por categoria e não mudam com o Período nem com o tipo", async () => {
-    vi.mocked(listarMetas).mockResolvedValueOnce([{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null }]);
+    vi.mocked(listarMetas).mockResolvedValueOnce([{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null, desde: "2026-12-01" }]);
     const user = await renderizar();
     await screen.findByRole("listitem", { name: "Viagem" });
     const card = screen.getByTestId("card-metas");
@@ -394,6 +394,19 @@ describe("Resumo com abas", () => {
 
     expect(screen.getByTestId("card-metas").textContent).toBe(antes);
     expect(antes).toMatch(/30% · faltam/);
+    // A previsão é o Saldo final de dezembro, limitada ao que falta na meta.
+    expect(antes).toMatch(/Dezembro até agora: R\$\s1\.989,85/i);
+    expect(antes).toMatch(/\+ R\$\s1\.400,00 previstos em dezembro/);
+  });
+
+  it("sem as compras parceladas, as metas avisam em vez de mostrar uma conta errada", async () => {
+    vi.mocked(listarMetas).mockResolvedValueOnce([{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null, desde: "2026-12-01" }]);
+    vi.mocked(listarComprasParceladas).mockRejectedValueOnce(new Error("falhou"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await renderizar();
+
+    expect(await screen.findByText(/Não foi possível calcular as metas/)).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument();
   });
 
   it("Exportar começa no mês da tela e leva os mesmos totais, mesmo com filtro de tipo", async () => {

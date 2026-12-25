@@ -139,14 +139,19 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<DateOnly>("Desde")
+                    .HasColumnType("date");
+
                 b.Property<decimal>("Guardado")
-                    .IsConcurrencyToken()
                     .HasColumnType("decimal(18,2)");
 
                 b.Property<string>("Nome")
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
+
+                b.Property<int>("Ordem")
+                    .HasColumnType("integer");
 
                 b.Property<DateOnly?>("Prazo")
                     .HasColumnType("date");

@@ -21,6 +21,7 @@ public class MetaTests
             Nome = "Viagem",
             Valor = 2000.46m,
             Guardado = 0m,
+            Desde = new DateOnly(2026, 12, 1),
             Prazo = new DateOnly(2027, 6, 1)
         });
 
@@ -74,41 +75,20 @@ public class MetaTests
     }
 
     [Fact]
-    public void GuardarERetirar_MudamOTotal_QuePodePassarDoValorDaMeta()
+    public void InformarGuardado_AceitaZeroEArredonda_RecusaNegativoEAltoDemais()
     {
-        var meta = Criar(valor: 100m);
+        var meta = Criar();
 
-        meta.Guardar(150.555m);
+        meta.InformarGuardado(150.555m);
         meta.Guardado.Should().Be(150.56m);
 
-        meta.Retirar(150.56m);
+        FluentActions.Invoking(() => meta.InformarGuardado(-0.01m)).Should().Throw<DomainExceptionValidation>()
+            .WithMessage("O valor já guardado não pode ser negativo.");
+        FluentActions.Invoking(() => meta.InformarGuardado(Meta.ValorMaximo + 1)).Should().Throw<DomainExceptionValidation>()
+            .WithMessage("O valor já guardado é alto demais.");
+        meta.Guardado.Should().Be(150.56m);
+
+        meta.InformarGuardado(0m);
         meta.Guardado.Should().Be(0m);
-    }
-
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-10")]
-    [InlineData("0.004")]
-    public void GuardarERetirar_ValorQueNaoEPositivo_Recusam(string texto)
-    {
-        var meta = Criar();
-        meta.Guardar(100m);
-
-        foreach (var acao in new[] { () => meta.Guardar(Decimal(texto)), () => meta.Retirar(Decimal(texto)) })
-            acao.Should().Throw<DomainExceptionValidation>().WithMessage("O valor deve ser maior que zero.");
-        meta.Guardado.Should().Be(100m);
-    }
-
-    [Fact]
-    public void RetirarMaisDoQueHa_OuGuardarAlemDoMaximo_RecusaEMantemOTotal()
-    {
-        var meta = Criar();
-        meta.Guardar(100m);
-
-        FluentActions.Invoking(() => meta.Retirar(100.01m)).Should().Throw<DomainExceptionValidation>()
-            .WithMessage("Não dá para retirar mais do que há guardado na meta.");
-        FluentActions.Invoking(() => meta.Guardar(Meta.ValorMaximo)).Should().Throw<DomainExceptionValidation>()
-            .WithMessage("O total guardado ficaria alto demais.");
-        meta.Guardado.Should().Be(100m);
     }
 }

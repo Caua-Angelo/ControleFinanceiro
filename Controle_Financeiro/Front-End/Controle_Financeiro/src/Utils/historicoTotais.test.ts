@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
-import { historicoTotais } from "./historicoTotais";
+import { historicoTotais, totaisDoMes } from "./historicoTotais";
 import type { TransacaoComCartao } from "./mesesLancamento";
 
 const base = { usuarioId: 1, usuarioNome: "Cauã", categoriaId: 1, categoriaDescricao: "Categoria", descricao: "x" };
@@ -43,6 +43,10 @@ describe("historicoTotais", () => {
     expect(historico.map((mes) => mes.chave)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
     expect(historico[4]).toEqual({ chave: "2026-11", receitas: 6000, despesas: 1000, investimentos: 0, saldo: 5000 });
     expect(historico[5]).toEqual({ chave: "2026-12", receitas: 6200, despesas: 1100.3, investimentos: 500, saldo: 4599.7 });
+  });
+
+  it("totaisDoMes dá o mesmo resultado para um mês só", () => {
+    expect(totaisDoMes(transacoes, compras, cartoes, "todos", "2026-12")).toEqual(historicoTotais(transacoes, compras, cartoes, "todos", "2026-12")[5]);
   });
 
   it("atravessa a virada do ano", () => {
