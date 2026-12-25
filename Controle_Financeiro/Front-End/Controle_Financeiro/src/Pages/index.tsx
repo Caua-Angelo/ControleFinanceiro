@@ -56,6 +56,8 @@ import { ModalExportar } from "../Components/ModalExportar";
 import { ModalLimites } from "../Components/ModalLimites";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
+import { AnaliseGastos } from "../Components/AnaliseGastos";
+import type { MesesDaAnalise } from "../Utils/analise";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
 
 dayjs.extend(customParseFormat);
@@ -99,6 +101,7 @@ export default function RelatorioFinanceiro() {
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const [limitesAbertos, setLimitesAbertos] = useState(false);
   const limites = useLimites();
+  const [mesesDaAnalise, setMesesDaAnalise] = useState<MesesDaAnalise>(6);
   const [exportarAberto, setExportarAberto] = useState(false);
 
   const trocarAba = (nova: IdAbaResumo) => {
@@ -411,6 +414,7 @@ export default function RelatorioFinanceiro() {
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
     { id: "cartoes", rotulo: loadingFaturas ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
+    { id: "analise", rotulo: "Análise" },
   ];
 
 
@@ -433,6 +437,24 @@ export default function RelatorioFinanceiro() {
       <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-white p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
+        {aba === "analise" ? (
+          <div className="flex items-center gap-2 lg:justify-end">
+            <BotaoOcultarValores />
+            <div role="group" aria-label="Período da análise" className="flex gap-1 rounded-lg border border-borda p-1">
+              {([3, 6, 12] as const).map((quantidade) => (
+                <button
+                  key={quantidade}
+                  type="button"
+                  aria-pressed={mesesDaAnalise === quantidade}
+                  onClick={() => setMesesDaAnalise(quantidade)}
+                  className={`alvo-toque rounded-md px-3 py-1 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${mesesDaAnalise === quantidade ? "bg-tinta text-white" : "text-texto-suave hover:bg-espuma"}`}
+                >
+                  {quantidade} meses
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -471,6 +493,7 @@ export default function RelatorioFinanceiro() {
             Limpar
           </button>
         </div>
+        )}
       </section>
 
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
@@ -557,6 +580,11 @@ export default function RelatorioFinanceiro() {
             onParceladas={abrirParceladas}
             onGerenciarCartoes={() => navigate("/cartao")}
           />
+        )}
+
+        {aba === "analise" && loading && <p className="text-sm text-white">Carregando...</p>}
+        {aba === "analise" && !loading && (
+          <AnaliseGastos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} meses={mesesDaAnalise} dadosCompletos={dadosCompletos === true} />
         )}
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}

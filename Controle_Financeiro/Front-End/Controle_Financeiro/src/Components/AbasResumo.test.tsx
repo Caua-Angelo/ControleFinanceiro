@@ -71,4 +71,10 @@ describe("AbasResumo", () => {
     await user.keyboard("{End}");
     expect(screen.getByText("Ativa: cartoes")).toBeInTheDocument();
   });
+
+  it("no celular divide as abas em linhas de duas", () => {
+    render(<Abas />);
+
+    for (const aba of screen.getAllByRole("tab")) expect(aba).toHaveClass("basis-[45%]", "sm:basis-auto");
+  });
 });
