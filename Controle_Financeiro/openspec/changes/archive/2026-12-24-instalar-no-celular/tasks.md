@@ -8,4 +8,4 @@
 ## 2. Conferência geral
 
 - [x] 2.1 Rodar `npm test`, `npm run lint` e `npm run build`, sem erros. Como complemento, abrir o build no Chromium e conferir que o manifesto é aceito e que a CSP não bloqueia nada.
-- [ ] 2.2 Depois de publicado, conferir no site que o manifesto e os ícones são servidos com o tipo certo, e o Cauã instala no celular dele.
+- [x] 2.2 Depois de publicado, conferir no site que o manifesto e os ícones são servidos com o tipo certo, e o Cauã instala no celular dele.
