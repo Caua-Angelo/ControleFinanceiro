@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Organizar o Resumo financeiro em abas (Visão geral, Evolução, Transações e Cartões), com calendário de lançamentos do mês, faixa de totais, coluna lateral (mini evolução, fatura e últimas transações), caixinha com os dados do mês clicado nos gráficos e setas para trocar rapidamente o mês, funcionando bem no computador e no celular.
+Organizar o Resumo financeiro em abas (Visão geral, Evolução, Transações e Cartões), com calendário de lançamentos do mês, faixa de totais, coluna lateral (mini evolução, gastos por categoria e metas), caixinha com os dados do mês clicado nos gráficos e setas para trocar rapidamente o mês, funcionando bem no computador e no celular.
 
 ## Requirements
 
@@ -68,13 +68,6 @@ Em telas abaixo de 768px o calendário SHALL virar uma lista por dia que mostra 
 #### Scenario: Celular
 - **WHEN** o usuário abre a Visão geral numa tela de 390px
 - **THEN** aparece a lista por dia, sem a grade de 7 colunas, e a coluna lateral fica abaixo dela
-
-### Requirement: Coluna lateral da Visão geral
-Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: mini gráfico de evolução dos meses com seletor 3m/6m/12m (receita com a parte gasta preenchida e investimento ao lado; clicar num mês escolhe o Período), o card "Gastos por categoria", a fatura do mês (total, total por cartão, nomes das compras e link "Parceladas") e as 4 últimas transações com "Ver todas", que abre a aba Transações.
-
-#### Scenario: Ver todas
-- **WHEN** o usuário clica em "Ver todas" em Últimas transações
-- **THEN** a aba "Transações" fica selecionada
 
 ### Requirement: Abas Transações e Cartões
 A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela única de transações". A aba "Cartões" SHALL mostrar a Fatura do mês (gráfico por mês, cartões e extrato) e o botão "Gerenciar cartões →" para `/cartao`. A caixinha com os dados do mês clicado SHALL aparecer no gráfico expandido e, no celular, no mini card.
@@ -150,14 +143,14 @@ A aba "Transações" do Resumo SHALL reunir a lista e a gestão das transações
 - **THEN** a lista mostra o que foi achado em todos os meses, como descrito em `busca-transacoes`
 
 ### Requirement: Endereço antigo de transações
-O endereço `/transacao` SHALL redirecionar para `/?aba=transacoes`, e os links "Parceladas →" SHALL abrir `/?aba=transacoes&lista=parceladas`, com o seletor em "Parceladas".
+O endereço `/transacao` SHALL redirecionar para `/?aba=transacoes`, e o link "Parceladas →" da aba Cartões SHALL abrir `/?aba=transacoes&lista=parceladas`, com o seletor em "Parceladas".
 
 #### Scenario: Link antigo
 - **WHEN** o usuário abre `/transacao`
 - **THEN** o Resumo abre com a aba "Transações" selecionada
 
 #### Scenario: Parceladas pela fatura
-- **WHEN** o usuário clica em "Parceladas →" na fatura da Visão geral ou da aba Cartões
+- **WHEN** o usuário clica em "Parceladas →" na aba Cartões
 - **THEN** a aba "Transações" abre com o seletor em "Parceladas"
 
 ### Requirement: Gráfico de evolução expandido em modal
@@ -209,11 +202,11 @@ A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de lançament
 #### Scenario: Cadastrar sem sair da Visão geral
 - **WHEN** a pessoa clica em "+ Nova transação" na Visão geral, preenche e salva
 - **THEN** o modal fecha e a aba "Visão geral" continua selecionada
-- **AND** a nova transação entra nos totais, no calendário e nas últimas transações do mês dela
+- **AND** a nova transação entra nos totais e no calendário do mês dela
 
 #### Scenario: Cadastrar compra parcelada
 - **WHEN** a pessoa cadastra pela Visão geral uma despesa no cartão em 2 ou mais parcelas
-- **THEN** a compra parcelada é criada e a fatura da Visão geral é atualizada
+- **THEN** a compra parcelada é criada e o total da aba Cartões é atualizado
 
 #### Scenario: Fechar sem salvar
 - **WHEN** o modal está aberto e a pessoa clica no X ou aperta Esc
@@ -311,7 +304,7 @@ A Visão geral SHALL mostrar, abaixo do calendário, o card "Orçamento" com as 
 - **THEN** os valores, as porcentagens e o tamanho das barras não aparecem
 
 ### Requirement: Card Metas na Visão geral
-A aba "Visão geral" SHALL mostrar o card "Metas" abaixo do card "Orçamento". Ele MUST NOT mudar com o seletor de mês nem com o filtro de tipo. Sem nenhuma meta, SHALL explicar para que serve e oferecer criar a primeira.
+A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "Gastos por categoria". Ele MUST NOT mudar com o seletor de mês nem com o filtro de tipo. Sem nenhuma meta, SHALL explicar para que serve e oferecer criar a primeira.
 
 #### Scenario: Trocar o mês
 - **WHEN** a pessoa troca o Período para outro mês
@@ -484,3 +477,11 @@ Com um limite para o total de gastos, o card de totais SHALL marcar esse limite 
 #### Scenario: Sem limite definido
 - **WHEN** a pessoa não definiu limite para o total
 - **THEN** a barra aparece sem o risco e sem a frase
+
+### Requirement: Cards da coluna lateral
+Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: mini gráfico de evolução dos meses com seletor 3m/6m/12m (receita com a parte gasta preenchida e investimento ao lado; clicar num mês escolhe o Período), o card "Gastos por categoria" e o card "Metas". A Visão geral MUST NOT ter cards de fatura do mês nem de últimas transações: a fatura fica na aba "Cartões" e no calendário, e as transações, na aba "Transações".
+
+#### Scenario: Cards da coluna
+- **WHEN** a pessoa abre a Visão geral
+- **THEN** a coluna lateral mostra "Evolução", "Gastos por categoria" e "Metas", nesta ordem
+- **AND** não aparecem os cards "Fatura" e "Últimas transações"

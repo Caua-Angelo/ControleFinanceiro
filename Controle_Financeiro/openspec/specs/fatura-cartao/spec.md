@@ -7,7 +7,7 @@ Definir o que entra na fatura de cada mês e como as parcelas já pagas aparecem
 ## Requirements
 
 ### Requirement: Fatura com o valor cheio
-A fatura do mês SHALL somar as compras no cartão daquela fatura e todas as parcelas que vencem no mês, pagas ou não. O mesmo valor MUST aparecer na aba "Cartões", no total por cartão, no gráfico por mês e na fatura da Visão geral.
+A fatura do mês SHALL somar as compras no cartão daquela fatura e todas as parcelas que vencem no mês, pagas ou não. O mesmo valor MUST aparecer na aba "Cartões", no total por cartão, no gráfico por mês e no calendário.
 
 #### Scenario: Marcar uma parcela como paga
 - **WHEN** a fatura de dezembro é de R$ 500,00 e a pessoa marca como paga uma parcela de R$ 100,00 desse mês
@@ -48,7 +48,7 @@ O app SHALL calcular o dia de pagamento de cada fatura: o dia de vencimento do c
 - **THEN** o dia de pagamento continua 24/06/2027
 
 ### Requirement: Dia de pagamento na Fatura do mês
-A fatura da Visão geral e o extrato da aba "Cartões" SHALL mostrar o dia de pagamento de cada cartão. Quando ele for diferente do vencimento, o extrato SHALL mostrar também o vencimento original e o motivo.
+O extrato da aba "Cartões" SHALL mostrar o dia de pagamento de cada cartão. Quando ele for diferente do vencimento, o extrato SHALL mostrar também o vencimento original e o motivo.
 
 #### Scenario: Data adiada
 - **WHEN** a pessoa abre no extrato a fatura de outubro de 2026 de um cartão que vence no dia 10

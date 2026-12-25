@@ -41,18 +41,6 @@ Um nome longo (cartão ou transação) SHALL quebrar apenas entre palavras ou se
 - **THEN** a linha tem a mesma altura das outras e o nome do cartão aparece cortado com reticências
 - **AND** o nome completo aparece ao passar o mouse sobre ele
 
-### Requirement: Colunas do Resumo sem espaço vazio
-No computador, o Resumo SHALL mostrar Evolução financeira e Últimas transações lado a lado, cada uma com metade da largura e a mesma altura, sem área branca vazia em nenhum dos dois cards, e Fatura do mês abaixo, na largura toda. No celular, os cards SHALL ficar um embaixo do outro.
-
-#### Scenario: Evolução e Últimas transações lado a lado
-- **WHEN** o usuário abre o Resumo numa tela de 1440px
-- **THEN** Evolução financeira e Últimas transações têm a mesma largura, começam e terminam na mesma altura
-- **AND** Fatura do mês aparece abaixo dos dois, na largura toda
-
-#### Scenario: Mais transações do que cabem no card
-- **WHEN** a lista de Últimas transações é mais alta que o card Evolução financeira
-- **THEN** a lista rola dentro do card de Últimas transações, e nenhum dos dois cards fica com bloco branco vazio
-
 ### Requirement: Gráfico de evolução com receita e despesa na mesma coluna
 O gráfico Evolução financeira SHALL mostrar, por mês, uma coluna só para receita e despesa: a altura da coluna é a receita, e o vermelho da despesa cobre, a partir da base, só a parte da receita que foi gasta. O Saldo acumulado MUST NOT aparecer no gráfico, na legenda nem na dica ao passar o mouse.
 
