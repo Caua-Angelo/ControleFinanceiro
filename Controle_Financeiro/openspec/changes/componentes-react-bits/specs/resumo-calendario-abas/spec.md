@@ -8,6 +8,10 @@ O card "Evolução · N meses" da Visão geral SHALL mostrar uma linha com o gas
 - **THEN** o card mostra os números de outubro, e o Período continua o mesmo
 - **AND** ao tirar o mouse, o card volta ao mês escolhido
 
+#### Scenario: Nome de todos os meses
+- **WHEN** o usuário vê a linha em 3, 6 ou 12 meses, no computador ou num celular de 360px
+- **THEN** o nome de cada mês do gráfico aparece embaixo do seu ponto, sem um cobrir o outro, com o mês marcado em destaque
+
 #### Scenario: Escolher o mês
 - **WHEN** o usuário arrasta o dedo até novembro de 2026 e solta
 - **THEN** o Período muda para novembro de 2026

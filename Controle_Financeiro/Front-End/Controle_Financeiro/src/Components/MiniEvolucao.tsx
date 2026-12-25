@@ -110,8 +110,10 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               width={600}
               showGrid={false}
               showDelta={false}
-              className="p-0! shadow-none! [&_[data-measure]]:text-[26px]"
+              showRange={false}
+              className="p-0! shadow-none! [&_[data-measure]]:text-[26px] [&_[data-stamp]]:hidden"
             />
+            <NomesDosMeses chaves={meses.map(({ chave }) => chave)} marcado={mes.chave} />
           </div>
 
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-borda pt-3 text-xs text-texto-suave">
@@ -128,6 +130,25 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
         </>
       )}
     </section>
+  );
+}
+
+/** Todos os meses do gráfico, cada um embaixo do seu ponto na linha. O leitor de tela já ouve o mês na própria linha. */
+function NomesDosMeses({ chaves, marcado }: { chaves: string[]; marcado: string }) {
+  // Com meses futuros a lista pode passar de 12: a letra diminui para todos caberem a partir de 360px.
+  const tamanho = chaves.length > 12 ? "text-[9px]" : chaves.length > 7 ? "text-[11px]" : "text-xs";
+  return (
+    <div aria-hidden="true" data-testid="meses-da-linha" className={`pointer-events-none relative -mt-5 h-5 leading-5 ${tamanho}`}>
+      {chaves.map((chave, i) => (
+        <span
+          key={chave}
+          style={{ left: `${chaves.length === 1 ? 50 : (i / (chaves.length - 1)) * 100}%` }}
+          className={`absolute -translate-x-1/2 rounded-md px-0.5 ${chave === marcado ? "bg-abismo font-semibold text-white" : "text-texto-suave"}`}
+        >
+          {dayjs(`${chave}-01`).locale("pt-br").format("MMM")}
+        </span>
+      ))}
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MiniEvolucao } from "./MiniEvolucao";
@@ -82,6 +83,20 @@ describe("MiniEvolucao", () => {
 
     rerender(card("2027-01"));
     expect(screen.getByRole("slider", { name: "Gastos de janeiro de 2027" })).toHaveAttribute("aria-valuemax", "2");
+  });
+
+  it.each([6, 12, 16])("mostra o nome de todos os meses do gráfico, com o marcado em destaque (%i meses)", (quantidade) => {
+    const chaves = Array.from({ length: quantidade }, (_, i) => dayjs("2026-11-01").subtract(quantidade - 1 - i, "month").format("YYYY-MM"));
+    render(
+      <MiniEvolucao dados={chaves.map((chave) => ({ ...MESES[0], chave }))} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />,
+    );
+
+    const nomes = [...screen.getByTestId("meses-da-linha").children] as HTMLElement[];
+    expect(nomes).toHaveLength(quantidade);
+    expect(nomes.slice(-3).map((nome) => nome.textContent)).toEqual(["set", "out", "nov"]);
+    expect(nomes.filter((nome) => nome.classList.contains("bg-abismo")).map((nome) => nome.textContent)).toEqual(["nov"]);
+    expect(nomes[0].style.left).toBe("0%");
+    expect(nomes.at(-1)!.style.left).toBe("100%");
   });
 
   it("troca entre 3, 6 e 12 meses", async () => {
