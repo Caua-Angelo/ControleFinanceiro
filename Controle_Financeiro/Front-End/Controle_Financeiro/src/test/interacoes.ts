@@ -16,3 +16,6 @@ export async function segurar(botao: HTMLElement, aconteceu: () => void) {
   await waitFor(aconteceu, { timeout: 3000 });
   fireEvent.pointerUp(botao, { pointerId: 1 });
 }
+
+/** Os gráficos de barras (aba Cartões e gráfico expandido) são baixados à parte, então demoram um instante para aparecer. */
+export const esperarGraficos = () => waitFor(() => expect(screen.queryByText("Carregando...")).not.toBeInTheDocument());

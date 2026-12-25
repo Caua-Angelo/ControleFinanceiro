@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React, { cloneElement, type ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { esperarGraficos } from "../test/interacoes";
 
 // No jsdom o ResponsiveContainer mede 0px e não desenha nada; aqui ele passa um tamanho fixo e as barras
 // aparecem sem animação, para o teste conseguir medir a largura delas.
@@ -37,6 +38,7 @@ async function abrirGraficoExpandido() {
   );
   await screen.findByRole("tab", { name: /^Cartões · / });
   fireEvent.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+  await esperarGraficos();
 }
 
 describe("gráfico Evolução financeira", () => {

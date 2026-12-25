@@ -16,7 +16,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarExcel } from "../Utils/exportarExcel";
 import { formatarValor } from "../Utils/formatarValor";
-import { escolherTipo, segurar } from "../test/interacoes";
+import { esperarGraficos, escolherTipo, segurar } from "../test/interacoes";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
@@ -102,6 +102,7 @@ async function renderizar(rota = "/") {
     </MemoryRouter>,
   );
   await screen.findByRole("tab", { name: /^Cartões · / });
+  await esperarGraficos();
   return user;
 }
 
@@ -167,6 +168,7 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    await esperarGraficos();
     expect(screen.getByTestId("total-fatura")).toHaveTextContent(/R\$\s1\.210,15/);
     expect(screen.getByTestId("total-pago-fatura")).toHaveTextContent(/R\$\s1\.000,00 em parcelas já pagas/);
   });
@@ -206,6 +208,7 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
 
     await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await esperarGraficos();
     const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
     expect(within(modal).getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
 
@@ -227,6 +230,7 @@ describe("Resumo com abas", () => {
   it("com o seletor do De aberto, o Esc fecha só o seletor e o modal continua aberto", async () => {
     const user = await renderizar();
     await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await esperarGraficos();
 
     await user.click(document.getElementById("evolucao-de") as HTMLElement);
     expect(screen.getByRole("dialog", { name: "Escolher mês e ano" })).toBeInTheDocument();
@@ -244,6 +248,7 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await esperarGraficos();
     const modal = () => screen.getByRole("dialog", { name: "Evolução financeira" });
     const colunas = () => within(within(modal()).getByTestId("meses-evolucao")).getAllByRole("button");
     // Abre com os meses do mini card: julho/2026 até janeiro/2027 (última parcela futura).

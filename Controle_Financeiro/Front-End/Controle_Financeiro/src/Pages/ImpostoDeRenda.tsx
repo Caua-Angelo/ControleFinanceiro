@@ -61,7 +61,7 @@ export function ImpostoDeRenda() {
   if (conta && anosDoImposto(conta.dados).length > 0) return <Resumo {...conta} />;
 
   return (
-    <Pagina>
+    <Pagina className={conta || falhou ? "" : "min-h-screen"}>
       <Entrada>
         <section className={CLASSE_CARD}>
           <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>

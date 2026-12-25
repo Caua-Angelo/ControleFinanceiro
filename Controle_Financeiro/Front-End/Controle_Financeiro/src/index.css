@@ -41,6 +41,11 @@ body,
   width: 100%;
 }
 
+/* Enquanto uma tela é baixada, aparece o azul do fundo em vez de branco. */
+body {
+  background-color: var(--color-oceano);
+}
+
 /* Área de toque de pelo menos 40x40px para botões e links pequenos (celular), sem mudar o desenho deles. */
 @utility alvo-toque {
   position: relative;
