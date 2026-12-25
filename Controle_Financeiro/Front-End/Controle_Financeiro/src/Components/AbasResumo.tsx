@@ -60,7 +60,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
             tabIndex={selecionada ? 0 : -1}
             onClick={() => onTrocar(aba.id)}
             onKeyDown={(evento) => aoTeclar(evento, indice)}
-            className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold sm:flex-none sm:text-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4 ${
+            className={`flex-1 basis-[45%] whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold sm:flex-none sm:basis-auto sm:text-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4 ${
               selecionada ? "bg-abismo text-white shadow-sm" : "text-texto-suave hover:bg-white hover:text-abismo"
             }`}
           >

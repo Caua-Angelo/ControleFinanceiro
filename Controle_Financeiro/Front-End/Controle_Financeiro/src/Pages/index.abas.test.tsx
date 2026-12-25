@@ -122,6 +122,26 @@ afterEach(() => {
 });
 
 describe("Resumo com abas", () => {
+  it("abre a Análise pela URL, com 3, 6 e 12 meses no lugar dos filtros", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([
+      ...transacoes,
+      { ...base, id: 90, descricao: "Mercado", valor: 300, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-06-09T00:00:00" },
+    ]);
+    const user = await renderizar("/?aba=analise");
+
+    expect(screen.getByRole("tab", { name: "Análise" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText(/de jun\/26 a nov\/26/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo de lançamento")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "3 meses" }));
+    expect(screen.getByText(/de set\/26 a nov\/26/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    expect(screen.getByLabelText("Tipo de lançamento")).toBeInTheDocument();
+  });
+
   // O atalho fica na barra de cima (layout.tsx), que não faz parte desta página.
   it("não mostra Versão entre os filtros da Visão geral", async () => {
     await renderizar();
@@ -173,10 +193,10 @@ describe("Resumo com abas", () => {
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
   });
 
-  it("tem só três abas e o link antigo da aba Evolução cai na Visão geral", async () => {
+  it("tem quatro abas e o link antigo da aba Evolução cai na Visão geral", async () => {
     await renderizar("/?aba=evolucao");
 
-    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.replace(/\s/g, " "))).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210"]);
+    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.replace(/\s/g, " "))).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210", "Análise"]);
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("tab", { name: "Evolução" })).not.toBeInTheDocument();
   });

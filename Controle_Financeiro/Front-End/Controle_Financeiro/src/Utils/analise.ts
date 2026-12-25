@@ -1,0 +1,196 @@
+import dayjs from "dayjs";
+
+import type { CartaoResponse } from "../Services/CartaoService";
+import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import { totaisDoMes, type TotaisDoMes } from "./historicoTotais";
+import { lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { despesasDoPeriodo, type Despesa } from "./orcamento";
+
+export type MesesDaAnalise = 3 | 6 | 12;
+
+export interface Medias {
+  receitas: number;
+  despesas: number;
+  investimentos: number;
+  saldo: number;
+}
+
+export interface CategoriaNaAnalise {
+  categoriaId: number;
+  total: number;
+  media: number;
+  /** Parte do total, em %. */
+  percentual: number;
+}
+
+export interface MudancaDaCategoria {
+  categoriaId: number;
+  /** Gasto no último mês fechado. */
+  ultimo: number;
+  /** Média dos outros meses do período. */
+  media: number;
+  diferenca: number;
+}
+
+export interface GastoRepetido {
+  descricao: string;
+  meses: number;
+  /** Média nos meses em que apareceu. */
+  media: number;
+}
+
+export interface GrupoSomado {
+  nome: string;
+  total: number;
+  percentual: number;
+}
+
+export interface Analise {
+  /** Um item por mês fechado, do mais antigo ao mais novo. */
+  meses: TotaisDoMes[];
+  medias: Medias;
+  /** Médias do período anterior de mesmo tamanho; nulo quando o histórico não cobre ele todo. */
+  anteriores: Medias | null;
+  despesas: Despesa[];
+  categorias: CategoriaNaAnalise[];
+  mudancas: MudancaDaCategoria[];
+  repetidos: GastoRepetido[];
+  formasDePagar: GrupoSomado[];
+  investimentosPorCategoria: GrupoSomado[];
+  ativos: GrupoSomado[];
+}
+
+const reais = (centavos: number) => Math.round(centavos) / 100;
+const centavos = (valor: number) => Math.round(valor * 100);
+const semAcento = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
+function medias(meses: TotaisDoMes[]): Medias {
+  const media = (campo: keyof Medias) => reais(meses.reduce((soma, mes) => soma + centavos(mes[campo]), 0) / meses.length);
+  return { receitas: media("receitas"), despesas: media("despesas"), investimentos: media("investimentos"), saldo: media("saldo") };
+}
+
+/** Soma por nome, sem diferenciar maiúsculas e acentos, da maior para a menor. */
+function somarPorNome(itens: Array<{ nome: string; valor: number }>): GrupoSomado[] {
+  const grupos = new Map<string, { nome: string; soma: number }>();
+  for (const { nome, valor } of itens) {
+    const grupo = grupos.get(semAcento(nome)) ?? { nome: nome.trim(), soma: 0 };
+    grupo.soma += centavos(valor);
+    grupos.set(semAcento(nome), grupo);
+  }
+  const total = [...grupos.values()].reduce((soma, grupo) => soma + grupo.soma, 0);
+  return [...grupos.values()]
+    .filter((grupo) => grupo.soma > 0)
+    .map((grupo) => ({ nome: grupo.nome, total: reais(grupo.soma), percentual: (grupo.soma / total) * 100 }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+function somarPorCategoria(despesas: Despesa[]) {
+  const somas = new Map<number, number>();
+  for (const { categoriaId, valor } of despesas) somas.set(categoriaId, (somas.get(categoriaId) ?? 0) + centavos(valor));
+  return somas;
+}
+
+/**
+ * Hábitos dos últimos `quantidade` meses fechados: o mês de `hoje` fica fora, porque ainda está incompleto e puxaria a
+ * média para baixo. Meses antes do primeiro lançamento não contam. Nulo quando não há mês fechado com lançamento.
+ */
+export function analisar(
+  transacoes: TransacaoComCartao[],
+  compras: CompraParceladaResponse[],
+  cartoes: CartaoResponse[],
+  quantidade: MesesDaAnalise,
+  hoje: dayjs.Dayjs,
+): Analise | null {
+  const chaves = transacoes.flatMap((t) => mesCompetenciaTransacao(t, cartoes)?.format("YYYY-MM") ?? []);
+  const comGasto = mesesComDespesa(transacoes, compras, cartoes);
+  chaves.push(...comGasto);
+  if (chaves.length === 0) return null;
+  const primeiroMes = menorChave(chaves);
+
+  const janela = (recuo: number) => Array.from({ length: quantidade }, (_, i) => hoje.startOf("month").subtract(recuo + quantidade - i, "month").format("YYYY-MM"));
+  const totais = (chave: string) => totaisDoMes(transacoes, compras, cartoes, "todos", chave);
+
+  const doPeriodo = janela(0).filter((chave) => chave >= primeiroMes);
+  if (doPeriodo.length === 0) return null;
+  const meses = doPeriodo.map(totais);
+
+  const despesasPorMes = doPeriodo.map((chave) => despesasDoPeriodo(transacoes, compras, cartoes, chave));
+  const despesas = despesasPorMes.flat();
+  const totalDespesas = despesas.reduce((soma, d) => soma + centavos(d.valor), 0);
+
+  const categorias = [...somarPorCategoria(despesas)]
+    .filter(([, soma]) => soma > 0)
+    .map(([categoriaId, soma]) => ({ categoriaId, total: reais(soma), media: reais(soma / meses.length), percentual: (soma / totalDespesas) * 100 }))
+    .sort((a, b) => b.total - a.total || a.categoriaId - b.categoriaId);
+
+  const anterioresChaves = janela(quantidade);
+  const anteriores = comGasto.length > 0 && menorChave(comGasto) <= anterioresChaves[0] ? medias(anterioresChaves.map(totais)) : null;
+
+  const noUltimo = somarPorCategoria(despesasPorMes[despesasPorMes.length - 1]);
+  const antes = somarPorCategoria(despesasPorMes.slice(0, -1).flat());
+  const mudancas =
+    meses.length < 2
+      ? []
+      : categorias
+          .map(({ categoriaId }) => {
+            const ultimo = noUltimo.get(categoriaId) ?? 0;
+            const media = (antes.get(categoriaId) ?? 0) / (meses.length - 1);
+            return { categoriaId, ultimo: reais(ultimo), media: reais(media), diferenca: reais(ultimo - media) };
+          })
+          .filter((mudanca) => mudanca.diferenca !== 0)
+          .sort((a, b) => Math.abs(b.diferenca) - Math.abs(a.diferenca));
+
+  const investimentos = transacoes.filter(
+    (t) => t.finalidadeCategoria === Finalidade.Investimento && doPeriodo.includes(lerData(t.data)?.format("YYYY-MM") ?? ""),
+  );
+
+  return {
+    meses,
+    medias: medias(meses),
+    anteriores,
+    despesas,
+    categorias,
+    mudancas,
+    repetidos: gastosRepetidos(despesasPorMes),
+    formasDePagar: somarPorNome(despesas.map((d) => ({ nome: d.cartao ?? "Sem cartão", valor: d.valor }))),
+    investimentosPorCategoria: somarPorNome(investimentos.map((t) => ({ nome: t.categoriaDescricao, valor: t.valor }))),
+    ativos: somarPorNome(investimentos.map((t) => ({ nome: t.descricao, valor: t.valor }))),
+  };
+}
+
+const menorChave = (chaves: string[]) => chaves.reduce((menor, chave) => (chave < menor ? chave : menor));
+
+/** Meses ("YYYY-MM") em que alguma despesa conta: o da fatura, na compra no cartão, e o do vencimento, na parcela. */
+function mesesComDespesa(transacoes: TransacaoComCartao[], compras: CompraParceladaResponse[], cartoes: CartaoResponse[]): string[] {
+  const comuns = transacoes
+    .filter((t) => t.tipo === TipoTransacao.Despesa && t.finalidadeCategoria !== Finalidade.Investimento)
+    .map((t) => mesCompetenciaTransacao(t, cartoes));
+  const parcelas = compras.flatMap((compra) => (compra.parcelas ?? []).map((parcela) => lerData(parcela.dataVencimento)));
+  return [...comuns, ...parcelas].flatMap((data) => data?.format("YYYY-MM") ?? []);
+}
+
+/** Mesma descrição em pelo menos 3 meses e em metade do período. Parcela não entra: ela tem data para acabar. */
+function gastosRepetidos(despesasPorMes: Despesa[][]): GastoRepetido[] {
+  const minimo = Math.max(3, Math.ceil(despesasPorMes.length / 2));
+  const grupos = new Map<string, { descricao: string; meses: Set<number>; soma: number }>();
+  despesasPorMes.forEach((despesas, mes) => {
+    for (const { descricao, valor, parcela } of despesas) {
+      if (parcela) continue;
+      const grupo = grupos.get(semAcento(descricao)) ?? { descricao: descricao.trim(), meses: new Set(), soma: 0 };
+      grupo.meses.add(mes);
+      grupo.soma += centavos(valor);
+      grupos.set(semAcento(descricao), grupo);
+    }
+  });
+  return [...grupos.values()]
+    .filter((grupo) => grupo.meses.size >= minimo)
+    .map((grupo) => ({ descricao: grupo.descricao, meses: grupo.meses.size, media: reais(grupo.soma / grupo.meses.size) }))
+    .sort((a, b) => b.media - a.media);
+}
