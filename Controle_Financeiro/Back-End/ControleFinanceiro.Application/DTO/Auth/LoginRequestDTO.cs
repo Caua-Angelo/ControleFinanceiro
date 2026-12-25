@@ -6,5 +6,5 @@ using System.Threading.Tasks;
 
 namespace ControleFinanceiro.Application.DTO.Auth
 {
-    public record LoginRequestDto(string Email, string Senha);
+    public record LoginRequestDto(string Email, string Senha, bool ManterConectado = false);
 }

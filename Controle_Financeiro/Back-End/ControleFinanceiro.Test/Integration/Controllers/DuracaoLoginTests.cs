@@ -34,6 +34,27 @@ public class DuracaoLoginTests : IClassFixture<CustomWebApplicationFactory>
         (await ListarCategoriasAsync(client, ComVencimento(token, agora.AddMinutes(-10)))).Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory]
+    [InlineData("""{"email":"PRAZO","senha":"senha1234","manterConectado":true}""", 30)]
+    [InlineData("""{"email":"PRAZO","senha":"senha1234","manterConectado":false}""", 2)]
+    [InlineData("""{"email":"PRAZO","senha":"senha1234"}""", 2)]
+    public async Task LoginValeOPrazoDaOpcaoManterConectado(string corpo, int dias)
+    {
+        var client = _factory.CreateClient();
+        var email = $"{Guid.NewGuid():N}@teste.com";
+        await client.PostAsJsonAsync("/api/auth/register",
+            new { Nome = "Ana", DataNascimento = "1996-01-01", Email = email, Senha = "senha1234" });
+
+        var resposta = await client.PostAsync("/api/auth/login",
+            new StringContent(corpo.Replace("PRAZO", email), Encoding.UTF8, "application/json"));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        var token = (await resposta.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString()!;
+        new JwtSecurityTokenHandler().ReadJwtToken(token).ValidTo
+            .Should().BeCloseTo(DateTime.UtcNow.AddDays(dias), TimeSpan.FromMinutes(1));
+        (await ListarCategoriasAsync(client, token)).Should().Be(HttpStatusCode.OK);
+    }
+
     private static async Task<HttpStatusCode> ListarCategoriasAsync(HttpClient client, string jwt)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/categorias");

@@ -1,10 +1,11 @@
 import { api } from "./ApiService";
 import { definirEmailPendente } from "../Utils/emailPendente";
 
-export async function login(email: string, senha: string) {
+export async function login(email: string, senha: string, manterConectado = false) {
   const response = await api.post("/auth/login", {
     email,
     senha,
+    manterConectado,
   });
 
   const token = response.data.token;

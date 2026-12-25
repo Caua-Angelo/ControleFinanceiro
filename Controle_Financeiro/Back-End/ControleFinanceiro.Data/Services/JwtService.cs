@@ -13,6 +13,9 @@ namespace ControleFinanceiro.Infra.Data.Services
         /// <summary>Quanto tempo o login vale, contado da entrada. Trocar a senha ou o e-mail encerra antes.</summary>
         public static readonly TimeSpan Validade = TimeSpan.FromDays(2);
 
+        /// <summary>Prazo de quem marcou "Manter conectado por 30 dias". O uso não renova nenhum dos dois.</summary>
+        public static readonly TimeSpan ValidadeManterConectado = TimeSpan.FromDays(30);
+
         //Nota: estou deixando esses comentários porquê ainda estou aprendendo sobre JWT e achei importante entender cada passo do processo de geração do token
         private readonly IConfiguration _config;
 
@@ -22,7 +25,7 @@ namespace ControleFinanceiro.Infra.Data.Services
         {
             _config = config;
         }
-        public string GenerateToken(Usuario usuario)
+        public string GenerateToken(Usuario usuario, bool manterConectado)
         {
             // transforma a chave secreta do appsettings em um objeto
             // que o JWT entende — sem ela ninguém consegue assinar um token válido
@@ -51,12 +54,12 @@ namespace ControleFinanceiro.Infra.Data.Services
             // monta o token com todas as informações:
             // issuer  — quem emitiu (a API)
             // audience — pra quem foi emitido (o frontend)
-            // expires  — expira no prazo de Validade; depois disso o usuário precisa logar de novo
+            // expires  — expira no prazo escolhido na entrada; depois disso o usuário precisa logar de novo
             var token = new JwtSecurityToken(
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.Add(Validade),
+                expires: DateTime.UtcNow.Add(manterConectado ? ValidadeManterConectado : Validade),
                 signingCredentials: credentials
             );
 

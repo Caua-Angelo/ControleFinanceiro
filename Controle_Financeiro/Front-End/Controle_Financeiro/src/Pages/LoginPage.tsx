@@ -9,6 +9,7 @@ import axios from "axios";
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [manterConectado, setManterConectado] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
+      await login(email, password, manterConectado);
       navigate("/transacao");
     } catch (error) {
       const passouDoLimite = axios.isAxiosError(error) && error.response?.status === 429;
@@ -70,7 +71,16 @@ export function LoginPage() {
               className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />
-            <div className="mt-1 text-right">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <label className="alvo-toque flex cursor-pointer items-center gap-2 text-sm text-abismo">
+                <input
+                  type="checkbox"
+                  checked={manterConectado}
+                  onChange={(e) => setManterConectado(e.target.checked)}
+                  className="h-5 w-5 shrink-0 accent-tinta"
+                />
+                Manter conectado por 30 dias
+              </label>
               <button
                 type="button"
                 onClick={() => navigate("/esqueci-senha")}

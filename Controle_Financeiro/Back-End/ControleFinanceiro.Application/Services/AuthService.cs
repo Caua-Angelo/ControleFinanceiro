@@ -37,7 +37,7 @@ namespace ControleFinanceiro.Application.Services
             if (usuario is null || !BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.HashSenha))
                 throw new NaoAutorizadoException("Credenciais inválidas.");
 
-            var token = _jwtService.GenerateToken(usuario);
+            var token = _jwtService.GenerateToken(usuario, dto.ManterConectado);
             return new LoginResponseDto(token, usuario.EmailConfirmadoEm is not null || !_confirmacaoEmail.Obrigatoria);
         }
 

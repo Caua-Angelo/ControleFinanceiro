@@ -39,6 +39,24 @@ describe("LoginPage", () => {
     await waitFor(() => expect(erro).toHaveBeenLastCalledWith(aviso));
   });
 
+  it.each([false, true])("manter conectado começa desmarcado e chega ao login como %s", async (marcar) => {
+    vi.mocked(login).mockResolvedValueOnce("jwt");
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    const opcao = screen.getByRole("checkbox", { name: "Manter conectado por 30 dias" });
+    expect(opcao).not.toBeChecked();
+
+    if (marcar) await userEvent.click(opcao);
+    await userEvent.type(screen.getByPlaceholderText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByPlaceholderText("••••••••"), "senha1234");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(login).toHaveBeenLastCalledWith("ana@teste.com", "senha1234", marcar));
+  });
+
   it("mostra o logo e o nome Octapod no topo", () => {
     render(
       <MemoryRouter>

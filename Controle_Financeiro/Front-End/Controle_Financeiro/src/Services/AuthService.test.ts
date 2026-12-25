@@ -44,6 +44,18 @@ describe("AuthService: confirmação de e-mail", () => {
     expect(lerEmailPendente()).toBe(pendente);
   });
 
+  it.each([
+    [undefined, false],
+    [false, false],
+    [true, true],
+  ])("login com manter conectado %s envia %s para a API", async (escolha, enviado) => {
+    post.mockResolvedValue({ data: { token: "jwt" } });
+
+    await login("ana@teste.com", "senha1234", escolha);
+
+    expect(post).toHaveBeenCalledWith("/auth/login", { email: "ana@teste.com", senha: "senha1234", manterConectado: enviado });
+  });
+
   it("sair apaga o token e o aviso de e-mail pendente", async () => {
     post.mockResolvedValue({ data: { token: "jwt", emailConfirmado: false } });
     await login("ana@teste.com", "senha1234");
