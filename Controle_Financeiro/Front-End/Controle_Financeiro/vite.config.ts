@@ -2,6 +2,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { adiantarResumo } from "./ferramentas/adiantarResumo.ts";
+import { conectarNaApi } from "./ferramentas/conectarNaApi.ts";
 import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo.ts";
 import { arquivoDeVersao } from "./ferramentas/versao.ts";
 
@@ -10,6 +12,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     arquivoDeVersao(),
+    adiantarResumo(),
+    conectarNaApi(),
     metaPoliticaDeConteudo(),
   ],
   test: {

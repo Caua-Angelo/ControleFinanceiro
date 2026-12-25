@@ -1,20 +1,23 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
-import Inicial from "./Pages/index.tsx";
 import { RedirecionaTransacao } from "./routes/RedirecionaTransacao";
 import Layout from "./Components/layout.tsx";
 import { LoginPage } from "./Pages/LoginPage.tsx";
 import { PrivateRoute } from "./routes/PrivateRoute";
 import { Toaster } from "react-hot-toast";
-import { RegisterPage } from "./Pages/RegisterPage.tsx";
-import Cartao from "./Pages/Cartao.tsx";
-import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
-import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
-import { ConfirmarEmailPage } from "./Pages/ConfirmarEmailPage.tsx";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
-import { ImpostoDeRenda } from "./Pages/ImpostoDeRenda.tsx";
-import { Perfil } from "./Pages/Perfil.tsx";
-import { VersaoPage } from "./Pages/VersaoPage.tsx";
 import { useTelaPequena } from "./Utils/useTelaPequena";
+
+// Cada tela é baixada quando é aberta; o Resumo, junto com a página (ferramentas/adiantarResumo.ts). O login, o cabeçalho e a página não encontrada são pequenos e vêm no primeiro arquivo.
+const Inicial = lazy(() => import("./Pages/index.tsx"));
+const RegisterPage = lazy(async () => ({ default: (await import("./Pages/RegisterPage.tsx")).RegisterPage }));
+const Cartao = lazy(() => import("./Pages/Cartao.tsx"));
+const EsqueciSenhaPage = lazy(async () => ({ default: (await import("./Pages/EsqueciSenhaPage.tsx")).EsqueciSenhaPage }));
+const RedefinirSenhaPage = lazy(async () => ({ default: (await import("./Pages/RedefinirSenhaPage.tsx")).RedefinirSenhaPage }));
+const ConfirmarEmailPage = lazy(async () => ({ default: (await import("./Pages/ConfirmarEmailPage.tsx")).ConfirmarEmailPage }));
+const ImpostoDeRenda = lazy(async () => ({ default: (await import("./Pages/ImpostoDeRenda.tsx")).ImpostoDeRenda }));
+const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx")).Perfil }));
+const VersaoPage = lazy(async () => ({ default: (await import("./Pages/VersaoPage.tsx")).VersaoPage }));
 
 // Espaço do topo até logo abaixo do cabeçalho no celular.
 const ABAIXO_DO_CABECALHO = 72;
@@ -24,6 +27,7 @@ function App() {
 
   return (
     <Router>
+      <Suspense fallback={null}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -59,6 +63,7 @@ function App() {
         />
         <Route path="*" element={<NaoEncontradaPage />} />
       </Routes>
+      </Suspense>
       {/* Os avisos não cobrem o menu nem, no celular, o "Salvar" dos modais, e os cliques passam através deles. */}
       <Toaster
         position={telaPequena ? "top-center" : "bottom-right"}

@@ -12,7 +12,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { erroDaApi } from "../test/erroDaApi";
-import { escolherTipo } from "../test/interacoes";
+import { esperarGraficos, escolherTipo } from "../test/interacoes";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -109,7 +109,10 @@ async function renderizarTela(aba: Aba = "visao-geral") {
   // Espera os dados carregarem (a aba Cartões passa a mostrar o total da fatura).
   await esperarCarregar();
 
-  if (aba === "evolucao") await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+  if (aba === "evolucao") {
+    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await esperarGraficos();
+  }
 
   return user;
 }
@@ -118,6 +121,7 @@ const modalEvolucao = () => screen.getByTestId("modal-evolucao");
 
 async function esperarCarregar() {
   await screen.findByRole("tab", { name: /^Cartões · / });
+  await esperarGraficos();
 }
 
 async function abrirAba(user: ReturnType<typeof userEvent.setup>, nome: "Visão geral" | "Evolução" | "Transações" | RegExp) {
@@ -210,6 +214,7 @@ describe("Resumo financeiro: caracterização dos totais", () => {
     expect(valorIndicador("Saldo final")).toBe(brl(3350));
 
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
 
     expect(cabecalhoFatura()).toBe("dezembro de 2026");
     // 200 (cartão de novembro) + 150 (parcela de dezembro).
@@ -400,6 +405,7 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
 
     await escolherMes(user, 2027, "março");
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
 
     expect(cabecalhoFatura()).toBe("março de 2027");
     expect(totalFatura()).toBe(brl(200));
@@ -411,6 +417,7 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
 
     await escolherTodosOsMeses(user);
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
 
     expect(cabecalhoFatura()).toBe("dezembro de 2026");
     expect(totalFatura()).toBe(brl(350));
@@ -500,6 +507,7 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(selo("Transações")).toBeInTheDocument();
 
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
     expect(selo("Fatura do mês")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Fatura do mês" }).closest("section")).toHaveAttribute("data-variante", "escura");
   });
@@ -543,6 +551,7 @@ describe("Resumo financeiro: layout dos cards", () => {
 
     await user.keyboard("{Escape}");
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
     expect(screen.getByTestId("grafico-fatura")).toHaveClass("h-44");
   });
 
@@ -608,6 +617,7 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
     // A fatura acompanha o mês escolhido, como no seletor de Período.
     await user.keyboard("{Escape}");
     await abrirAba(user, /^Cartões/);
+    await esperarGraficos();
     expect(cabecalhoFatura()).toBe("novembro de 2026");
   });
 

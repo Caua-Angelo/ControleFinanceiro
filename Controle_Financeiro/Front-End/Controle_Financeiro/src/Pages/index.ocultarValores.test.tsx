@@ -10,6 +10,7 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { esperarGraficos } from "../test/interacoes";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -75,6 +76,7 @@ async function renderizar(rota = "/") {
     </MemoryRouter>,
   );
   await screen.findByRole("tab", { name: /^Cartões · / });
+  await esperarGraficos();
   return user;
 }
 
@@ -143,6 +145,7 @@ describe("Resumo com o olhinho fechado", () => {
     semValores(document.body);
 
     await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await esperarGraficos();
     const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
     within(within(modal).getByTestId("meses-evolucao")).getByRole("button", { name: "Ver dezembro de 2026" }).focus();
     await user.keyboard("{Enter}");
@@ -155,6 +158,7 @@ describe("Resumo com o olhinho fechado", () => {
     semValores(document.body);
 
     await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    await esperarGraficos();
     expect(screen.getByTestId("total-fatura")).toHaveTextContent("R$ ••••");
     semValores(document.body);
 

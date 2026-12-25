@@ -1,5 +1,5 @@
 import { Link, Outlet } from "react-router-dom";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { FundoAurora } from "./FundoAurora";
 import { Marca } from "./Marca";
@@ -79,7 +79,9 @@ export default function Layout() {
 
       {/* Conteúdo */}
       <main id="conteudo" tabIndex={-1} className="outline-none flex-1 p-4 md:p-6">
-        <Outlet />
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Footer */}

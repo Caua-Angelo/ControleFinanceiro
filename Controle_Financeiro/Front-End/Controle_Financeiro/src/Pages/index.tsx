@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import toast from "react-hot-toast";
 
@@ -46,8 +46,6 @@ import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
-import { CardEvolucao } from "../Components/CardEvolucao";
-import { CardFatura } from "../Components/CardFatura";
 import { Entrada } from "../Components/Entrada";
 import { FiltroTipo } from "../Components/FiltroTipo";
 import { FaixaTotais } from "../Components/FaixaTotais";
@@ -72,6 +70,14 @@ function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
   const mensagem = mensagemErroCarregar(error, mensagemPadrao);
   toast.error(mensagem, { id: mensagem });
 }
+
+// Os gráficos de barras usam uma biblioteca grande, que a Visão geral não precisa: ela é baixada depois que a tela abre.
+const baixarCardFatura = () => import("../Components/CardFatura");
+const baixarCardEvolucao = () => import("../Components/CardEvolucao");
+// Tempo para os cards terminarem de entrar antes de o aparelho processar a biblioteca.
+const ESPERA_DOS_GRAFICOS = 2000;
+const CardFatura = lazy(async () => ({ default: (await baixarCardFatura()).CardFatura }));
+const CardEvolucao = lazy(async () => ({ default: (await baixarCardEvolucao()).CardEvolucao }));
 
 const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
   "visao-geral": "Visão geral",
@@ -128,6 +134,7 @@ export default function RelatorioFinanceiro() {
 
   useTitulo(TITULO_DA_ABA[aba]);
 
+
   // Abaixo de 768px o calendário vira lista por dia.
   const telaCelular = useTelaPequena("(max-width: 767px)");
 
@@ -150,6 +157,13 @@ export default function RelatorioFinanceiro() {
 
   // Falso se alguma consulta falhou: a tela mostra o que chegou, mas um arquivo sairia incompleto. Nulo até a primeira resposta.
   const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
+
+  // Depois que os dados aparecem, os gráficos já ficam prontos para a aba Cartões e o modal. Uma falha aqui aparece ao abrir um deles.
+  useEffect(() => {
+    if (loading) return;
+    const espera = setTimeout(() => void Promise.all([baixarCardFatura(), baixarCardEvolucao()]).catch(() => {}), ESPERA_DOS_GRAFICOS);
+    return () => clearTimeout(espera);
+  }, [loading]);
 
   const [mesFaturaSelecionado, setMesFaturaSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
 
@@ -588,6 +602,7 @@ export default function RelatorioFinanceiro() {
 
         {aba === "cartoes" && (
           <Entrada>
+            <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-white p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
             <CardFatura
               cartoes={cartoes}
               faturasPorCartao={faturasPorCartao}
@@ -600,10 +615,11 @@ export default function RelatorioFinanceiro() {
               onParceladas={abrirParceladas}
               onGerenciarCartoes={() => navigate("/cartao")}
             />
+            </Suspense>
           </Entrada>
         )}
 
-        {aba === "analise" && loading && <p className="text-sm text-white">Carregando...</p>}
+        {aba === "analise" && loading && <p className="min-h-screen text-sm text-white">Carregando...</p>}
         {aba === "analise" && !loading && (
           <AnaliseGastos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} meses={mesesDaAnalise} dadosCompletos={dadosCompletos === true} />
         )}
@@ -640,6 +656,7 @@ export default function RelatorioFinanceiro() {
       )}
       {periodoExpandido && (
         <ModalEvolucao onFechar={() => setPeriodoExpandido(null)}>
+          <Suspense fallback={<div role="status" className="min-h-80 p-6 text-sm text-texto-suave">Carregando...</div>}>
           <CardEvolucao
             dadosPorMes={dadosExpandidos}
             controles={
@@ -656,6 +673,7 @@ export default function RelatorioFinanceiro() {
             mesDisponivel={mesDisponivel}
             telaPequena={telaPequena}
           />
+          </Suspense>
         </ModalEvolucao>
       )}
     </Pagina>
