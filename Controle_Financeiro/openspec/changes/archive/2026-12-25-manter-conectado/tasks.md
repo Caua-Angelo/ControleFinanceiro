@@ -15,4 +15,4 @@
 
 - [x] 3.1 Rodar os testes do back-end e os testes, lint e build do front-end, sem erros.
 - [x] 3.2 Conferir a tela de login no computador e no celular.
-- [ ] 3.3 Depois de publicado, o Cauã abre /versao para confirmar site e API no ar e entra de novo com a opção marcada no Chrome da rotina.
+- [x] 3.3 Depois de publicado, o Cauã abre /versao para confirmar site e API no ar e entra de novo com a opção marcada no Chrome da rotina.
