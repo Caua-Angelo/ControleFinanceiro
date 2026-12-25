@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
 
 import { CATEGORIAS_IMPOSTO, DADOS_IMPOSTO, lancamento } from "../test/dadosDoImposto";
-import { anoInicial, avisoDaCompra, avisosDoImposto, gastosMarcados, limitesDoAno, montarResumoImposto } from "./impostoDeRenda";
+import { anoInicial, avisoDaCompra, avisosDoImposto, gastosMarcados, juntarGastosIguais, limitesDoAno, montarResumoImposto, periodoDosGastos } from "./impostoDeRenda";
 
 const resumoDe = (ano: string) => montarResumoImposto(DADOS_IMPOSTO, CATEGORIAS_IMPOSTO, ano);
 
@@ -86,5 +86,25 @@ describe("limites por ano", () => {
     expect(limitesDoAno("2031").limites.educacao).toBe(3561.5);
     expect(avisosDoImposto(resumoDe("2031")).limites).toMatch(/declaração de 2026\. Confira na Receita se eles valem para a de 2032/);
     expect(avisosDoImposto(resumoDe("2025")).educacao).toBe("até R$ 3.561,50 por pessoa");
+  });
+});
+
+describe("juntarGastosIguais", () => {
+  const gastosDe = (...linhas: Array<[string, string]>) =>
+    montarResumoImposto(
+      { transacoes: linhas.map(([data, nome]) => lancamento(data, "Saúde", nome, 10)), compras: [], cartoes: [] },
+      [],
+      "2026",
+    ).gastos;
+
+  it("junta pelo nome, sem diferenciar maiúsculas, acentos e espaços nas pontas", () => {
+    const grupos = juntarGastosIguais(gastosDe(["2026-06-01", "Farmácia"], ["2026-07-01", "Dentista"], ["2026-12-01", " farmacia "]));
+
+    expect(grupos.map((grupo) => grupo.length)).toEqual([2, 1]);
+    expect(periodoDosGastos(grupos[0])).toBe("2 gastos, de jun a dez");
+  });
+
+  it("no mesmo mês, cita o mês uma vez", () => {
+    expect(periodoDosGastos(gastosDe(["2026-06-01", "Farmácia"], ["2026-06-20", "Farmácia"]))).toBe("2 gastos, em jun");
   });
 });

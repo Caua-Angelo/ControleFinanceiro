@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
-import { linhasDoRelatorio, periodosDoRelatorio, somar, type DadosDoResumo, type LinhaRelatorio } from "./relatorio";
+import { linhasDoRelatorio, periodosDoRelatorio, somar, type DadosDoResumo } from "./relatorio";
 
 interface Limites {
   /** Vendas de ações no mês até este valor têm lucro isento. */
@@ -132,6 +132,15 @@ export function montarResumoImposto(dados: DadosDoResumo, categorias: CategoriaR
   };
 }
 
+/** Junta os gastos com o mesmo nome, na ordem do primeiro de cada nome. */
+export const juntarGastosIguais = (gastos: GastoDedutivel[]) => agrupar(gastos, (gasto) => semAcento(gasto.descricao));
+
+/** "7 gastos, de jun a dez" ou "2 gastos, em jun". Os gastos vêm em ordem de data. */
+export function periodoDosGastos(gastos: GastoDedutivel[]) {
+  const [primeiro, ultimo] = [gastos[0], gastos[gastos.length - 1]].map(({ data }) => dayjs(data).locale("pt-br").format("MMM"));
+  return `${gastos.length} gastos, ${primeiro === ultimo ? `em ${primeiro}` : `de ${primeiro} a ${ultimo}`}`;
+}
+
 /** Só os gastos marcados, com os totais deles. */
 export function gastosMarcados(gastos: GastoDedutivel[], desmarcados: ReadonlySet<string>) {
   const marcados = gastos.filter((gasto) => !desmarcados.has(gasto.chave));
@@ -180,8 +189,8 @@ function nomeDoMes(mes: string) {
   return nome.charAt(0).toUpperCase() + nome.slice(1);
 }
 
-function agrupar(linhas: LinhaRelatorio[], chaveDe: (linha: LinhaRelatorio) => string): LinhaRelatorio[][] {
-  const grupos = new Map<string, LinhaRelatorio[]>();
+function agrupar<T>(linhas: T[], chaveDe: (linha: T) => string): T[][] {
+  const grupos = new Map<string, T[]>();
   for (const linha of linhas) {
     const chave = chaveDe(linha);
     grupos.set(chave, [...(grupos.get(chave) ?? []), linha]);

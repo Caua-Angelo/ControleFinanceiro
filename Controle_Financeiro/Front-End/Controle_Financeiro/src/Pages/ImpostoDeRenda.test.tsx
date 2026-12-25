@@ -7,7 +7,7 @@ import { consultarCategoria } from "../Services/CategoriaService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { listarTransacoes } from "../Services/TransacaoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
-import { CATEGORIAS_IMPOSTO, DADOS_IMPOSTO } from "../test/dadosDoImposto";
+import { CATEGORIAS_IMPOSTO, DADOS_IMPOSTO, lancamento } from "../test/dadosDoImposto";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarImpostoExcel } from "../Utils/impostoExcel";
 import { gerarImpostoPdf } from "../Utils/impostoPdf";
@@ -95,6 +95,55 @@ describe("ImpostoDeRenda", () => {
     vi.mocked(getUsuarioLogado).mockResolvedValue({ ...usuario, id: 2 });
     await abrir();
     expect(screen.getByRole("checkbox", { name: /Farmácia/ })).toBeChecked();
+  });
+
+  describe("gastos com o mesmo nome", () => {
+    beforeEach(() => {
+      vi.mocked(listarTransacoes).mockResolvedValue([
+        lancamento("2026-06-09", "Saúde", "Farmácia", 60),
+        lancamento("2026-07-09", "Saúde", " farmacia", 30),
+        lancamento("2026-12-09", "Saúde", "Farmácia", 10),
+      ]);
+      vi.mocked(listarComprasParceladas).mockResolvedValue([]);
+    });
+
+    const grupo = () => screen.getByRole("checkbox", { name: "Farmácia, 3 gastos, de jun a dez" }) as HTMLInputElement;
+
+    it("ficam numa linha só, que marca e desmarca todos", async () => {
+      await abrir();
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+
+      await userEvent.click(grupo());
+      expect(total("Despesas dedutíveis")).toBe("R$ 0,00");
+      await userEvent.click(grupo());
+      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+    });
+
+    it("abrem para desmarcar um só, e a linha mostra que nem todos estão marcados", async () => {
+      await abrir();
+      await userEvent.click(screen.getByRole("button", { name: "Ver um por um: Farmácia" }));
+      await userEvent.click(screen.getByRole("checkbox", { name: /09\/07\/2026/ }));
+
+      expect(total("Despesas dedutíveis")).toBe("R$ 70,00");
+      expect(grupo().indeterminate).toBe(true);
+      expect(screen.getByText(/2 marcados/)).toBeInTheDocument();
+
+      await userEvent.click(grupo());
+      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+      expect(grupo().indeterminate).toBe(false);
+    });
+
+    it("com compra feita em outro ano, já vêm abertos com o aviso", async () => {
+      vi.mocked(listarTransacoes).mockResolvedValue([
+        lancamento("2025-12-20", "Saúde", "Dentista", 50, 10),
+        lancamento("2026-03-02", "Saúde", "Dentista", 50),
+      ]);
+      await abrir();
+
+      expect(screen.getByRole("button", { name: "Esconder: Dentista" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByText("Compra feita em 2025. Confira em que ano declarar.")).toBeInTheDocument();
+    });
   });
 
   it("baixa o Excel e, se falhar, deixa tentar de novo", async () => {

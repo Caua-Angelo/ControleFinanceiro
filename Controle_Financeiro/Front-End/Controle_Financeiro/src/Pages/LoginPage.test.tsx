@@ -27,9 +27,21 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Entrar no Sistema" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeInTheDocument();
     expect(document.title).toBe("Entrar · Octapod");
     expect(screen.getByRole("button", { name: "Esqueci minha senha" })).toHaveClass("min-h-6");
+  });
+
+  it("mostra a frase no computador e os tentáculos como enfeite, atrás do formulário", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Todo o seu dinheiro/).closest(".hidden")).toHaveClass("lg:block");
+    expect(screen.getByTestId("tentaculos")).toHaveAttribute("alt", "");
+    expect(screen.getByTestId("tentaculos")).toHaveClass("-z-10", "pointer-events-none");
   });
 
   it.each([

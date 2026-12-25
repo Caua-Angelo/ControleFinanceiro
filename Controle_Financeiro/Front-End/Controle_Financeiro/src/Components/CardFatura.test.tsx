@@ -41,7 +41,7 @@ function renderizar(compras: CompraDaFatura[], cartao = NUBANK) {
   );
 }
 
-const linha = (descricao: string) => screen.getByText(descricao).parentElement as HTMLElement;
+const linha = (descricao: string) => screen.getByText(descricao).closest("[data-testid=compra-cupom]") as HTMLElement;
 
 afterEach(() => {
   act(() => definirValoresVisiveis(true));
@@ -59,13 +59,23 @@ describe("CardFatura", () => {
     expect(within(linha("Mercado")).queryByText("Paga")).not.toBeInTheDocument();
   });
 
-  it("o extrato aparece inteiro no celular e, no computador, rola no card e recebe o foco", () => {
+  it("o cupom traz a data e o tipo de cada compra e o total no pé, fora da lista que rola", () => {
+    renderizar([MERCADO, NOTEBOOK]);
+
+    expect(linha("Mercado")).toHaveTextContent(/R\$\s280,00.*01\/12\/2026 · Compra à vista/);
+    expect(linha("Notebook")).toHaveTextContent(/01\/12\/2026 · Parcela/);
+    const total = screen.getByTestId("total-cupom");
+    expect(total).toHaveTextContent(/^Total · 2 compras\s*R\$\s400,00$/);
+    expect(screen.getByRole("group", { name: "Compras da fatura Nubank" })).not.toContainElement(total);
+  });
+
+  it("o extrato aparece inteiro no celular e, no computador, rola no cupom e recebe o foco", () => {
     renderizar([MERCADO, NOTEBOOK]);
 
     const lista = screen.getByRole("group", { name: "Compras da fatura Nubank" });
     expect(lista).toHaveAttribute("tabindex", "0");
-    expect(lista).toHaveClass("lg:absolute", "lg:overflow-y-auto");
-    expect(lista).not.toHaveClass("absolute", "overflow-y-auto");
+    expect(lista).toHaveClass("lg:max-h-[27rem]", "lg:overflow-y-auto");
+    expect(lista).not.toHaveClass("max-h-[27rem]", "overflow-y-auto");
   });
 
   it("sem parcela paga, não mostra o valor já pago", () => {

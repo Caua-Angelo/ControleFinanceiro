@@ -260,120 +260,74 @@ export function CardFatura({
               const motivo = fatura ? motivoDoAdiamento(fatura.vencimento) : null;
 
               return (
-                <>
-                  {/* Cabeçalho da fatura */}
-                  <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-borda bg-espuma/50 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Extrato do cartão</p>
-
-                      <h3 className="truncate text-base font-bold text-abismo">{cartao.nome}</h3>
-
-                      <p className="text-xs text-abismo/65">
-                        {loadingFaturas
-                          ? "Atualizando lançamentos..."
-                          : `${fatura?.compras.length ?? 0} ${fatura?.compras.length === 1 ? "lançamento" : "lançamentos"} nesta fatura`}
-                      </p>
-
-                      {!loadingFaturas && fatura && (
-                        <p data-testid="pagamento-fatura" className="mt-1 text-xs text-abismo/65">
-                          <span className="font-semibold text-abismo">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
-                          {motivo && <span className="block">{motivo}</span>}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] font-medium text-abismo/65">Total da fatura</p>
-
-                      <p className="text-xl font-bold tracking-tight text-abismo"><ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} /></p>
-                    </div>
-                  </div>
-
-                  {/* Lista de compras */}
-                  {loadingFaturas ? (
-                    <div className="space-y-2">
-                      {[...Array(3)].map((_, index) => (
-                        <div key={index} className="flex animate-pulse items-center gap-3 rounded-lg border border-borda p-3">
-                          <div className="h-8 w-8 shrink-0 rounded-lg bg-borda/30" />
-
-                          <div className="flex-1 space-y-2">
-                            <div className="h-3.5 w-2/3 rounded bg-borda/30" />
-                            <div className="h-3 w-1/3 rounded bg-espuma" />
-                          </div>
-
-                          <div className="h-4 w-16 rounded bg-borda/30" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : fatura && fatura.compras.length > 0 ? (
-                    <div className="flex min-h-0 flex-1 flex-col">
-                      <div className="mb-2 flex items-center justify-between px-1">
-                        <p className="text-sm font-semibold text-abismo">Compras da fatura</p>
-
-                        <p className="text-xs text-texto-suave">
-                          {fatura.compras.length} {fatura.compras.length === 1 ? "compra" : "compras"}
-                        </p>
+                <div className="flex-1 rounded-2xl bg-borda/40 px-3 py-5 sm:px-8 sm:py-6">
+                  {/* A sombra fica no elemento de fora, porque o recorte do papel a esconderia. */}
+                  <div className="mx-auto max-w-xl drop-shadow-lg">
+                    <div className="papel-picotado bg-white px-4 pb-8 pt-5 text-abismo sm:px-7">
+                      <div className="text-center">
+                        <h3 className="wrap-anywhere text-xl font-bold tracking-tight">{cartao.nome}</h3>
+                        <p className="text-sm text-texto-suave">Fatura de {mesFatura}</p>
+                        {!loadingFaturas && fatura && (
+                          <p data-testid="pagamento-fatura" className="mt-1 text-sm text-texto-suave">
+                            <span className="font-semibold text-abismo">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
+                            {motivo && <span className="block text-xs">{motivo}</span>}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="relative flex-1 lg:min-h-60">
-                        {/* No computador a lista rola dentro do card, e por isso recebe o foco do teclado. */}
+                      <div className="my-4 border-t-2 border-dashed border-borda" />
+
+                      {loadingFaturas ? (
+                        <div className="space-y-4" role="status" aria-label="Atualizando lançamentos">
+                          {[...Array(3)].map((_, index) => (
+                            <div key={index} className="flex animate-pulse justify-between gap-6">
+                              <div className="h-4 w-1/2 rounded bg-borda/50" />
+                              <div className="h-4 w-20 rounded bg-borda/50" />
+                            </div>
+                          ))}
+                        </div>
+                      ) : fatura && fatura.compras.length > 0 ? (
+                        // No computador uma fatura longa rola dentro do cupom, e por isso a lista recebe o foco do teclado.
                         <div
                           role="group"
                           aria-label={`Compras da fatura ${cartao.nome}`}
                           tabIndex={0}
-                          className="space-y-1.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1"
+                          className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[27rem] lg:overflow-y-auto lg:pr-1"
                         >
-                          {fatura.compras.map((compra) => {
-                            const isParcela = compra.origem === "parcela";
-
-                            return (
-                              <div
-                                key={`${compra.origem}-${compra.id}`}
-                                className="flex items-center justify-between gap-3 rounded-lg border border-borda bg-white px-3 py-2 transition duration-200 hover:border-tinta hover:bg-espuma"
-                              >
-                                <div className="flex min-w-0 items-center gap-2.5">
-                                  <div className={`h-8 w-1 shrink-0 rounded-full ${isParcela ? "bg-despesa" : "bg-receita"}`} />
-
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-abismo">{compra.descricaoCompra}</p>
-
-                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                      <span
-                                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                                          isParcela ? "bg-despesa/10 text-despesa-escura" : "bg-receita/10 text-receita"
-                                        }`}
-                                      >
-                                        {isParcela ? "Parcela" : "Compra à vista"}
-                                      </span>
-
-                                      {compra.paga && (
-                                        <span className="rounded bg-receita/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-receita">
-                                          Paga
-                                        </span>
-                                      )}
-
-                                      <span className="text-xs text-texto-suave">
-                                        Data da compra: {dayjs(compra.dataCompra).format("DD/MM/YYYY")}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <p className="shrink-0 text-sm font-bold text-abismo">{formatarValor(compra.valor, { oculto })}</p>
+                          {fatura.compras.map((compra) => (
+                            <div key={`${compra.origem}-${compra.id}`} data-testid="compra-cupom" className="py-2">
+                              <div className="flex items-baseline gap-2 text-sm font-semibold">
+                                <p className="wrap-anywhere min-w-0">{compra.descricaoCompra}</p>
+                                <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-borda" />
+                                <p className="shrink-0 tabular-nums">{formatarValor(compra.valor, { oculto })}</p>
                               </div>
-                            );
-                          })}
+                              <p className="mt-0.5 text-xs text-texto-suave">
+                                {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
+                                {compra.paga && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
+                              </p>
+                            </div>
+                          ))}
                         </div>
+                      ) : (
+                        <div className="py-4 text-center">
+                          <p className="font-semibold">Nenhuma compra encontrada</p>
+                          <p className="mt-1 text-sm text-texto-suave">Não há compras neste cartão na fatura de {mesFatura}.</p>
+                        </div>
+                      )}
+
+                      <div className="my-4 border-t-2 border-dashed border-borda" />
+
+                      <div data-testid="total-cupom" className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="text-sm font-bold">
+                          Total{!loadingFaturas && fatura && ` · ${fatura.compras.length} ${fatura.compras.length === 1 ? "compra" : "compras"}`}
+                        </p>
+                        <p className="whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
+                          <ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} />
+                        </p>
                       </div>
                     </div>
-                  ) : (
-                    <div className="rounded-lg border border-dashed border-borda bg-espuma px-4 py-6 text-center">
-                      <p className="font-semibold text-abismo">Nenhuma compra encontrada</p>
-
-                      <p className="mt-1 text-sm text-texto-suave">Não há compras neste cartão na fatura de {mesFatura}.</p>
-                    </div>
-                  )}
-                </>
+                  </div>
+                </div>
               );
             })()}
           </div>

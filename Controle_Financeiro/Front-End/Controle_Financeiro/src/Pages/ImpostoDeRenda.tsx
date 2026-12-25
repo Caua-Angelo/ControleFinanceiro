@@ -21,7 +21,9 @@ import {
   avisoDaCompra,
   avisosDoImposto,
   gastosMarcados,
+  juntarGastosIguais,
   montarResumoImposto,
+  periodoDosGastos,
   type GastoDedutivel,
 } from "../Utils/impostoDeRenda";
 import type { DadosDoResumo } from "../Utils/relatorio";
@@ -91,9 +93,12 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
   const { proventos, vendas } = resumo;
   const dinheiro = (valor: number) => formatarValor(valor, { oculto });
 
-  function alternar(chave: string) {
+  function marcar(gastos: GastoDedutivel[], marcado: boolean) {
     const novos = new Set(desmarcados);
-    if (!novos.delete(chave)) novos.add(chave);
+    for (const { chave } of gastos) {
+      if (marcado) novos.delete(chave);
+      else novos.add(chave);
+    }
     setDesmarcados(novos);
     guardarDesmarcados(usuarioId, novos);
   }
@@ -117,9 +122,14 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
   }
 
   const gastosDo = (grupo: GastoDedutivel["grupo"]) =>
-    resumo.gastos
-      .filter((gasto) => gasto.grupo === grupo)
-      .map((gasto) => <Gasto key={gasto.chave} gasto={gasto} marcado={!desmarcados.has(gasto.chave)} valor={dinheiro(gasto.valor)} onAlternar={() => alternar(gasto.chave)} />);
+    juntarGastosIguais(resumo.gastos.filter((gasto) => gasto.grupo === grupo)).map((iguais) => {
+      const propriedades = { desmarcados, dinheiro, onMarcar: marcar };
+      return iguais.length === 1 ? (
+        <Gasto key={iguais[0].chave} gasto={iguais[0]} {...propriedades} />
+      ) : (
+        <GastosIguais key={iguais[0].chave} gastos={iguais} {...propriedades} />
+      );
+    });
 
   return (
     <Pagina>
@@ -263,20 +273,81 @@ function Linha({ nome, valor, children }: { nome: string; valor: string; childre
   );
 }
 
-function Gasto({ gasto, marcado, valor, onAlternar }: { gasto: GastoDedutivel; marcado: boolean; valor: string; onAlternar: () => void }) {
+interface MarcasDosGastos {
+  desmarcados: ReadonlySet<string>;
+  dinheiro: (valor: number) => string;
+  onMarcar: (gastos: GastoDedutivel[], marcado: boolean) => void;
+}
+
+const CLASSE_MARCA = "h-5 w-5 shrink-0 accent-tinta";
+
+function GastosIguais({ gastos, ...marcas }: { gastos: GastoDedutivel[] } & MarcasDosGastos) {
+  // Com aviso em algum gasto o grupo já vem aberto, para o aviso não ficar escondido.
+  const [aberto, setAberto] = useState(() => gastos.some(avisoDaCompra));
+  const { marcados, total } = gastosMarcados(gastos, marcas.desmarcados);
+  const parcial = marcados.length > 0 && marcados.length < gastos.length;
+  const nome = gastos[0].descricao.trim();
+  return (
+    <li>
+      <div className={CLASSE_LINHA}>
+        <div className="flex min-w-0 items-center gap-3">
+          <input
+            type="checkbox"
+            aria-label={`${nome}, ${periodoDosGastos(gastos)}`}
+            checked={marcados.length === gastos.length}
+            ref={(marca) => {
+              if (marca) marca.indeterminate = parcial;
+            }}
+            onChange={(e) => marcas.onMarcar(gastos, e.target.checked)}
+            className={CLASSE_MARCA}
+          />
+          <div className="min-w-0">
+            <p className="wrap-anywhere">{nome}</p>
+            <p className="text-xs text-texto-suave">
+              {periodoDosGastos(gastos)}
+              {parcial && ` · ${marcados.length} marcados`}
+            </p>
+            <button
+              type="button"
+              aria-expanded={aberto}
+              aria-label={`${aberto ? "Esconder" : "Ver um por um"}: ${nome}`}
+              onClick={() => setAberto(!aberto)}
+              className="alvo-toque min-h-6 text-xs font-semibold text-tinta hover:underline"
+            >
+              {aberto ? "Esconder" : "Ver um por um"}
+            </button>
+          </div>
+        </div>
+        <span className={`whitespace-nowrap tabular-nums ${marcados.length ? "font-bold" : "text-texto-suave line-through"}`}>
+          {marcas.dinheiro(marcados.length ? total : gastosMarcados(gastos, new Set()).total)}
+        </span>
+      </div>
+      {aberto && (
+        <ul className="ml-8">
+          {gastos.map((gasto) => (
+            <Gasto key={gasto.chave} gasto={gasto} {...marcas} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function Gasto({ gasto, desmarcados, dinheiro, onMarcar }: { gasto: GastoDedutivel } & MarcasDosGastos) {
+  const marcado = !desmarcados.has(gasto.chave);
   const aviso = avisoDaCompra(gasto);
   return (
     <li>
       <label className={`${CLASSE_LINHA} cursor-pointer`}>
         <span className="flex min-w-0 items-center gap-3">
-          <input type="checkbox" checked={marcado} onChange={onAlternar} className="h-5 w-5 shrink-0 accent-tinta" />
+          <input type="checkbox" checked={marcado} onChange={() => onMarcar([gasto], !marcado)} className={CLASSE_MARCA} />
           <span className="min-w-0">
             <span className="block wrap-anywhere">{gasto.descricao}</span>
             <span className="block text-xs text-texto-suave">{[dayjs(gasto.data).format("DD/MM/YYYY"), gasto.cartao].filter(Boolean).join(" · ")}</span>
             {aviso && <span className="mt-1 block text-xs font-semibold text-despesa">{aviso}</span>}
           </span>
         </span>
-        <span className={`whitespace-nowrap tabular-nums ${marcado ? "font-bold" : "text-texto-suave line-through"}`}>{valor}</span>
+        <span className={`whitespace-nowrap tabular-nums ${marcado ? "font-bold" : "text-texto-suave line-through"}`}>{dinheiro(gasto.valor)}</span>
       </label>
     </li>
   );
