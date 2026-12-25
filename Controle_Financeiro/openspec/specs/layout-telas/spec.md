@@ -58,7 +58,7 @@ O gráfico Evolução financeira SHALL mostrar, por mês, uma coluna só para re
 - **AND** num mês sem receita, o % aparece como "—"
 
 ### Requirement: Colunas do gráfico de evolução juntas e com a mesma largura
-No gráfico Evolução financeira e no mini card "Evolução" da Visão geral, Investimentos SHALL aparecer numa barra separada ao lado da coluna de receita e despesa, com a mesma largura dela. No gráfico Evolução financeira, as colunas dos meses SHALL ficar próximas, sem esticar pela largura toda do card.
+No gráfico Evolução financeira, Investimentos SHALL aparecer numa barra separada ao lado da coluna de receita e despesa, com a mesma largura dela. As colunas dos meses SHALL ficar próximas, sem esticar pela largura toda do card.
 
 #### Scenario: Investimento do lado da coluna
 - **WHEN** um mês tem receita e investimento
@@ -69,8 +69,8 @@ No gráfico Evolução financeira e no mini card "Evolução" da Visão geral, I
 - **THEN** as colunas ficam juntas no centro do card, em vez de espalhadas pela largura toda
 
 #### Scenario: Mesma largura no mini gráfico
-- **WHEN** o usuário vê o mini card "Evolução" da Visão geral em 3, 6 ou 12 meses
-- **THEN** a barra azul de investimento tem a mesma largura da coluna de receita e despesa, sem cortar nenhum mês a partir de 360px
+- **WHEN** o usuário vê o card "Evolução" da Visão geral em 3, 6 ou 12 meses
+- **THEN** aparece a linha dos gastos, sem colunas, e nenhum mês fica cortado a partir de 360px
 
 ### Requirement: Gráficos legíveis no celular
 Os gráficos do Resumo SHALL continuar legíveis numa tela de 390px: valores curtos no eixo, eixo de valores sempre visível, legenda inteira e barras com largura mínima, rolando na horizontal quando os meses não cabem.
@@ -103,7 +103,7 @@ Na lista de Cartões, um cartão sem imagem SHALL mostrar um ícone de cartão n
 - **THEN** a imagem do cartão fica acima do nome, e o nome usa a largura toda do card
 
 ### Requirement: Botões de ação iguais nas listas
-Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações e Cartões: contorno e fundo branco, roxo para Editar, vermelho para Excluir. No carnê das compras parceladas, Editar e Excluir SHALL ser botões de ícone com nome acessível. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela e à próxima parcela a pagar.
+Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o mesmo estilo para a mesma ação em Transações e Cartões: contorno e fundo branco, roxo para Editar, vermelho para Excluir. Em Transações, "Excluir" enche de vermelho enquanto é segurado. No carnê das compras parceladas, Editar e Excluir SHALL ser botões de ícone com nome acessível. O fundo roxo cheio MUST ficar reservado à ação principal de cada tela e à próxima parcela a pagar.
 
 #### Scenario: Editar e Excluir em telas diferentes
 - **WHEN** o usuário compara o botão Editar de Cartões com o de Transações

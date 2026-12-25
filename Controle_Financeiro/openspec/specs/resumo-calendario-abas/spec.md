@@ -29,6 +29,10 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 - **WHEN** o usuário abre `/?aba=analise`
 - **THEN** a aba "Análise" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
 
+#### Scenario: Abas no celular
+- **WHEN** o usuário abre o Resumo numa tela de 390px
+- **THEN** "Visão geral", "Transações", "Cartões" e "Análise" aparecem na mesma linha, sem cortar nenhum nome
+
 ### Requirement: Faixa de totais
 A aba "Visão geral" SHALL mostrar, num card com o nome do mês escolhido, Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. No computador os quatro totais SHALL ficar lado a lado e no celular, um embaixo do outro.
 
@@ -74,7 +78,7 @@ Em telas abaixo de 768px o calendário SHALL virar uma lista por dia que mostra 
 - **THEN** aparece a lista por dia, sem a grade de 7 colunas, e a coluna lateral fica abaixo dela
 
 ### Requirement: Abas Transações e Cartões
-A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela única de transações". A aba "Cartões" SHALL mostrar a Fatura do mês (gráfico por mês, cartões e extrato) e o botão "Gerenciar cartões →" para `/cartao`. A caixinha com os dados do mês clicado SHALL aparecer no gráfico expandido e, no celular, no mini card.
+A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela única de transações". A aba "Cartões" SHALL mostrar a Fatura do mês (gráfico por mês, cartões e extrato) e o botão "Gerenciar cartões →" para `/cartao`. A caixinha com os dados do mês clicado SHALL aparecer no gráfico expandido.
 
 #### Scenario: Caixinha com os dados do mês clicado
 - **WHEN** o usuário clica, toca ou aperta Enter num mês do gráfico no modal
@@ -82,13 +86,12 @@ A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela 
 - **AND** a caixinha fecha com o botão de fechar, com Esc ou clicando fora dela, sem fechar o modal
 
 #### Scenario: Caixinha no mini card da Visão geral
-- **WHEN** o usuário, no celular, toca num mês do mini card "Evolução · 6 meses" da Visão geral
-- **THEN** o Período muda para esse mês e abre dentro do mini card a caixinha com o nome do mês, Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês, sem sair do card
-- **AND** ela fecha com o botão de fechar, com Esc ou clicando fora dela
+- **WHEN** o usuário, no celular, escolhe um mês na linha do card "Evolução · 6 meses" da Visão geral
+- **THEN** o Período muda para esse mês e nenhuma caixinha abre, porque os números do mês já aparecem no próprio card
 
 #### Scenario: Toque confortável e sem cortes no celular
 - **WHEN** o usuário usa o Resumo num celular de 360px a 414px de largura
-- **THEN** os botões e links pequenos têm área de toque de pelo menos 40px, o mini gráfico mostra todos os meses sem rolagem e os rótulos do eixo de valores ficam numa linha só
+- **THEN** os botões e links pequenos têm área de toque de pelo menos 40px, a linha dos gastos cabe no card sem rolagem e os rótulos do eixo de valores ficam numa linha só
 
 #### Scenario: Setas para o mês anterior e o próximo
 - **WHEN** o usuário toca na seta ‹ ou › ao lado do seletor de mês (Período ou Mês da fatura)
@@ -102,26 +105,6 @@ A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela 
 #### Scenario: Gerenciar cartões
 - **WHEN** o usuário clica em "Gerenciar cartões →" na aba Cartões
 - **THEN** a tela de cartões é aberta
-
-### Requirement: Dados do mês ao passar o mouse no mini card
-No computador, passar o mouse ou pôr o foco do teclado num mês do mini card "Evolução · 6 meses" da Visão geral SHALL mostrar uma dica com o nome do mês, Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês, que some ao tirar o mouse ou o foco. No computador, o clique num mês MUST apenas escolher o Período, sem abrir a caixinha. No celular, o toque SHALL escolher o mês e abrir a caixinha.
-
-#### Scenario: Dica ao passar o mouse no mini card
-- **WHEN** o usuário, no computador, passa o mouse sobre novembro de 2026 no mini card "Evolução · 6 meses"
-- **THEN** aparece uma dica com "Novembro de 2026", Receitas, Despesas, Investimentos, o % da receita gasto e quanto sobrou no mês
-- **AND** a dica some quando o mouse sai do mês, sem mudar o Período
-
-#### Scenario: Dica pelo teclado
-- **WHEN** o foco do teclado chega num mês do mini card
-- **THEN** a mesma dica aparece e some quando o foco sai
-
-#### Scenario: Clique no computador só escolhe o mês
-- **WHEN** o usuário, no computador, clica em novembro de 2026 no mini card
-- **THEN** o Período muda para novembro de 2026 e nenhuma caixinha abre
-
-#### Scenario: Toque no celular abre a caixinha
-- **WHEN** o usuário, no celular, toca em novembro de 2026 no mini card
-- **THEN** o Período muda para novembro de 2026 e abre a caixinha com os dados do mês, que fecha pelo X ou tocando fora
 
 ### Requirement: Tela única de transações
 A aba "Transações" do Resumo SHALL reunir a lista e a gestão das transações: a lista do mês do Período, já com o filtro de tipo da barra ("Todos os meses" mostra todos), o campo de busca e o filtro de categoria, o seletor Todas / À vista / Parceladas, a paginação, e as ações de editar, excluir, ver e pagar parcelas e excluir compra parcelada. O botão "+ Nova transação" SHALL abrir o cadastro de transação ou compra parcelada num modal.
@@ -229,7 +212,7 @@ A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de lançament
 - **THEN** o botão "+ Nova transação" fica no card que pede para escolher um mês
 
 ### Requirement: Filtro de investimentos
-O filtro de tipo da barra do Resumo SHALL oferecer "Todos os tipos", "Receitas", "Despesas" e "Investimentos". Parcelas de compras parceladas são despesas e MUST entrar nos totais e no gráfico de evolução só com "Todos os tipos" ou "Despesas". A fatura do mês não muda com o filtro.
+O filtro de tipo da barra do Resumo SHALL oferecer "Todos os tipos", "Receitas", "Despesas" e "Investimentos", numa lista com o visual do site, que abre e escolhe com o mouse, o dedo ou o teclado. Parcelas de compras parceladas são despesas e MUST entrar nos totais e no gráfico de evolução só com "Todos os tipos" ou "Despesas". A fatura do mês não muda com o filtro.
 
 #### Scenario: Filtrar investimentos
 - **WHEN** o mês tem receita de R$ 5.000,00, investimento de R$ 500,00 e uma parcela de R$ 200,00, e a pessoa escolhe "Investimentos"
@@ -323,11 +306,11 @@ A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "
 - **THEN** o card avisa que não conseguiu calcular as metas
 
 ### Requirement: Quanto sobrou no mês
-Os dados do mês, na dica e na caixinha do mini card e do gráfico expandido, SHALL mostrar "Sobrou no mês" abaixo do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
+Os dados do mês, no mini card e na dica e na caixinha do gráfico expandido, SHALL mostrar "Sobrou no mês" junto do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
 
 #### Scenario: Mês com sobra
 - **WHEN** o mês tem R$ 6.200,00 de receitas, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
-- **THEN** a dica mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
+- **THEN** o mini card mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
 
 #### Scenario: Mês em que faltou dinheiro
 - **WHEN** despesas e investimentos somam R$ 200,00 a mais que as receitas
@@ -487,9 +470,29 @@ Com um limite para o total de gastos, o card de totais SHALL marcar esse limite 
 - **THEN** a barra aparece sem o risco e sem a frase
 
 ### Requirement: Cards da coluna lateral
-Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: mini gráfico de evolução dos meses com seletor 3m/6m/12m (receita com a parte gasta preenchida e investimento ao lado; clicar num mês escolhe o Período), o card "Gastos por categoria" e o card "Metas". A Visão geral MUST NOT ter cards de fatura do mês nem de últimas transações: a fatura fica na aba "Cartões" e no calendário, e as transações, na aba "Transações".
+Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: card "Evolução" com seletor 3m/6m/12m e a linha dos gastos por mês, o card "Gastos por categoria" e o card "Metas". A Visão geral MUST NOT ter cards de fatura do mês nem de últimas transações: a fatura fica na aba "Cartões" e no calendário, e as transações, na aba "Transações".
 
 #### Scenario: Cards da coluna
 - **WHEN** a pessoa abre a Visão geral
 - **THEN** a coluna lateral mostra "Evolução", "Gastos por categoria" e "Metas", nesta ordem
 - **AND** não aparecem os cards "Fatura" e "Últimas transações"
+
+### Requirement: Linha dos gastos no card Evolução
+O card "Evolução · N meses" da Visão geral SHALL mostrar uma linha com o gasto de cada mês, até o mês atual ou o mês escolhido, o que vier depois. Acima da linha SHALL aparecer o gasto do mês marcado e, abaixo dela, Receitas, Investimentos, % da receita gasto e "Sobrou no mês". Passar o mouse SHALL mostrar os números do mês sem mudar o Período. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
+
+#### Scenario: Passar o mouse
+- **WHEN** o usuário passa o mouse sobre outubro de 2026 na linha
+- **THEN** o card mostra os números de outubro, e o Período continua o mesmo
+- **AND** ao tirar o mouse, o card volta ao mês escolhido
+
+#### Scenario: Nome de todos os meses
+- **WHEN** o usuário vê a linha em 3, 6 ou 12 meses, no computador ou num celular de 360px
+- **THEN** o nome de cada mês do gráfico aparece embaixo do seu ponto, sem um cobrir o outro, com o mês marcado em destaque
+
+#### Scenario: Escolher o mês
+- **WHEN** o usuário arrasta o dedo até novembro de 2026 e solta
+- **THEN** o Período muda para novembro de 2026
+
+#### Scenario: Escolher pelo teclado
+- **WHEN** o foco está na linha, em novembro, e o usuário aperta a seta para a esquerda
+- **THEN** o Período muda para outubro
