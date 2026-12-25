@@ -26,7 +26,7 @@
 ## Risks / Trade-offs
 
 - [As regras de 2027 ainda não saíram] → a tela diz de que ano são os limites, e eles serão conferidos quando a Receita publicar.
-- [A regra da compra no cartão na virada do ano não foi confirmada em fonte oficial] → conferir nas Perguntas e Respostas da Receita antes de implementar a tarefa 1.3. O aviso da decisão 6 fica de qualquer forma.
+- [Não achamos fonte oficial que trate da compra no cartão na virada do ano] → a Solução de Consulta Cosit 161/2021 diz que a despesa médica é dedutível no ano do pagamento, sem falar de cartão. A tela segue a fatura, diz isso e avisa em cada compra feita em outro ano.
 - [O salário lançado é o líquido] → ele aparece só para conferência, com a nota de que a declaração usa o bruto do informe.
 - [Venda de item usado também usa a categoria "Vendas"] → ela aparece na lista do mês, com o nome, para a pessoa perceber.
 - [Reembolso de plano de saúde reduz o gasto dedutível] → a tela lembra de descontar.

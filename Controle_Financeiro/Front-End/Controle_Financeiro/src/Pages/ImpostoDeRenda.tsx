@@ -1,0 +1,280 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import dayjs from "dayjs";
+import toast from "react-hot-toast";
+
+import { Pagina } from "../Components/Pagina";
+import { consultarCartoes } from "../Services/CartaoService";
+import { consultarCategoria } from "../Services/CategoriaService";
+import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { listarTransacoes } from "../Services/TransacaoService";
+import { getUsuarioLogado } from "../Services/UsuarioService";
+import type { CategoriaResponse } from "../Types/CategoriaResponse";
+import { baixarArquivo } from "../Utils/baixarArquivo";
+import { formatarValor } from "../Utils/formatarValor";
+import { guardarDesmarcados, lerDesmarcados } from "../Utils/gastosDesmarcados";
+import {
+  anoInicial,
+  anosDoImposto,
+  avisoDaCompra,
+  avisosDoImposto,
+  gastosMarcados,
+  montarResumoImposto,
+  type GastoDedutivel,
+} from "../Utils/impostoDeRenda";
+import type { DadosDoResumo } from "../Utils/relatorio";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+
+const CLASSE_CARD = "min-w-0 rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6";
+const CLASSE_BOTAO = "h-11 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+interface Conta {
+  usuarioId: number;
+  dados: DadosDoResumo;
+  categorias: CategoriaResponse[];
+}
+
+/** Proventos, vendas e gastos dedutíveis de um ano, para preencher e conferir a declaração. */
+export function ImpostoDeRenda() {
+  const [conta, setConta] = useState<Conta | null>(null);
+  const [falhou, setFalhou] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    // Se uma consulta falha, nada é mostrado: um total incompleto iria parar na declaração.
+    Promise.all([getUsuarioLogado(), listarTransacoes(), listarComprasParceladas(), consultarCartoes(), consultarCategoria()]).then(
+      ([usuario, transacoes, compras, cartoes, categorias]) =>
+        ativo && setConta({ usuarioId: usuario.id, dados: { transacoes, compras, cartoes }, categorias }),
+      (error) => {
+        console.error(error);
+        if (ativo) setFalhou(true);
+      },
+    );
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  if (conta && anosDoImposto(conta.dados).length > 0) return <Resumo {...conta} />;
+
+  return (
+    <Pagina>
+      <section className={CLASSE_CARD}>
+        <h1 className="text-xl font-bold tracking-tight text-abismo sm:text-2xl">Imposto de renda</h1>
+        <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
+          {falhou
+            ? "Não foi possível carregar todos os lançamentos. Atualize a página para tentar de novo."
+            : conta
+              ? "Ainda não há lançamentos para resumir."
+              : "Carregando..."}
+        </p>
+      </section>
+    </Pagina>
+  );
+}
+
+function Resumo({ usuarioId, dados, categorias }: Conta) {
+  const { oculto } = useValoresVisiveis();
+  const anos = useMemo(() => anosDoImposto(dados), [dados]);
+  const [ano, setAno] = useState(() => anoInicial(anos, dayjs()));
+  const [desmarcados, setDesmarcados] = useState(() => lerDesmarcados(usuarioId));
+  const [gerando, setGerando] = useState(false);
+
+  const resumo = useMemo(() => montarResumoImposto(dados, categorias, ano), [dados, categorias, ano]);
+  const { saude, educacao, total } = gastosMarcados(resumo.gastos, desmarcados);
+  const avisos = avisosDoImposto(resumo);
+  const { proventos, vendas } = resumo;
+  const dinheiro = (valor: number) => formatarValor(valor, { oculto });
+
+  function alternar(chave: string) {
+    const novos = new Set(desmarcados);
+    if (!novos.delete(chave)) novos.add(chave);
+    setDesmarcados(novos);
+    guardarDesmarcados(usuarioId, novos);
+  }
+
+  async function baixar(formato: "xlsx" | "pdf") {
+    try {
+      setGerando(true);
+      // Os pacotes de Excel e PDF são grandes. Só são carregados quando alguém baixa um arquivo.
+      const arquivo =
+        formato === "xlsx"
+          ? await (await import("../Utils/impostoExcel")).gerarImpostoExcel(resumo, desmarcados)
+          : (await import("../Utils/impostoPdf")).gerarImpostoPdf(resumo, desmarcados);
+      baixarArquivo(arquivo, `octapod-imposto-de-renda-${ano}.${formato}`);
+      toast.success("Arquivo gerado com sucesso!");
+    } catch (error) {
+      console.error(error);
+      toast.error("Não foi possível gerar o arquivo. Tente de novo.");
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  const gastosDo = (grupo: GastoDedutivel["grupo"]) =>
+    resumo.gastos
+      .filter((gasto) => gasto.grupo === grupo)
+      .map((gasto) => <Gasto key={gasto.chave} gasto={gasto} marcado={!desmarcados.has(gasto.chave)} valor={dinheiro(gasto.valor)} onAlternar={() => alternar(gasto.chave)} />);
+
+  return (
+    <Pagina>
+      <section className={CLASSE_CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Declaração de {Number(ano) + 1}</p>
+            <h1 className="text-xl font-bold tracking-tight text-abismo sm:text-2xl">Imposto de renda</h1>
+            <p className="mt-0.5 text-sm text-texto-suave">O que você recebeu, vendeu e gastou em {ano}.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              aria-label="Ano"
+              value={ano}
+              onChange={(e) => setAno(e.target.value)}
+              className="h-11 rounded-xl border border-borda bg-white px-3 text-sm font-semibold text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+            >
+              {anos.map((opcao) => (
+                <option key={opcao} value={opcao}>
+                  {opcao}
+                </option>
+              ))}
+            </select>
+            <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} border border-borda text-abismo hover:bg-espuma`}>
+              Baixar Excel
+            </button>
+            <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} bg-tinta text-white hover:bg-tinta-escura`}>
+              Baixar PDF
+            </button>
+          </div>
+        </div>
+        <Nota>
+          {avisos.geral} {avisos.limites}
+        </Nota>
+        {oculto && <Alerta>Os valores estão escondidos na tela, mas aparecem no arquivo.</Alerta>}
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card titulo="Proventos" total={dinheiro(proventos.total)} cor="text-receita" descricao={avisos.proventos}>
+            <Lista vazia="Nenhum provento neste ano.">
+              {proventos.ativos.map((ativo) => (
+                <Linha key={ativo.nome} nome={ativo.nome} valor={dinheiro(ativo.valor)}>
+                  {ativo.pagamentos} {ativo.pagamentos === 1 ? "pagamento" : "pagamentos"}
+                </Linha>
+              ))}
+            </Lista>
+          </Card>
+
+          <Card titulo="Vendas" total={dinheiro(vendas.total)} cor="text-abismo" descricao="Valor vendido, não o lucro. Receitas da categoria Vendas.">
+            {vendas.acimaDoLimite && <Alerta>{avisos.vendasNoAno}</Alerta>}
+            <Lista vazia="Nenhuma venda neste ano.">
+              {vendas.meses.map((mes) => (
+                <Linha key={mes.nome} nome={mes.nome} valor={dinheiro(mes.total)}>
+                  {[...new Set(mes.itens.map((item) => item.descricao))].join(", ")}
+                  {mes.acimaDoLimite && <span className="mt-1 block font-semibold text-despesa">{avisos.vendasNoMes}</span>}
+                </Linha>
+              ))}
+            </Lista>
+            <Nota>{avisos.vendas}</Nota>
+          </Card>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card
+            titulo="Despesas dedutíveis"
+            total={dinheiro(total)}
+            cor="text-despesa"
+            descricao="Desmarque o que não dá desconto, como remédio de farmácia e curso livre."
+          >
+            <Subtitulo nome="Saúde · sem limite" total={dinheiro(saude)} />
+            <Lista vazia="Nenhum gasto de Saúde neste ano.">{gastosDo("Saúde")}</Lista>
+            <Subtitulo nome={`Educação · ${avisos.educacao}`} total={dinheiro(educacao)} />
+            <Lista vazia="Nenhum gasto de Educação neste ano.">{gastosDo("Educação")}</Lista>
+            {educacao > resumo.limites.educacao && <Alerta>{avisos.educacaoAcima}</Alerta>}
+            <Nota>{avisos.gastos}</Nota>
+          </Card>
+
+          <Card titulo="Outros valores do ano" descricao="Só para conferir com os informes.">
+            <Lista>
+              {resumo.outros.map(({ nome, valor }) => (
+                <Linha key={nome} nome={nome} valor={dinheiro(valor)}>
+                  {nome === "Salário" && avisos.salario}
+                </Linha>
+              ))}
+            </Lista>
+          </Card>
+        </div>
+      </div>
+    </Pagina>
+  );
+}
+
+function Card({ titulo, total, cor, descricao, children }: { titulo: string; total?: string; cor?: string; descricao: string; children: ReactNode }) {
+  return (
+    <section aria-label={titulo} className={CLASSE_CARD}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-lg font-bold tracking-tight text-abismo">{titulo}</h2>
+        {total && (
+          <p data-testid="total" className={`whitespace-nowrap text-xl font-bold tabular-nums tracking-tight ${cor}`}>
+            {total}
+          </p>
+        )}
+      </div>
+      <p className="mb-3 mt-0.5 text-sm text-texto-suave">{descricao}</p>
+      {children}
+    </section>
+  );
+}
+
+function Subtitulo({ nome, total }: { nome: string; total: string }) {
+  return (
+    <div className="mt-4 flex items-baseline justify-between gap-3 pb-2 text-sm font-bold text-abismo">
+      <h3>{nome}</h3>
+      <span className="whitespace-nowrap tabular-nums">{total}</span>
+    </div>
+  );
+}
+
+function Lista({ vazia, children }: { vazia?: string; children: ReactNode[] }) {
+  if (children.length === 0) return <p className="border-t border-borda py-3 text-sm text-texto-suave">{vazia}</p>;
+  return <ul>{children}</ul>;
+}
+
+const CLASSE_LINHA = "flex items-center justify-between gap-3 border-t border-borda py-2.5 text-sm text-abismo";
+
+function Linha({ nome, valor, children }: { nome: string; valor: string; children?: ReactNode }) {
+  return (
+    <li className={CLASSE_LINHA}>
+      <div className="min-w-0">
+        <p className="wrap-anywhere">{nome}</p>
+        {children && <div className="wrap-anywhere text-xs text-texto-suave">{children}</div>}
+      </div>
+      <span className="whitespace-nowrap font-bold tabular-nums">{valor}</span>
+    </li>
+  );
+}
+
+function Gasto({ gasto, marcado, valor, onAlternar }: { gasto: GastoDedutivel; marcado: boolean; valor: string; onAlternar: () => void }) {
+  const aviso = avisoDaCompra(gasto);
+  return (
+    <li>
+      <label className={`${CLASSE_LINHA} cursor-pointer`}>
+        <span className="flex min-w-0 items-center gap-3">
+          <input type="checkbox" checked={marcado} onChange={onAlternar} className="h-5 w-5 shrink-0 accent-tinta" />
+          <span className="min-w-0">
+            <span className="block wrap-anywhere">{gasto.descricao}</span>
+            <span className="block text-xs text-texto-suave">{[dayjs(gasto.data).format("DD/MM/YYYY"), gasto.cartao].filter(Boolean).join(" · ")}</span>
+            {aviso && <span className="mt-1 block text-xs font-semibold text-despesa">{aviso}</span>}
+          </span>
+        </span>
+        <span className={`whitespace-nowrap tabular-nums ${marcado ? "font-bold" : "text-texto-suave line-through"}`}>{valor}</span>
+      </label>
+    </li>
+  );
+}
+
+function Nota({ children }: { children: ReactNode }) {
+  return <p className="mt-3 rounded-xl bg-espuma px-3.5 py-2.5 text-sm text-texto-suave">{children}</p>;
+}
+
+function Alerta({ children }: { children: ReactNode }) {
+  return <p className="my-3 rounded-xl bg-amber-100 px-3.5 py-2.5 text-sm text-amber-800">{children}</p>;
+}

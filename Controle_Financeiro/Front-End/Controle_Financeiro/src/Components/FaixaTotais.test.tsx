@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { FaixaTotais } from "./FaixaTotais";
 
@@ -31,5 +32,18 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("indicador-saldo")).toHaveClass("bg-abismo");
     expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita-clara");
     expect(screen.getByTestId("grade-totais")).toHaveClass("grid", "grid-cols-2", "md:flex");
+  });
+
+  it("os botões Exportar e Imposto de renda só aparecem com a ação deles", async () => {
+    const totais = { receitas: 0, despesas: 0, investimentos: 0, saldo: 0, quantidadeLancamentos: 0 };
+    const onExportar = vi.fn();
+    const onImposto = vi.fn();
+    const { rerender } = render(<FaixaTotais {...totais} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+    rerender(<FaixaTotais {...totais} onExportar={onExportar} onImposto={onImposto} />);
+    await userEvent.click(screen.getByRole("button", { name: "Imposto de renda" }));
+    expect(onImposto).toHaveBeenCalledOnce();
+    expect(onExportar).not.toHaveBeenCalled();
   });
 });

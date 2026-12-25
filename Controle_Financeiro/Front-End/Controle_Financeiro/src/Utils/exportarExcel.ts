@@ -6,8 +6,8 @@ import { NOTA_DO_RELATORIO, type Relatorio, type TotaisRelatorio } from "./relat
 
 const FORMATO_VALOR = "#,##0.00";
 
-const titulo = (value: string): Cell => ({ value, type: String, fontWeight: "bold", fontSize: 14 });
-const cabecalho = (value: string, align: "left" | "right" = "left"): Cell => ({
+export const titulo = (value: string): Cell => ({ value, type: String, fontWeight: "bold", fontSize: 14 });
+export const cabecalho = (value: string, align: "left" | "right" = "left"): Cell => ({
   value,
   type: String,
   fontWeight: "bold",
@@ -15,10 +15,24 @@ const cabecalho = (value: string, align: "left" | "right" = "left"): Cell => ({
   backgroundColor: cores.tinta,
   align,
 });
-const texto = (value: string): Cell => (value ? { value, type: String } : null);
-const dinheiro = (value: number, fontWeight?: "bold"): Cell => ({ value, type: Number, format: FORMATO_VALOR, fontWeight });
+export const texto = (value: string): Cell => (value ? { value, type: String } : null);
+export const dinheiro = (value: number, fontWeight?: "bold"): Cell => ({ value, type: Number, format: FORMATO_VALOR, fontWeight });
 /** O Excel não guarda fuso. Em UTC, o dia gravado é o mesmo da tela. */
-const dia = (data: string): Cell => ({ value: new Date(`${data}T00:00:00Z`), type: Date, format: "dd/mm/yyyy", align: "left" });
+export const dia = (data: string): Cell => ({ value: new Date(`${data}T00:00:00Z`), type: Date, format: "dd/mm/yyyy", align: "left" });
+
+/** Uma aba da planilha. */
+export interface AbaExcel {
+  sheet: string;
+  data: Row[];
+  columns: Array<{ width: number }>;
+  stickyRowsCount?: number;
+  orientation?: "landscape";
+}
+
+export function gravarExcel(abas: AbaExcel[]): Promise<Blob> {
+  // Com a fonte definida, os títulos em negrito ficam com a mesma letra do resto.
+  return writeExcelFile(abas, { fontFamily: "Arial", fontSize: 10 }).toBlob();
+}
 
 /** Planilha com as abas "Resumo" e "Lançamentos". */
 export function gerarExcel(relatorio: Relatorio): Promise<Blob> {
@@ -34,8 +48,7 @@ export function gerarExcel(relatorio: Relatorio): Promise<Blob> {
       orientation: "landscape" as const,
     },
   ];
-  // Com a fonte definida, os títulos em negrito ficam com a mesma letra do resto.
-  return writeExcelFile(abas, { fontFamily: "Arial", fontSize: 10 }).toBlob();
+  return gravarExcel(abas);
 }
 
 function abaResumo({ titulo: periodo, totais, meses, categorias }: Relatorio): Row[] {

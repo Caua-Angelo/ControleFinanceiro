@@ -460,6 +460,7 @@ export default function RelatorioFinanceiro() {
               saldo={saldoGeralFinal}
               quantidadeLancamentos={transacoesFiltradas.length}
               onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
+              onImposto={() => navigate("/imposto-de-renda")}
             />
 
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">

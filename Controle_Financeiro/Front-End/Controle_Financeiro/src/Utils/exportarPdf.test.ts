@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { CATEGORIAS, DADOS } from "../test/dadosDoRelatorio";
+import { textosDo } from "../test/lerExportados";
 import { gerarPdf, montarPdf } from "./exportarPdf";
 import { montarRelatorio } from "./relatorio";
-
-/** Textos do PDF, na ordem em que foram escritos. */
-function textosDo(pdf: ReturnType<typeof montarPdf>) {
-  return [...pdf.output().matchAll(/\((.*?[^\\])\) Tj/g)].map(([, texto]) => texto.replace(/\\([()])/g, "$1").replaceAll("\u00A0", " "));
-}
 
 describe("gerarPdf", () => {
   it("mostra o período, os totais, as categorias e os lançamentos, com acentos", () => {
