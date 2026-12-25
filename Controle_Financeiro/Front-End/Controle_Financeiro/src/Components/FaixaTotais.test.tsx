@@ -111,6 +111,27 @@ describe("FaixaTotais", () => {
       expect(texto("limite-total")).toBe("Você quer gastar até 60% da receita (R$ 3.720,00). Ainda restam R$ 820,00.");
     });
 
+    it.each([
+      // Investido ocupa de 46,8% a 54,8% da barra; gasto, de 0 a 46,8%.
+      { caso: "perto do começo", emReais: 3000, parte: "investido", lado: "marginLeft", texto: "8%" },
+      { caso: "perto do fim", emReais: 3300, parte: "investido", lado: "marginRight", texto: "8%" },
+      { caso: "no meio do gasto", emReais: 1000, parte: "gasto", lado: "marginLeft", texto: "47% gasto" },
+    ] as const)("com o risco $caso, o texto fica no lado maior e a barra não muda", ({ emReais, parte, lado, texto: esperado }) => {
+      render(<FaixaTotais {...dezembro} limite={{ ...limite, limite: emReais }} />);
+
+      const elemento = screen.getByTestId(`parte-${parte}`);
+      expect(elemento).toHaveTextContent(esperado);
+      expect(parseFloat((elemento.firstElementChild as HTMLElement).style[lado])).toBeGreaterThan(0);
+      expect(elemento.getAttribute("style")).toBe(`flex: ${parte === "gasto" ? 2900 : 500} 0 0px;`);
+      // As partes que o risco não corta ficam como antes.
+      expect((screen.getByTestId("parte-sobrou").firstElementChild as HTMLElement).getAttribute("style")).toBeNull();
+    });
+
+    it("sem espaço em nenhum dos lados do risco, a parte fica sem texto", () => {
+      render(<FaixaTotais {...dezembro} investimentos={300} saldo={3000} limite={{ ...limite, limite: 3050 }} />);
+      expect(screen.getByTestId("parte-investido")).toHaveTextContent(/^$/);
+    });
+
     it("diz em vermelho quanto passou, também com limite em reais", () => {
       render(<FaixaTotais {...dezembro} limite={{ ...limite, percentual: null, limite: 2500, situacao: "passou" }} />);
       expect(texto("limite-total")).toBe("Você quer gastar até R$ 2.500,00. Passou R$ 400,00.");
@@ -140,6 +161,24 @@ describe("FaixaTotais", () => {
       expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
       expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
     });
+  });
+
+  it("carregando, guarda o lugar da barra e mostra os botões desligados", () => {
+    const historico = [mes("2026-11", 6200, 2900, 400), mes("2026-12", 6200, 2900, 500)];
+    const { rerender } = render(<FaixaTotais {...dezembro} historico={historico} onImposto={vi.fn()} carregando />);
+
+    expect(screen.getByTestId("lugar-da-barra")).toHaveClass("h-10");
+    expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("historico-receitas")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Definir limites" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Exportar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Imposto de renda" })).toBeEnabled();
+
+    rerender(<FaixaTotais {...dezembro} historico={historico} onImposto={vi.fn()} onExportar={vi.fn()} />);
+    expect(screen.queryByTestId("lugar-da-barra")).not.toBeInTheDocument();
+    expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
+    expect(screen.getByTestId("historico-receitas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar" })).toBeEnabled();
   });
 
   it("os botões Exportar e Imposto de renda só aparecem com a ação deles", async () => {

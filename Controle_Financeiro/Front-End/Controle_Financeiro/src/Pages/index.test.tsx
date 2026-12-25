@@ -253,6 +253,27 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
   });
 });
 
+describe("Resumo financeiro: carregamento", () => {
+  it("guarda o lugar da barra só até a primeira resposta", async () => {
+    let responder: (transacoes: Transacao[]) => void = () => {};
+    vi.mocked(listarTransacoes).mockReturnValueOnce(new Promise((resolve) => (responder = resolve)));
+    render(
+      <MemoryRouter>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("lugar-da-barra")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar" })).toBeDisabled();
+
+    responder(transacoesPadrao);
+
+    expect(await screen.findByTestId("barra-receita")).toBeInTheDocument();
+    expect(screen.queryByTestId("lugar-da-barra")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar" })).toBeEnabled();
+  });
+});
+
 describe("Resumo financeiro: filtro de investimentos", () => {
   const comInvestimento = [
     ...transacoesPadrao.filter((t) => t.id !== 3),

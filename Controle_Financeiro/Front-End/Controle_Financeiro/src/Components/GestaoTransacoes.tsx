@@ -68,6 +68,15 @@ interface GestaoTransacoesProps {
   onAlterou?: () => void;
 }
 
+/** "15 transações e 3 parceladas": as mesmas contas do rodapé de cada lista. */
+function contarLancamentos(transacoes: number, parceladas: number) {
+  const partes = [
+    transacoes > 0 && `${transacoes} ${transacoes === 1 ? "transação" : "transações"}`,
+    parceladas > 0 && `${parceladas} ${parceladas === 1 ? "parcelada" : "parceladas"}`,
+  ].filter(Boolean);
+  return partes.join(" e ") || "Nenhum lançamento";
+}
+
 function EtiquetaRecorrente() {
   return <span className="ml-2 inline-block rounded-full align-middle bg-tinta/10 px-2.5 py-0.5 text-xs font-semibold text-tinta">Recorrente</span>;
 }
@@ -701,7 +710,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           <div className="flex flex-wrap items-center gap-2">
             {!verRecorrentes && (
               <span className="w-fit rounded-full bg-espuma px-3 py-1.5 text-xs font-semibold text-texto-suave">
-                {transacoesFiltradas.length + comprasParceladasFiltradas.length} resultado(s)
+                {contarLancamentos(transacoesFiltradas.length, comprasParceladasFiltradas.length)}
               </span>
             )}
             <button

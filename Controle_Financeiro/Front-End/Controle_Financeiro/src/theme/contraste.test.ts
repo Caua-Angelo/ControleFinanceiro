@@ -46,6 +46,35 @@ describe("contraste", () => {
     expect(contraste(cores["texto-suave"], tingido(cor, 0.06))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Etiquetas do calendário (12%) sobre dia comum, fim de semana (borda a 50%) e feriado (amber-100 a 70%), e "Parcela" da fatura (10%).
+  function misturar(cor: string, fundo: string, opacidade: number) {
+    const canal = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+    return "#" + [1, 3, 5].map((i) => Math.round(canal(cor, i) * opacidade + canal(fundo, i) * (1 - opacidade)).toString(16).padStart(2, "0")).join("");
+  }
+  const dias = {
+    comum: cores.espuma,
+    "fim de semana": misturar(cores.borda, cores.branco, 0.5),
+    feriado: misturar("#FEF3C6", cores.branco, 0.7),
+    selecionado: cores.branco,
+  };
+  const etiquetas: [NomeCor, NomeCor][] = [
+    ["receita-escura", "receita"],
+    ["despesa-escura", "despesa"],
+    ["investimento-escuro", "investimento"],
+    ["tinta-escura", "tinta"],
+  ];
+
+  it.each(etiquetas.flatMap(([texto, tom]) => Object.entries(dias).map(([dia, fundo]) => ({ texto, tom, dia, fundo }))))(
+    "$texto na etiqueta do calendário tem pelo menos 4,5:1 em dia $dia",
+    ({ texto, tom, fundo }) => {
+      expect(contraste(cores[texto], misturar(cores[tom], fundo, 0.12))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it("a etiqueta Parcela da fatura tem pelo menos 4,5:1", () => {
+    expect(contraste(cores["despesa-escura"], misturar(cores.despesa, cores.branco, 0.1))).toBeGreaterThanOrEqual(4.5);
+  });
+
   // Linhas de transações: fundo espuma com valores em verde, vermelho e azul.
   it.each(["receita", "despesa", "investimento", "abismo"] as NomeCor[])("%s sobre espuma tem pelo menos 4,5:1", (cor) => {
     expect(contraste(cores[cor], cores.espuma)).toBeGreaterThanOrEqual(4.5);
