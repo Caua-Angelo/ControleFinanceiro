@@ -1,0 +1,92 @@
+import { createPortal } from "react-dom";
+import dayjs from "dayjs";
+
+import { formatarValor } from "../Utils/formatarValor";
+import type { Despesa } from "../Utils/orcamento";
+import { usePainelModal } from "../Utils/usePainelModal";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+
+interface ModalGastosCategoriaProps {
+  categoria: string;
+  /** Ex.: "Dezembro de 2026" */
+  periodo: string;
+  total: number;
+  /** Parte do total de despesas, já formatada. */
+  percentual: string;
+  gastos: Despesa[];
+  onFechar: () => void;
+}
+
+function detalhe({ data, cartao, parcela }: Despesa): string {
+  const dia = data ? dayjs(data).format("DD/MM/YY") : null;
+  const partes = parcela ? [`Parcela ${parcela.numero} de ${parcela.quantidade}`, dia && `vence ${dia}`, cartao] : [dia, cartao];
+  return partes.filter(Boolean).join(" · ");
+}
+
+/** Os gastos que formam o valor de uma categoria no card "Gastos por categoria". */
+export function ModalGastosCategoria({ categoria, periodo, total, percentual, gastos, onFechar }: ModalGastosCategoriaProps) {
+  const { oculto } = useValoresVisiveis();
+  const { painelRef, fecharRef } = usePainelModal(onFechar);
+  const ordenados = [...gastos].sort((a, b) => b.valor - a.valor || (b.data ?? "").localeCompare(a.data ?? ""));
+
+  return createPortal(
+    <div
+      data-testid="fundo-modal-gastos"
+      onMouseDown={(evento) => {
+        if (evento.target !== evento.currentTarget) return;
+        // Sem isto o navegador tira o foco de quem abriu o modal logo depois de ele voltar.
+        evento.preventDefault();
+        onFechar();
+      }}
+      className="fixed inset-0 z-1000 flex items-center justify-center bg-abismo/55 p-3 backdrop-blur-sm sm:p-6"
+    >
+      <div
+        ref={painelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-gastos-categoria"
+        className="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+      >
+        <button
+          ref={fecharRef}
+          type="button"
+          aria-label="Fechar gastos da categoria"
+          onClick={onFechar}
+          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <h2 id="titulo-gastos-categoria" className="pr-10 text-xl font-bold tracking-tight text-abismo wrap-break-word">
+          {categoria}
+        </h2>
+        <p className="text-sm text-texto-suave">{periodo}</p>
+
+        <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-borda pb-3">
+          <span className="text-sm text-texto-suave">
+            {gastos.length} {gastos.length === 1 ? "gasto" : "gastos"} · {percentual} do total
+          </span>
+          <strong data-testid="total-gastos-categoria" className="whitespace-nowrap text-xl tabular-nums text-despesa">
+            {formatarValor(total, { oculto })}
+          </strong>
+        </div>
+
+        {/* tabIndex: sem nada focável dentro, é o que deixa rolar a lista pelo teclado. */}
+        <ul tabIndex={0} aria-label={`Gastos em ${categoria}`} className="-mx-1 min-h-0 divide-y divide-borda overflow-y-auto px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta/30">
+          {ordenados.map((gasto) => (
+            <li key={gasto.chave} className="flex items-center justify-between gap-4 py-3 text-sm">
+              <span className="min-w-0">
+                <span className="block text-abismo wrap-break-word">{gasto.descricao}</span>
+                <span className="block text-xs text-texto-suave">{detalhe(gasto)}</span>
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-abismo">{formatarValor(gasto.valor, { oculto })}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
+  );
+}

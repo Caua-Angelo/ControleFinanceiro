@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { consultarCategoria } from "../Services/CategoriaService";
 import { Finalidade } from "../Types/Finalidade";
+import type { Despesa } from "../Utils/orcamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { GastosPorCategoria } from "./GastosPorCategoria";
@@ -11,11 +12,26 @@ import { GastosPorCategoria } from "./GastosPorCategoria";
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 
 const NOMES = ["Moradia", "Mercado", "Lazer", "Saúde", "Transporte", "Pets", "Viagens"];
-const DUAS = [
-  { categoriaId: 2, valor: 250 },
-  { categoriaId: 1, valor: 750 },
+
+const despesa = (chave: string, categoriaId: number, valor: number, extras: Partial<Despesa> = {}): Despesa => ({
+  chave,
+  categoriaId,
+  valor,
+  descricao: `Gasto ${chave}`,
+  data: "2026-12-09",
+  cartao: null,
+  parcela: null,
+  ...extras,
+});
+
+const DUAS = [despesa("a", 2, 250), despesa("b", 1, 750)];
+const SETE = [600, 200, 100, 50, 30, 15, 5].map((valor, i) => despesa(String(i), i + 1, valor));
+const DO_MERCADO = [
+  despesa("t-1", 2, 30, { descricao: "Padaria", data: "2026-12-11" }),
+  despesa("t-2", 2, 620, { descricao: "Feira", data: "2026-11-29", cartao: "Nubank" }),
+  despesa("p-1", 2, 100, { descricao: "Freezer", data: "2026-12-17", cartao: "Nubank", parcela: { numero: 2, quantidade: 3 } }),
+  despesa("t-3", 1, 250, { descricao: "Aluguel" }),
 ];
-const SETE = [600, 200, 100, 50, 30, 15, 5].map((valor, i) => ({ categoriaId: i + 1, valor }));
 
 const itens = () => screen.findAllByRole("listitem");
 
@@ -37,7 +53,7 @@ describe("GastosPorCategoria", () => {
     expect(mercado).toHaveTextContent(/^MercadoR\$\s250,0025%$/);
     expect(within(mercado).getByTestId("barra-categoria")).toHaveStyle({ width: "25%" });
     expect(screen.getByText("dez/26")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ver mais/ })).not.toBeInTheDocument();
   });
 
   it("começa com as 5 maiores e mostra as outras em 'Ver mais'", async () => {
@@ -88,5 +104,50 @@ describe("GastosPorCategoria", () => {
 
     expect(await screen.findByText("Não foi possível carregar as categorias.")).toBeInTheDocument();
     vi.mocked(console.error).mockRestore();
+  });
+
+  it("clicar na categoria abre os gastos dela, do maior para o menor, com o total igual ao do card", async () => {
+    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Mercado/ }));
+
+    const modal = within(screen.getByRole("dialog", { name: "Mercado" }));
+    expect(modal.getByText("Dezembro de 2026")).toBeInTheDocument();
+    expect(modal.getByText("3 gastos · 75% do total")).toBeInTheDocument();
+    expect(modal.getByTestId("total-gastos-categoria")).toHaveTextContent(/^R\$\s750,00$/);
+    const [feira, freezer, padaria, ...outros] = modal.getAllByRole("listitem");
+    expect(feira).toHaveTextContent(/^Feira29\/11\/26 · NubankR\$\s620,00$/);
+    expect(freezer).toHaveTextContent(/^FreezerParcela 2 de 3 · vence 17\/12\/26 · NubankR\$\s100,00$/);
+    expect(padaria).toHaveTextContent(/^Padaria11\/12\/26R\$\s30,00$/);
+    expect(outros).toHaveLength(0);
+  });
+
+  it("o modal fecha pelo X, por Esc e por clique fora, e devolve o foco à categoria", async () => {
+    const user = userEvent.setup();
+    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    const mercado = await screen.findByRole("button", { name: /^Mercado/ });
+
+    const fechamentos = [
+      () => user.click(screen.getByRole("button", { name: "Fechar gastos da categoria" })),
+      () => user.keyboard("{Escape}"),
+      () => user.click(screen.getByTestId("fundo-modal-gastos")),
+    ];
+    for (const fechar of fechamentos) {
+      await user.click(mercado);
+      expect(screen.getByRole("button", { name: "Fechar gastos da categoria" })).toHaveFocus();
+      await fechar();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mercado).toHaveFocus();
+    }
+  });
+
+  it("com o olhinho fechado o modal mostra as descrições sem os valores nem a %", async () => {
+    act(() => definirValoresVisiveis(false));
+    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Mercado/ }));
+
+    const modal = screen.getByRole("dialog", { name: "Mercado" });
+    expect(modal).toHaveTextContent("Feira");
+    expect(modal).toHaveTextContent("••% do total");
+    expect(modal).not.toHaveTextContent(/750|620|75%/);
   });
 });
