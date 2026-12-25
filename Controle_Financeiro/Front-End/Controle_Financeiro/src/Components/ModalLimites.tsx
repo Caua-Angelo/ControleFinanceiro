@@ -117,7 +117,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
           </svg>
         </button>
 
-        <h2 className="pr-10 text-2xl font-bold tracking-tight text-abismo">Limites por mês</h2>
+        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Limites por mês</h2>
         <p className="mb-4 mt-1 text-sm text-texto-suave">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</p>
 
         {deDespesa.length === 0 ? (

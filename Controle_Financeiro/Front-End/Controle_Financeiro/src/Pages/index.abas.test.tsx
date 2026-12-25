@@ -283,7 +283,7 @@ describe("Resumo com abas", () => {
     const grade = screen.getByTestId("grade-visao-geral");
     expect(grade).toContainElement(screen.getByTestId("calendario"));
     expect(grade).toContainElement(screen.getByTestId("coluna-lateral"));
-    expect([...screen.getByTestId("coluna-lateral").children].map((card) => card.getAttribute("data-testid"))).toEqual([
+    expect([...screen.getByTestId("coluna-lateral").children].map((entrada) => entrada.firstElementChild?.getAttribute("data-testid"))).toEqual([
       "mini-evolucao",
       "gastos-por-categoria",
       "card-metas",

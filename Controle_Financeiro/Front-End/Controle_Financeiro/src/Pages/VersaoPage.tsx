@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
 import {
   buscarCommitDaApi,
   buscarCommitDoSite,
@@ -179,7 +180,7 @@ export function VersaoPage() {
   const resumo = estado.tipo === "pronto" ? resumir(estado.site, estado.api) : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <Link
           to="/"
@@ -204,7 +205,7 @@ export function VersaoPage() {
 
         {estado.tipo === "pronto" && resumo && (
           <>
-            <h1 className="mt-5 text-xl font-semibold text-abismo">Versão em produção</h1>
+            <h1 className="titulo-degrade mt-5 text-xl font-semibold">Versão em produção</h1>
             <div role="status" className={`mt-4 rounded-lg px-3 py-3 text-sm ${resumo.classe}`}>
               <p className="font-semibold">{resumo.titulo}</p>
               <p className="text-abismo">{resumo.texto}</p>
@@ -235,6 +236,6 @@ export function VersaoPage() {
           </button>
         )}
       </div>
-    </div>
+    </TelaCentral>
   );
 }

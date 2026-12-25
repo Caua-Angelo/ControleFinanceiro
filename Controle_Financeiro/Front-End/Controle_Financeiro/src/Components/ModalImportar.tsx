@@ -171,7 +171,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
         </button>
 
         <div className="min-h-0 overflow-y-auto p-5 sm:p-7">
-          <h2 className="pr-10 text-2xl font-bold tracking-tight text-abismo">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
+          <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
 
           {!arquivo && (
             <>

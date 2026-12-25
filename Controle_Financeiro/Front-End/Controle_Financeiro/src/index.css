@@ -52,3 +52,29 @@ body,
     transform: translate(-50%, -50%);
   }
 }
+
+/* Título em degradê que se move devagar, como o Gradient Text do React Bits. Vai no lugar da cor do texto. */
+@utility titulo-degrade {
+  width: fit-content;
+  max-width: 100%;
+  background-image: linear-gradient(90deg, var(--color-tinta), var(--color-investimento), var(--color-tinta));
+  background-size: 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: titulo-degrade 6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Para fundo escuro, junto com titulo-degrade. */
+@utility degrade-claro {
+  background-image: linear-gradient(90deg, var(--color-white), var(--color-tinta-clara), var(--color-white));
+}
+
+@keyframes titulo-degrade {
+  to {
+    background-position: 100% 0;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
 import { confirmarEmail, logout } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -39,11 +40,11 @@ export function ConfirmarEmailPage() {
   const terminou = situacao === "confirmado" || situacao === "invalido";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="text-xl font-semibold text-abismo">Confirmar e-mail</h2>
+          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Confirmar e-mail</h2>
           {!terminou && <p className="text-texto-suave text-sm">{ehTroca ? "Falta só um clique para trocar o e-mail da sua conta" : "Falta só um clique para usar o Octapod"}</p>}
         </div>
 
@@ -68,6 +69,6 @@ export function ConfirmarEmailPage() {
           {terminou ? "Entrar no Octapod" : situacao === "enviando" ? "Confirmando..." : "Confirmar e-mail"}
         </button>
       </div>
-    </div>
+    </TelaCentral>
   );
 }

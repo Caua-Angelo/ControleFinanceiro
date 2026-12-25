@@ -6,6 +6,8 @@ import type { Despesa } from "../Utils/orcamento";
 import { usePainelModal } from "../Utils/usePainelModal";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { ValorAnimado } from "./ValorAnimado";
+
 interface ModalGastosCategoriaProps {
   categoria: string;
   /** Ex.: "Dezembro de 2026" */
@@ -59,7 +61,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
           </svg>
         </button>
 
-        <h2 id="titulo-gastos-categoria" className="pr-10 text-xl font-bold tracking-tight text-abismo wrap-break-word">
+        <h2 id="titulo-gastos-categoria" className="titulo-degrade pr-10 text-xl font-bold tracking-tight wrap-break-word">
           {categoria}
         </h2>
         <p className="text-sm text-texto-suave">{periodo}</p>
@@ -69,7 +71,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
             {gastos.length} {gastos.length === 1 ? "gasto" : "gastos"} · {percentual} do total
           </span>
           <strong data-testid="total-gastos-categoria" className="whitespace-nowrap text-xl tabular-nums text-despesa">
-            {formatarValor(total, { oculto })}
+            <ValorAnimado valor={total} oculto={oculto} />
           </strong>
         </div>
 

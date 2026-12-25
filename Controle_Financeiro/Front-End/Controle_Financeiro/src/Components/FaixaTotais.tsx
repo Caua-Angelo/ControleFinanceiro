@@ -7,6 +7,7 @@ import { escreverPercentual, type LimiteDoTotal } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { Button } from "./Button";
+import { ValorAnimado } from "./ValorAnimado";
 
 type IdTotal = "receitas" | "despesas" | "investimentos" | "saldo";
 
@@ -164,7 +165,7 @@ function Total({ id, valor, historico }: { id: IdTotal; valor: number; historico
             {estilo.rotulo}
           </p>
           <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
-            {formatarValor(valor, { oculto })}
+            <ValorAnimado valor={valor} oculto={oculto} />
           </p>
         </div>
         {historico.length > 0 && (
@@ -219,7 +220,7 @@ export function FaixaTotais({
     <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-abismo">
+          <h2 className="titulo-degrade text-lg font-bold tracking-tight">
             Resumo de {mes === "todos" ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM")}
           </h2>
           <p data-testid="resumo-lancamentos" className="mt-0.5 text-sm text-texto-suave">

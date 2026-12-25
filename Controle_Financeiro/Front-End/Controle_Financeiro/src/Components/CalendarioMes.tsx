@@ -154,7 +154,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       <div className="flex w-full items-end justify-between gap-3 sm:w-auto sm:justify-start sm:gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
-          <h2 className="text-lg font-bold tracking-tight text-abismo sm:text-xl">Calendário de lançamentos</h2>
+          <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de lançamentos</h2>
         </div>
         {acao}
       </div>

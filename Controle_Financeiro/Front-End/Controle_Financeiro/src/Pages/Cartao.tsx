@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import axios from "axios";
 import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
 import { CardSecao } from "../Components/CardSecao";
+import { Entrada } from "../Components/Entrada";
 import { IconeFatura } from "../Components/IconesSecao";
 import { IconeCartao } from "../Components/IconeCartao";
 import { Pagina } from "../Components/Pagina";
@@ -169,113 +170,115 @@ export default function Cartao() {
   return (
     <Fragment>
       <Pagina>
-        <CardSecao
-          titulo="Cartões"
-          descricao="Cadastre e gerencie seus cartões."
-          icone={<IconeFatura />}
-          acoes={
-            <button
-              type="button"
-              onClick={abrirCadastro}
-              className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
-            >
-              + Novo cartão
-            </button>
-          }
-        >
+        <Entrada>
+          <CardSecao
+            titulo="Cartões"
+            descricao="Cadastre e gerencie seus cartões."
+            icone={<IconeFatura />}
+            acoes={
+              <button
+                type="button"
+                onClick={abrirCadastro}
+                className="rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
+              >
+                + Novo cartão
+              </button>
+            }
+          >
 
-          {carregando ? (
-            <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
-          ) : cartoes.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-borda px-4 py-10 text-center">
-              <p className="font-medium text-abismo">Nenhum cartão cadastrado.</p>
-              <p className="mt-2 text-sm text-texto-suave">Clique em "Novo cartão" para cadastrar o primeiro.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {cartoesPaginados.map((cartao) => (
-                <article
-                  key={cartao.id}
-                  className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-                    {imagemDoCartao(cartao.imagem) ? (
-                      <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
-                        <img
-                          src={imagemDoCartao(cartao.imagem)}
-                          alt={`Cartão ${cartao.nome}`}
-                          className="h-full w-full object-contain"
-                          onError={(event) => {
-                            event.currentTarget.style.display = "none";
-                          }}
-                        />
+            {carregando ? (
+              <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
+            ) : cartoes.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-borda px-4 py-10 text-center">
+                <p className="font-medium text-abismo">Nenhum cartão cadastrado.</p>
+                <p className="mt-2 text-sm text-texto-suave">Clique em "Novo cartão" para cadastrar o primeiro.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {cartoesPaginados.map((cartao) => (
+                  <article
+                    key={cartao.id}
+                    className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+                      {imagemDoCartao(cartao.imagem) ? (
+                        <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-espuma sm:h-20 sm:w-32">
+                          <img
+                            src={imagemDoCartao(cartao.imagem)}
+                            alt={`Cartão ${cartao.nome}`}
+                            className="h-full w-full object-contain"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <IconeCartao className="h-16 w-24 rounded-lg sm:h-20 sm:w-32" />
+                      )}
+
+                      <div className="min-w-0">
+                        <h3 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h3>
+                        <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
+                        <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
                       </div>
-                    ) : (
-                      <IconeCartao className="h-16 w-24 rounded-lg sm:h-20 sm:w-32" />
-                    )}
-
-                    <div className="min-w-0">
-                      <h3 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h3>
-                      <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
-                      <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
                     </div>
-                  </div>
 
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => abrirEdicao(cartao)}
-                      className={CLASSE_ACAO}
-                    >
-                      Editar
-                    </button>
+                    <div className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => abrirEdicao(cartao)}
+                        className={CLASSE_ACAO}
+                      >
+                        Editar
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setCartaoExcluindo(cartao)}
-                      className={CLASSE_ACAO_PERIGO}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                      <button
+                        type="button"
+                        onClick={() => setCartaoExcluindo(cartao)}
+                        className={CLASSE_ACAO_PERIGO}
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
 
-          {!carregando && cartoes.length > ITENS_POR_PAGINA && (
-            <div className="mt-6 flex items-center justify-center gap-4">
-              <button
-                type="button"
-                disabled={paginaAtual === 1}
-                onClick={() => setPaginaAtual((pagina) => pagina - 1)}
-                className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Anterior
-              </button>
+            {!carregando && cartoes.length > ITENS_POR_PAGINA && (
+              <div className="mt-6 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  disabled={paginaAtual === 1}
+                  onClick={() => setPaginaAtual((pagina) => pagina - 1)}
+                  className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Anterior
+                </button>
 
-              <span className="text-sm text-texto-suave">
-                Página {paginaAtual} de {totalPaginas}
-              </span>
+                <span className="text-sm text-texto-suave">
+                  Página {paginaAtual} de {totalPaginas}
+                </span>
 
-              <button
-                type="button"
-                disabled={paginaAtual === totalPaginas}
-                onClick={() => setPaginaAtual((pagina) => pagina + 1)}
-                className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Próxima
-              </button>
-            </div>
-          )}
-        </CardSecao>
+                <button
+                  type="button"
+                  disabled={paginaAtual === totalPaginas}
+                  onClick={() => setPaginaAtual((pagina) => pagina + 1)}
+                  className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Próxima
+                </button>
+              </div>
+            )}
+          </CardSecao>
+        </Entrada>
       </Pagina>
 
       {modalFormularioAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
           <div className="my-auto w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-center justify-between gap-4">
-              <h2 className="text-2xl font-semibold text-abismo">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
+              <h2 className="titulo-degrade text-2xl font-semibold">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
 
               <button
                 type="button"
@@ -409,7 +412,7 @@ export default function Cartao() {
       {cartaoExcluindo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-xl font-semibold text-abismo">Excluir cartão</h2>
+            <h2 className="titulo-degrade text-xl font-semibold">Excluir cartão</h2>
 
             <p className="mt-3 text-texto-suave">
               Tem certeza de que deseja excluir o cartão <strong>{cartaoExcluindo.nome}</strong>?

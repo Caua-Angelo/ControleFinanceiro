@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
 import { redefinirSenha } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 
@@ -50,11 +51,11 @@ export function RedefinirSenhaPage() {
     "w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="text-xl font-semibold text-abismo">Nova senha</h2>
+          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Nova senha</h2>
           <p className="text-texto-suave text-sm">Escolha a nova senha da sua conta</p>
         </div>
 
@@ -128,6 +129,6 @@ export function RedefinirSenhaPage() {
           </button>
         </p>
       </div>
-    </div>
+    </TelaCentral>
   );
 }

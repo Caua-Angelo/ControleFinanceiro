@@ -41,7 +41,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
           {sobretitulo && (
             <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${escura ? "text-espuma" : "text-tinta"}`}>{sobretitulo}</p>
           )}
-          <h2 className={`text-xl font-bold tracking-tight sm:text-2xl ${escura ? "text-white" : "text-abismo"}`}>{titulo}</h2>
+          <h2 className={`titulo-degrade text-xl font-bold tracking-tight sm:text-2xl ${escura ? "degrade-claro" : ""}`}>{titulo}</h2>
           {descricao && <p className={`mt-0.5 text-sm ${escura ? "text-white/70" : "text-texto-suave"}`}>{descricao}</p>}
         </div>
       </div>
