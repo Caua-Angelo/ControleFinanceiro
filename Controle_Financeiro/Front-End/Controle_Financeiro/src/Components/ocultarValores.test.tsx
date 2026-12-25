@@ -49,6 +49,14 @@ describe("valores escondidos nas telas de consulta", () => {
     expect(screen.getByTestId("historico-receitas").children).toHaveLength(2);
   });
 
+  it("FaixaTotais esconde o limite do total e se o gasto está dentro dele", () => {
+    const receita = { mes: "2026-12", valor: 6200, doMesAnterior: false };
+    const { container } = render(<FaixaTotais {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
+    semValoresNaTela(container);
+    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+    expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Você quer gastar até ••% da receita \(R\$ ••••\)\.$/);
+  });
+
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {
     render(<FaixaTotais {...totais} />);
     act(() => definirValoresVisiveis(true));

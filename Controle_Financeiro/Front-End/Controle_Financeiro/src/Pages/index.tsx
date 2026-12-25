@@ -40,7 +40,8 @@ import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { historicoTotais } from "../Utils/historicoTotais";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
-import { despesasDoPeriodo } from "../Utils/orcamento";
+import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
+import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
@@ -52,6 +53,7 @@ import { CardOrcamento } from "../Components/CardOrcamento";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { ModalExportar } from "../Components/ModalExportar";
+import { ModalLimites } from "../Components/ModalLimites";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { MiniEvolucao } from "../Components/MiniEvolucao";
@@ -97,6 +99,8 @@ export default function RelatorioFinanceiro() {
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral.
   const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [limitesAbertos, setLimitesAbertos] = useState(false);
+  const limites = useLimites();
   const [exportarAberto, setExportarAberto] = useState(false);
 
   const trocarAba = (nova: IdAbaResumo) => {
@@ -310,6 +314,16 @@ export default function RelatorioFinanceiro() {
     [loading, transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado],
   );
 
+  // Os limites em % usam a receita inteira do mês, mesmo com filtro de tipo. Em "Todos os meses", a janela usa o mês atual.
+  const receitaParaLimites = useMemo(() => {
+    const mes = mesSelecionado === TODOS_OS_MESES ? mesAtual : mesSelecionado;
+    const [anterior, doMes] = historicoTotais(transacoes, comprasParceladas, cartoes, "todos", mes).slice(-2);
+    return receitaDosLimites(anterior, doMes, mesAtual);
+  }, [transacoes, comprasParceladas, cartoes, mesSelecionado, mesAtual]);
+
+  const limiteDoMes =
+    loading || mesSelecionado === TODOS_OS_MESES || tipoSelecionado !== "todos" ? null : limiteDoTotal(limites.limites, despesasDoMes, receitaParaLimites);
+
   // Meses com lançamento do usuário logado (as listagens da API já vêm filtradas pelo token).
   // Enquanto os dados carregam, o conjunto fica vazio e os meses futuros ficam desabilitados.
   const mesesComLancamentos = useMemo(
@@ -469,6 +483,8 @@ export default function RelatorioFinanceiro() {
               mes={mesSelecionado}
               historico={historicoDosTotais}
               filtrado={tipoSelecionado !== "todos"}
+              limite={limiteDoMes}
+              onDefinirLimites={limites.estado === "pronto" ? () => setLimitesAbertos(true) : undefined}
               onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
               onImposto={() => navigate("/imposto-de-renda")}
             />
@@ -494,7 +510,15 @@ export default function RelatorioFinanceiro() {
                     acao={botaoNovaTransacao}
                   />
                 )}
-                <CardOrcamento mes={mesSelecionado} despesas={despesasDoMes} />
+                <CardOrcamento
+                  mes={mesSelecionado}
+                  despesas={despesasDoMes}
+                  receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
+                  limites={limites.limites}
+                  categorias={limites.categorias}
+                  estado={limites.estado}
+                  onDefinir={() => setLimitesAbertos(true)}
+                />
                 <CardMetas />
               </div>
 
@@ -550,6 +574,18 @@ export default function RelatorioFinanceiro() {
         )}
       </div>
       <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregarDados} />
+      {limitesAbertos && (
+        <ModalLimites
+          categorias={limites.categorias}
+          limites={limites.limites}
+          receita={receitaParaLimites}
+          onFechar={() => setLimitesAbertos(false)}
+          onSalvou={(salvos) => {
+            limites.trocar(salvos);
+            setLimitesAbertos(false);
+          }}
+        />
+      )}
       {exportarAberto && (
         <ModalExportar
           transacoes={transacoes}

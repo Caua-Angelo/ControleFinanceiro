@@ -16,6 +16,8 @@ public class OrcamentoControllerTests : IClassFixture<CustomWebApplicationFactor
 
     private static OrcamentoDTO Limite(int categoriaId, decimal valor) => new() { CategoriaId = categoriaId, Valor = valor };
 
+    private static OrcamentoDTO Percentual(int? categoriaId, decimal percentual) => new() { CategoriaId = categoriaId, Percentual = percentual };
+
     private static async Task<List<OrcamentoDTO>> ListarAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<List<OrcamentoDTO>>(Rota))!;
 
@@ -74,5 +76,52 @@ public class OrcamentoControllerTests : IClassFixture<CustomWebApplicationFactor
         repetida.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         receita.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ListarAsync(client)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Definir_PercentualETotal_GravaTrocaETira()
+    {
+        var (client, mercado, lazer) = await CriarContaAsync();
+        await client.PutAsJsonAsync(Rota, new[] { Limite(mercado, 800m) });
+
+        var resposta = await client.PutAsJsonAsync(Rota, new[] { Percentual(null, 60m), Percentual(mercado, 12.5m), Limite(lazer, 200m) });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ListarAsync(client)).Should().BeEquivalentTo([Percentual(null, 60m), Percentual(mercado, 12.5m), Limite(lazer, 200m)]);
+
+        // O total troca para reais, e "Mercado" fica sem limite.
+        await client.PutAsJsonAsync(Rota, new[] { new OrcamentoDTO { Valor = 3000m }, Limite(lazer, 200m) });
+        (await ListarAsync(client)).Should().BeEquivalentTo([new OrcamentoDTO { Valor = 3000m }, Limite(lazer, 200m)]);
+
+        await client.PutAsJsonAsync(Rota, new[] { Limite(lazer, 200m) });
+        (await ListarAsync(client)).Should().BeEquivalentTo([Limite(lazer, 200m)]);
+    }
+
+    [Fact]
+    public async Task Definir_PercentualAcimaDe100OuTotalRepetido_NaoGravaNenhum()
+    {
+        var (client, mercado, _) = await CriarContaAsync();
+        await client.PutAsJsonAsync(Rota, new[] { Percentual(null, 60m) });
+
+        var acima = await client.PutAsJsonAsync(Rota, new[] { Percentual(null, 50m), Percentual(mercado, 101m) });
+        var repetido = await client.PutAsJsonAsync(Rota, new[] { Percentual(null, 50m), Percentual(null, 40m) });
+
+        acima.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LimiteUsoHelper.MensagemAsync(acima)).Should().Be("O limite não pode passar de 100% da receita.");
+        repetido.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ListarAsync(client)).Should().BeEquivalentTo([Percentual(null, 60m)]);
+    }
+
+    [Fact]
+    public async Task Total_CadaContaVeSoOSeu()
+    {
+        var (primeira, _, _) = await CriarContaAsync();
+        var (segunda, _, _) = await CriarContaAsync();
+
+        await primeira.PutAsJsonAsync(Rota, new[] { Percentual(null, 60m) });
+        await segunda.PutAsJsonAsync(Rota, new[] { Percentual(null, 80m) });
+
+        (await ListarAsync(primeira)).Should().BeEquivalentTo([Percentual(null, 60m)]);
+        (await ListarAsync(segunda)).Should().BeEquivalentTo([Percentual(null, 80m)]);
     }
 }

@@ -8,7 +8,7 @@ import { alterarTransacao, deletarTransacao, listarTransacoes } from "../Service
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarMetas } from "../Services/MetaService";
-import { listarOrcamentos } from "../Services/OrcamentoService";
+import { definirOrcamentos, listarOrcamentos } from "../Services/OrcamentoService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -49,7 +49,7 @@ vi.mock("../Services/RecorrenciaService", () => ({
   ]),
 }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
-vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 2 }]) }));
+vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 1 }]) }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test" }) }));
 
 type Transacao = TransacaoResponse & { cartaoId?: number | null };
@@ -299,9 +299,45 @@ describe("Resumo com abas", () => {
     expect(screen.getByTestId("comparacao-despesas")).toHaveTextContent(/R\$\s2\.710,15 a menos que dez/);
   });
 
+  it("o limite do total em % aparece no card, segue o Período e some com filtro de tipo e em todos os meses", async () => {
+    vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: null, valor: null, percentual: 70 }]);
+    const user = await renderizar();
+    // 70% de 6.200 = 4.340, menos 3.710,15 de despesas.
+    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda restam R\$\s629,85\./);
+    expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "70%" });
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /tipo/i }), "2");
+    expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
+
+    // Janeiro ainda não tem receita: usa a de dezembro.
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: /próximo mês/i }));
+    expect(screen.getByTestId("limite-total")).toHaveTextContent(/R\$\s4\.340,00.*Ainda restam R\$\s3\.340,00\. A conta usa a receita de dez/);
+    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+  });
+
+  it("os botões dos dois cards abrem a mesma janela, e salvar atualiza os dois", async () => {
+    vi.mocked(definirOrcamentos).mockImplementationOnce(async (novos) => novos);
+    const user = await renderizar();
+    const botoes = await screen.findAllByRole("button", { name: "Definir limites" });
+    expect(botoes).toHaveLength(2);
+
+    await user.click(botoes[0]);
+    const janela = within(screen.getByRole("dialog", { name: "Limites por mês" }));
+    await user.type(janela.getByLabelText("Total de gastos"), "50");
+    await user.type(janela.getByLabelText("Categoria"), "10");
+    expect(janela.getByText(/R\$\s620,00 pela receita de dez/)).toBeInTheDocument();
+    await user.click(janela.getByRole("button", { name: "Salvar limites" }));
+
+    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Passou R\$\s610,15\./);
+    expect(screen.getByRole("listitem", { name: "Categoria" })).toHaveTextContent(/de R\$\s620,00.*do limite de 10% da receita/);
+  });
+
   it("o orçamento segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {
-    vi.mocked(consultarCategoria).mockResolvedValueOnce([{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }]);
-    vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: 1, valor: 5000 }]);
+    // Duas consultas ao abrir a tela: os gastos por categoria e os limites.
+    const categorias = [{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }];
+    vi.mocked(consultarCategoria).mockResolvedValueOnce(categorias).mockResolvedValueOnce(categorias);
+    vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: 1, valor: 5000, percentual: null }]);
     const user = await renderizar();
     const casa = await screen.findByRole("listitem", { name: "Casa" });
 

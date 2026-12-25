@@ -6,7 +6,7 @@ namespace ControleFinanceiro.Application.Interfaces
     {
         Task<IEnumerable<OrcamentoDTO>> ListarAsync(int usuarioId);
 
-        /// <summary>Troca todos os limites da conta pelos enviados. A categoria que não veio fica sem limite.</summary>
+        /// <summary>Troca todos os limites da conta pelos enviados. A categoria que não veio, ou o total, fica sem limite.</summary>
         Task<IEnumerable<OrcamentoDTO>> DefinirAsync(IReadOnlyCollection<OrcamentoDTO> limites, int usuarioId);
     }
 }

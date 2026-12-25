@@ -172,13 +172,16 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<int>("CategoriaId")
+                b.Property<int?>("CategoriaId")
                     .HasColumnType("integer");
+
+                b.Property<decimal?>("Percentual")
+                    .HasColumnType("decimal(5,2)");
 
                 b.Property<int>("UsuarioId")
                     .HasColumnType("integer");
 
-                b.Property<decimal>("Valor")
+                b.Property<decimal?>("Valor")
                     .HasColumnType("decimal(18,2)");
 
                 b.HasKey("Id");
@@ -188,7 +191,14 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UsuarioId", "CategoriaId")
                     .IsUnique();
 
-                b.ToTable("Orcamento", "public");
+                b.HasIndex(new[] { "UsuarioId" }, "IX_Orcamento_UsuarioId_Total")
+                    .IsUnique()
+                    .HasFilter("\"CategoriaId\" IS NULL");
+
+                b.ToTable("Orcamento", "public", t =>
+                    {
+                        t.HasCheckConstraint("CK_Orcamento_ValorOuPercentual", "num_nonnulls(\"Valor\", \"Percentual\") = 1");
+                    });
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Parcela", b =>
@@ -508,8 +518,7 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasOne("ControleFinanceiro.Domain.Models.Categoria", null)
                     .WithMany()
                     .HasForeignKey("CategoriaId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
                     .WithMany()

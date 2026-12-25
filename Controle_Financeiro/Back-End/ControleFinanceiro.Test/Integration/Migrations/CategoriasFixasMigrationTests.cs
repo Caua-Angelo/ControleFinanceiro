@@ -89,6 +89,8 @@ public sealed class CategoriasFixasMigrationTests
         transacao.Data.Should().Be(new DateOnly(2026, 12, 9));
         (await context.CompraParcelada.AsNoTracking().SingleAsync()).CategoriaId.Should().Be(nova);
         (await context.Recorrencia.AsNoTracking().SingleAsync()).CategoriaId.Should().Be(nova);
+        // O modelo atual lê a coluna "Percentual", que só existe na migration seguinte.
+        await context.GetService<IMigrator>().MigrateAsync(PostgresMigrationFixture.LimitesEmPercentualMigration);
         var limite = await context.Orcamento.AsNoTracking().SingleAsync();
         limite.CategoriaId.Should().Be(nova);
         limite.Valor.Should().Be(250m);
@@ -112,6 +114,8 @@ public sealed class CategoriasFixasMigrationTests
 
         await MigrarAsync(context);
 
+        // O modelo atual lê a coluna "Percentual", que só existe na migration seguinte.
+        await context.GetService<IMigrator>().MigrateAsync(PostgresMigrationFixture.LimitesEmPercentualMigration);
         var limites = await context.Orcamento.AsNoTracking().ToListAsync();
         limites.Should().OnlyContain(o => o.CategoriaId == basica);
         limites.Single(o => o.UsuarioId == ana).Valor.Should().Be(500m);

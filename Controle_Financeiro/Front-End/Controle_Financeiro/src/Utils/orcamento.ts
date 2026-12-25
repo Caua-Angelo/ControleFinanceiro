@@ -4,6 +4,7 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import type { TotaisDoMes } from "./historicoTotais";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 
 export interface Despesa {
@@ -65,29 +66,99 @@ export function despesasDoPeriodo(
   return [...comuns, ...parcelas];
 }
 
+/** Receita usada para transformar os limites em % em reais. */
+export interface ReceitaDosLimites {
+  /** Mês de onde ela vem ("YYYY-MM"). */
+  mes: string;
+  valor: number;
+  /** Verdadeiro quando a do mês anterior foi usada, por ser maior. */
+  doMesAnterior: boolean;
+}
+
+/**
+ * Em mês passado, a receita dele. No atual e nos futuros, a maior entre ele e o anterior: antes do salário, uma % da
+ * receita do mês daria um limite quase zerado.
+ */
+export function receitaDosLimites(anterior: TotaisDoMes, doMes: TotaisDoMes, mesAtual: string): ReceitaDosLimites {
+  const doMesAnterior = doMes.chave >= mesAtual && anterior.receitas > doMes.receitas;
+  const usada = doMesAnterior ? anterior : doMes;
+  return { mes: usada.chave, valor: usada.receitas, doMesAnterior };
+}
+
+/** O limite em reais; `null` quando é em % e não há receita para calcular. */
+export function limiteEmReais({ valor, percentual }: Pick<Orcamento, "valor" | "percentual">, receita: number): number | null {
+  if (percentual == null) return valor;
+  return receita > 0 ? Math.round(receita * percentual) / 100 : null;
+}
+
+export type SituacaoDoLimite = "folga" | "atencao" | "passou";
+
+const situacaoDoLimite = (gasto: number, limite: number): SituacaoDoLimite =>
+  gasto > limite ? "passou" : gasto > limite * 0.8 ? "atencao" : "folga";
+
+// Somar em centavos evita que 0,1 + 0,2 passe de um limite de 0,30.
+const somarGastos = (despesas: Array<Pick<Despesa, "valor">>) => despesas.reduce((soma, d) => soma + Math.round(d.valor * 100), 0) / 100;
+
+export interface LimiteDoTotal {
+  /** A % definida; nula quando o limite é em reais. */
+  percentual: number | null;
+  /** Nulo quando é em % e não há receita. */
+  limite: number | null;
+  gasto: number;
+  situacao: SituacaoDoLimite;
+  receita: ReceitaDosLimites;
+}
+
+/** Limite do total de gastos do mês; `null` quando a conta não definiu um. */
+export function limiteDoTotal(limites: Orcamento[], despesas: Array<Pick<Despesa, "valor">>, receita: ReceitaDosLimites): LimiteDoTotal | null {
+  const total = limites.find((limite) => limite.categoriaId === null);
+  if (!total) return null;
+  const limite = limiteEmReais(total, receita.valor);
+  const gasto = somarGastos(despesas);
+  return { percentual: total.percentual, limite, gasto, situacao: limite === null ? "folga" : situacaoDoLimite(gasto, limite), receita };
+}
+
 export interface LinhaOrcamento {
   categoriaId: number;
   descricao: string;
   gasto: number;
-  limite: number;
+  /** Em reais; nulo quando é em % e não há receita. */
+  limite: number | null;
+  /** A % da receita definida; nula quando o limite é em reais. */
+  percentualDaReceita: number | null;
   /** Quanto do limite foi gasto, em % inteiro. */
   percentual: number;
-  situacao: "folga" | "atencao" | "passou";
+  situacao: SituacaoDoLimite;
 }
 
-/** Categorias de despesa com limite, da mais perto de estourar para a mais folgada. */
-export function linhasDoOrcamento(limites: Orcamento[], categorias: CategoriaResponse[], despesas: Array<Pick<Despesa, "categoriaId" | "valor">>): LinhaOrcamento[] {
+/** Categorias de despesa com limite, da mais perto de estourar para a mais folgada; por último, as sem receita para calcular. */
+export function linhasDoOrcamento(
+  limites: Orcamento[],
+  categorias: CategoriaResponse[],
+  despesas: Array<Pick<Despesa, "categoriaId" | "valor">>,
+  receita: number,
+): LinhaOrcamento[] {
+  const uso = ({ gasto, limite }: LinhaOrcamento) => (limite === null ? -1 : gasto / limite);
+
   return limites
-    .flatMap(({ categoriaId, valor: limite }) => {
-      const categoria = categorias.find((c) => c.id === categoriaId && c.finalidade === Finalidade.Despesa);
+    .flatMap((definido): LinhaOrcamento[] => {
+      const categoria = categorias.find((c) => c.id === definido.categoriaId && c.finalidade === Finalidade.Despesa);
       if (!categoria) return [];
-      // Somar em centavos evita que 0,1 + 0,2 passe de um limite de 0,30.
-      const centavos = despesas.filter((d) => d.categoriaId === categoriaId).reduce((soma, d) => soma + Math.round(d.valor * 100), 0);
-      const gasto = centavos / 100;
-      const situacao: LinhaOrcamento["situacao"] = gasto > limite ? "passou" : gasto > limite * 0.8 ? "atencao" : "folga";
-      return [{ categoriaId, descricao: categoria.descricao, gasto, limite, percentual: Math.round((gasto / limite) * 100), situacao }];
+      const gasto = somarGastos(despesas.filter((d) => d.categoriaId === categoria.id));
+      const limite = limiteEmReais(definido, receita);
+      return [
+        {
+          categoriaId: categoria.id,
+          descricao: categoria.descricao,
+          gasto,
+          limite,
+          percentualDaReceita: definido.percentual ?? null,
+          percentual: limite === null ? 0 : Math.round((gasto / limite) * 100),
+          situacao: limite === null ? "folga" : situacaoDoLimite(gasto, limite),
+        },
+      ];
     })
-    .sort((a, b) => b.gasto / b.limite - a.gasto / a.limite || a.descricao.localeCompare(b.descricao, "pt-BR"));
+    .sort((a, b) => uso(b) - uso(a) || a.descricao.localeCompare(b.descricao, "pt-BR"));
 }
 
 /** Lê "1.800,50", "1800,50", "1800.50" e "1.800"; `null` quando não é um valor maior que zero. */
@@ -97,3 +168,14 @@ export function lerLimite(texto: string): number | null {
   const numero = Number((comMilhar ? limpo.replaceAll(".", "") : limpo).replace(",", "."));
   return limpo !== "" && Number.isFinite(numero) && numero > 0 ? numero : null;
 }
+
+/** Lê "10", "12,5" e "12,5%"; `null` quando não é uma % maior que zero e até 100. */
+export function lerPercentual(texto: string): number | null {
+  const lido = lerLimite(texto.replace(/%\s*$/, ""));
+  if (lido === null) return null;
+  const numero = Math.round(lido * 100) / 100;
+  return numero > 0 && numero <= 100 ? numero : null;
+}
+
+/** A % que a pessoa definiu, com até duas casas: "12,5%". */
+export const escreverPercentual = (percentual: number) => `${percentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;

@@ -8,6 +8,9 @@ namespace ControleFinanceiro.Application.Services
 {
     public class OrcamentoService : IOrcamentoService
     {
+        /// <summary>Chave do limite do total, que não tem categoria. Nenhuma categoria tem Id 0.</summary>
+        private const int Total = 0;
+
         private readonly IOrcamentoRepository _orcamentos;
         private readonly ICategoriaRepository _categorias;
 
@@ -23,21 +26,22 @@ namespace ControleFinanceiro.Application.Services
         public async Task<IEnumerable<OrcamentoDTO>> DefinirAsync(IReadOnlyCollection<OrcamentoDTO> limites, int usuarioId)
         {
             DomainExceptionValidation.When(limites.DistinctBy(l => l.CategoriaId).Count() != limites.Count,
-                "Cada categoria pode ter só um limite.");
+                "Cada categoria, e o total, pode ter só um limite.");
 
             var categorias = (await _categorias.ListAsync()).ToDictionary(c => c.Id);
-            var atuais = (await _orcamentos.ListarAsync(usuarioId)).ToDictionary(o => o.CategoriaId);
+            var atuais = (await _orcamentos.ListarAsync(usuarioId)).ToDictionary(o => o.CategoriaId ?? Total);
 
             // Tudo é gravado de uma vez no fim: um item inválido impede os outros.
             foreach (var limite in limites)
             {
-                if (!categorias.TryGetValue(limite.CategoriaId, out var categoria))
+                Categoria? categoria = null;
+                if (limite.CategoriaId is int categoriaId && !categorias.TryGetValue(categoriaId, out categoria))
                     throw new OperacaoInvalidaException("Categoria não encontrada.");
 
-                if (atuais.Remove(limite.CategoriaId, out var atual))
-                    atual.AlterarValor(limite.Valor);
+                if (atuais.Remove(limite.CategoriaId ?? Total, out var atual))
+                    atual.Alterar(limite.Valor, limite.Percentual);
                 else
-                    _orcamentos.Adicionar(new Orcamento(usuarioId, categoria, limite.Valor));
+                    _orcamentos.Adicionar(new Orcamento(usuarioId, categoria, limite.Valor, limite.Percentual));
             }
 
             foreach (var semLimite in atuais.Values)
@@ -51,7 +55,8 @@ namespace ControleFinanceiro.Application.Services
         private static OrcamentoDTO ParaDTO(Orcamento orcamento) => new()
         {
             CategoriaId = orcamento.CategoriaId,
-            Valor = orcamento.Valor
+            Valor = orcamento.Valor,
+            Percentual = orcamento.Percentual
         };
     }
 }

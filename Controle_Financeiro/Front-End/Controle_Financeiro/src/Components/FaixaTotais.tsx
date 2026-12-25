@@ -3,6 +3,7 @@ import "dayjs/locale/pt-br";
 
 import { formatarPercentual, formatarValor, PERCENTUAL_OCULTO } from "../Utils/formatarValor";
 import type { TotaisDoMes } from "../Utils/historicoTotais";
+import { escreverPercentual, type LimiteDoTotal } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { Button } from "./Button";
@@ -21,6 +22,10 @@ interface FaixaTotaisProps {
   historico?: TotaisDoMes[];
   /** Com filtro de tipo faltam receitas ou saídas, e a barra da receita não aparece. */
   filtrado?: boolean;
+  /** Limite do total de gastos do mês; nulo quando não foi definido ou não se aplica. */
+  limite?: LimiteDoTotal | null;
+  /** Abre a janela de limites; sem ele, o botão não aparece. */
+  onDefinirLimites?: () => void;
   /** Abre a janela de exportar; sem ele, o botão não aparece. */
   onExportar?: () => void;
   /** Abre o resumo para o imposto de renda; sem ele, o botão não aparece. */
@@ -32,7 +37,7 @@ const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format
 const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual < 1 ? "<1%" : formatarPercentual(percentual));
 
 /** Quanto da receita foi gasto, investido e sobrou. Se as saídas passam da receita, elas ocupam a barra toda. */
-function BarraDaReceita({ receitas, despesas, investimentos, saldo }: Record<IdTotal, number>) {
+function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal, number> & { limite: LimiteDoTotal | null }) {
   const { oculto } = useValoresVisiveis();
 
   if (oculto) {
@@ -50,12 +55,16 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo }: Record<IdT
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
-  return (
+  // Os gastos começam na ponta esquerda, então o risco mostra até onde o vermelho pode ir. Limite maior que a barra não tem risco.
+  const posicao = limite?.limite == null ? null : (limite.limite / total) * 100;
+  const comRisco = limite && posicao !== null && posicao <= 100;
+
+  const barra = (
     <div
       data-testid="barra-receita"
       role="img"
       aria-label={`Da receita: ${partes.map((parte) => `${textoDoPercentual((parte.valor / receitas) * 100)} ${parte.rotulo}`).join(", ")}`}
-      className="mt-4 flex h-10 gap-1 overflow-hidden rounded-xl md:mt-5"
+      className="flex h-10 gap-1 overflow-hidden rounded-xl"
     >
       {partes.map(({ id, rotulo, valor, cor }) => {
         // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
@@ -64,7 +73,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo }: Record<IdT
           <div
             key={id}
             data-testid={`parte-${id}`}
-            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-white md:text-sm ${cor}`}
+            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-white md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${cor}`}
             style={{ flex: `${valor} 0 0px` }}
           >
             {largura >= 3 && (
@@ -77,6 +86,45 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo }: Record<IdT
         );
       })}
     </div>
+  );
+
+  if (!comRisco) return <div className="mt-4 md:mt-5">{barra}</div>;
+  return (
+    <div className="relative mt-3 pt-5">
+      {barra}
+      <div data-testid="risco-limite" aria-hidden="true" style={{ left: `${posicao}%` }} className="absolute -bottom-1 top-4 w-[3px] -translate-x-1/2 rounded-full bg-abismo ring-2 ring-white" />
+      <span
+        aria-hidden="true"
+        // Perto das pontas o texto para antes da borda do card.
+        style={{ left: `clamp(2.25rem, ${posicao}%, 100% - 2.25rem)` }}
+        className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-bold leading-4 text-abismo"
+      >
+        limite{limite.percentual != null && !limite.receita.doMesAnterior && ` ${escreverPercentual(limite.percentual)}`}
+      </span>
+    </div>
+  );
+}
+
+const COR_DO_LIMITE = { folga: "text-receita", atencao: "text-amber-800", passou: "text-despesa" } as const;
+
+function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita } }: { limite: LimiteDoTotal }) {
+  const { oculto } = useValoresVisiveis();
+  const emReais = limite === null ? null : formatarValor(limite, { oculto });
+  const daReceita = percentual != null && `${oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentual)} da receita`;
+
+  return (
+    <p data-testid="limite-total" className="mt-2.5 text-sm text-texto-suave">
+      Você quer gastar até <strong className="text-abismo">{daReceita || emReais}</strong>
+      {daReceita && emReais && ` (${emReais})`}.
+      {limite === null && " O valor aparece quando houver receita lançada."}
+      {limite !== null && !oculto && (
+        <strong className={COR_DO_LIMITE[situacao]}>
+          {" "}
+          {situacao === "passou" ? `Passou ${formatarValor(gasto - limite)}.` : `Ainda restam ${formatarValor(limite - gasto)}.`}
+        </strong>
+      )}
+      {daReceita && receita.doMesAnterior && ` A conta usa a receita de ${nomeCurto(receita.mes)}, que ainda é maior.`}
+    </p>
   );
 }
 
@@ -157,6 +205,8 @@ export function FaixaTotais({
   mes,
   historico = [],
   filtrado = false,
+  limite = null,
+  onDefinirLimites,
   onExportar,
   onImposto,
 }: FaixaTotaisProps) {
@@ -176,20 +226,23 @@ export function FaixaTotais({
             {comBarra ? `${lancamentos}. Para onde foi o que entrou:` : lancamentos}
           </p>
         </div>
-        {(onExportar || onImposto) && (
+        {(onDefinirLimites || onExportar || onImposto) && (
           <div className="flex flex-wrap gap-2">
+            {onDefinirLimites && <Button label="Definir limites" variant="acao" onClick={onDefinirLimites} />}
             {onExportar && <Button label="Exportar" variant="acao" onClick={onExportar} />}
             {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
           </div>
         )}
       </div>
 
-      {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} />}
+      {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
       {comBarra && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
           As saídas passaram {formatarValor(passou, { oculto })} do que entrou.
         </p>
       )}
+
+      {limite && <FraseDoLimite limite={limite} />}
 
       <div data-testid="grade-totais" className="mt-2 grid grid-cols-1 md:mt-5 md:grid-cols-2 md:gap-x-10 md:gap-y-5 xl:grid-cols-4 xl:gap-x-0">
         <Total id="receitas" valor={receitas} historico={historico} />

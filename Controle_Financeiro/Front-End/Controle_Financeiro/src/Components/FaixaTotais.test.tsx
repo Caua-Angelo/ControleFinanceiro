@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { TotaisDoMes } from "../Utils/historicoTotais";
+import type { LimiteDoTotal } from "../Utils/orcamento";
 import { FaixaTotais } from "./FaixaTotais";
 
 const texto = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ");
@@ -92,6 +93,53 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
     expect(screen.queryByTestId("historico-receitas")).not.toBeInTheDocument();
     expect(screen.queryByTestId("comparacao-receitas")).not.toBeInTheDocument();
+  });
+
+  describe("limite do total", () => {
+    const limite: LimiteDoTotal = {
+      percentual: 60,
+      limite: 3720,
+      gasto: 2900,
+      situacao: "folga",
+      receita: { mes: "2026-12", valor: 6200, doMesAnterior: false },
+    };
+
+    it("marca o limite na barra e diz quanto resta", () => {
+      render(<FaixaTotais {...dezembro} limite={limite} />);
+      expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "60%" });
+      expect(screen.getByText("limite 60%")).toBeInTheDocument();
+      expect(texto("limite-total")).toBe("Você quer gastar até 60% da receita (R$ 3.720,00). Ainda restam R$ 820,00.");
+    });
+
+    it("diz em vermelho quanto passou, também com limite em reais", () => {
+      render(<FaixaTotais {...dezembro} limite={{ ...limite, percentual: null, limite: 2500, situacao: "passou" }} />);
+      expect(texto("limite-total")).toBe("Você quer gastar até R$ 2.500,00. Passou R$ 400,00.");
+      expect(screen.getByText(/Passou/)).toHaveClass("text-despesa");
+      expect(screen.getByText("limite")).toBeInTheDocument();
+    });
+
+    it("sem receita no mês mostra só a frase, com o mês usado na conta", () => {
+      render(<FaixaTotais {...dezembro} receitas={0} saldo={-3400} limite={{ ...limite, receita: { mes: "2026-11", valor: 6200, doMesAnterior: true } }} />);
+      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(texto("limite-total")).toMatch(/Ainda restam R\$ 820,00\. A conta usa a receita de nov, que ainda é maior\.$/);
+    });
+
+    it("limite maior que a barra não tem risco", () => {
+      render(<FaixaTotais {...dezembro} limite={{ ...limite, limite: 7000 }} />);
+      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(screen.getByTestId("limite-total")).toBeInTheDocument();
+    });
+
+    it("sem receita nenhuma explica por que não há valor", () => {
+      render(<FaixaTotais {...dezembro} receitas={0} limite={{ ...limite, limite: null }} />);
+      expect(texto("limite-total")).toBe("Você quer gastar até 60% da receita. O valor aparece quando houver receita lançada.");
+    });
+
+    it("sem limite definido não mostra risco nem frase", () => {
+      render(<FaixaTotais {...dezembro} />);
+      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
+    });
   });
 
   it("os botões Exportar e Imposto de renda só aparecem com a ação deles", async () => {

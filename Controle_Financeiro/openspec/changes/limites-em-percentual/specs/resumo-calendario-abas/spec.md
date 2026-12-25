@@ -15,6 +15,10 @@ Com um limite para o total de gastos, o card de totais SHALL marcar esse limite 
 - **WHEN** o mês ainda não tem receita
 - **THEN** o card mostra só a frase do limite, sem o risco
 
+#### Scenario: Limite maior que a barra
+- **WHEN** o limite em reais é maior que a receita e que tudo o que saiu no mês
+- **THEN** o card mostra só a frase do limite, sem o risco
+
 #### Scenario: Sem limite definido
 - **WHEN** a pessoa não definiu limite para o total
 - **THEN** a barra aparece sem o risco e sem a frase
