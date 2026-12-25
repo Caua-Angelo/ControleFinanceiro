@@ -9,10 +9,14 @@ import { TipoTransacao } from "../Types/TipoTransacao";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 
 export interface LinhaRelatorio {
+  /** Identifica o lançamento: "t-1" é uma transação e "p-1", uma parcela. */
+  chave: string;
   /** Mês em que o lançamento conta ("YYYY-MM"): na compra no cartão, o da fatura. */
   mes: string;
   /** Data da compra ou do vencimento da parcela ("YYYY-MM-DD"). */
   data: string;
+  /** Data da compra, também nas parcelas ("YYYY-MM-DD"). */
+  dataCompra: string;
   descricao: string;
   tipo: "Receita" | "Despesa" | "Investimento";
   categoria: string;
@@ -83,7 +87,8 @@ export function montarRelatorio(dados: DadosDoResumo, categorias: CategoriaRespo
   };
 }
 
-function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResumo, categorias: CategoriaResponse[]): LinhaRelatorio[] {
+/** Todos os lançamentos da conta, com o mês em que cada um conta. */
+export function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResumo, categorias: CategoriaResponse[]): LinhaRelatorio[] {
   const nomeDoCartao = (id: number | null) => cartoes.find((cartao) => cartao.id === id)?.nome ?? "";
 
   const comuns = transacoes.flatMap((transacao): LinhaRelatorio[] => {
@@ -94,8 +99,10 @@ function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResumo, cate
     if (!data || !competencia) return [];
     return [
       {
+        chave: `t-${transacao.id}`,
         mes: competencia.format("YYYY-MM"),
         data: data.format("YYYY-MM-DD"),
+        dataCompra: data.format("YYYY-MM-DD"),
         descricao: transacao.descricao,
         tipo,
         categoria: transacao.categoriaDescricao,
@@ -111,8 +118,10 @@ function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResumo, cate
       if (!vencimento) return [];
       return [
         {
+          chave: `p-${parcela.id}`,
           mes: vencimento.format("YYYY-MM"),
           data: vencimento.format("YYYY-MM-DD"),
+          dataCompra: (lerData(compra.dataCompra) ?? vencimento).format("YYYY-MM-DD"),
           descricao: `${compra.descricao} (${parcela.numero}/${compra.quantidadeParcelas})`,
           tipo: "Despesa",
           categoria: categorias.find((categoria) => categoria.id === compra.categoriaId)?.descricao ?? "",
@@ -133,7 +142,7 @@ function tipoDaTransacao({ tipo, finalidadeCategoria }: TransacaoComCartao): Lin
 }
 
 /** Soma em centavos, para não sobrar fração. */
-function somar(linhas: LinhaRelatorio[]) {
+export function somar(linhas: Array<{ valor: number }>) {
   return linhas.reduce((soma, linha) => soma + Math.round(linha.valor * 100), 0) / 100;
 }
 

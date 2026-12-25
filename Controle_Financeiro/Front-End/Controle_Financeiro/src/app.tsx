@@ -11,6 +11,7 @@ import { EsqueciSenhaPage } from "./Pages/EsqueciSenhaPage.tsx";
 import { RedefinirSenhaPage } from "./Pages/RedefinirSenhaPage.tsx";
 import { ConfirmarEmailPage } from "./Pages/ConfirmarEmailPage.tsx";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
+import { ImpostoDeRenda } from "./Pages/ImpostoDeRenda.tsx";
 import { Perfil } from "./Pages/Perfil.tsx";
 import { VersaoPage } from "./Pages/VersaoPage.tsx";
 import { useTelaPequena } from "./Utils/useTelaPequena";
@@ -43,6 +44,7 @@ function App() {
           <Route path="categoria" element={<Navigate to="/" replace />} />
           <Route path="transacao" element={<RedirecionaTransacao />} />
           <Route path="cartao" element={<Cartao />} />
+          <Route path="imposto-de-renda" element={<ImpostoDeRenda />} />
           <Route path="perfil" element={<Perfil />} />
         </Route>
 

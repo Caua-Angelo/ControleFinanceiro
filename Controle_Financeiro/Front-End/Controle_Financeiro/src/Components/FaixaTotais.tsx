@@ -12,6 +12,8 @@ interface FaixaTotaisProps {
   quantidadeLancamentos: number;
   /** Abre a janela de exportar; sem ele, o botão não aparece. */
   onExportar?: () => void;
+  /** Abre o resumo para o imposto de renda; sem ele, o botão não aparece. */
+  onImposto?: () => void;
 }
 
 function Total({ id, rotulo, valor, cor }: { id: string; rotulo: string; valor: number; cor: string }) {
@@ -27,7 +29,7 @@ function Total({ id, rotulo, valor, cor }: { id: string; rotulo: string; valor: 
 }
 
 /** Faixa de totais da Visão geral: no celular, grade 2x2; no computador, em linha com o saldo em bloco escuro. */
-export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantidadeLancamentos, onExportar }: FaixaTotaisProps) {
+export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantidadeLancamentos, onExportar, onImposto }: FaixaTotaisProps) {
   const { oculto } = useValoresVisiveis();
   const numero = percentualDaReceita(receitas, despesas);
   const percentual = numero === null ? null : formatarPercentual(numero, { oculto });
@@ -47,7 +49,12 @@ export function FaixaTotais({ receitas, despesas, investimentos, saldo, quantida
             {percentual !== null && ` · ${percentual} da receita gasta`}
           </p>
         </div>
-        {onExportar && <Button label="Exportar" variant="acao" onClick={onExportar} className="md:mt-3" />}
+        {(onExportar || onImposto) && (
+          <div className="flex flex-wrap gap-2 md:mt-3">
+            {onExportar && <Button label="Exportar" variant="acao" onClick={onExportar} />}
+            {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
+          </div>
+        )}
       </div>
 
       <div data-testid="grade-totais" className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-6 xl:gap-9">

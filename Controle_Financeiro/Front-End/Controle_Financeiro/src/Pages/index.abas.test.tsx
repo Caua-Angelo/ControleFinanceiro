@@ -322,6 +322,14 @@ describe("Resumo com abas", () => {
     expect([totais.receitas, totais.despesas, totais.investimentos, totais.saldo].map((valor) => formatarValor(valor))).toEqual(esperado);
   });
 
+  it("Imposto de renda abre a tela do resumo do ano", async () => {
+    const user = await renderizar();
+
+    await user.click(screen.getByRole("button", { name: "Imposto de renda" }));
+
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/imposto-de-renda");
+  });
+
   it("o filtro de tipo da barra também vale para o calendário", async () => {
     const user = await renderizar();
 
