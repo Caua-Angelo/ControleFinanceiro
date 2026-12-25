@@ -11,7 +11,9 @@ import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { valorSemCentavos } from "../Utils/resumo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { Entrada } from "./Entrada";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
+import { ValorAnimado } from "./ValorAnimado";
 
 const CATEGORIAS_INICIAIS = 6;
 const ITENS_POR_LISTA = 5;
@@ -22,11 +24,13 @@ const textoDoPercentual = (percentual: number, oculto: boolean) => (percentual <
 
 function Card({ titulo, legenda, children }: { titulo: string; legenda?: ReactNode; children: ReactNode }) {
   return (
-    <section className={`min-w-0 rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5`}>
-      <h2 className="text-base font-bold text-abismo">{titulo}</h2>
-      {legenda && <p className="mt-0.5 text-sm text-texto-suave">{legenda}</p>}
-      {children}
-    </section>
+    <Entrada>
+      <section className="h-full rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
+        <h2 className="titulo-degrade text-base font-bold">{titulo}</h2>
+        {legenda && <p className="mt-0.5 text-sm text-texto-suave">{legenda}</p>}
+        {children}
+      </section>
+    </Entrada>
   );
 }
 
@@ -173,7 +177,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
           {numeros.map((numero) => (
             <div key={numero.rotulo} className="min-w-0">
               <dt className="text-sm text-texto-suave">{numero.rotulo}</dt>
-              <dd className={`text-xl font-bold tabular-nums tracking-tight sm:text-3xl ${numero.cor}`}>{dinheiro(numero.valor)}</dd>
+              <dd className={`text-xl font-bold tabular-nums tracking-tight sm:text-3xl ${numero.cor}`}><ValorAnimado valor={numero.valor} oculto={oculto} /></dd>
               {numero.parte && <dd className="mt-0.5 text-xs text-abismo">{numero.parte}</dd>}
               {numero.antes && <dd className="mt-0.5 text-xs text-texto-suave">{numero.antes}</dd>}
             </div>

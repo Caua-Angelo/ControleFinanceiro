@@ -47,6 +47,7 @@ import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } fro
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { CardEvolucao } from "../Components/CardEvolucao";
 import { CardFatura } from "../Components/CardFatura";
+import { Entrada } from "../Components/Entrada";
 import { FaixaTotais } from "../Components/FaixaTotais";
 import { CardMetas } from "../Components/CardMetas";
 import { CardOrcamento } from "../Components/CardOrcamento";
@@ -499,87 +500,103 @@ export default function RelatorioFinanceiro() {
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
         {aba === "visao-geral" && (
           <>
-            <FaixaTotais
-              receitas={totalGeralReceitas}
-              despesas={totalGeralDespesas}
-              investimentos={totalGeralInvestimentos}
-              saldo={saldoGeralFinal}
-              quantidadeLancamentos={transacoesFiltradas.length}
-              mes={mesSelecionado}
-              historico={historicoDosTotais}
-              filtrado={tipoSelecionado !== "todos"}
-              limite={limiteDoMes}
-              onDefinirLimites={limites.estado === "pronto" ? () => setLimitesAbertos(true) : undefined}
-              onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
-              onImposto={() => navigate("/imposto-de-renda")}
-            />
+            <Entrada>
+              <FaixaTotais
+                receitas={totalGeralReceitas}
+                despesas={totalGeralDespesas}
+                investimentos={totalGeralInvestimentos}
+                saldo={saldoGeralFinal}
+                quantidadeLancamentos={transacoesFiltradas.length}
+                mes={mesSelecionado}
+                historico={historicoDosTotais}
+                filtrado={tipoSelecionado !== "todos"}
+                limite={limiteDoMes}
+                onDefinirLimites={limites.estado === "pronto" ? () => setLimitesAbertos(true) : undefined}
+                onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
+                onImposto={() => navigate("/imposto-de-renda")}
+              />
+            </Entrada>
 
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
               <div className="flex min-w-0 flex-col gap-4">
-                {mesSelecionado === TODOS_OS_MESES ? (
-                  <section
-                    data-testid="calendario-sem-mes"
-                    className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
-                  >
-                    <p>Escolha um mês para ver o calendário de lançamentos.</p>
-                    {botaoNovaTransacao}
-                  </section>
-                ) : (
-                  <CalendarioMes
-                    key={mesSelecionado}
+                <Entrada>
+                  {mesSelecionado === TODOS_OS_MESES ? (
+                    <section
+                      data-testid="calendario-sem-mes"
+                      className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
+                    >
+                      <p>Escolha um mês para ver o calendário de lançamentos.</p>
+                      {botaoNovaTransacao}
+                    </section>
+                  ) : (
+                    <CalendarioMes
+                      key={mesSelecionado}
+                      mes={mesSelecionado}
+                      lancamentos={lancamentosCalendario}
+                      pagamentos={pagamentosCalendario}
+                      hoje={hoje}
+                      modoLista={telaCelular}
+                      acao={botaoNovaTransacao}
+                    />
+                  )}
+                </Entrada>
+                <Entrada>
+                  <CardOrcamento
                     mes={mesSelecionado}
-                    lancamentos={lancamentosCalendario}
-                    pagamentos={pagamentosCalendario}
-                    hoje={hoje}
-                    modoLista={telaCelular}
-                    acao={botaoNovaTransacao}
+                    despesas={despesasDoMes}
+                    receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
+                    limites={limites.limites}
+                    categorias={limites.categorias}
+                    estado={limites.estado}
+                    onDefinir={() => setLimitesAbertos(true)}
                   />
-                )}
-                <CardOrcamento
-                  mes={mesSelecionado}
-                  despesas={despesasDoMes}
-                  receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
-                  limites={limites.limites}
-                  categorias={limites.categorias}
-                  estado={limites.estado}
-                  onDefinir={() => setLimitesAbertos(true)}
-                />
+                </Entrada>
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
-                <MiniEvolucao
-                  dados={dadosPorMes}
-                  selecionado={mesSelecionado}
-                  periodo={period}
-                  onPeriodo={setPeriod}
-                  onEscolher={escolherMesDoGrafico}
-                  mesDisponivel={mesDisponivel}
-                  onExpandir={abrirEvolucaoExpandida}
-                />
-                <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
-                <CardMetas sobraDe={sobraDe} dadosCompletos={dadosCompletos} />
+                <Entrada>
+                  <MiniEvolucao
+                    dados={dadosPorMes}
+                    selecionado={mesSelecionado}
+                    periodo={period}
+                    onPeriodo={setPeriod}
+                    onEscolher={escolherMesDoGrafico}
+                    mesDisponivel={mesDisponivel}
+                    onExpandir={abrirEvolucaoExpandida}
+                  />
+                </Entrada>
+                <Entrada>
+                  <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
+                </Entrada>
+                <Entrada>
+                  <CardMetas sobraDe={sobraDe} dadosCompletos={dadosCompletos} />
+                </Entrada>
               </div>
             </div>
           </>
         )}
 
         {aba === "transacoes" && (
-          <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={recarregarDados} />
+          <Entrada>
+            <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={recarregarDados} />
+          </Entrada>
         )}
 
         {aba === "cartoes" && (
-          <CardFatura
-            cartoes={cartoes}
-            faturasPorCartao={faturasPorCartao}
-            historicoFaturas={historicoFaturas}
-            mesFaturaSelecionado={mesFaturaSelecionado}
-            setMesFaturaSelecionado={setMesFaturaSelecionado}
-            loadingFaturas={loadingFaturas}
-            totalFaturaAtual={totalFaturaAtual}
-            quantidadeItensFatura={quantidadeItensFatura}
-            onParceladas={abrirParceladas}
-            onGerenciarCartoes={() => navigate("/cartao")}
-          />
+          <Entrada>
+            <CardFatura
+              cartoes={cartoes}
+              faturasPorCartao={faturasPorCartao}
+              historicoFaturas={historicoFaturas}
+              mesFaturaSelecionado={mesFaturaSelecionado}
+              setMesFaturaSelecionado={setMesFaturaSelecionado}
+              loadingFaturas={loadingFaturas}
+              totalFaturaAtual={totalFaturaAtual}
+              quantidadeItensFatura={quantidadeItensFatura}
+              onParceladas={abrirParceladas}
+              onGerenciarCartoes={() => navigate("/cartao")}
+            />
+          </Entrada>
         )}
 
         {aba === "analise" && loading && <p className="text-sm text-white">Carregando...</p>}

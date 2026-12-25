@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
 import toast from "react-hot-toast";
 import { login, Register } from "../Services/AuthService";
 import axios from "axios";
@@ -42,11 +43,11 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="text-xl font-semibold text-abismo">Registrar-se</h2>
+          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Registrar-se</h2>
           <p className="text-texto-suave text-sm">Crie sua conta para continuar</p>
         </div>
 
@@ -123,6 +124,6 @@ export function RegisterPage() {
           </p>
         </form>
       </div>
-    </div>
+    </TelaCentral>
   );
 }

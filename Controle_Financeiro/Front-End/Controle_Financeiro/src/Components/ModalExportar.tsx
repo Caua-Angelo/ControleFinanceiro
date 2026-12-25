@@ -84,7 +84,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
           </svg>
         </button>
 
-        <h2 className="pr-10 text-2xl font-bold tracking-tight text-abismo">Exportar</h2>
+        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Exportar</h2>
 
         {aviso ? (
           <p className="mt-3 text-sm text-texto-suave">{aviso}</p>

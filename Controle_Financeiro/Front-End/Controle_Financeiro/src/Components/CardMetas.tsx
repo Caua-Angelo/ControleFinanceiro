@@ -394,7 +394,7 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 className="pr-10 text-2xl font-bold tracking-tight text-abismo wrap-break-word">{titulo}</h2>
+        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
         {children}
       </form>
     </div>,

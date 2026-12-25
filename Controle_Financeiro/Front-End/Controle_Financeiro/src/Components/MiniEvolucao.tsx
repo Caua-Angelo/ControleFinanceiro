@@ -73,7 +73,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   return (
     <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="whitespace-nowrap text-[15px] font-bold text-abismo sm:text-base">Evolução · {periodo} meses</h2>
+        <h2 className="titulo-degrade whitespace-nowrap text-[15px] font-bold sm:text-base">Evolução · {periodo} meses</h2>
         <div className="flex items-center gap-1">
           <div className="flex gap-1 text-xs font-bold" role="group" aria-label="Período do mini gráfico">
             {([3, 6, 12] as const).map((p) => (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Marca } from "./Marca";
+import { TelaCentral } from "./TelaCentral";
 import { enviarConfirmacao, logout } from "../Services/AuthService";
 import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
 import { definirEmailPendente } from "../Utils/emailPendente";
@@ -80,7 +81,7 @@ export function ModalConfirmarEmail() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div
         ref={painel}
         tabIndex={-1}
@@ -91,7 +92,7 @@ export function ModalConfirmarEmail() {
       >
         <div className="mb-6 text-center">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 id="titulo-confirmar-email" className="text-xl font-semibold text-abismo">
+          <h2 id="titulo-confirmar-email" className="titulo-degrade mx-auto text-xl font-semibold">
             Confirme seu e-mail
           </h2>
           <p className="text-sm text-texto-suave">Para usar o Octapod, confirme que este e-mail é seu:</p>
@@ -136,6 +137,6 @@ export function ModalConfirmarEmail() {
           </button>
         </p>
       </div>
-    </div>
+    </TelaCentral>
   );
 }

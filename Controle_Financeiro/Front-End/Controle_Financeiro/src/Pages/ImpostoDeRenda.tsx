@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
 
+import { Entrada } from "../Components/Entrada";
 import { Pagina } from "../Components/Pagina";
+import { ValorAnimado } from "../Components/ValorAnimado";
 import { consultarCartoes } from "../Services/CartaoService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
@@ -58,16 +60,18 @@ export function ImpostoDeRenda() {
 
   return (
     <Pagina>
-      <section className={CLASSE_CARD}>
-        <h1 className="text-xl font-bold tracking-tight text-abismo sm:text-2xl">Imposto de renda</h1>
-        <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
-          {falhou
-            ? "Não foi possível carregar todos os lançamentos. Atualize a página para tentar de novo."
-            : conta
-              ? "Ainda não há lançamentos para resumir."
-              : "Carregando..."}
-        </p>
-      </section>
+      <Entrada>
+        <section className={CLASSE_CARD}>
+          <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
+          <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
+            {falhou
+              ? "Não foi possível carregar todos os lançamentos. Atualize a página para tentar de novo."
+              : conta
+                ? "Ainda não há lançamentos para resumir."
+                : "Carregando..."}
+          </p>
+        </section>
+      </Entrada>
     </Pagina>
   );
 }
@@ -117,43 +121,45 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
 
   return (
     <Pagina>
-      <section className={CLASSE_CARD}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Declaração de {Number(ano) + 1}</p>
-            <h1 className="text-xl font-bold tracking-tight text-abismo sm:text-2xl">Imposto de renda</h1>
-            <p className="mt-0.5 text-sm text-texto-suave">O que você recebeu, vendeu e gastou em {ano}.</p>
+      <Entrada>
+        <section className={CLASSE_CARD}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Declaração de {Number(ano) + 1}</p>
+              <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
+              <p className="mt-0.5 text-sm text-texto-suave">O que você recebeu, vendeu e gastou em {ano}.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <select
+                aria-label="Ano"
+                value={ano}
+                onChange={(e) => setAno(e.target.value)}
+                className="h-11 rounded-xl border border-borda bg-white px-3 text-sm font-semibold text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+              >
+                {anos.map((opcao) => (
+                  <option key={opcao} value={opcao}>
+                    {opcao}
+                  </option>
+                ))}
+              </select>
+              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} border border-borda text-abismo hover:bg-espuma`}>
+                Baixar Excel
+              </button>
+              <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} bg-tinta text-white hover:bg-tinta-escura`}>
+                Baixar PDF
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Ano"
-              value={ano}
-              onChange={(e) => setAno(e.target.value)}
-              className="h-11 rounded-xl border border-borda bg-white px-3 text-sm font-semibold text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
-            >
-              {anos.map((opcao) => (
-                <option key={opcao} value={opcao}>
-                  {opcao}
-                </option>
-              ))}
-            </select>
-            <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} border border-borda text-abismo hover:bg-espuma`}>
-              Baixar Excel
-            </button>
-            <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} bg-tinta text-white hover:bg-tinta-escura`}>
-              Baixar PDF
-            </button>
-          </div>
-        </div>
-        <Nota>
-          {avisos.geral} {avisos.limites}
-        </Nota>
-        {oculto && <Alerta>Os valores estão escondidos na tela, mas aparecem no arquivo.</Alerta>}
-      </section>
+          <Nota>
+            {avisos.geral} {avisos.limites}
+          </Nota>
+          {oculto && <Alerta>Os valores estão escondidos na tela, mas aparecem no arquivo.</Alerta>}
+        </section>
+      </Entrada>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card titulo="Proventos" total={dinheiro(proventos.total)} cor="text-receita" descricao={avisos.proventos}>
+          <Card titulo="Proventos" total={proventos.total} cor="text-receita" descricao={avisos.proventos}>
             <Lista vazia="Nenhum provento neste ano.">
               {proventos.ativos.map((ativo) => (
                 <Linha key={ativo.nome} nome={ativo.nome} valor={dinheiro(ativo.valor)}>
@@ -163,7 +169,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
             </Lista>
           </Card>
 
-          <Card titulo="Vendas" total={dinheiro(vendas.total)} cor="text-abismo" descricao="Valor vendido, não o lucro. Receitas da categoria Vendas.">
+          <Card titulo="Vendas" total={vendas.total} cor="text-abismo" descricao="Valor vendido, não o lucro. Receitas da categoria Vendas.">
             {vendas.acimaDoLimite && <Alerta>{avisos.vendasNoAno}</Alerta>}
             <Lista vazia="Nenhuma venda neste ano.">
               {vendas.meses.map((mes) => (
@@ -180,7 +186,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
         <div className="flex min-w-0 flex-col gap-4">
           <Card
             titulo="Despesas dedutíveis"
-            total={dinheiro(total)}
+            total={total}
             cor="text-despesa"
             descricao="Desmarque o que não dá desconto, como remédio de farmácia e curso livre."
           >
@@ -207,20 +213,23 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
   );
 }
 
-function Card({ titulo, total, cor, descricao, children }: { titulo: string; total?: string; cor?: string; descricao: string; children: ReactNode }) {
+function Card({ titulo, total, cor, descricao, children }: { titulo: string; total?: number; cor?: string; descricao: string; children: ReactNode }) {
+  const { oculto } = useValoresVisiveis();
   return (
-    <section aria-label={titulo} className={CLASSE_CARD}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="text-lg font-bold tracking-tight text-abismo">{titulo}</h2>
-        {total && (
-          <p data-testid="total" className={`whitespace-nowrap text-xl font-bold tabular-nums tracking-tight ${cor}`}>
-            {total}
-          </p>
-        )}
-      </div>
-      <p className="mb-3 mt-0.5 text-sm text-texto-suave">{descricao}</p>
-      {children}
-    </section>
+    <Entrada>
+      <section aria-label={titulo} className={CLASSE_CARD}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="titulo-degrade text-lg font-bold tracking-tight">{titulo}</h2>
+          {total !== undefined && (
+            <p data-testid="total" className={`whitespace-nowrap text-xl font-bold tabular-nums tracking-tight ${cor}`}>
+              <ValorAnimado valor={total} oculto={oculto} />
+            </p>
+          )}
+        </div>
+        <p className="mb-3 mt-0.5 text-sm text-texto-suave">{descricao}</p>
+        {children}
+      </section>
+    </Entrada>
   );
 }
 

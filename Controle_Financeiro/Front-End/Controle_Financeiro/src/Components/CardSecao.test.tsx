@@ -40,7 +40,7 @@ describe("CardSecao", () => {
   it("usa cabeçalho escuro na variante escura", () => {
     render(<CardSecao titulo="Fatura do mês" variante="escura" />);
 
-    expect(screen.getByRole("heading", { name: "Fatura do mês" })).toHaveClass("text-white");
+    expect(screen.getByRole("heading", { name: "Fatura do mês" })).toHaveClass("degrade-claro");
   });
 
   it("mostra o selo com o ícone só quando recebe, roxo no card claro e claro no escuro", () => {

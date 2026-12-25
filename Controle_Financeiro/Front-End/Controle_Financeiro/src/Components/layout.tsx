@@ -1,6 +1,7 @@
 import { Link, Outlet } from "react-router-dom";
 import { useState } from "react";
 
+import { FundoAurora } from "./FundoAurora";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 import { useEhDono } from "../Utils/useEhDono";
@@ -23,7 +24,8 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-oceano">
+    <div className="relative isolate min-h-screen w-full flex flex-col bg-oceano">
+      <FundoAurora />
       {/* Navbar */}
       <header className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md">
         <nav className="px-4 md:px-8 py-3">

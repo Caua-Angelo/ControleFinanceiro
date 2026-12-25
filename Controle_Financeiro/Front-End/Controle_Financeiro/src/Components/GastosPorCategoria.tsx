@@ -63,7 +63,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false }: Gastos
   return (
     <section data-testid="gastos-por-categoria" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-bold text-abismo">Gastos por categoria</h2>
+        <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
         <span className="shrink-0 text-xs text-texto-suave">
           {todosOsMeses ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMM/YY")}
         </span>

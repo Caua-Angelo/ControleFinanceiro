@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
 import { pedirRecuperacaoSenha } from "../Services/AuthService";
 
 const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -36,11 +37,11 @@ export function EsqueciSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-oceano px-4 py-8">
+    <TelaCentral>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
-          <h2 className="text-xl font-semibold text-abismo">Esqueci minha senha</h2>
+          <h2 className="titulo-degrade mx-auto text-xl font-semibold">Esqueci minha senha</h2>
           <p className="text-texto-suave text-sm">Informe o e-mail da sua conta para receber um link de nova senha</p>
         </div>
 
@@ -88,6 +89,6 @@ export function EsqueciSenhaPage() {
           </button>
         </p>
       </div>
-    </div>
+    </TelaCentral>
   );
 }

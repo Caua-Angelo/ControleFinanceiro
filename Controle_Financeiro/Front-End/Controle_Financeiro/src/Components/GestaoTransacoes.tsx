@@ -1048,7 +1048,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 </svg>
               </button>
 
-              <h2 className="mb-2 pr-10 text-2xl font-bold tracking-tight text-abismo">
+              <h2 className="titulo-degrade mb-2 pr-10 text-2xl font-bold tracking-tight">
                 {compraParceladaSelecionada ? "Editar Compra Parcelada" : "Editar Transação"}
               </h2>
 

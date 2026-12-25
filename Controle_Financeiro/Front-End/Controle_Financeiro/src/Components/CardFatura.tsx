@@ -6,6 +6,7 @@ import "dayjs/locale/pt-br";
 import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 import { CardSecao } from "./CardSecao";
+import { ValorAnimado } from "./ValorAnimado";
 import { IconeCartao } from "./IconeCartao";
 import { IconeFatura } from "./IconesSecao";
 import { MesesDoGrafico } from "./MesesDoGrafico";
@@ -106,7 +107,7 @@ export function CardFatura({
             <p className="text-xs font-medium text-abismo">Total gasto em todos os cartões neste mês</p>
 
             <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
-              {loadingFaturas ? "Carregando..." : formatarValor(totalFaturaAtual, { oculto })}
+              {loadingFaturas ? "Carregando..." : <ValorAnimado valor={totalFaturaAtual} oculto={oculto} />}
             </p>
 
             {!loadingFaturas && totalPago > 0 && (
@@ -281,7 +282,7 @@ export function CardFatura({
                     <div className="shrink-0 text-right">
                       <p className="text-[11px] font-medium text-abismo/65">Total da fatura</p>
 
-                      <p className="text-xl font-bold tracking-tight text-abismo">{formatarValor(fatura?.total ?? 0, { oculto })}</p>
+                      <p className="text-xl font-bold tracking-tight text-abismo"><ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} /></p>
                     </div>
                   </div>
 
