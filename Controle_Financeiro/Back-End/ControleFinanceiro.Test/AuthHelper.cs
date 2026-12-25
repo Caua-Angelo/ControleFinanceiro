@@ -4,12 +4,13 @@ namespace ControleFinanceiro.Test.Integration.Helpers;
 
 public static class AuthHelper
 {
-    public static async Task<string> ObterTokenAsync(HttpClient client, string email, string senha)
+    public static async Task<string> ObterTokenAsync(HttpClient client, string email, string senha, bool manterConectado = false)
     {
         var response = await client.PostAsJsonAsync("/api/auth/login", new
         {
             Email = email,
-            Senha = senha
+            Senha = senha,
+            ManterConectado = manterConectado
         });
 
         response.EnsureSuccessStatusCode();

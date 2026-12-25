@@ -31,22 +31,24 @@ public class SessaoAposTrocaSenhaTests : IClassFixture<RecuperacaoSenhaFactory>
         return (await client.SendAsync(request)).StatusCode;
     }
 
-    [Fact]
-    public async Task JwtDeAntesDaTroca_Recebe401_EJwtNovoEAceito()
+    [Theory]
+    [InlineData(false, "sessao@teste.com", "10.1.0.1")]
+    [InlineData(true, "sessao30@teste.com", "10.1.0.3")]
+    public async Task JwtDeAntesDaTroca_Recebe401_EJwtNovoEAceito(bool manterConectado, string email, string ip)
     {
-        var client = _factory.ClienteComIp("10.1.0.1");
-        await _factory.CadastrarAsync(client, "sessao@teste.com", "senhaAntiga1");
-        var jwtAntigo = await AuthHelper.ObterTokenAsync(client, "sessao@teste.com", "senhaAntiga1");
+        var client = _factory.ClienteComIp(ip);
+        await _factory.CadastrarAsync(client, email, "senhaAntiga1");
+        var jwtAntigo = await AuthHelper.ObterTokenAsync(client, email, "senhaAntiga1", manterConectado);
         (await ListarCategoriasAsync(client, jwtAntigo)).Should().Be(HttpStatusCode.OK);
 
-        await client.PostAsJsonAsync("/api/auth/esqueci-senha", new { Email = "sessao@teste.com" });
-        var token = await _factory.EsperarTokenAsync("sessao@teste.com", 0);
+        await client.PostAsJsonAsync("/api/auth/esqueci-senha", new { Email = email });
+        var token = await _factory.EsperarTokenAsync(email, 0);
         (await client.PostAsJsonAsync("/api/auth/redefinir-senha", new { Token = token, NovaSenha = "senhaNova123" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await ListarCategoriasAsync(client, jwtAntigo)).Should().Be(HttpStatusCode.Unauthorized);
 
-        var jwtNovo = await AuthHelper.ObterTokenAsync(client, "sessao@teste.com", "senhaNova123");
+        var jwtNovo = await AuthHelper.ObterTokenAsync(client, email, "senhaNova123");
         (await ListarCategoriasAsync(client, jwtNovo)).Should().Be(HttpStatusCode.OK);
     }
 

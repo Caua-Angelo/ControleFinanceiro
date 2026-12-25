@@ -8,17 +8,19 @@ namespace ControleFinanceiro.Test.Unit.Services;
 
 public class JwtServiceTests
 {
-    [Fact]
-    public void GenerateToken_VenceDoisDiasDepoisDaEntrada()
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 30)]
+    public void GenerateToken_VenceNoPrazoEscolhidoNaEntrada(bool manterConectado, int dias)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Key"] = "test-key-123456789012345678901234" })
             .Build();
         var usuario = new Usuario("Ana", new DateOnly(1996, 1, 1), "ana@teste.com", "hash");
 
-        var token = new JwtService(config).GenerateToken(usuario);
+        var token = new JwtService(config).GenerateToken(usuario, manterConectado);
 
         new JwtSecurityTokenHandler().ReadJwtToken(token).ValidTo
-            .Should().BeCloseTo(DateTime.UtcNow.AddDays(2), TimeSpan.FromMinutes(1));
+            .Should().BeCloseTo(DateTime.UtcNow.AddDays(dias), TimeSpan.FromMinutes(1));
     }
 }

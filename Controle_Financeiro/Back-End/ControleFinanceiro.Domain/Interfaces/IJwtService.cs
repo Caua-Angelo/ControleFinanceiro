@@ -4,6 +4,6 @@ namespace ControleFinanceiro.Domain.Interfaces
 {
     public interface IJwtService
     {
-        string GenerateToken(Usuario usuario);
+        string GenerateToken(Usuario usuario, bool manterConectado);
     }
 }
