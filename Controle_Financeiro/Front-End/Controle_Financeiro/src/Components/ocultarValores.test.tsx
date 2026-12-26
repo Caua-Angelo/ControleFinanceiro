@@ -44,6 +44,7 @@ describe("valores escondidos nas telas de consulta", () => {
     expect(screen.getByTestId("barra-receita")).toHaveTextContent("••% da receita gasta");
     expect(screen.getByTestId("barra-receita").children).toHaveLength(0);
     expect(screen.getByTestId("historico-receitas").children).toHaveLength(2);
+    container.querySelectorAll("[aria-label]").forEach((el) => expect(el.getAttribute("aria-label")).not.toMatch(TEM_REAIS));
   });
 
   it("FaixaTotais esconde o limite do total e se o gasto está dentro dele", () => {

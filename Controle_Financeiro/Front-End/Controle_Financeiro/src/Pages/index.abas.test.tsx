@@ -308,8 +308,8 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
     const confere = (mes: string) => {
       for (const id of ["receitas", "despesas", "investimentos", "saldo"]) {
-        const ultimo = screen.getByTestId(`historico-${id}`).lastElementChild;
-        expect(ultimo?.textContent).toBe(`${mes}: ${screen.getByTestId(`valor-${id}`).textContent}`);
+        const ultimo = within(screen.getByTestId(`historico-${id}`)).getAllByRole("img").at(-1);
+        expect(ultimo?.getAttribute("aria-label")).toBe(`${mes}: ${screen.getByTestId(`valor-${id}`).textContent}`);
       }
     };
     confere("dez");
