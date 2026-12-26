@@ -7,7 +7,7 @@ A aba SHALL mostrar uma rosca com as categorias com mais despesa no período, ao
 - **WHEN** a pessoa clica em "Mercado"
 - **THEN** abre a janela com os gastos de Mercado de todos os meses do período
 
-#### Scenario: Mais de 5 categorias
+#### Scenario: Mais de 6 categorias
 - **WHEN** há gastos em 8 categorias e a pessoa clica em "Outras"
 - **THEN** aparecem as 3 categorias restantes, e cada uma também abre os gastos dela
 
