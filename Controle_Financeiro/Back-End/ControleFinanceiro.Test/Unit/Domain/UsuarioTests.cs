@@ -221,6 +221,20 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Fact]
+        public void DefinirTema_NasceVazio_ESoAceitaClaroEEscuro()
+        {
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+            usuario.Tema.Should().BeNull();
+
+            usuario.DefinirTema("claro");
+            usuario.DefinirTema("escuro");
+            foreach (var invalido in new[] { "roxo", "", "Claro", null })
+                usuario.Invoking(u => u.DefinirTema(invalido!)).Should().Throw<DomainExceptionValidation>();
+
+            usuario.Tema.Should().Be("escuro");
+        }
+
+        [Fact]
         public void RedefinirSenha_HashVazio_NaoMudaVersao()
         {
             var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");

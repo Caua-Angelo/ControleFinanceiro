@@ -23,6 +23,9 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(u => u.VersaoSessao)
                    .IsRequired();
 
+            builder.Property(u => u.Tema)
+                   .HasMaxLength(10);
+
             //  Relacionamento 1 -> N (Usuário tem várias Transações)
             builder.HasMany(u => u.Transacao)
                    .WithOne(t => t.Usuario)

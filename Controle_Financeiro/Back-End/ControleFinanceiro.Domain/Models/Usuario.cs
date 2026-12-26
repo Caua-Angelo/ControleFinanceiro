@@ -25,6 +25,9 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Nulo nas contas criadas antes da confirmação de e-mail, que nunca são apagadas por falta dela.</summary>
         public DateTime? CriadoEm { get; private set; }
 
+        /// <summary>"claro" ou "escuro". Nulo enquanto a pessoa não escolhe: vale o modo do aparelho.</summary>
+        public string? Tema { get; private set; }
+
         public ICollection<Categoria> Categorias { get; private set; } = new List<Categoria>();
 
         protected Usuario() { }
@@ -63,6 +66,14 @@ namespace ControleFinanceiro.Domain.Models
             ValidateDomain(Nome, DataNascimento, novoEmail);
             EmailConfirmadoEm = agora;
             VersaoSessao++;
+        }
+
+        public void DefinirTema(string tema)
+        {
+            DomainExceptionValidation.When(tema is not ("claro" or "escuro"),
+                "O tema deve ser claro ou escuro.");
+
+            Tema = tema;
         }
 
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>

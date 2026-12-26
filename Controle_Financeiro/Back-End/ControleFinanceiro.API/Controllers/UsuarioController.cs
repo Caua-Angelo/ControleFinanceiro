@@ -64,6 +64,19 @@ namespace ControleFinanceiro.API.Controllers
             return Ok(usuario);
         }
 
+        [HttpPut("me/tema")]
+        [SwaggerOperation(
+         Summary = "Grava o tema da conta",
+         Description = "Guarda o modo claro ou escuro, para valer em todos os aparelhos da pessoa.",
+         OperationId = "SalvarTema")]
+        public async Task<IActionResult> SalvarTema([FromBody] TemaSalvarDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            await _usuarioService.SalvarTemaAsync(usuarioId, dto.Tema);
+            return NoContent();
+        }
+
         [HttpPost("me/email")]
         [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
         [SwaggerOperation(

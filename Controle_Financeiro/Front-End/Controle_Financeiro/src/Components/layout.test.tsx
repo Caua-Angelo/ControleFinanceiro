@@ -2,14 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getUsuarioLogado } from "../Services/UsuarioService";
 import { buscarCommitDaApi } from "../Services/VersaoService";
 import Layout from "./layout";
 
 vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), salvarTema: vi.fn() }));
 
 // A API só informa a versão ao dono; para as outras contas responde 404.
 beforeEach(() => {
   vi.mocked(buscarCommitDaApi).mockReset().mockRejectedValue(new Error("404"));
+  vi.mocked(getUsuarioLogado).mockReset().mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado: true });
 });
 
 function renderizar(rota = "/perfil") {
@@ -27,6 +30,15 @@ function renderizar(rota = "/perfil") {
 }
 
 describe("Layout", () => {
+  it("abre no tema salvo na conta", async () => {
+    vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado: true, tema: "escuro" });
+
+    renderizar();
+
+    expect(await screen.findByRole("button", { name: "Usar modo claro" })).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute("data-tema", "escuro");
+  });
+
   it("o primeiro Tab chega em Pular para o conteúdo, que aponta para o conteúdo", async () => {
     renderizar();
 

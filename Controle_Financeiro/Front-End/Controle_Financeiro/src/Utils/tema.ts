@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import { cores, coresEscuras } from "../theme/cores";
 
-// Modo claro ou escuro, guardado no navegador. Sem escolha, vale o modo do aparelho.
+// Modo claro ou escuro, guardado no navegador e na conta (temaDaConta.ts). Sem escolha, vale o modo do aparelho.
 // public/tema.js faz a mesma conta antes de a página aparecer: mudou aqui, muda lá (tema.test.ts confere).
 
 export type Tema = "claro" | "escuro";
@@ -14,7 +14,8 @@ const ouvintes = new Set<() => void>();
 // Sem localStorage, a escolha vale até a página fechar.
 let escolhaSemArmazenamento: Tema | null = null;
 
-function lerEscolha(): Tema | null {
+/** O que a pessoa escolheu neste navegador, ou nulo se nunca escolheu. */
+export function lerEscolha(): Tema | null {
   try {
     const salvo = localStorage.getItem(CHAVE_TEMA);
     return salvo === "claro" || salvo === "escuro" ? salvo : null;
