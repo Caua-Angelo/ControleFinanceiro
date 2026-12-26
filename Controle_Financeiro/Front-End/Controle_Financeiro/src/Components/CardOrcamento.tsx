@@ -16,7 +16,7 @@ const CORES = {
   passou: { barra: "bg-despesa", texto: "text-despesa" },
 } as const;
 
-interface CardOrcamentoProps extends Pick<Limites, "limites" | "categorias" | "estado"> {
+interface CardOrcamentoProps extends Pick<Limites, "limites" | "categorias" | "estado" | "atualizados"> {
   /** Mês do Período ("YYYY-MM") ou "todos". */
   mes: string;
   /** Despesas do mês, na mesma regra do total de Despesas. */
@@ -29,7 +29,7 @@ interface CardOrcamentoProps extends Pick<Limites, "limites" | "categorias" | "e
 const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format("MMM");
 
 /** Limites por categoria na Visão geral: quanto já foi gasto no mês e quanto falta ou passou. */
-export function CardOrcamento({ mes, despesas, receita, limites, categorias, estado, onDefinir }: CardOrcamentoProps) {
+export function CardOrcamento({ mes, despesas, receita, limites, categorias, estado, atualizados, onDefinir }: CardOrcamentoProps) {
   const { oculto } = useValoresVisiveis();
   const linhas = linhasDoOrcamento(limites, categorias, despesas, receita?.valor ?? 0);
   const todosOsMeses = mes === "todos";
@@ -51,7 +51,7 @@ export function CardOrcamento({ mes, despesas, receita, limites, categorias, est
         icone={<IconeAlvo />}
         descricao={descricao}
         // Salvar troca a lista inteira. Sem ter carregado os limites atuais, isso apagaria os que existem.
-        acoes={estado === "pronto" && <Button label="Definir limites" variant="acao" onClick={onDefinir} />}
+        acoes={estado === "pronto" && <Button label="Definir limites" variant="acao" disabled={!atualizados} onClick={onDefinir} />}
       >
         {estado === "carregando" && <p className="text-sm text-texto-suave">Carregando limites...</p>}
         {estado === "falhou" && <p className="text-sm text-texto-suave">Não foi possível carregar os limites. Atualize a página para tentar de novo.</p>}

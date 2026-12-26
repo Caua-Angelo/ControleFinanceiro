@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { api, ehRotaPublicaDeAuth } from "./ApiService";
 import { lerEmailPendente } from "../Utils/emailPendente";
 import { erroDaApi } from "../test/erroDaApi";
+import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
 
 function jwtVencido(): string {
   const payload = btoa(JSON.stringify({ exp: 1 })).replace(/=+$/, "");
@@ -90,5 +91,31 @@ describe("ApiService: e-mail não confirmado", () => {
     await expect(api.get("/categorias", { adapter: async () => Promise.reject(erroDaApi(403, "Proibido.")) })).rejects.toBeInstanceOf(AxiosError);
 
     expect(lerEmailPendente()).toBe(false);
+  });
+});
+
+describe("ApiService: fim da sessão", () => {
+  // Já no login, para o jsdom não tentar trocar de página.
+  beforeEach(() => window.history.replaceState(null, "", "/login"));
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("um 401 apaga o login e os últimos dados guardados", async () => {
+    entrarComDadosGuardados();
+
+    await expect(api.get("/transacoes", { adapter: async () => Promise.reject(erroDaApi(401, "Sessão encerrada.")) })).rejects.toBeInstanceOf(AxiosError);
+
+    expect(localStorage.getItem("token")).toBeNull();
+    expect(chavesGuardadas()).toEqual([]);
+  });
+
+  it("o login vencido apaga os últimos dados guardados, sem chamar a API", async () => {
+    entrarComDadosGuardados();
+    localStorage.setItem("token", jwtVencido());
+    const adapter = vi.fn();
+
+    await expect(api.get("/transacoes", { adapter })).rejects.toThrow("Token expirado");
+
+    expect(adapter).not.toHaveBeenCalled();
+    expect(chavesGuardadas()).toEqual([]);
   });
 });

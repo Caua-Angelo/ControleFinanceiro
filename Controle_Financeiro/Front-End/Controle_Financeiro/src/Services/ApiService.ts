@@ -1,41 +1,13 @@
 import axios, { AxiosError } from "axios";
 import { definirEmailPendente } from "../Utils/emailPendente";
+import { limparSessao } from "../Utils/sessao";
+import { tokenExpirado } from "../Utils/token";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
 let redirecionandoParaLogin = false;
-
-function tokenExpirado(token: string): boolean {
-  try {
-    const partes = token.split(".");
-
-    if (partes.length !== 3) {
-      return true;
-    }
-
-    // Converte Base64URL para Base64 antes de decodificar.
-    const payloadBase64 = partes[1].replace(/-/g, "+").replace(/_/g, "/");
-
-    const payloadDecodificado = atob(payloadBase64.padEnd(payloadBase64.length + ((4 - (payloadBase64.length % 4)) % 4), "="));
-
-    const payload = JSON.parse(payloadDecodificado);
-
-    if (typeof payload.exp !== "number") {
-      return true;
-    }
-
-    // Margem de 30 segundos para evitar requisições no limite da expiração.
-    return payload.exp * 1000 <= Date.now() + 30_000;
-  } catch {
-    return true;
-  }
-}
-
-function limparSessao(): void {
-  localStorage.removeItem("token");
-}
 
 function redirecionarParaLogin(): void {
   limparSessao();

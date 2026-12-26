@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { buscarCommitDaApi } from "../Services/VersaoService";
+import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
 import Layout from "./layout";
 
 vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn() }));
@@ -117,6 +118,19 @@ describe("Layout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const menu = screen.getByTestId("menu-mobile");
     expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Versão", "Perfil"]);
+  });
+
+  it("Sair apaga o login e os últimos dados guardados", async () => {
+    // O jsdom não troca de página e avisa no console.
+    const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    entrarComDadosGuardados();
+    renderizar();
+
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+    expect(localStorage.getItem("token")).toBeNull();
+    expect(chavesGuardadas()).toEqual([]);
+    noConsole.mockRestore();
   });
 
   it("troca entre o modo claro e o escuro sem abrir o menu do celular", async () => {

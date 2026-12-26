@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
 import type { CartaoResponse } from "../Services/CartaoService";
-import { consultarCategoria } from "../Services/CategoriaService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { analisar, type GrupoSomado, type MesesDaAnalise } from "../Utils/analise";
@@ -106,29 +105,15 @@ interface AnaliseGastosProps {
   meses: MesesDaAnalise;
   /** Falso quando alguma consulta falhou: uma média de dados incompletos sairia errada. */
   dadosCompletos: boolean;
+  categorias: CategoriaResponse[];
+  estadoDasCategorias: "carregando" | "pronto" | "falhou";
 }
 
 /** Aba "Análise" do Resumo: médias e hábitos dos últimos meses fechados. */
-export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosCompletos }: AnaliseGastosProps) {
+export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
-  const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
-  const [categoriasFalharam, setCategoriasFalharam] = useState(false);
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
-  useEffect(() => {
-    let cancelado = false;
-    consultarCategoria()
-      .then((dados) => {
-        if (!cancelado) setCategorias(dados);
-      })
-      .catch((error) => {
-        console.error(error);
-        if (!cancelado) setCategoriasFalharam(true);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
   const analise = useMemo(() => analisar(transacoes, compras, cartoes, meses, dayjs()), [transacoes, compras, cartoes, meses]);
 
   if (!dadosCompletos || !analise) {
@@ -145,7 +130,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
 
   const { medias, anteriores } = analise;
   const dinheiro = (valor: number) => formatarValor(valor, { oculto });
-  const nomeDa = (id: number) => categorias.find((c) => c.id === id)?.descricao ?? (categorias.length > 0 || categoriasFalharam ? "Sem categoria" : "Carregando...");
+  const nomeDa = (id: number) => categorias.find((c) => c.id === id)?.descricao ?? (estadoDasCategorias === "carregando" ? "Carregando..." : "Sem categoria");
   const primeiro = analise.meses[0].chave;
   const ultimo = analise.meses[analise.meses.length - 1].chave;
   const periodo = primeiro === ultimo ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;

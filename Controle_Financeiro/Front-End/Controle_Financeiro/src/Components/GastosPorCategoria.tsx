@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { consultarCategoria } from "../Services/CategoriaService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
@@ -19,33 +18,15 @@ interface GastosPorCategoriaProps {
   /** Despesas do mês, na mesma regra do total de Despesas. */
   despesas: Despesa[];
   carregando?: boolean;
+  categorias: CategoriaResponse[];
+  estadoDasCategorias: "carregando" | "pronto" | "falhou";
 }
 
 /** Quantos % dos gastos do mês foram para cada categoria, na coluna da Visão geral. */
-export function GastosPorCategoria({ mes, despesas, carregando = false }: GastosPorCategoriaProps) {
+export function GastosPorCategoria({ mes, despesas, carregando = false, categorias, estadoDasCategorias }: GastosPorCategoriaProps) {
   const { oculto } = useValoresVisiveis();
-  const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
-  const [estado, setEstado] = useState<"carregando" | "pronto" | "falhou">("carregando");
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [categoriaAberta, setCategoriaAberta] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelado = false;
-    consultarCategoria()
-      .then((dados) => {
-        if (cancelado) return;
-        setCategorias(dados);
-        setEstado("pronto");
-      })
-      .catch((error) => {
-        if (cancelado) return;
-        console.error(error);
-        setEstado("falhou");
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
 
   const gastos = useMemo(() => gastosPorCategoria(despesas), [despesas]);
   const visiveis = mostrarTodas ? gastos : gastos.slice(0, QUANTIDADE_INICIAL);
@@ -56,8 +37,8 @@ export function GastosPorCategoria({ mes, despesas, carregando = false }: Gastos
 
   const todosOsMeses = mes === "todos";
   let aviso: string | null = null;
-  if (carregando || estado === "carregando") aviso = "Carregando...";
-  else if (estado === "falhou") aviso = "Não foi possível carregar as categorias.";
+  if (carregando || estadoDasCategorias === "carregando") aviso = "Carregando...";
+  else if (estadoDasCategorias === "falhou") aviso = "Não foi possível carregar as categorias.";
   else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto lançado." : "Nenhum gasto neste mês.";
 
   return (

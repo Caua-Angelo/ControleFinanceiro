@@ -1,5 +1,6 @@
 import { api } from "./ApiService";
 import { definirEmailPendente } from "../Utils/emailPendente";
+import { limparSessao } from "../Utils/sessao";
 import { esquecerTemaPendente } from "../Utils/temaDaConta";
 
 export async function login(email: string, senha: string, manterConectado = false) {
@@ -11,6 +12,8 @@ export async function login(email: string, senha: string, manterConectado = fals
 
   const token = response.data.token;
 
+  // Nada da conta anterior pode aparecer para a que está entrando.
+  limparSessao();
   localStorage.setItem("token", token);
   esquecerTemaPendente();
   // Só o "false" explícito mostra o modal: a API antiga não manda o campo.
@@ -29,7 +32,7 @@ export async function Register(nome: string, dataNascimento: string, email: stri
 }
 
 export function logout() {
-  localStorage.removeItem("token");
+  limparSessao();
   definirEmailPendente(false);
 }
 

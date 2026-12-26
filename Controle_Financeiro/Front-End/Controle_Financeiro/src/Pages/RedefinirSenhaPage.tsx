@@ -6,6 +6,7 @@ import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { redefinirSenha } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
+import { limparSessao } from "../Utils/sessao";
 
 export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha.";
 const MENSAGEM_LINK_INVALIDO = "Link inválido ou expirado. Peça um novo.";
@@ -39,7 +40,7 @@ export function RedefinirSenhaPage() {
     setEnviando(true);
     try {
       await redefinirSenha(token, novaSenha);
-      localStorage.removeItem("token");
+      limparSessao();
       navigate("/login", { replace: true, state: { mensagem: MENSAGEM_SENHA_ALTERADA } });
     } catch (error) {
       const mensagem = axios.isAxiosError(error) ? error.response?.data?.mensagem : undefined;

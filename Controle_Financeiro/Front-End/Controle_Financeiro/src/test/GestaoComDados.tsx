@@ -29,6 +29,7 @@ export function GestaoComDados({ onAlterou, ...tela }: GestaoComDadosProps) {
       comprasParceladas={comprasParceladas}
       cartoes={cartoes}
       categorias={categorias}
+      carregando={versao === 0}
       versao={versao}
       onAlterou={async () => {
         await recarregar();

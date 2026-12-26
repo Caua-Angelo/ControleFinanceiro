@@ -9,6 +9,8 @@ import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
 import { lerLimite } from "../Utils/orcamento";
+import { contaAberta } from "../Utils/token";
+import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -30,15 +32,18 @@ const nomeDoMes = (somar: number) => dayjs().startOf("month").add(somar, "month"
 interface CardMetasProps {
   /** Saldo final de um mês ("YYYY-MM"), sem os filtros da tela. */
   sobraDe: (mes: string) => number;
-  /** Falso se algum lançamento não carregou: a conta sairia errada. Nulo até a primeira resposta. */
+  /** Falso se algum lançamento não carregou: a conta sairia errada. Nulo até haver lançamentos na tela. */
   dadosCompletos: boolean | null;
 }
 
 /** Metas de economia na Visão geral, que avançam com a sobra de cada mês. Não seguem o Período. */
 export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
   const { oculto } = useValoresVisiveis();
-  const [metas, setMetas] = useState<Meta[]>([]);
-  const [estado, setEstado] = useState<"carregando" | "pronto" | "falhou">("carregando");
+  const [copia] = useState(() => lerUltimosDados("metas"));
+  const [metas, setMetas] = useState<Meta[]>(copia?.metas ?? []);
+  const [estado, setEstado] = useState<"carregando" | "pronto" | "falhou">(copia ? "pronto" : "carregando");
+  // A busca falhou, mas as metas de antes continuam na tela.
+  const [antigas, setAntigas] = useState(false);
   const [versao, setVersao] = useState(0);
   // `null` fecha o modal; "nova" abre o de criar.
   const [modal, setModal] = useState<MetaCalculada | "nova" | null>(null);
@@ -46,21 +51,25 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
   // Lê de novo depois de cada mudança, porque uma meta pode mudar a ordem das outras.
   useEffect(() => {
     let cancelado = false;
+    const conta = contaAberta();
     listarMetas()
       .then((dados) => {
         if (cancelado) return;
         setMetas(dados);
         setEstado("pronto");
+        setAntigas(false);
+        guardarUltimosDados("metas", { metas: dados }, conta);
       })
       .catch((error) => {
         if (cancelado) return;
         console.error(error);
-        setEstado("falhou");
+        if (copia) setAntigas(true);
+        else setEstado("falhou");
       });
     return () => {
       cancelado = true;
     };
-  }, [versao]);
+  }, [versao, copia]);
 
   const calculo = useMemo(() => calcularMetas(metas, sobraDe, dayjs().format("YYYY-MM")), [metas, sobraDe]);
   const { abertas, concluidas } = separarMetas(calculo.metas);
@@ -88,6 +97,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
         ) : (
           carregando && <p className="text-sm text-texto-suave">Carregando metas...</p>
         )}
+        {pronto && antigas && <p className="mb-3 text-sm text-texto-suave">Não foi possível atualizar as metas. Elas podem ter mudado.</p>}
         {pronto &&
           (metas.length === 0 ? (
             <p className="text-sm text-texto-suave">
