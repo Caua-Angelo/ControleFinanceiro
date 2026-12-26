@@ -140,7 +140,9 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(ProtecoesHttp.SitesPermitidos(builder.Environment))
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              // Sem isto, o navegador pede permissão de novo antes de quase toda consulta. 2 horas é o máximo do Chrome.
+              .SetPreflightMaxAge(TimeSpan.FromHours(2));
     });
 });
 

@@ -7,15 +7,15 @@ COPY ["ControleFinanceiro.Application/ControleFinanceiro.Application.csproj", "C
 COPY ["ControleFinanceiro.Data/ControleFinanceiro.Infra.Data.csproj", "ControleFinanceiro.Data/"]
 COPY ["ControleFinanceiro.Domain/ControleFinanceiro.Domain.csproj", "ControleFinanceiro.Domain/"]
 
-RUN dotnet restore "ControleFinanceiro.API/ControleFinanceiro.API.csproj"
+# ReadyToRun leva o código já compilado para o servidor: a API liga bem mais rápido no processador fraco do Render.
+RUN dotnet restore "ControleFinanceiro.API/ControleFinanceiro.API.csproj" -r linux-x64 /p:PublishReadyToRun=true
 
 COPY . .
 
 WORKDIR "/src/ControleFinanceiro.API"
-RUN dotnet build "ControleFinanceiro.API.csproj" -c Release -o /app/build
 
 FROM build AS publish
-RUN dotnet publish "ControleFinanceiro.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "ControleFinanceiro.API.csproj" -c Release --no-restore -r linux-x64 --self-contained false -o /app/publish /p:PublishReadyToRun=true /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 

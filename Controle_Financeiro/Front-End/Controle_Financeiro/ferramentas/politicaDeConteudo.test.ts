@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { politicaDeConteudo } from "./politicaDeConteudo";
+import { hashDoScript, scriptDoTema } from "./temaNaPagina";
 
 const regra = (politica: string, nome: string) => politica.split("; ").find((r) => r.startsWith(`${nome} `));
 
@@ -11,8 +12,8 @@ describe("politicaDeConteudo", () => {
     expect(regra(politica, "connect-src")).toBe("connect-src 'self' https://api.github.com https://api.exemplo.com");
   });
 
-  it("só aceita scripts do próprio site", () => {
-    expect(regra(politicaDeConteudo("https://api.exemplo.com"), "script-src")).toBe("script-src 'self'");
+  it("só aceita scripts do próprio site e o do tema, pelo hash", () => {
+    expect(regra(politicaDeConteudo("https://api.exemplo.com"), "script-src")).toBe(`script-src 'self' ${hashDoScript(scriptDoTema())}`);
   });
 
   it.each([undefined, "", "/api"])("sem endereço completo da API (%s), libera só o próprio site e o GitHub", (url) => {

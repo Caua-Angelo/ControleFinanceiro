@@ -2,9 +2,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { adiantarFonte } from "./ferramentas/adiantarFonte.ts";
 import { adiantarResumo } from "./ferramentas/adiantarResumo.ts";
 import { conectarNaApi } from "./ferramentas/conectarNaApi.ts";
 import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo.ts";
+import { temaNaPagina } from "./ferramentas/temaNaPagina.ts";
 import { arquivoDeVersao } from "./ferramentas/versao.ts";
 
 export default defineConfig({
@@ -12,6 +14,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     arquivoDeVersao(),
+    temaNaPagina(),
+    adiantarFonte(),
     adiantarResumo(),
     conectarNaApi(),
     metaPoliticaDeConteudo(),

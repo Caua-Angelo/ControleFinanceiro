@@ -26,6 +26,10 @@ describe("servidor do Lighthouse", () => {
     expect(abrir("/robots.txt").corpo.toString()).toBe("User-agent: *");
   });
 
+  it("um arquivo de /assets que não existe responde 404, e não a página", () => {
+    expect(abrir("/assets/antigo.js").status).toBe(404);
+  });
+
   it("não entra na conta quando a tela medida é o login", () => {
     expect(abrir("/login-ficticio.js").corpo).toContain('location.pathname !== "/login"');
   });
