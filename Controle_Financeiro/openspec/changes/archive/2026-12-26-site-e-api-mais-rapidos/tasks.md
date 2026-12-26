@@ -19,4 +19,4 @@ Caminhos do site a partir de `Front-End/Controle_Financeiro/`; da API, a partir 
 
 - [x] 3.1 Rodar testes, lint, build e Lighthouse, sem baixar nenhuma nota. Passar o WAVE no login e na Visão geral, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.
 - [x] 3.2 Repetir as medidas da proposta e anotar o resultado.
-- [ ] 3.3 Depois da publicação, conferir `/api/saude`, o Cauã rodar o script e conferir que a API não dorme.
+- [x] 3.3 Depois da publicação, conferir `/api/saude`, o Cauã rodar o script e conferir que a API não dorme. Conferido em 26/12: depois de 26 minutos sem chamada da nossa parte, respondeu em 0,36 s.
