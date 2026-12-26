@@ -25,6 +25,7 @@
     <EmbeddedResource Include="Migrations\Scripts\LimitesEmPercentual.sql" LogicalName="LimitesEmPercentual.sql" />
     <EmbeddedResource Include="Migrations\Scripts\MetasPelaSobra.sql" LogicalName="MetasPelaSobra.sql" />
     <EmbeddedResource Include="Migrations\Scripts\TemaNaConta.sql" LogicalName="TemaNaConta.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\TabelasProtegidas.sql" LogicalName="TabelasProtegidas.sql" />
   </ItemGroup>
 
 </Project>
