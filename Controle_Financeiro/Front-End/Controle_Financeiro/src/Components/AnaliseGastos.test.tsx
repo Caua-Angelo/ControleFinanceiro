@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { CartaoResponse } from "../Services/CartaoService";
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -26,8 +27,9 @@ const CATEGORIAS = NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalida
 
 const card = async (titulo: string) => (await screen.findByRole("heading", { level: 2, name: titulo })).closest("section")!;
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
-const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true) =>
-  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={[]} meses={3} dadosCompletos={dadosCompletos} categorias={CATEGORIAS} estadoDasCategorias="pronto" />);
+const painel = () => card("Você gasta em média por mês");
+const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true, cartoes: CartaoResponse[] = []) =>
+  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={cartoes} meses={3} dadosCompletos={dadosCompletos} categorias={CATEGORIAS} estadoDasCategorias="pronto" />);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 25, 12) });
@@ -38,37 +40,65 @@ afterEach(() => {
 });
 
 describe("AnaliseGastos", () => {
-  it("mostra a média por mês e a parte da receita", async () => {
+  it("mostra no topo as médias e de quantos meses elas são", async () => {
     abrir(TRES_MESES);
 
-    const tipico = texto(await card("Seu mês típico"));
-    expect(tipico).toContain("de set/26 a nov/26");
-    expect(tipico).toContain("Você gastaR$ 1.200,0050% do que ganha");
-    expect(tipico).toContain("Você investeR$ 200,008% do que ganha");
-    expect(tipico).toContain("SobraR$ 1.000,00");
-    expect(tipico).not.toContain("meses antes");
+    const topo = texto(await painel());
+    expect(topo).toContain("Você gasta em média por mêsR$ 1.200nos últimos 3 meses");
+    expect(topo).toContain("GanhaR$ 2.400InvesteR$ 200SobraR$ 1.000");
   });
 
-  it("compara com o período anterior quando há gastos nele todo", async () => {
-    abrir([...TRES_MESES, gasto("2026-06", 3300)]);
-
-    expect(texto(await card("Seu mês típico"))).toContain("R$ 100 a mais que nos 3 meses antes");
+  it("conta só os meses usados na média", async () => {
+    abrir([gasto("2026-10", 900), gasto("2026-11", 1500)]);
+    expect(texto(await painel())).toContain("nos últimos 2 meses");
   });
 
-  it("diz o mês mais caro, o mais barato e em quantos meses investiu", async () => {
+  it("com um mês só, diz o nome dele e que faltou dinheiro", async () => {
+    abrir([gasto("2026-11", 900)]);
+
+    const topo = texto(await painel());
+    expect(topo).toContain("em novembro");
+    expect(topo).toContain("FaltaR$ 900");
+  });
+
+  it("fala em média só onde o número é média", async () => {
     abrir(TRES_MESES);
 
-    expect(await card("Gastos mês a mês")).toHaveTextContent("Mais caro: novembro. Mais barato: setembro.");
-    expect(await card("Investimentos mês a mês")).toHaveTextContent("Você investiu em 1 de 3 meses.");
-    expect(await card("No que você investe")).toHaveTextContent("MXRF11");
+    expect(await card("No que você gasta")).toHaveTextContent("Média por mês nos últimos 3 meses");
+    expect(await card("O que mudou em novembro")).toHaveTextContent("Comparado com a sua média");
+    expect(await card("Gastos que se repetem")).toHaveTextContent("Média de cada um");
+    expect(await card("Como você paga")).not.toHaveTextContent(/média/i);
+    expect(await card("No que você investe")).not.toHaveTextContent(/média/i);
   });
 
-  it("mostra o que mudou, o que se repete e como a pessoa paga", async () => {
+  it("mostra em que a pessoa investe, com o total e os ativos", async () => {
+    abrir([...TRES_MESES, aporte("2026-10", 300)]);
+
+    const investe = texto(await card("No que você investe"));
+    expect(investe).toContain("R$ 900em 3 meses");
+    expect(investe).toContain("Ações e fundos100%");
+    expect(investe).toContain("MXRF11 R$ 900");
+  });
+
+  it("mostra o que mudou e o que se repete", async () => {
     abrir(TRES_MESES);
 
-    expect(texto(await card("O que mudou"))).toContain("▲ R$ 450");
-    expect(await card("Gastos que se repetem")).toHaveTextContent("em 3 de 3 meses");
-    expect(await card("Como você paga")).toHaveTextContent("Sem cartão");
+    expect(texto(await card("O que mudou em novembro"))).toContain("R$ 450a mais em Mercado");
+    expect(texto(await card("Gastos que se repetem"))).toContain("Feira R$ 1.200");
+  });
+
+  it("mostra a imagem de cada cartão, o ícone padrão e o desenho de dinheiro", async () => {
+    const cartao = (id: number, nome: string, imagem: string) => ({ id, nome, imagem, diaFechamento: 28, diaVencimento: 28 }) as CartaoResponse;
+    abrir([{ ...gasto("2026-10", 600), cartaoId: 1 }, { ...gasto("2026-10", 100), cartaoId: 2 }, gasto("2026-10", 300)], true, [
+      cartao(1, "Nubank", "nubank.png"),
+      cartao(2, "Outro banco", ""),
+    ]);
+
+    const itens = within(await card("Como você paga")).getAllByRole("listitem");
+    expect(itens.map((item) => item.textContent)).toEqual(["Nubank60%", "Sem cartão30%", "Outro banco10%"]);
+    expect(itens[0].querySelector("img")!.getAttribute("src")).toMatch(/Nubank/);
+    expect(within(itens[1]).getByTestId("desenho-dinheiro")).toBeInTheDocument();
+    expect(within(itens[2]).getByTestId("icone-cartao")).toBeInTheDocument();
   });
 
   it("abre os gastos da categoria no período", async () => {
@@ -81,25 +111,37 @@ describe("AnaliseGastos", () => {
     expect(texto(janela)).toContain("R$ 3.600,00");
   });
 
-  it("mostra 6 categorias e abre as outras em Ver mais", async () => {
+  it("junta em Outras a partir da 6ª categoria e abre cada uma", async () => {
     abrir(NOMES.map((nome, i) => gasto("2026-11", 100 + i, i + 1, nome)));
     const gastos = await card("No que você gasta");
-    expect(within(gastos).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(gastos).getAllByTestId("fatia")).toHaveLength(6);
+    expect(within(gastos).queryByRole("button", { name: /Mercado/ })).not.toBeInTheDocument();
+    const outras = within(gastos).getByRole("button", { name: /^Outras/ });
+    expect(texto(outras)).toBe("OutrasR$ 303");
 
-    await userEvent.click(within(gastos).getByRole("button", { name: "Ver mais 2 categorias" }));
+    await userEvent.click(outras);
+    expect(outras).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(within(gastos).getByRole("button", { name: /Mercado/ }));
 
-    expect(within(gastos).getAllByRole("listitem")).toHaveLength(8);
-    expect(within(gastos).getByRole("button", { name: "Mostrar menos" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Mercado" })).toBeInTheDocument();
   });
 
-  it("com o olhinho fechado, esconde números e barras de %, mas mantém as colunas", async () => {
+  it("com 6 categorias, mostra todas pelo nome", async () => {
+    abrir(NOMES.slice(0, 6).map((nome, i) => gasto("2026-11", 100 + i, i + 1, nome)));
+    const gastos = await card("No que você gasta");
+
+    expect(within(gastos).getAllByRole("button")).toHaveLength(6);
+    expect(within(gastos).queryByRole("button", { name: /^Outras/ })).not.toBeInTheDocument();
+  });
+
+  it("com o olhinho fechado, esconde números e fatias, mas mantém as curvas", async () => {
     act(() => definirValoresVisiveis(false));
-    const { container } = abrir([...TRES_MESES, gasto("2026-06", 3300)]);
+    const { container } = abrir(TRES_MESES);
     await screen.findByRole("button", { name: /Mercado/ });
 
     expect(container.textContent).not.toMatch(/R\$\s*\d|\d%/);
-    expect(screen.queryAllByTestId("barra-analise")).toHaveLength(0);
-    expect(screen.getAllByTestId("coluna-mes")).toHaveLength(6);
+    expect(screen.queryAllByTestId("fatia")).toHaveLength(0);
+    expect(screen.getAllByTestId("curva")).toHaveLength(2);
   });
 
   it("explica quando ainda não há mês completo", () => {
@@ -112,6 +154,6 @@ describe("AnaliseGastos", () => {
     abrir(TRES_MESES, false);
 
     expect(screen.getByText(/Não foi possível carregar todos os lançamentos/)).toBeInTheDocument();
-    expect(screen.queryByText("Seu mês típico")).not.toBeInTheDocument();
+    expect(screen.queryByText("Você gasta em média por mês")).not.toBeInTheDocument();
   });
 });

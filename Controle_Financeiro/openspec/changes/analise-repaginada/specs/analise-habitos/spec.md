@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: No que você gasta
-A aba SHALL mostrar uma rosca com as 5 categorias com mais despesa no período e "Outras", ao lado de uma lista com ícone, nome e média por mês. O centro da rosca SHALL mostrar a % da maior categoria. Clicar numa categoria SHALL abrir os gastos dela no período, e "Outras" SHALL abrir a lista das demais.
+A aba SHALL mostrar uma rosca com as categorias com mais despesa no período, ao lado de uma lista com ícone, nome e média por mês. Com mais de 6 categorias, SHALL mostrar as 5 maiores e juntar as demais em "Outras". O centro da rosca SHALL mostrar a % da maior categoria. Clicar numa categoria SHALL abrir os gastos dela no período, e "Outras" SHALL abrir a lista das demais.
 
 #### Scenario: Abrir uma categoria
 - **WHEN** a pessoa clica em "Mercado"
@@ -10,6 +10,10 @@ A aba SHALL mostrar uma rosca com as 5 categorias com mais despesa no período e
 #### Scenario: Mais de 5 categorias
 - **WHEN** há gastos em 8 categorias e a pessoa clica em "Outras"
 - **THEN** aparecem as 3 categorias restantes, e cada uma também abre os gastos dela
+
+#### Scenario: Seis categorias
+- **WHEN** há gastos em 6 categorias
+- **THEN** as 6 aparecem pelo nome, sem "Outras"
 
 ### Requirement: No que você investe
 A aba SHALL mostrar uma rosca com o total investido no período, a % de cada categoria de investimento e os 3 ativos com mais dinheiro aplicado, com o valor. Os ativos são agrupados pela descrição sem diferenciar maiúsculas e acentos.
@@ -49,14 +53,14 @@ Com o olhinho fechado, a aba MUST NOT mostrar valores, porcentagens nem o tamanh
 ## ADDED Requirements
 
 ### Requirement: Painel com as médias do período
-A aba SHALL abrir com um painel que mostra a média por mês de gastos em destaque e as médias de receitas, investimentos e sobra. O painel SHALL dizer que são médias e de quantos meses.
+A aba SHALL abrir com um painel que mostra a média por mês de gastos em destaque e as médias de receitas, investimentos e sobra, que vira "Falta" quando for negativa. O painel SHALL dizer que são médias e de quantos meses.
 
 #### Scenario: Média de gastos
 - **WHEN** os 3 meses têm R$ 900,00, R$ 1.200,00 e R$ 1.500,00 de despesas
 - **THEN** o painel mostra "Você gasta em média por mês", R$ 1.200 e "nos últimos 3 meses"
 
 ### Requirement: Curvas de gastos e investimentos
-O painel do topo SHALL mostrar uma curva dos gastos e outra dos investimentos, com um ponto por mês, na mesma escala. O maior, o menor e o último valor de cada curva SHALL aparecer escritos. Os valores de todos os meses SHALL estar disponíveis para leitor de tela.
+O painel do topo SHALL mostrar uma curva dos gastos e outra dos investimentos, com um ponto por mês, na mesma escala. O maior, o menor e o último valor de cada curva SHALL aparecer escritos, e os outros, ao passar o mouse. Os valores de todos os meses SHALL estar disponíveis para leitor de tela.
 
 #### Scenario: Mês mais caro
 - **WHEN** agosto teve o maior gasto do período, R$ 3.745,00
@@ -71,7 +75,7 @@ Os blocos que mostram médias SHALL trazer a palavra "média", e o painel do top
 
 #### Scenario: Período de 6 meses
 - **WHEN** o período é de 6 meses e todos têm lançamento
-- **THEN** "No que você gasta" diz "Média por mês dos últimos 6 meses" e "Como você paga" não fala em média
+- **THEN** "No que você gasta" diz "Média por mês nos últimos 6 meses" e "Como você paga" não fala em média
 
 #### Scenario: Conta nova
 - **WHEN** o período é de 6 meses, mas só há 2 meses fechados com lançamento

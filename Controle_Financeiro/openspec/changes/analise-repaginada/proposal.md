@@ -7,7 +7,7 @@ O Cauã não gosta dos gráficos em colunas da aba Análise e acha a página can
 ## What Changes
 
 - **Topo:** um painel escuro com a média de gastos em destaque, as médias de receita, investimento e sobra, e duas curvas mês a mês, gastos e investimentos. Substitui o card "Seu mês típico" e os dois gráficos em colunas.
-- **No que você gasta:** uma rosca com as 5 maiores categorias e "Outras", ao lado da lista com ícone, nome e média por mês. Clicar numa categoria continua abrindo os gastos dela. "Outras" abre a lista das demais.
+- **No que você gasta:** uma rosca com as maiores categorias (a partir da 7ª, as 5 maiores e "Outras"), ao lado da lista com ícone, nome e média por mês. Clicar numa categoria continua abrindo os gastos dela. "Outras" abre a lista das demais.
 - **Como você paga:** a imagem de cada cartão com a porcentagem. "Sem cartão" ganha um desenho de dinheiro.
 - **No que você investe:** uma rosca com as categorias e os 3 ativos com mais dinheiro.
 - **O que mudou:** quatro quadros com ícone, seta e valor, no lugar da lista.

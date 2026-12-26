@@ -29,6 +29,13 @@ export const cores = {
   "barra-tinta": "#6D4AFF",
   "barra-prevista": "#B9A8FF",
   "na-barra": "#FFFFFF",
+  "fatia-verde": "#0E9F8E",
+  "fatia-laranja": "#D07A22",
+  "fatia-rosa": "#C2418C",
+  "fatia-azul": "#3B8FD9",
+  "fatia-azul-clara": "#4F94DC",
+  "fatia-cinza": "#7C8EA3",
+  "investimento-claro": "#8CC4FF",
   branco: "#FFFFFF",
 } as const;
 
@@ -56,6 +63,12 @@ export const coresEscuras: Cores = {
   "barra-tinta": "#A794FF",
   "barra-prevista": "#E2DBFF",
   "na-barra": "#0B1D33",
+  "fatia-verde": "#2CC4AE",
+  "fatia-laranja": "#EDA04F",
+  "fatia-rosa": "#F07FBC",
+  "fatia-azul": "#72ABF0",
+  "fatia-azul-clara": "#B9D9FF",
+  "fatia-cinza": "#B4C3D3",
 };
 
 /** No modo escuro, as letras destas cores (classes text-*) são mais claras que os fundos (bg-*). No claro são iguais. */

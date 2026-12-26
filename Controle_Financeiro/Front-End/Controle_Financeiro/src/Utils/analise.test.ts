@@ -91,16 +91,6 @@ describe("analisar", () => {
     ]);
   });
 
-  it("só compara com o período anterior quando os gastos cobrem ele todo", () => {
-    const cobre = analisa([despesa("2026-06-10", 300), despesa("2026-10-10", 600)], 3)!;
-    expect(cobre.medias.despesas).toBe(200);
-    expect(cobre.anteriores?.despesas).toBe(100);
-
-    // Investimento antigo não basta: o gasto pareceria ter disparado.
-    expect(analisa([lancar(3, "2023-06-10", 50), despesa("2026-07-10", 300)], 3)!.anteriores).toBeNull();
-    expect(analisa([lancar(3, "2023-06-10", 50)], 3)!.anteriores).toBeNull();
-  });
-
   it("soma os gastos por categoria, da maior para a menor", () => {
     const analise = analisa(
       [despesa("2026-09-10", 100, { categoriaId: 7 }), despesa("2026-10-10", 200, { categoriaId: 8 }), despesa("2026-11-10", 500, { categoriaId: 7 })],

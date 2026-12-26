@@ -5,97 +5,92 @@ import "dayjs/locale/pt-br";
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
-import { analisar, type GrupoSomado, type MesesDaAnalise } from "../Utils/analise";
-import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
+import { analisar, type CategoriaNaAnalise, type MesesDaAnalise } from "../Utils/analise";
+import { formatarPercentual } from "../Utils/formatarValor";
+import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { valorSemCentavos } from "../Utils/resumo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { CurvasDaAnalise } from "./CurvasDaAnalise";
 import { Entrada } from "./Entrada";
+import { IconeCartao } from "./IconeCartao";
+import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
+import { Rosca } from "./Rosca";
 import { ValorAnimado } from "./ValorAnimado";
 
-const CATEGORIAS_INICIAIS = 6;
-const ITENS_POR_LISTA = 5;
+const FATIAS = 6;
+const ATIVOS = 3;
+const MUDANCAS = 4;
+const REPETIDOS = 6;
+
+/** Cores das categorias de gasto, da maior para a menor. A última é a de "Outras". */
+const CORES_DOS_GASTOS = [
+  { fatia: "stroke-barra-tinta", circulo: "bg-barra-tinta/20" },
+  { fatia: "stroke-fatia-verde", circulo: "bg-fatia-verde/20" },
+  { fatia: "stroke-fatia-laranja", circulo: "bg-fatia-laranja/20" },
+  { fatia: "stroke-fatia-rosa", circulo: "bg-fatia-rosa/20" },
+  { fatia: "stroke-fatia-azul", circulo: "bg-fatia-azul/20" },
+  { fatia: "stroke-fatia-cinza", circulo: "bg-fatia-cinza/20" },
+];
+/** Uma cor para cada uma das 6 categorias de investimento. */
+const CORES_DOS_INVESTIMENTOS = [
+  { fatia: "stroke-barra-investimento", ponto: "bg-barra-investimento" },
+  { fatia: "stroke-fatia-azul-clara", ponto: "bg-fatia-azul-clara" },
+  { fatia: "stroke-fatia-laranja", ponto: "bg-fatia-laranja" },
+  { fatia: "stroke-fatia-verde", ponto: "bg-fatia-verde" },
+  { fatia: "stroke-fatia-rosa", ponto: "bg-fatia-rosa" },
+  { fatia: "stroke-fatia-cinza", ponto: "bg-fatia-cinza" },
+];
 
 const nomeDoMes = (chave: string, formato: string) => dayjs(`${chave}-01`).locale("pt-br").format(formato);
 
 const textoDoPercentual = (percentual: number, oculto: boolean) => (percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto }));
 
-function Card({ titulo, legenda, children }: { titulo: string; legenda?: ReactNode; children: ReactNode }) {
+function Card({ titulo, legenda, children }: { titulo: string; legenda?: string; children: ReactNode }) {
   return (
     <Entrada>
-      <section className="h-full rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
-        <h2 className="titulo-degrade text-base font-bold">{titulo}</h2>
-        {legenda && <p className="mt-0.5 text-sm text-texto-suave">{legenda}</p>}
+      <section className="h-full rounded-2xl border border-borda bg-superficie p-5 shadow-lg shadow-abismo/25 sm:p-6">
+        <h2 className="titulo-degrade text-lg font-bold">{titulo}</h2>
+        {legenda && <p className="text-sm text-texto-suave">{legenda}</p>}
         {children}
       </section>
     </Entrada>
   );
 }
 
-function ColunasDoMes({ meses, media, cor, oculto }: { meses: Array<{ chave: string; valor: number }>; media: number; cor: string; oculto: boolean }) {
-  const maior = Math.max(1, media, ...meses.map((mes) => mes.valor));
-  const poucos = meses.length <= 6;
-  const maximo = Math.max(...meses.map((mes) => mes.valor));
-  return (
-    <div className="mt-4">
-      <div className="relative flex h-40 items-end gap-1.5 border-b border-borda pt-6 sm:gap-3">
-        {meses.map((mes) => (
-          <div key={mes.chave} title={`${nomeDoMes(mes.chave, "MMMM [de] YYYY")}: ${formatarValor(mes.valor, { oculto })}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-            <span className="sr-only">{`${nomeDoMes(mes.chave, "MMMM [de] YYYY")}: ${formatarValor(mes.valor, { oculto })}`}</span>
-            {!oculto && (poucos || mes.valor === maximo) && (
-              <span aria-hidden="true" className="z-10 mb-1 whitespace-nowrap rounded bg-superficie px-1 text-[11px] font-semibold tabular-nums text-texto">{valorSemCentavos(mes.valor).replace("R$", "").trim()}</span>
-            )}
-            <span data-testid="coluna-mes" className={`w-full max-w-10 rounded-t ${cor}`} style={{ height: `${(mes.valor / maior) * 82}%` }} />
-          </div>
-        ))}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-texto/60"
-          style={{ bottom: `calc((100% - 1.5rem) * ${(media / maior) * 0.82})` }}
-        />
-      </div>
-      <div className="mt-1 flex gap-1.5 sm:gap-3" aria-hidden="true">
-        {meses.map((mes) => (
-          <span key={mes.chave} className="min-w-0 flex-1 text-center text-[11px] text-texto-suave">
-            {nomeDoMes(mes.chave, "MMM")}
-          </span>
-        ))}
-      </div>
-      <p className="mt-2 flex items-center gap-2 text-xs text-texto-suave">
-        <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-texto/60" /> sua média: {formatarValor(media, { oculto })}
-      </p>
-    </div>
-  );
-}
-
-function LinhaComBarra({ nome, valor, percentual, cor, oculto }: { nome: string; valor: string; percentual: number; cor: string; oculto: boolean }) {
-  return (
-    <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-texto wrap-break-word">{nome}</span>
-        <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap tabular-nums">
-          <span className="text-xs text-texto-suave">{valor}</span>
-          <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual, oculto)}</strong>
-        </span>
-      </span>
-      <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
-        {!oculto && <span data-testid="barra-analise" className={`block h-full rounded-r ${cor}`} style={{ width: `${percentual}%` }} />}
-      </span>
-    </>
-  );
-}
-
 const Vazio = ({ children }: { children: ReactNode }) => <p className="pt-3 text-sm text-texto-suave">{children}</p>;
 
-const Grupos = ({ grupos, cor, oculto }: { grupos: GrupoSomado[]; cor: string; oculto: boolean }) => (
-  <ul className="mt-3 space-y-3 text-sm">
-    {grupos.map((grupo) => (
-      <li key={grupo.nome}>
-        <LinhaComBarra nome={grupo.nome} valor={formatarValor(grupo.total, { oculto })} percentual={grupo.percentual} cor={cor} oculto={oculto} />
-      </li>
-    ))}
-  </ul>
+/** Imagem do cartão, no formato de um cartão de verdade. */
+function FormaDePagar({ cartao, semCartao }: { cartao: CartaoResponse | undefined; semCartao: boolean }) {
+  const formato = "aspect-7/4 w-full rounded-xl shadow-md";
+  const imagem = imagemDoCartao(cartao?.imagem);
+  if (imagem) return <img src={imagem} alt="" className={`object-cover ${formato}`} />;
+  if (!semCartao) return <IconeCartao className={formato} />;
+  return (
+    <span data-testid="desenho-dinheiro" className={`flex items-center justify-center bg-linear-to-br from-receita to-receita-escura text-white ${formato}`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" className="w-9">
+        <rect x="2.5" y="6" width="19" height="12" rx="2" />
+        <circle cx="12" cy="12" r="2.6" />
+        <path d="M6 9.5v5M18 9.5v5" />
+      </svg>
+    </span>
+  );
+}
+
+const Seta = ({ sobe }: { sobe: boolean }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2.4}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`size-6 ${sobe ? "text-despesa" : "rotate-180 text-receita"}`}
+  >
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </svg>
 );
 
 interface AnaliseGastosProps {
@@ -112,7 +107,7 @@ interface AnaliseGastosProps {
 /** Aba "Análise" do Resumo: médias e hábitos dos últimos meses fechados. */
 export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
-  const [mostrarTodas, setMostrarTodas] = useState(false);
+  const [mostrarOutras, setMostrarOutras] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
   const analise = useMemo(() => analisar(transacoes, compras, cartoes, meses, dayjs()), [transacoes, compras, cartoes, meses]);
 
@@ -128,142 +123,188 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
     );
   }
 
-  const { medias, anteriores } = analise;
-  const dinheiro = (valor: number) => formatarValor(valor, { oculto });
+  const { medias } = analise;
+  const dinheiro = (valor: number) => valorSemCentavos(valor, { oculto });
   const nomeDa = (id: number) => categorias.find((c) => c.id === id)?.descricao ?? (estadoDasCategorias === "carregando" ? "Carregando..." : "Sem categoria");
-  const primeiro = analise.meses[0].chave;
-  const ultimo = analise.meses[analise.meses.length - 1].chave;
-  const periodo = primeiro === ultimo ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;
-  const categoriasVisiveis = mostrarTodas ? analise.categorias : analise.categorias.slice(0, CATEGORIAS_INICIAIS);
-  const restantes = analise.categorias.length - CATEGORIAS_INICIAIS;
-  const categoriaAberta = analise.categorias.find((c) => c.categoriaId === aberta);
-  const maisCaro = analise.meses.reduce((a, b) => (b.despesas > a.despesas ? b : a));
-  const maisBarato = analise.meses.reduce((a, b) => (b.despesas < a.despesas ? b : a));
-  const comInvestimento = analise.meses.filter((mes) => mes.investimentos > 0).length;
-  const parteDaReceita = (valor: number) => (medias.receitas > 0 ? `${formatarPercentual((valor / medias.receitas) * 100, { oculto })} do que ganha` : null);
-  const comparar = (campo: keyof typeof medias) => {
-    if (!anteriores || oculto) return null;
-    const diferenca = medias[campo] - anteriores[campo];
-    if (Math.abs(diferenca) < 1) return "igual ao período anterior";
-    return `${valorSemCentavos(Math.abs(diferenca))} ${diferenca > 0 ? "a mais" : "a menos"} que nos ${meses} meses antes`;
-  };
 
-  const numeros = [
-    { rotulo: "Você gasta", valor: medias.despesas, cor: "text-despesa", parte: parteDaReceita(medias.despesas), antes: comparar("despesas") },
-    { rotulo: "Você investe", valor: medias.investimentos, cor: "text-investimento", parte: parteDaReceita(medias.investimentos), antes: comparar("investimentos") },
-    { rotulo: "Você ganha", valor: medias.receitas, cor: "text-texto", parte: null, antes: comparar("receitas") },
-    { rotulo: "Sobra", valor: medias.saldo, cor: medias.saldo < 0 ? "text-despesa" : "text-receita", parte: parteDaReceita(medias.saldo), antes: comparar("saldo") },
-  ];
+  const quantidade = analise.meses.length;
+  const primeiro = analise.meses[0].chave;
+  const ultimo = analise.meses[quantidade - 1].chave;
+  const intervalo = quantidade === 1 ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;
+  const noPeriodo = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses`;
+
+  // "Outras" só quando junta pelo menos duas: sozinha, a categoria aparece com o nome dela.
+  const juntar = analise.categorias.length > FATIAS;
+  const maiores = juntar ? analise.categorias.slice(0, FATIAS - 1) : analise.categorias;
+  const outras = juntar ? analise.categorias.slice(FATIAS - 1) : [];
+  const somaDasOutras = (campo: "total" | "media") => outras.reduce((soma, c) => soma + c[campo], 0);
+  const fatiasDosGastos = [...maiores.map((c) => c.total), ...(juntar ? [somaDasOutras("total")] : [])].map((valor, i) => ({ valor, cor: CORES_DOS_GASTOS[i].fatia }));
+  const categoriaAberta = analise.categorias.find((c) => c.categoriaId === aberta);
+  const totalInvestido = analise.investimentosPorCategoria.reduce((soma, grupo) => soma + grupo.total, 0);
+
+  const linhaDeGasto = (nome: string, media: number, circulo: string) => (
+    <>
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-texto ${circulo}`}>
+        <IconeCategoria nome={nome} />
+      </span>
+      <span className="min-w-0 flex-1 text-texto wrap-break-word">{nome}</span>
+      <strong className="shrink-0 tabular-nums text-texto">{dinheiro(media)}</strong>
+    </>
+  );
+  const classeDaLinha =
+    "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30";
+  const botaoDaCategoria = (c: CategoriaNaAnalise, circulo: string) => (
+    <li key={c.categoriaId}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setAberta(c.categoriaId)} className={classeDaLinha}>
+        {linhaDeGasto(nomeDa(c.categoriaId), c.media, circulo)}
+      </button>
+    </li>
+  );
 
   return (
     <div className="space-y-4">
-      <Card titulo="Seu mês típico" legenda={`Média por mês, ${primeiro === ultimo ? "em" : "de"} ${periodo}. O mês atual só entra quando fechar.`}>
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
-          {numeros.map((numero) => (
-            <div key={numero.rotulo} className="min-w-0">
-              <dt className="text-sm text-texto-suave">{numero.rotulo}</dt>
-              <dd className={`text-xl font-bold tabular-nums tracking-tight sm:text-3xl ${numero.cor}`}><ValorAnimado valor={numero.valor} oculto={oculto} /></dd>
-              {numero.parte && <dd className="mt-0.5 text-xs text-texto">{numero.parte}</dd>}
-              {numero.antes && <dd className="mt-0.5 text-xs text-texto-suave">{numero.antes}</dd>}
+      <Entrada>
+        <section className="grid items-center gap-8 rounded-2xl bg-abismo p-5 text-white shadow-lg shadow-abismo/25 sm:p-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <div>
+            <h2 className="titulo-degrade degrade-claro text-base">Você gasta em média por mês</h2>
+            <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
+              <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
             </div>
-          ))}
-        </dl>
-      </Card>
+            <p className="mt-1 text-sm text-white">{noPeriodo}</p>
+            <dl className="mt-7 grid grid-cols-3 gap-4">
+              {[
+                { rotulo: "Ganha", valor: medias.receitas },
+                { rotulo: "Investe", valor: medias.investimentos },
+                { rotulo: medias.saldo < 0 ? "Falta" : "Sobra", valor: Math.abs(medias.saldo) },
+              ].map(({ rotulo, valor }) => (
+                <div key={rotulo}>
+                  <dt className="text-sm text-white">{rotulo}</dt>
+                  <dd className="whitespace-nowrap text-lg font-semibold tabular-nums text-white">
+                    <ValorAnimado valor={valor} oculto={oculto} semCentavos />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <CurvasDaAnalise meses={analise.meses} oculto={oculto} />
+        </section>
+      </Entrada>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        <Card titulo="Gastos mês a mês" legenda={maisCaro.despesas === maisBarato.despesas ? undefined : `Mais caro: ${nomeDoMes(maisCaro.chave, "MMMM")}. Mais barato: ${nomeDoMes(maisBarato.chave, "MMMM")}.`}>
-          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.despesas }))} media={medias.despesas} cor="bg-barra-despesa" oculto={oculto} />
-        </Card>
-        <Card titulo="Investimentos mês a mês" legenda={`Você investiu em ${comInvestimento} de ${analise.meses.length} ${analise.meses.length === 1 ? "mês" : "meses"}.`}>
-          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.investimentos }))} media={medias.investimentos} cor="bg-barra-investimento" oculto={oculto} />
-        </Card>
-        <Card titulo="No que você gasta" legenda="Média por mês de cada categoria. Toque para ver os gastos.">
-          <ul className="mt-2 text-sm">
-            {categoriasVisiveis.map((c) => (
-              <li key={c.categoriaId}>
-                <button type="button" aria-haspopup="dialog" onClick={() => setAberta(c.categoriaId)} className="-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30">
-                  <LinhaComBarra nome={nomeDa(c.categoriaId)} valor={`${dinheiro(c.media)}/mês`} percentual={c.percentual} cor="bg-barra-tinta" oculto={oculto} />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {analise.categorias.length === 0 && <Vazio>Nenhum gasto no período.</Vazio>}
-          {restantes > 0 && (
-            <button
-              type="button"
-              aria-expanded={mostrarTodas}
-              onClick={() => setMostrarTodas((atual) => !atual)}
-              className="alvo-toque min-h-6 mt-1.5 text-sm font-semibold text-tinta-escura hover:underline"
-            >
-              {mostrarTodas ? "Mostrar menos" : `Ver mais ${restantes} ${restantes === 1 ? "categoria" : "categorias"}`}
-            </button>
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <Card titulo="No que você gasta" legenda={`Média por mês ${noPeriodo}`}>
+          {maiores.length === 0 ? (
+            <Vazio>Nenhum gasto no período.</Vazio>
+          ) : (
+            <div className="mt-5 flex flex-col items-center gap-7 sm:flex-row sm:items-start sm:gap-10">
+              <Rosca fatias={fatiasDosGastos} oculto={oculto} className="size-60 xl:size-72">
+                <IconeCategoria nome={nomeDa(maiores[0].categoriaId)} className="size-7 text-texto-suave" />
+                <strong className="text-4xl tabular-nums text-texto">{textoDoPercentual(maiores[0].percentual, oculto)}</strong>
+                <span className="max-w-32 text-sm text-texto-suave">é {nomeDa(maiores[0].categoriaId)}</span>
+              </Rosca>
+              <ul className="w-full min-w-0 flex-1">
+                {maiores.map((c, i) => botaoDaCategoria(c, CORES_DOS_GASTOS[i].circulo))}
+                {juntar && (
+                  <li>
+                    <button type="button" aria-expanded={mostrarOutras} onClick={() => setMostrarOutras((atual) => !atual)} className={classeDaLinha}>
+                      {linhaDeGasto("Outras", somaDasOutras("media"), CORES_DOS_GASTOS[FATIAS - 1].circulo)}
+                    </button>
+                    {mostrarOutras && <ul className="ml-5 border-l-2 border-borda pl-4">{outras.map((c) => botaoDaCategoria(c, CORES_DOS_GASTOS[FATIAS - 1].circulo))}</ul>}
+                  </li>
+                )}
+              </ul>
+            </div>
           )}
         </Card>
-        <Card titulo="No que você investe" legenda="Total investido no período.">
+
+        <Card titulo="Como você paga">
+          {analise.formasDePagar.length === 0 && <Vazio>Nenhum gasto no período.</Vazio>}
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
+            {analise.formasDePagar.map((forma) => {
+              const cartao = cartoes.find((c) => c.nome.trim() === forma.nome);
+              return (
+                <li key={forma.nome} className="min-w-0">
+                  <FormaDePagar cartao={cartao} semCartao={!cartao} />
+                  <p className="mt-2 flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 text-sm text-texto-suave wrap-break-word">{forma.nome}</span>
+                    <strong className="text-xl tabular-nums text-texto">{textoDoPercentual(forma.percentual, oculto)}</strong>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </div>
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card titulo="No que você investe">
           {analise.ativos.length === 0 ? (
             <Vazio>Nenhum investimento no período.</Vazio>
           ) : (
-            <>
-              <Grupos grupos={analise.investimentosPorCategoria} cor="bg-barra-investimento" oculto={oculto} />
-              <h3 className="mt-5 text-sm font-bold text-texto">Onde você mais colocou dinheiro</h3>
-              <ol className="mt-1 divide-y divide-borda text-sm">
-                {analise.ativos.slice(0, ITENS_POR_LISTA).map((ativo) => (
-                  <li key={ativo.nome} className="flex justify-between gap-3 py-2">
-                    <span className="min-w-0 text-texto wrap-break-word">{ativo.nome}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-texto">{dinheiro(ativo.total)}</span>
-                  </li>
-                ))}
-              </ol>
-            </>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-9 gap-y-6">
+              <Rosca fatias={analise.investimentosPorCategoria.map((grupo, i) => ({ valor: grupo.total, cor: CORES_DOS_INVESTIMENTOS[i % CORES_DOS_INVESTIMENTOS.length].fatia }))} oculto={oculto} className="size-48">
+                <strong className="text-2xl tabular-nums text-texto">{dinheiro(totalInvestido)}</strong>
+                <span className="text-sm text-texto-suave">{quantidade === 1 ? noPeriodo : `em ${quantidade} meses`}</span>
+              </Rosca>
+              <div className="min-w-52 flex-1">
+                <ul className="space-y-4">
+                  {analise.investimentosPorCategoria.map((grupo, i) => (
+                    <li key={grupo.nome} className="flex items-center gap-3">
+                      <span aria-hidden="true" className={`size-3.5 shrink-0 rounded-full ${CORES_DOS_INVESTIMENTOS[i % CORES_DOS_INVESTIMENTOS.length].ponto}`} />
+                      <span className="min-w-0 flex-1 text-texto wrap-break-word">{grupo.nome}</span>
+                      <strong className="tabular-nums text-texto">{textoDoPercentual(grupo.percentual, oculto)}</strong>
+                    </li>
+                  ))}
+                </ul>
+                <ul aria-label="Onde você mais colocou dinheiro" className="mt-5 flex flex-wrap gap-2">
+                  {analise.ativos.slice(0, ATIVOS).map((ativo) => (
+                    <li key={ativo.nome} className="rounded-full bg-espuma px-3 py-1 text-sm text-texto">
+                      {ativo.nome} <strong className="ml-1 tabular-nums">{dinheiro(ativo.total)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           )}
+        </Card>
+
+        <Card titulo={`O que mudou em ${nomeDoMes(ultimo, "MMMM")}`} legenda="Comparado com a sua média dos meses antes">
+          {analise.mudancas.length === 0 && <Vazio>Nada mudou ou ainda não há outro mês para comparar.</Vazio>}
+          <ul className="mt-5 grid grid-cols-2 gap-3">
+            {analise.mudancas.slice(0, MUDANCAS).map((mudanca) => {
+              const sobe = mudanca.diferenca > 0;
+              const nome = nomeDa(mudanca.categoriaId);
+              return (
+                <li key={mudanca.categoriaId} className="min-w-0 rounded-xl bg-espuma p-3.5">
+                  <span className="flex items-center justify-between text-texto">
+                    <IconeCategoria nome={nome} />
+                    <Seta sobe={sobe} />
+                  </span>
+                  <strong className="mt-2 block text-xl tabular-nums text-texto">{dinheiro(Math.abs(mudanca.diferenca))}</strong>
+                  <span className="block text-sm text-texto wrap-break-word">
+                    {sobe ? "a mais em" : "a menos em"} {nome}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </Card>
       </div>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        <Card titulo="O que mudou" legenda={`${nomeDoMes(ultimo, "MMMM").replace(/^./, (l) => l.toUpperCase())} comparado com a média dos meses antes dele.`}>
-          <ul className="mt-2 divide-y divide-borda text-sm">
-            {analise.mudancas.slice(0, ITENS_POR_LISTA).map((m) => (
-              <li key={m.categoriaId} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0">
-                  <span className="block text-texto wrap-break-word">{nomeDa(m.categoriaId)}</span>
-                  <span className="block text-xs tabular-nums text-texto-suave">
-                    {dinheiro(m.ultimo)}, média {dinheiro(m.media)}
-                  </span>
-                </span>
-                <span className={`shrink-0 text-right font-semibold tabular-nums ${m.diferenca > 0 ? "text-despesa" : "text-receita"}`}>
-                  {m.diferenca > 0 ? "▲" : "▼"} {valorSemCentavos(Math.abs(m.diferenca), { oculto })}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {analise.mudancas.length === 0 && <Vazio>Nada mudou ou ainda não há outro mês para comparar.</Vazio>}
-        </Card>
-        <Card titulo="Gastos que se repetem" legenda="Mesmo nome em pelo menos metade dos meses.">
-          <ul className="mt-2 divide-y divide-borda text-sm">
-            {analise.repetidos.slice(0, ITENS_POR_LISTA).map((r) => (
-              <li key={r.descricao} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0">
-                  <span className="block text-texto wrap-break-word">{r.descricao}</span>
-                  <span className="block text-xs text-texto-suave">
-                    em {r.meses} de {analise.meses.length} meses
-                  </span>
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums text-texto">{dinheiro(r.media)}/mês</span>
-              </li>
-            ))}
-          </ul>
-          {analise.repetidos.length === 0 && <Vazio>Nenhum gasto se repetiu o bastante.</Vazio>}
-        </Card>
-        <Card titulo="Como você paga" legenda="Gastos em cada cartão e fora deles.">
-          <Grupos grupos={analise.formasDePagar} cor="bg-barra-tinta" oculto={oculto} />
-          {analise.formasDePagar.length === 0 && <Vazio>Nenhum gasto no período.</Vazio>}
-        </Card>
-      </div>
+      <Card titulo="Gastos que se repetem" legenda="Média de cada um nos meses em que aparece">
+        {analise.repetidos.length === 0 && <Vazio>Nenhum gasto se repetiu o bastante.</Vazio>}
+        <ul className="mt-4 flex flex-wrap gap-2.5">
+          {analise.repetidos.slice(0, REPETIDOS).map((repetido) => (
+            <li key={repetido.descricao} className="max-w-full rounded-3xl border border-borda px-4 py-2 text-texto wrap-break-word">
+              {repetido.descricao} <strong className="ml-1.5 whitespace-nowrap tabular-nums">{dinheiro(repetido.media)}</strong>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       {categoriaAberta && (
         <ModalGastosCategoria
           categoria={nomeDa(categoriaAberta.categoriaId)}
-          periodo={periodo}
+          periodo={intervalo}
           total={categoriaAberta.total}
           percentual={textoDoPercentual(categoriaAberta.percentual, oculto)}
           gastos={analise.despesas.filter((d) => d.categoriaId === categoriaAberta.categoriaId)}
