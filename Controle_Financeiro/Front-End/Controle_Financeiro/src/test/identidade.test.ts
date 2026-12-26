@@ -50,6 +50,8 @@ describe("identidade visual Octapod", () => {
     expect(conteudo('meta[property="og:description"]')).toBe(conteudo('meta[name="description"]'));
     const imagem = new URL(conteudo('meta[property="og:image"]'));
     expect(existe(`public${imagem.pathname}`)).toBe(true);
+    expect(imagem.origin).toBe("https://octapod.com.br");
+    expect(conteudo('meta[property="og:url"]')).toBe("https://octapod.com.br/");
   });
 
   it("toda tela dá um título à aba do navegador", () => {
@@ -63,8 +65,6 @@ describe("identidade visual Octapod", () => {
     const comNomeAntigo = codigo.filter((c) => /Controle Financeiro/i.test(lerArquivo(c)));
 
     expect(comNomeAntigo).toEqual([]);
-    // O endereço do site na Vercel ainda tem o nome antigo e precisa estar completo na prévia do link.
-    const pagina = lerArquivo("index.html").replaceAll("https://controle-financeiro-theta-sooty.vercel.app", "");
-    expect(pagina).not.toMatch(/controle[- ]financeiro/i);
+    expect(lerArquivo("index.html")).not.toMatch(/controle[- ]financeiro/i);
   });
 });

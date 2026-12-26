@@ -9,7 +9,7 @@
 
 Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, cartões e compras parceladas, e mostra para onde o dinheiro vai em cada mês.
 
-**Acesse:** https://controle-financeiro-theta-sooty.vercel.app
+**Acesse:** https://octapod.com.br
 
 ## ✨ Funcionalidades
 
