@@ -23,7 +23,7 @@ const MERCADO = item(1, "Mercado", 280, { origem: "avista" });
 const NOTEBOOK = item(2, "Notebook", 120);
 const GELADEIRA = item(3, "Geladeira", 100, { paga: true });
 
-function renderizar(compras: CompraDaFatura[], cartao = NUBANK) {
+function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-01") {
   const faturas = faturasDoMes(compras, [cartao], "2026-12");
   render(
     <CardFatura
@@ -35,6 +35,7 @@ function renderizar(compras: CompraDaFatura[], cartao = NUBANK) {
       loadingFaturas={false}
       totalFaturaAtual={faturas[0]?.total ?? 0}
       quantidadeItensFatura={compras.length}
+      hoje={hoje}
       onParceladas={vi.fn()}
       onGerenciarCartoes={vi.fn()}
     />,
@@ -110,5 +111,21 @@ describe("CardFatura", () => {
     renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 });
 
     expect(screen.getByTestId("pagamento-fatura").textContent).toBe("Pagar até seg, 14/12Vencimento dia 12, sábado.");
+  });
+
+  it.each([
+    ["na véspera", "2026-12-16", "Pagar até qui, 17/12"],
+    ["no próprio dia", "2026-12-17", "Pagar até qui, 17/12"],
+    ["no dia seguinte", "2026-12-18", "O prazo foi até qui, 17/12"],
+  ])("%s do pagamento mostra o texto certo", (_quando, hoje, texto) => {
+    renderizar([MERCADO], NUBANK, hoje);
+
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe(texto);
+  });
+
+  it("no pagamento adiado, o prazo só passa depois do dia útil e o motivo continua", () => {
+    renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 }, "2026-12-15");
+
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("O prazo foi até seg, 14/12Vencimento dia 12, sábado.");
   });
 });

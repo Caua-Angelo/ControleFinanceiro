@@ -34,6 +34,8 @@ interface CardFaturaProps {
   loadingFaturas: boolean;
   totalFaturaAtual: number;
   quantidadeItensFatura: number;
+  /** Hoje, "YYYY-MM-DD". */
+  hoje: string;
   onParceladas: () => void;
   onGerenciarCartoes: () => void;
 }
@@ -48,6 +50,7 @@ export function CardFatura({
   loadingFaturas,
   totalFaturaAtual,
   quantidadeItensFatura,
+  hoje,
   onParceladas,
   onGerenciarCartoes,
 }: CardFaturaProps) {
@@ -270,7 +273,8 @@ export function CardFatura({
                         <p className="text-sm text-texto-suave">Fatura de {mesFatura}</p>
                         {!loadingFaturas && fatura && (
                           <p data-testid="pagamento-fatura" className="mt-1 text-sm text-texto-suave">
-                            <span className="font-semibold text-texto">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
+                            {/* O app não sabe se a fatura inteira foi paga, por isso só diz que o prazo passou. */}
+                            <span className="font-semibold text-texto">{hoje > fatura.pagamento ? "O prazo foi até" : "Pagar até"} {dataComDiaDaSemana(fatura.pagamento)}</span>
                             {motivo && <span className="block text-xs">{motivo}</span>}
                           </p>
                         )}

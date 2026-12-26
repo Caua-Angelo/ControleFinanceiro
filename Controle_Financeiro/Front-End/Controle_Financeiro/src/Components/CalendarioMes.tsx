@@ -53,10 +53,10 @@ function descreverQuantidade(quantidade: number) {
   return `${quantidade} ${quantidade === 1 ? "lançamento" : "lançamentos"}`;
 }
 
-/** "sem lançamentos", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". */
-function descreverDia(lancamentos: number, faturas: number) {
+/** "sem lançamentos", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". No dia que já passou, só "1 fatura". */
+function descreverDia(lancamentos: number, faturas: number, passou: boolean) {
   if (faturas === 0) return lancamentos === 0 ? "sem lançamentos" : descreverQuantidade(lancamentos);
-  const texto = `${faturas} ${faturas === 1 ? "fatura" : "faturas"} para pagar`;
+  const texto = `${faturas} ${faturas === 1 ? "fatura" : "faturas"}${passou ? "" : " para pagar"}`;
   return lancamentos === 0 ? texto : `${texto}, ${descreverQuantidade(lancamentos)}`;
 }
 
@@ -122,7 +122,8 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
   const semanas = useMemo(() => semanasDoMes(mes), [mes]);
-  const porDia = useMemo(() => agruparPorDia(filtrarLancamentos(lancamentos, filtro)), [lancamentos, filtro]);
+  const filtrados = useMemo(() => filtrarLancamentos(lancamentos, filtro), [lancamentos, filtro]);
+  const porDia = useMemo(() => agruparPorDia(filtrados), [filtrados]);
 
   const faturasPorDia = useMemo(() => agruparPorDia(filtro === "todos" || filtro === "cartao" ? pagamentos : SEM_PAGAMENTOS), [pagamentos, filtro]);
 
@@ -162,6 +163,13 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
     </div>
   );
 
+  const explicacaoDoCartao = filtrados.some((item) => item.tipo === "cartao") && (
+    <p className="mt-3 flex items-baseline gap-2 text-sm text-texto-suave">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${ESTILO_DA_ETIQUETA.cartao.ponto}`} aria-hidden="true" />
+      Compras no cartão aparecem sem sinal porque são pagas na fatura.
+    </p>
+  );
+
   if (modoLista) {
     const dias = [...new Set([...porDia.keys(), ...faturasPorDia.keys()])].sort();
     return (
@@ -190,6 +198,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
             ))}
           </ol>
         )}
+        {explicacaoDoCartao}
       </section>
     );
   }
@@ -232,7 +241,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                         selecionado ? "border-tinta ring-1 ring-tinta" : "border-borda hover:bg-espuma"
                       }`}
                     >
-                      <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length)}`}. </span>
+                      <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length, data < hoje)}`}. </span>
                       <span
                         aria-hidden="true"
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
@@ -257,6 +266,8 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           ))}
         </div>
       </div>
+
+      {explicacaoDoCartao}
 
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl border border-borda p-3">

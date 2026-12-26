@@ -132,7 +132,13 @@ describe("etiquetasDoDia e valorCurto", () => {
     expect(valorCurto({ valor: 1800, tipo: "saida" })).toBe("−1.800");
     expect(valorCurto({ valor: 6200, tipo: "entrada" }, { oculto: true })).toBe("+••••");
     expect(valorCurto({ valor: 95.5, tipo: "saida" }, { oculto: true })).toBe("−••••");
-    expect(valorCurto({ valor: 95.5, tipo: "cartao" })).toBe("−95,50");
+    expect(valorCurto({ valor: 95.5, tipo: "saida" })).toBe("−95,50");
     expect(valorCurto({ valor: 500, tipo: "investimento" })).toBe("−500");
+  });
+
+  it("a compra no cartão fica sem sinal, à mostra ou escondida", () => {
+    expect(valorCurto({ valor: 350, tipo: "cartao" })).toBe("350");
+    expect(valorCurto({ valor: 95.5, tipo: "cartao" })).toBe("95,50");
+    expect(valorCurto({ valor: 95.5, tipo: "cartao" }, { oculto: true })).toBe("••••");
   });
 });

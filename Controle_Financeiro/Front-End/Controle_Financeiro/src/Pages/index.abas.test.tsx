@@ -646,7 +646,7 @@ describe("Resumo com abas", () => {
     expect(within(dia("2026-12-07")).getByText("Fatura Nubank")).toBeInTheDocument();
     expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
     expect(within(dia("2026-12-05")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
-    expect(dia("2026-12-07")).toHaveAccessibleName(/^7 de dezembro: 1 fatura para pagar\..*Fatura Nubank/);
+    expect(dia("2026-12-07")).toHaveAccessibleName(/^7 de dezembro: 1 fatura\..*Fatura Nubank/);
 
     await escolherTipo(user, "Receitas");
     expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();

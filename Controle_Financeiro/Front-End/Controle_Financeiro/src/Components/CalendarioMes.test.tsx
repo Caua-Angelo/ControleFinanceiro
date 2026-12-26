@@ -157,7 +157,7 @@ describe("CalendarioMes: feriados e faturas", () => {
     const fatura = dia("2026-10-13").querySelector("[data-tipo=fatura]") as HTMLElement;
     expect(fatura).toHaveClass("border-tinta", "text-tinta-escura");
     expect(fatura.className).not.toMatch(/\bbg-/);
-    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura para pagar, 1 lançamento\..*Fatura Nubank.*Mercado/);
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura, 1 lançamento\..*Fatura Nubank.*Mercado/);
 
     await userEvent.click(dia("2026-10-13"));
     const lista = screen.getByTestId("lista-do-dia");
@@ -195,5 +195,44 @@ describe("CalendarioMes: feriados e faturas", () => {
     render(<CalendarioMes mes="2026-10" lancamentos={[item("2026-10-12", "Cinema", 38, "saida")]} hoje="2026-12-20" modoLista />);
 
     expect(screen.getByTestId("dia-lista")).toHaveTextContent("N. Sra. Aparecida");
+  });
+
+  it("a fatura é anunciada como para pagar até o próprio dia, e depois só como fatura", () => {
+    const { rerender } = render(<CalendarioMes mes="2026-10" lancamentos={[]} pagamentos={[NUBANK]} hoje="2026-10-13" />);
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro, hoje: 1 fatura para pagar\./);
+
+    rerender(<CalendarioMes mes="2026-10" lancamentos={[]} pagamentos={[NUBANK]} hoje="2026-10-14" />);
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura\./);
+  });
+});
+
+describe("Compra no cartão no calendário", () => {
+  const EXPLICACAO = "Compras no cartão aparecem sem sinal porque são pagas na fatura.";
+
+  it("aparece sem sinal na grade e na lista do dia, com a explicação", async () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+
+    expect(within(dia("2026-11-12")).getByText("180")).toBeInTheDocument();
+    await userEvent.click(dia("2026-11-12"));
+    expect(within(screen.getByTestId("lista-do-dia")).getByText("120")).toBeInTheDocument();
+    expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
+  });
+
+  it("no celular também aparece sem sinal, com a explicação", () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" modoLista />);
+
+    expect(screen.getByText("180")).toBeInTheDocument();
+    expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
+  });
+
+  it("a explicação some no filtro Saídas e em mês sem compra no cartão", async () => {
+    const { rerender } = render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+    await userEvent.click(screen.getByRole("button", { name: "Saídas" }));
+    expect(screen.queryByText(EXPLICACAO)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Todos" }));
+    expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
+    rerender(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS.filter((l) => l.tipo !== "cartao")} hoje="2026-12-20" />);
+    expect(screen.queryByText(EXPLICACAO)).not.toBeInTheDocument();
   });
 });

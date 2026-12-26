@@ -116,12 +116,13 @@ export function etiquetasDoDia<P>(lancamentos: LancamentoDoDia[], pagamentos: P[
   };
 }
 
-/** Sinal de cada tipo: só entrada soma. */
+/** Sinal de cada tipo: só entrada soma. Compra no cartão fica sem sinal, porque o dinheiro só sai ao pagar a fatura. */
 export function sinalDoTipo(tipo: TipoEtiqueta) {
+  if (tipo === "cartao") return "";
   return tipo === "entrada" ? "+" : "−";
 }
 
-/** Valor curto da etiqueta: "+6.200" ou "−95,50" (centavos só quando há); escondido, "+••••". */
+/** Valor curto da etiqueta: "+6.200", "−95,50" ou, no cartão, "350" (centavos só quando há); escondido, "+••••". */
 export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">, { oculto = false }: { oculto?: boolean } = {}) {
   if (oculto) return `${sinalDoTipo(item.tipo)}••••`;
   const valor = Math.abs(item.valor);
