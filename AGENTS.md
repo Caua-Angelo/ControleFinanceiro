@@ -30,6 +30,11 @@ O Spec Kit (`.specify/`, `specs/` e as skills `speckit-*`) foi usado antes do Op
 - Na API, em `Controle_Financeiro/Back-End`: `dotnet test ControleFinanceiro.sln`. Sem a variável `TEST_POSTGRES_CONNECTION`, os testes de migration são pulados. Os valores estão em `.github/workflows/backend.yml`. Esses testes apagam o banco: use só um banco descartável.
 - No site, em `Controle_Financeiro/Front-End/Controle_Financeiro`: `npm run lint`, `npm test`, `npm run build` e `npm run lighthouse`.
 
+## README
+
+- Toda mudança que altera algo descrito no `README.md` o atualiza no mesmo pull request: funcionalidade, regra de negócio, versão, comando ou configuração. Não liste nele as rotas da API, que ficam no Swagger.
+- O README é público. Nunca coloque nele senhas, chaves, dados reais ou endereços internos de produção, nem diga qual conta é a dona do site.
+
 ## Qualidade das telas
 
 | Verificação | Exigência | Quem confere |
