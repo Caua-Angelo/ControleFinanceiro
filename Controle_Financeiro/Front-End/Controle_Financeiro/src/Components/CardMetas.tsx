@@ -11,7 +11,7 @@ import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaC
 import { lerLimite } from "../Utils/orcamento";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
@@ -19,7 +19,7 @@ import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
 
 const CLASSE_CAMPO =
-  "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15";
+  "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15";
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 const CLASSE_SALVAR = "botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
 
@@ -120,11 +120,11 @@ function Sobra({ mesPassado, mesAtual }: SobraDoCard) {
     <div data-testid="sobra-das-metas" className="mb-5 rounded-xl bg-espuma px-3.5 py-3 text-[13px] text-texto-suave">
       {mesPassado !== null && (
         <p>
-          {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="text-abismo">{formatarValor(Math.abs(mesPassado))}</strong>
+          {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="text-texto">{formatarValor(Math.abs(mesPassado))}</strong>
         </p>
       )}
       <p>
-        <span className="capitalize">{nomeDoMes(0)}</span> até agora: <strong className="text-abismo">{formatarValor(mesAtual)}</strong>,{" "}
+        <span className="capitalize">{nomeDoMes(0)}</span> até agora: <strong className="text-texto">{formatarValor(mesAtual)}</strong>,{" "}
         {mesAtual < 0 ? "desconta" : "entra"} quando o mês fechar
       </p>
     </div>
@@ -140,6 +140,7 @@ interface LinhaProps {
 }
 
 function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
+  const { cores } = useCores();
   const { concluida, prazoVencido, percentual, falta, porMes } = progressoDaMeta(meta, hojeTexto());
   const prazo = meta.prazo && dayjs(meta.prazo).locale("pt-br").format("MMM/YY");
   const percentualPrevisto = Math.min((Math.max(meta.previsto, 0) * 100) / meta.valor, 100 - percentual);
@@ -158,7 +159,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
         </div>
       )}
       <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-abismo">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-texto">
         <span className="min-w-0 font-semibold wrap-break-word">
           {posicao !== null && `${posicao}º `}
           {meta.nome}
@@ -181,7 +182,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
             {formatarPercentual(percentual, { oculto })}
             {!oculto && !concluida && ` · faltam ${formatarValor(falta)}`}
           </p>
-          <p className={concluida ? "font-semibold text-receita" : prazoVencido ? "font-semibold text-amber-800" : ""}>{situacao}</p>
+          <p className={concluida ? "font-semibold text-receita" : prazoVencido ? "font-semibold text-aviso" : ""}>{situacao}</p>
           {!oculto && meta.previsto !== 0 && (
             <p className={`font-semibold ${meta.previsto > 0 ? "text-receita" : "text-despesa"}`}>
               {meta.previsto > 0 ? "+" : "−"} {formatarValor(Math.abs(meta.previsto))} previstos em {nomeDoMes(0)}
@@ -391,14 +392,14 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
           // O Enter também envia com o botão desabilitado em alguns navegadores.
           if (!ocupado) onEnviar();
         }}
-        className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7"
+        className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
       >
         <button
           type="button"
           aria-label="Fechar"
           onClick={onFechar}
           disabled={ocupado}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />

@@ -1,4 +1,4 @@
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import GlideSelect from "./reactBits/GlideSelect";
 
 export type TipoSelecionado = number | "todos";
@@ -12,16 +12,17 @@ const OPCOES = [
 
 /** Filtro de tipo da barra do Resumo. */
 export function FiltroTipo({ valor, onTrocar }: { valor: TipoSelecionado; onTrocar: (valor: TipoSelecionado) => void }) {
+  const { cores, letras } = useCores();
   return (
     <GlideSelect
       ariaLabel="Tipo de lançamento"
       options={OPCOES}
       value={String(valor)}
       onChange={(novo) => onTrocar(novo === "todos" ? "todos" : Number(novo))}
-      accentColor={cores.tinta}
-      surfaceColor={cores.branco}
+      accentColor={letras.tinta}
+      surfaceColor={cores.superficie}
       highlightColor={cores.espuma}
-      textColor={cores.abismo}
+      textColor={cores.texto}
       className="rounded-xl border border-borda"
     />
   );

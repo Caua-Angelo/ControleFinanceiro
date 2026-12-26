@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import toast from "react-hot-toast";
 
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import { ICONES } from "./iconesAcao";
 import HoldButton from "./reactBits/HoldButton";
 
@@ -14,6 +14,8 @@ interface BotaoSegurarProps {
 
 /** Botão "Excluir" das transações: só exclui depois de segurado por 1,2 segundo. */
 export function BotaoSegurar({ aoSegurar, pergunta, disabled }: BotaoSegurarProps) {
+  const { cores, letras } = useCores();
+
   // O leitor de tela manda um clique sem toque nem tecla (detail 0).
   function aoClicar(evento: MouseEvent) {
     if (evento.detail === 0 && !disabled && window.confirm(pergunta)) aoSegurar();
@@ -28,8 +30,8 @@ export function BotaoSegurar({ aoSegurar, pergunta, disabled }: BotaoSegurarProp
         icon={ICONES.excluir}
         doneLabel="Excluindo..."
         disabled={disabled}
-        backgroundColor={cores.branco}
-        textColor={cores.despesa}
+        backgroundColor={cores.superficie}
+        textColor={letras.despesa}
         fillColor={cores.despesa}
         fillTextColor={cores.branco}
         className="border! border-solid! border-despesa! px-3! text-sm!"

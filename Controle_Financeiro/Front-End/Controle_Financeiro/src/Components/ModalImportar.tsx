@@ -16,7 +16,7 @@ import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, type DadosDaConta, 
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 
 const CLASSE_CAMPO =
-  "w-full min-w-0 rounded-lg border border-borda bg-white px-2.5 py-2 text-sm text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:bg-espuma disabled:text-texto-suave";
+  "w-full min-w-0 rounded-lg border border-borda bg-superficie px-2.5 py-2 text-sm text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:bg-espuma disabled:text-texto-suave";
 
 const TIPOS = [
   { valor: TipoTransacao.Receita, nome: "Receita", plural: "Receitas" },
@@ -156,14 +156,14 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
       className="fixed inset-0 z-1000 flex items-center justify-center bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div
-        className={`relative flex max-h-[92vh] w-full flex-col rounded-2xl border border-white/60 bg-white shadow-2xl ${arquivo ? "max-w-5xl" : "max-w-md"}`}
+        className={`relative flex max-h-[92vh] w-full flex-col rounded-2xl border border-superficie/60 bg-superficie shadow-2xl ${arquivo ? "max-w-5xl" : "max-w-md"}`}
       >
         <button
           type="button"
           aria-label="Fechar"
           onClick={onFechar}
           disabled={ocupado !== null}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -263,7 +263,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                 type="button"
                 onClick={onFechar}
                 disabled={ocupado !== null}
-                className="botao-contorno rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-abismo transition hover:bg-espuma disabled:opacity-50"
+                className="botao-contorno rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-texto transition hover:bg-espuma disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -338,9 +338,9 @@ const LinhaConferencia = memo(function LinhaConferencia({ linha, categorias, des
             className={CLASSE_CAMPO}
           />
         ) : (
-          <span className="block text-sm font-semibold break-words text-abismo">{descricao}</span>
+          <span className="block text-sm font-semibold break-words text-texto">{descricao}</span>
         )}
-        {aviso && <span className="mt-1 block text-xs text-amber-800">{aviso}</span>}
+        {aviso && <span className="mt-1 block text-xs text-aviso">{aviso}</span>}
       </div>
       {escolhida && (
         <div className="col-span-2 col-start-2 grid grid-cols-2 gap-2 md:contents">

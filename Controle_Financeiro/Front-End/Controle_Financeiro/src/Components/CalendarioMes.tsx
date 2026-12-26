@@ -78,7 +78,7 @@ function LinhaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
       <span className="flex min-w-0 items-baseline gap-2">
         <span className="h-2 w-2 shrink-0 rounded-sm bg-tinta-escura" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block font-semibold text-abismo wrap-break-word">
+          <span className="block font-semibold text-texto wrap-break-word">
             Fatura {pagamento.cartaoNome} de {dayjs(`${pagamento.mes}-01`).locale("pt-br").format("MMMM")}
           </span>
           {motivo && <span className="block text-xs text-texto-suave">{motivo}</span>}
@@ -94,7 +94,7 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   const { oculto } = useValoresVisiveis();
   return (
     <span data-tipo={item.tipo} className={`block min-w-0 rounded-md px-1.5 py-1 text-left text-[11px] leading-tight font-semibold ${estilo.etiqueta}`}>
-      <span className="block truncate text-abismo">{item.descricao}</span>
+      <span className="block truncate text-texto">{item.descricao}</span>
       <span className="block whitespace-nowrap tabular-nums font-bold">{valorCurto(item, { oculto })}</span>
     </span>
   );
@@ -107,7 +107,7 @@ function LinhaLancamento({ item }: { item: LancamentoDoDia }) {
     <li data-tipo={item.tipo} className="flex items-center justify-between gap-3 py-2 text-sm">
       <span className="flex min-w-0 items-center gap-2">
         <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} aria-hidden="true" />
-        <span className="truncate text-abismo">{item.descricao}</span>
+        <span className="truncate text-texto">{item.descricao}</span>
         <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
       </span>
       <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
@@ -140,7 +140,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           aria-pressed={filtro === opcao.id}
           onClick={() => setFiltro(opcao.id)}
           className={`alvo-toque rounded-full px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:text-sm ${
-            filtro === opcao.id ? "bg-abismo text-white" : "bg-espuma text-abismo hover:bg-borda/60"
+            filtro === opcao.id ? "bg-marcado text-white" : "bg-espuma text-texto hover:bg-borda/60"
           }`}
         >
           {opcao.rotulo}
@@ -165,7 +165,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   if (modoLista) {
     const dias = [...new Set([...porDia.keys(), ...faturasPorDia.keys()])].sort();
     return (
-      <section data-testid="calendario-lista" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25">
+      <section data-testid="calendario-lista" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25">
         {cabecalho}
         {dias.length === 0 ? (
           <p className="rounded-lg border border-dashed border-borda px-4 py-6 text-center text-sm text-texto-suave">Nenhum lançamento neste mês.</p>
@@ -173,10 +173,10 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           <ol className="space-y-3">
             {dias.map((data) => (
               <li key={data} data-testid="dia-lista" className={`rounded-xl border p-3 ${data === hoje ? "border-tinta" : "border-borda"}`}>
-                <h3 className="flex items-center gap-2 text-sm font-bold capitalize text-abismo">
+                <h3 className="flex items-center gap-2 text-sm font-bold capitalize text-texto">
                   {dayjs(data).locale("pt-br").format("ddd, DD/MM")}
                   {data === hoje && <span className="rounded-full bg-tinta px-2 py-0.5 text-[10px] font-bold uppercase text-white">Hoje</span>}
-                  {nomeDoFeriado(data) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold normal-case text-amber-900">{nomeDoFeriado(data)}</span>}
+                  {nomeDoFeriado(data) && <span className="rounded-full bg-aviso-fundo px-2 py-0.5 text-[11px] font-semibold normal-case text-aviso">{nomeDoFeriado(data)}</span>}
                 </h3>
                 <ul className="divide-y divide-borda">
                   {faturasPorDia.get(data)?.map((pagamento) => (
@@ -195,7 +195,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   }
 
   return (
-    <section data-testid="calendario" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6">
+    <section data-testid="calendario" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
       {cabecalho}
       <div role="table" aria-label={`Calendário de ${dayjs(`${mes}-01`).locale("pt-br").format("MMMM [de] YYYY")}`}>
         <div role="row" className="grid grid-cols-7 gap-1.5 pb-2">
@@ -215,7 +215,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 const faturasDoDia = faturasPorDia.get(data) ?? [];
                 const { faturas, visiveis, restantes } = etiquetasDoDia(doDia, faturasDoDia);
                 const feriado = nomeDoFeriado(data);
-                const fundo = feriado ? "bg-amber-100/70" : ehFimDeSemana(data) ? "bg-borda/50" : "bg-espuma";
+                const fundo = feriado ? "bg-aviso-fundo/70" : ehFimDeSemana(data) ? "bg-borda/50" : "bg-espuma";
                 const ehHoje = data === hoje;
                 const selecionado = data === diaSelecionado;
                 const numero = Number(data.slice(8));
@@ -230,19 +230,19 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       aria-current={ehHoje ? "date" : undefined}
                       onClick={() => setDiaSelecionado(data)}
                       className={`flex h-full min-h-24 w-full flex-col gap-1 rounded-xl p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 xl:min-h-28 xl:p-2 ${
-                        selecionado ? "border-2 border-tinta bg-white" : `border-2 border-transparent hover:border-borda ${fundo}`
+                        selecionado ? "border-2 border-tinta bg-superficie" : `border-2 border-transparent hover:border-borda ${fundo}`
                       }`}
                     >
                       <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length)}`}. </span>
                       <span
                         aria-hidden="true"
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                          ehHoje ? "bg-tinta text-white" : doDia.length + faturasDoDia.length > 0 ? "text-abismo" : "text-texto-suave"
+                          ehHoje ? "bg-tinta text-white" : doDia.length + faturasDoDia.length > 0 ? "text-texto" : "text-texto-suave"
                         }`}
                       >
                         {numero}
                       </span>
-                      {feriado && <span className="w-full px-1 text-[11px] leading-tight font-semibold text-amber-900 wrap-break-word">{feriado}</span>}
+                      {feriado && <span className="w-full px-1 text-[11px] leading-tight font-semibold text-aviso wrap-break-word">{feriado}</span>}
                       {faturas.map((pagamento) => (
                         <EtiquetaFatura key={pagamento.chave} pagamento={pagamento} />
                       ))}
@@ -261,8 +261,8 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
 
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl border border-borda p-3">
-          <h3 className="text-sm font-bold text-abismo">Lançamentos de {dataExtensa(diaSelecionado)}</h3>
-          {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-amber-900">Feriado: {feriadoDoSelecionado}</p>}
+          <h3 className="text-sm font-bold text-texto">Lançamentos de {dataExtensa(diaSelecionado)}</h3>
+          {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-aviso">Feriado: {feriadoDoSelecionado}</p>}
           {lancamentosDoSelecionado.length + faturasDoSelecionado.length === 0 ? (
             <p className="mt-1 text-sm text-texto-suave">Nenhum lançamento neste dia.</p>
           ) : (

@@ -61,7 +61,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false }: Gastos
   else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto lançado." : "Nenhum gasto neste mês.";
 
   return (
-    <section data-testid="gastos-por-categoria" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
+    <section data-testid="gastos-por-categoria" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
         <span className="shrink-0 text-xs text-texto-suave">
@@ -84,10 +84,10 @@ export function GastosPorCategoria({ mes, despesas, carregando = false }: Gastos
                   className="-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
                 >
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 text-abismo wrap-break-word">{nomeDa(categoriaId)}</span>
+                    <span className="min-w-0 text-texto wrap-break-word">{nomeDa(categoriaId)}</span>
                     <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap tabular-nums">
                       <span className="text-xs text-texto-suave">{formatarValor(gasto, { oculto })}</span>
-                      <strong className="min-w-9 text-right text-abismo">{textoDoPercentual(percentual)}</strong>
+                      <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual)}</strong>
                     </span>
                   </span>
                   <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import { formatarEixoMoeda } from "../Utils/eixoMoeda";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -14,6 +14,7 @@ interface TickEixoMoedaProps {
  */
 export function TickEixoMoeda({ x = 0, y = 0, payload }: TickEixoMoedaProps) {
   const { oculto } = useValoresVisiveis();
+  const { cores } = useCores();
   return (
     <text x={x} y={y} dy={4} textAnchor="end" fill={cores["texto-suave"]} fontSize={11} className="recharts-cartesian-axis-tick-value">
       {formatarEixoMoeda(Number(payload?.value ?? 0), { oculto })}

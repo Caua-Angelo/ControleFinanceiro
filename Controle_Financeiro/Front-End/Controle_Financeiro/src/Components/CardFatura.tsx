@@ -14,7 +14,7 @@ import { MesesDoGrafico } from "./MesesDoGrafico";
 import { MonthPicker } from "./MonthPicker";
 import type { CartaoResponse } from "../Services/CartaoService";
 import { TickEixoMoeda } from "./TickEixoMoeda";
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
@@ -52,6 +52,7 @@ export function CardFatura({
   onGerenciarCartoes,
 }: CardFaturaProps) {
   const { oculto } = useValoresVisiveis();
+  const { cores } = useCores();
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState<number | null>(null);
 
   const mesFatura = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMMM [de] YYYY");
@@ -85,7 +86,7 @@ export function CardFatura({
           </div>
           <button
             onClick={onParceladas}
-            className="alvo-toque inline-flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-bold text-abismo shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
+            className="alvo-toque inline-flex items-center justify-center rounded-lg bg-superficie px-3 py-2 text-xs font-bold text-texto shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
           >
             Parceladas
             <span className="ml-1.5">→</span>
@@ -105,7 +106,7 @@ export function CardFatura({
         {/* Total de todos os cartões */}
         <div className="flex flex-col gap-1 rounded-xl bg-espuma px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-abismo">Total gasto em todos os cartões neste mês</p>
+            <p className="text-xs font-medium text-texto">Total gasto em todos os cartões neste mês</p>
 
             <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
               {loadingFaturas ? "Carregando..." : <ValorAnimado valor={totalFaturaAtual} oculto={oculto} />}
@@ -118,7 +119,7 @@ export function CardFatura({
             )}
           </div>
 
-          <p className="shrink-0 text-xs text-abismo/70 sm:text-right">
+          <p className="shrink-0 text-xs text-texto/70 sm:text-right">
             {loadingFaturas
               ? "Buscando faturas..."
               : `${quantidadeItensFatura} ${quantidadeItensFatura === 1 ? "lançamento" : "lançamentos"} neste mês`}
@@ -128,7 +129,7 @@ export function CardFatura({
         {/* Planejamento */}
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h3 className="text-sm font-bold text-abismo">Fatura total por mês</h3>
+            <h3 className="text-sm font-bold text-texto">Fatura total por mês</h3>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Planejamento</p>
           </div>
           <div className="w-full overflow-x-auto">
@@ -151,7 +152,7 @@ export function CardFatura({
                   axisLine={false}
                   tick={<TickEixoMoeda />}
                 />
-                <Tooltip formatter={(valor) => formatarValor(Number(valor), { oculto })} contentStyle={{ borderRadius: 12, borderColor: cores.borda }} />
+                <Tooltip formatter={(valor) => formatarValor(Number(valor), { oculto })} cursor={{ fill: cores.borda }} contentStyle={{ borderRadius: 12, borderColor: cores.borda, backgroundColor: cores.superficie }} itemStyle={{ color: cores.texto }} />
                 <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36}>
                   {historicoFaturas.map((item) => (
                     <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesFaturaSelecionado)} />
@@ -173,7 +174,7 @@ export function CardFatura({
         {/* Seletor de cartões */}
         <div className="border-t border-borda pt-4">
           <div className="mb-2">
-            <h3 className="text-sm font-bold text-abismo">Seus cartões</h3>
+            <h3 className="text-sm font-bold text-texto">Seus cartões</h3>
             <p className="text-xs text-texto-suave">Selecione um cartão para consultar os lançamentos da fatura.</p>
           </div>
 
@@ -192,7 +193,7 @@ export function CardFatura({
                     className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition ${
                       selecionado
                         ? "border-receita bg-receita/15 ring-2 ring-receita/40"
-                        : "border-borda bg-white hover:border-receita hover:bg-receita/10"
+                        : "border-borda bg-superficie hover:border-receita hover:bg-receita/10"
                     }`}
                   >
                     <Brilho>
@@ -208,7 +209,7 @@ export function CardFatura({
                     </Brilho>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-abismo" title={cartao.nome}>
+                      <p className="truncate text-sm font-bold text-texto" title={cartao.nome}>
                         {cartao.nome}
                       </p>
 
@@ -217,7 +218,7 @@ export function CardFatura({
 
                     <div
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                        selecionado ? "border-receita bg-receita text-abismo" : "border-borda"
+                        selecionado ? "border-receita bg-receita text-texto" : "border-borda"
                       }`}
                     >
                       {selecionado && (
@@ -263,13 +264,13 @@ export function CardFatura({
                 <div className="flex-1 rounded-2xl bg-borda/40 px-3 py-5 sm:px-8 sm:py-6">
                   {/* A sombra fica no elemento de fora, porque o recorte do papel a esconderia. */}
                   <div className="mx-auto max-w-xl drop-shadow-lg">
-                    <div className="papel-picotado bg-white px-4 pb-8 pt-5 text-abismo sm:px-7">
+                    <div className="papel-picotado bg-superficie px-4 pb-8 pt-5 text-texto sm:px-7">
                       <div className="text-center">
                         <h3 className="wrap-anywhere text-xl font-bold tracking-tight">{cartao.nome}</h3>
                         <p className="text-sm text-texto-suave">Fatura de {mesFatura}</p>
                         {!loadingFaturas && fatura && (
                           <p data-testid="pagamento-fatura" className="mt-1 text-sm text-texto-suave">
-                            <span className="font-semibold text-abismo">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
+                            <span className="font-semibold text-texto">Pagar até {dataComDiaDaSemana(fatura.pagamento)}</span>
                             {motivo && <span className="block text-xs">{motivo}</span>}
                           </p>
                         )}

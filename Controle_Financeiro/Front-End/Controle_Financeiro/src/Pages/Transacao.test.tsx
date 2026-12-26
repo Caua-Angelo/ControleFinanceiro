@@ -148,7 +148,7 @@ describe("Transações: layout dos cards", () => {
 
     const [editar] = await screen.findAllByRole("button", { name: "Editar" });
     const [excluir] = screen.getAllByRole("button", { name: "Excluir" });
-    expect(editar).toHaveClass("border-tinta", "bg-white");
+    expect(editar).toHaveClass("border-tinta", "bg-superficie");
     expect(excluir).toHaveClass("border-despesa!");
 
     const editarCompra = await screen.findByRole("button", { name: "Editar compra" });

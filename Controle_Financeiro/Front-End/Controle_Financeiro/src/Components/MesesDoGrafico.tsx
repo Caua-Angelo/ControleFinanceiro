@@ -37,7 +37,7 @@ export function MesesDoGrafico({ meses, selecionado, onEscolher, rotulo, testId 
             disabled={!disponivel}
             aria-pressed={chave === selecionado}
             onClick={() => onEscolher(chave)}
-            className="rounded-md border border-borda bg-white px-2 py-1 text-xs font-medium text-abismo focus:outline-none focus:ring-2 focus:ring-tinta disabled:opacity-50 aria-pressed:border-tinta aria-pressed:text-tinta"
+            className="rounded-md border border-borda bg-superficie px-2 py-1 text-xs font-medium text-texto focus:outline-none focus:ring-2 focus:ring-tinta disabled:opacity-50 aria-pressed:border-tinta aria-pressed:text-tinta"
           >
             Ver {nome}
           </button>

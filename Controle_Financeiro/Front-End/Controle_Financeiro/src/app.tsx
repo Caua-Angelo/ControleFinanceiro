@@ -70,7 +70,7 @@ function App() {
         containerStyle={telaPequena ? { top: ABAIXO_DO_CABECALHO } : undefined}
         toastOptions={{
           duration: 3000,
-          style: { pointerEvents: "none" },
+          style: { pointerEvents: "none", background: "var(--color-superficie)", color: "var(--color-texto)" },
         }}
       />
     </Router>

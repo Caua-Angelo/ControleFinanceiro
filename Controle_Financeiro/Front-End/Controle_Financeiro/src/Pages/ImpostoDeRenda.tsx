@@ -29,7 +29,7 @@ import {
 import type { DadosDoResumo } from "../Utils/relatorio";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
-const CLASSE_CARD = "min-w-0 rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6";
+const CLASSE_CARD = "min-w-0 rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6";
 const CLASSE_BOTAO = "h-11 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 interface Conta {
@@ -146,7 +146,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
                 aria-label="Ano"
                 value={ano}
                 onChange={(e) => setAno(e.target.value)}
-                className="h-11 rounded-xl border border-borda bg-white px-3 text-sm font-semibold text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+                className="h-11 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
               >
                 {anos.map((opcao) => (
                   <option key={opcao} value={opcao}>
@@ -154,7 +154,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} botao-contorno border border-borda text-abismo hover:bg-espuma`}>
+              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} botao-contorno border border-borda text-texto hover:bg-espuma`}>
                 Baixar Excel
               </button>
               <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} botao-cheio bg-tinta text-white hover:bg-tinta-escura`}>
@@ -181,7 +181,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
             </Lista>
           </Card>
 
-          <Card titulo="Vendas" total={vendas.total} cor="text-abismo" descricao="Valor vendido, não o lucro. Receitas da categoria Vendas.">
+          <Card titulo="Vendas" total={vendas.total} cor="text-texto" descricao="Valor vendido, não o lucro. Receitas da categoria Vendas.">
             {vendas.acimaDoLimite && <Alerta>{avisos.vendasNoAno}</Alerta>}
             <Lista vazia="Nenhuma venda neste ano.">
               {vendas.meses.map((mes) => (
@@ -247,7 +247,7 @@ function Card({ titulo, total, cor, descricao, children }: { titulo: string; tot
 
 function Subtitulo({ nome, total }: { nome: string; total: string }) {
   return (
-    <div className="mt-4 flex items-baseline justify-between gap-3 pb-2 text-sm font-bold text-abismo">
+    <div className="mt-4 flex items-baseline justify-between gap-3 pb-2 text-sm font-bold text-texto">
       <h3>{nome}</h3>
       <span className="whitespace-nowrap tabular-nums">{total}</span>
     </div>
@@ -259,7 +259,7 @@ function Lista({ vazia, children }: { vazia?: string; children: ReactNode[] }) {
   return <ul>{children}</ul>;
 }
 
-const CLASSE_LINHA = "flex items-center justify-between gap-3 border-t border-borda py-2.5 text-sm text-abismo";
+const CLASSE_LINHA = "flex items-center justify-between gap-3 border-t border-borda py-2.5 text-sm text-texto";
 
 function Linha({ nome, valor, children }: { nome: string; valor: string; children?: ReactNode }) {
   return (
@@ -358,5 +358,5 @@ function Nota({ children }: { children: ReactNode }) {
 }
 
 function Alerta({ children }: { children: ReactNode }) {
-  return <p className="my-3 rounded-xl bg-amber-100 px-3.5 py-2.5 text-sm text-amber-800">{children}</p>;
+  return <p className="my-3 rounded-xl bg-aviso-fundo px-3.5 py-2.5 text-sm text-aviso">{children}</p>;
 }

@@ -194,7 +194,7 @@ export default function Cartao() {
               <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
             ) : cartoes.length === 0 ? (
               <div className="rounded-lg border border-dashed border-borda px-4 py-10 text-center">
-                <p className="font-medium text-abismo">Nenhum cartão cadastrado.</p>
+                <p className="font-medium text-texto">Nenhum cartão cadastrado.</p>
                 <p className="mt-2 text-sm text-texto-suave">Clique em "Novo cartão" para cadastrar o primeiro.</p>
               </div>
             ) : (
@@ -202,7 +202,7 @@ export default function Cartao() {
                 {cartoesPaginados.map((cartao) => (
                   <article
                     key={cartao.id}
-                    className="flex flex-col gap-4 rounded-lg border border-borda bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                       <Brilho>
@@ -223,7 +223,7 @@ export default function Cartao() {
                       </Brilho>
 
                       <div className="min-w-0">
-                        <h3 className="wrap-break-word text-lg font-semibold text-abismo">{cartao.nome}</h3>
+                        <h3 className="wrap-break-word text-lg font-semibold text-texto">{cartao.nome}</h3>
                         <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
                         <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
                       </div>
@@ -282,7 +282,7 @@ export default function Cartao() {
 
       {modalFormularioAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-auto w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+          <div className="my-auto w-full max-w-lg rounded-xl bg-superficie p-6 shadow-xl">
             <div className="mb-6 flex items-center justify-between gap-4">
               <h2 className="titulo-degrade text-2xl font-semibold">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
 
@@ -332,7 +332,7 @@ export default function Cartao() {
                     }
                   }}
                   required
-                  className="w-full rounded-lg border border-borda bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
+                  className="w-full rounded-lg border border-borda bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                 >
                   <option value="">Selecione uma imagem</option>
                   {CARTOES_DISPONIVEIS.map((cartao) => (
@@ -417,7 +417,7 @@ export default function Cartao() {
 
       {cartaoExcluindo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-xl bg-superficie p-6 shadow-xl">
             <h2 className="titulo-degrade text-xl font-semibold">Excluir cartão</h2>
 
             <p className="mt-3 text-texto-suave">

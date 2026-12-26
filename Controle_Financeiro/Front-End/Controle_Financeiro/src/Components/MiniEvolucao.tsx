@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import { sobraDoMes } from "../Utils/barraReceita";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -34,6 +34,7 @@ interface MiniEvolucaoProps {
 /** Card "Evolução" da Visão geral: a linha dos gastos por mês e, embaixo, os outros números do mês marcado. */
 export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel, onExpandir }: MiniEvolucaoProps) {
   const { oculto } = useValoresVisiveis();
+  const { letras } = useCores();
   // Mês marcado enquanto a pessoa passa o mouse ou arrasta; só vira o Período ao soltar.
   const [marcado, setMarcado] = useState<string | null>(null);
   const ultimoMarcado = useRef<string | null>(null);
@@ -63,7 +64,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
   }
 
   return (
-    <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
+    <section data-testid="mini-evolucao" className="relative rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="titulo-degrade whitespace-nowrap text-[15px] font-bold sm:text-base">Evolução · {periodo} meses</h2>
         <div className="flex items-center gap-1">
@@ -74,7 +75,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
                 type="button"
                 aria-pressed={periodo === p}
                 onClick={() => onPeriodo(p)}
-                className={`alvo-toque rounded-md px-1 py-1 transition sm:px-1.5 ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-abismo"}`}
+                className={`alvo-toque rounded-md px-1 py-1 transition sm:px-1.5 ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-texto"}`}
               >
                 {p}m
               </button>
@@ -86,7 +87,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               aria-label="Expandir gráfico de evolução"
               title="Expandir gráfico de evolução"
               onClick={onExpandir}
-              className="alvo-toque flex h-7 w-7 sm:ml-1 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="alvo-toque flex h-7 w-7 sm:ml-1 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
                 <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -106,12 +107,12 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
               index={indice}
               onIndexChange={(i) => marcar(meses[i].chave)}
               formatValue={(valor) => formatarValor(valor, { oculto })}
-              color={cores.despesa}
+              color={letras.despesa}
               width={600}
               showGrid={false}
               showDelta={false}
               showRange={false}
-              className="p-0! shadow-none! [&_[data-measure]]:text-[26px] [&_[data-stamp]]:hidden"
+              className="[--ac-base:var(--color-superficie)]! p-0! shadow-none! [&_[data-measure]]:text-[26px] [&_[data-stamp]]:hidden"
             />
             <NomesDosMeses chaves={meses.map(({ chave }) => chave)} marcado={mes.chave} />
           </div>
@@ -122,10 +123,10 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
             <Numero
               nome="% da receita gasto"
               valor={percentual === null ? "—" : formatarPercentual(percentual, { oculto })}
-              cor={!oculto && percentual !== null && percentual > 100 ? "text-despesa" : "text-abismo"}
+              cor={!oculto && percentual !== null && percentual > 100 ? "text-despesa" : "text-texto"}
               teste="percentual-gasto"
             />
-            <Numero nome="Sobrou no mês" valor={formatarValor(sobrou, { oculto })} cor={!oculto && sobrou < 0 ? "text-despesa" : "text-abismo"} teste="sobrou-no-mes" />
+            <Numero nome="Sobrou no mês" valor={formatarValor(sobrou, { oculto })} cor={!oculto && sobrou < 0 ? "text-despesa" : "text-texto"} teste="sobrou-no-mes" />
           </dl>
         </>
       )}
@@ -143,7 +144,7 @@ function NomesDosMeses({ chaves, marcado }: { chaves: string[]; marcado: string 
         <span
           key={chave}
           style={{ left: `${chaves.length === 1 ? 50 : (i / (chaves.length - 1)) * 100}%` }}
-          className={`absolute -translate-x-1/2 rounded-md px-0.5 ${chave === marcado ? "bg-abismo font-semibold text-white" : "text-texto-suave"}`}
+          className={`absolute -translate-x-1/2 rounded-md px-0.5 ${chave === marcado ? "bg-marcado font-semibold text-white" : "text-texto-suave"}`}
         >
           {dayjs(`${chave}-01`).locale("pt-br").format("MMM")}
         </span>

@@ -195,7 +195,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
         );
       })}
       {/* Cópia das abas em branco sobre o fundo escuro: só aparece o pedaço recortado. O texto vem do CSS para não ser lido duas vezes. */}
-      <div ref={camada} aria-hidden="true" data-testid="fundo-da-aba" className="pointer-events-none absolute inset-1 flex will-change-transform rounded-[9px] bg-abismo text-white">
+      <div ref={camada} aria-hidden="true" data-testid="fundo-da-aba" className="pointer-events-none absolute inset-1 flex will-change-transform rounded-[9px] bg-marcado text-white">
         {abas.map((aba) => {
           const [nome, valor] = aba.rotulo.split(" · ");
           return (

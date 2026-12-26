@@ -22,7 +22,7 @@ describe("Button: ações das listas com contorno", () => {
     render(<Button label="Editar" onClick={vi.fn()} variant="acao" icone="editar" />);
     const botao = screen.getByRole("button", { name: "Editar" });
 
-    expect(botao).toHaveClass("h-9", "rounded-lg", "bg-white", "border-tinta", "text-tinta");
+    expect(botao).toHaveClass("h-9", "rounded-lg", "bg-superficie", "border-tinta", "text-tinta");
     expect(botao).not.toHaveClass("bg-tinta");
   });
 
@@ -30,7 +30,7 @@ describe("Button: ações das listas com contorno", () => {
     render(<Button label="Excluir" onClick={vi.fn()} variant="acaoPerigo" icone="excluir" />);
     const botao = screen.getByRole("button", { name: "Excluir" });
 
-    expect(botao).toHaveClass("h-9", "rounded-lg", "bg-white", "border-despesa", "text-despesa");
+    expect(botao).toHaveClass("h-9", "rounded-lg", "bg-superficie", "border-despesa", "text-despesa");
     expect(botao).not.toHaveClass("bg-despesa");
   });
 

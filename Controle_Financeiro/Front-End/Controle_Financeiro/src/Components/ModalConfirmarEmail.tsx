@@ -88,18 +88,18 @@ export function ModalConfirmarEmail() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-confirmar-email"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl outline-none"
+        className="w-full max-w-md rounded-2xl bg-superficie p-6 shadow-xl outline-none"
       >
         <div className="mb-6 text-center">
-          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
           <h2 id="titulo-confirmar-email" className="titulo-degrade mx-auto text-xl font-semibold">
             Confirme seu e-mail
           </h2>
           <p className="text-sm text-texto-suave">Para usar o Octapod, confirme que este e-mail é seu:</p>
-          <p className="mt-2 min-h-6 font-semibold wrap-anywhere text-abismo">{email}</p>
+          <p className="mt-2 min-h-6 font-semibold wrap-anywhere text-texto">{email}</p>
         </div>
 
-        <p className="mb-5 text-sm text-abismo">
+        <p className="mb-5 text-sm text-texto">
           Abra o link que você recebeu e clique em “Confirmar e-mail”. Se ele não chegou, olhe a caixa de spam ou peça outro.
         </p>
 

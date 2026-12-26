@@ -107,6 +107,17 @@ describe("Layout", () => {
     expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Versão", "Perfil"]);
   });
 
+  it("troca entre o modo claro e o escuro sem abrir o menu do celular", async () => {
+    renderizar();
+    const banner = screen.getByRole("banner");
+
+    await userEvent.click(within(banner).getByRole("button", { name: "Usar modo escuro" }));
+
+    expect(document.documentElement).toHaveAttribute("data-tema", "escuro");
+    expect(within(banner).getByRole("button", { name: "Usar modo claro" })).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-mobile")).not.toBeInTheDocument();
+  });
+
   it("consulta a API uma vez só ao trocar de tela", async () => {
     vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
     renderizar();

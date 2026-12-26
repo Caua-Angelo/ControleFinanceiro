@@ -96,7 +96,7 @@ function DetalheMudanca({ mudanca, commit }: { mudanca: Mudanca | null; commit: 
 
   return (
     <>
-      <p className="mt-1 text-sm text-abismo">{mudanca.titulo}</p>
+      <p className="mt-1 text-sm text-texto">{mudanca.titulo}</p>
       <p className="text-sm text-texto-suave">
         {mudanca.pr ? `PR ${mudanca.pr}` : `Commit ${mudanca.commit.slice(0, 7)}`}, {formatarData(mudanca.data)}
       </p>
@@ -109,7 +109,7 @@ function LinhaParte({ nome, parte }: { nome: string; parte: Parte }) {
   return (
     <li aria-label={nome} className="border-b border-borda py-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold text-abismo">{nome}</h2>
+        <h2 className="font-semibold text-texto">{nome}</h2>
         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${etiqueta.classe}`}>{etiqueta.texto}</span>
       </div>
       <DetalheMudanca mudanca={parte.mudanca} commit={parte.commit} />
@@ -183,14 +183,14 @@ export function VersaoPage() {
 
   return (
     <TelaCentral>
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <Link
           to="/"
           aria-label="Voltar para a Visão geral"
           title="Voltar para a Visão geral"
           className="inline-block rounded-lg transition hover:opacity-80 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
         >
-          <Marca tamanho={34} className="text-abismo" textoClassName="text-lg" />
+          <Marca tamanho={34} className="text-texto" textoClassName="text-lg" />
         </Link>
 
         {estado.tipo === "carregando" && (
@@ -210,7 +210,7 @@ export function VersaoPage() {
             <h1 className="titulo-degrade mt-5 text-xl font-semibold">Versão em produção</h1>
             <div role="status" className={`mt-4 rounded-lg px-3 py-3 text-sm ${resumo.classe}`}>
               <p className="font-semibold">{resumo.titulo}</p>
-              <p className="text-abismo">{resumo.texto}</p>
+              <p className="text-texto">{resumo.texto}</p>
             </div>
             <ul className="mt-2">
               <LinhaParte nome="Site" parte={estado.site} />
