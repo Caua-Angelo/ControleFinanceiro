@@ -32,6 +32,16 @@ describe("ValorAnimado", () => {
     expect(container.textContent).toBe(formatarValor(3466.34));
   });
 
+  it("sem centavos, conta e termina em reais inteiros", () => {
+    const tela = simularTela();
+    const { container } = render(<ValorAnimado valor={3466.34} semCentavos />);
+    tela.entrarNaTela();
+    passar(400);
+    expect(container.textContent).not.toContain(",");
+    passar(1500);
+    expect(container).toHaveTextContent("R$ 3.466");
+  });
+
   it("parte do número que está na tela quando o valor muda", () => {
     const tela = simularTela();
     const { container, rerender } = render(<ValorAnimado valor={1000} />);

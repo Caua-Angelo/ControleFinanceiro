@@ -2,13 +2,15 @@ import { useLayoutEffect, useRef } from "react";
 
 import { animacoesLigadas } from "../Utils/animacoes";
 import { formatarValor } from "../Utils/formatarValor";
+import { valorSemCentavos } from "../Utils/resumo";
 
 const DURACAO = 1200;
 
 /** Valor em reais que conta do número anterior (ou de zero) até o novo quando está na tela, como o Count Up do React Bits. */
-export function ValorAnimado({ valor, oculto = false }: { valor: number; oculto?: boolean }) {
+export function ValorAnimado({ valor, oculto = false, semCentavos = false }: { valor: number; oculto?: boolean; semCentavos?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const mostrado = useRef(0);
+  const formatar = semCentavos ? valorSemCentavos : formatarValor;
 
   useLayoutEffect(() => {
     const elemento = ref.current;
@@ -22,7 +24,7 @@ export function ValorAnimado({ valor, oculto = false }: { valor: number; oculto?
     // Escreve no texto que o React criou, para não desenhar o card de novo a cada quadro.
     const escrever = (numero: number) => {
       mostrado.current = numero;
-      texto.nodeValue = formatarValor(numero);
+      texto.nodeValue = formatar(numero);
     };
     escrever(inicio);
 
@@ -45,7 +47,7 @@ export function ValorAnimado({ valor, oculto = false }: { valor: number; oculto?
       observador.disconnect();
       cancelAnimationFrame(quadro);
     };
-  }, [valor, oculto]);
+  }, [valor, oculto, formatar]);
 
-  return <span ref={ref}>{formatarValor(valor, { oculto })}</span>;
+  return <span ref={ref}>{formatar(valor, { oculto })}</span>;
 }

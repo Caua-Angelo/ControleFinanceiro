@@ -136,12 +136,12 @@ describe("Resumo com abas", () => {
     const user = await renderizar("/?aba=analise");
 
     expect(screen.getByRole("tab", { name: "Análise" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText(/de jun\/26 a nov\/26/)).toBeInTheDocument();
+    expect(await screen.findByText("nos últimos 6 meses")).toBeInTheDocument();
     expect(screen.queryByLabelText("Tipo de lançamento")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "3 meses" }));
-    expect(screen.getByText(/de set\/26 a nov\/26/)).toBeInTheDocument();
+    expect(screen.getByText("nos últimos 3 meses")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));

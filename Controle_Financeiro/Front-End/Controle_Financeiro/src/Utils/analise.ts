@@ -51,8 +51,6 @@ export interface Analise {
   /** Um item por mês fechado, do mais antigo ao mais novo. */
   meses: TotaisDoMes[];
   medias: Medias;
-  /** Médias do período anterior de mesmo tamanho; nulo quando o histórico não cobre ele todo. */
-  anteriores: Medias | null;
   despesas: Despesa[];
   categorias: CategoriaNaAnalise[];
   mudancas: MudancaDaCategoria[];
@@ -109,17 +107,14 @@ export function analisar(
   hoje: dayjs.Dayjs,
 ): Analise | null {
   const chaves = transacoes.flatMap((t) => mesCompetenciaTransacao(t, cartoes)?.format("YYYY-MM") ?? []);
-  const comGasto = mesesComDespesa(transacoes, compras, cartoes);
-  chaves.push(...comGasto);
+  chaves.push(...mesesComDespesa(transacoes, compras, cartoes));
   if (chaves.length === 0) return null;
   const primeiroMes = menorChave(chaves);
 
-  const janela = (recuo: number) => Array.from({ length: quantidade }, (_, i) => hoje.startOf("month").subtract(recuo + quantidade - i, "month").format("YYYY-MM"));
-  const totais = (chave: string) => totaisDoMes(transacoes, compras, cartoes, "todos", chave);
-
-  const doPeriodo = janela(0).filter((chave) => chave >= primeiroMes);
+  const janela = Array.from({ length: quantidade }, (_, i) => hoje.startOf("month").subtract(quantidade - i, "month").format("YYYY-MM"));
+  const doPeriodo = janela.filter((chave) => chave >= primeiroMes);
   if (doPeriodo.length === 0) return null;
-  const meses = doPeriodo.map(totais);
+  const meses = doPeriodo.map((chave) => totaisDoMes(transacoes, compras, cartoes, "todos", chave));
 
   const despesasPorMes = doPeriodo.map((chave) => despesasDoPeriodo(transacoes, compras, cartoes, chave));
   const despesas = despesasPorMes.flat();
@@ -129,9 +124,6 @@ export function analisar(
     .filter(([, soma]) => soma > 0)
     .map(([categoriaId, soma]) => ({ categoriaId, total: reais(soma), media: reais(soma / meses.length), percentual: (soma / totalDespesas) * 100 }))
     .sort((a, b) => b.total - a.total || a.categoriaId - b.categoriaId);
-
-  const anterioresChaves = janela(quantidade);
-  const anteriores = comGasto.length > 0 && menorChave(comGasto) <= anterioresChaves[0] ? medias(anterioresChaves.map(totais)) : null;
 
   const noUltimo = somarPorCategoria(despesasPorMes[despesasPorMes.length - 1]);
   const antes = somarPorCategoria(despesasPorMes.slice(0, -1).flat());
@@ -154,7 +146,6 @@ export function analisar(
   return {
     meses,
     medias: medias(meses),
-    anteriores,
     despesas,
     categorias,
     mudancas,

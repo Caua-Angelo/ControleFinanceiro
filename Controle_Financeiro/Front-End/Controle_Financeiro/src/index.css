@@ -12,7 +12,8 @@
 /*
  * Paleta Octapod: manter igual a src/theme/cores.ts. Os valores do modo escuro estão logo abaixo.
  * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida), aviso,
- * barra-* (barras, pontos e contornos sobre o card) e na-barra (letra dentro de uma barra).
+ * barra-* (barras, pontos e contornos sobre o card), na-barra (letra dentro de uma barra)
+ * e fatia-* (roscas da Análise).
  */
 @theme {
   --font-sans: "Sora", system-ui, sans-serif;
@@ -44,6 +45,13 @@
   --color-barra-tinta: #6D4AFF;
   --color-barra-prevista: #B9A8FF;
   --color-na-barra: #FFFFFF;
+  --color-fatia-verde: #0E9F8E;
+  --color-fatia-laranja: #D07A22;
+  --color-fatia-rosa: #C2418C;
+  --color-fatia-azul: #3B8FD9;
+  --color-fatia-azul-clara: #4F94DC;
+  --color-fatia-cinza: #7C8EA3;
+  --color-investimento-claro: #8CC4FF;
 
   /* Cor só das letras (classes text-*): no modo escuro elas clareiam, e os fundos com letra branca, não. */
   --text-color-tinta: var(--color-tinta);
@@ -83,6 +91,12 @@
   --color-barra-tinta: #A794FF;
   --color-barra-prevista: #E2DBFF;
   --color-na-barra: #0B1D33;
+  --color-fatia-verde: #2CC4AE;
+  --color-fatia-laranja: #EDA04F;
+  --color-fatia-rosa: #F07FBC;
+  --color-fatia-azul: #72ABF0;
+  --color-fatia-azul-clara: #B9D9FF;
+  --color-fatia-cinza: #B4C3D3;
 
   --text-color-tinta: #D0C5FF;
   --text-color-tinta-escura: #D0C5FF;
