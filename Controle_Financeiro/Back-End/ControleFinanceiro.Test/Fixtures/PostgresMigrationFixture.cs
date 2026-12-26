@@ -31,6 +31,7 @@ public sealed class PostgresMigrationFixture
     public const string LimitesEmPercentualMigration = "20261225103000_LimitesEmPercentual";
     public const string MetasPelaSobraMigration = "20261225130000_MetasPelaSobra";
     public const string TemaMigration = "20261226130000_TemaNaConta";
+    public const string TabelasProtegidasMigration = "20261226180000_TabelasProtegidas";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 

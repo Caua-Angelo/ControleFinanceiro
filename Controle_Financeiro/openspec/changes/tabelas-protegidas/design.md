@@ -13,6 +13,9 @@ A API entra no Postgres com o usuário dono das tabelas, e o dono não é barrad
 5. **Um arquivo só para o script e a migration,** como nas outras changes. Ele lista as 13 tabelas, porque num banco novo as migrations antigas não ligam a proteção.
 6. **O teste olha o banco, não uma lista.** Depois de todas as migrations, nenhuma tabela do esquema `public` pode estar sem proteção.
 
+7. **Postgres no CI.** O teste só vale se rodar antes da publicação. O banco é descartável e usa o nome que os testes exigem.
+8. **Voltar a migration não reabre as tabelas.** O `Down` não faz nada, de propósito.
+
 ## Risks / Trade-offs
 
 - **A API parar de ler uma tabela** → coberto pelas decisões 2 e 3. Para desfazer: `ALTER TABLE public."Nome" DISABLE ROW LEVEL SECURITY;`.

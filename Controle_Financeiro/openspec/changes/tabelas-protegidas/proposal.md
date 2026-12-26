@@ -11,6 +11,7 @@ A consulta feita pelo Cauã em 26/12/2026 confirmou as sete. Num banco local do 
 - Um script liga a proteção nas sete tabelas. O acesso de fora passa a ver tudo vazio e não altera nada.
 - A mesma mudança vira uma migration, para um banco novo já nascer com todas as tabelas protegidas.
 - Um teste passa a falhar se uma tabela nova for criada sem a proteção.
+- O CI ganha um Postgres de teste. Sem ele, os testes de migration eram pulados em silêncio, inclusive este.
 
 Nada muda para quem usa o site. Nenhum dado é alterado.
 
@@ -27,5 +28,6 @@ Nenhuma.
 ## Impact
 
 - **Banco:** o Cauã roda o script uma vez, no SQL Editor ou no DBeaver. Não depende de publicação e pode ser feito antes do PR.
-- **API:** uma migration e um teste, sem mudança nas respostas.
+- **API:** uma migration e testes, sem mudança nas respostas.
+- **CI:** `.github/workflows/backend.yml` passa a rodar os testes que precisam de banco.
 - **Site:** nenhum arquivo.
