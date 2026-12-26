@@ -556,6 +556,7 @@ export default function RelatorioFinanceiro() {
               loadingFaturas={loading}
               totalFaturaAtual={totalFaturaAtual}
               quantidadeItensFatura={quantidadeItensFatura}
+              hoje={hoje}
               onParceladas={abrirParceladas}
               onGerenciarCartoes={() => navigate("/cartao")}
             />
