@@ -175,9 +175,9 @@ function Total({ id, valor, historico, carregando }: { id: IdTotal; valor: numbe
             <span className={`size-2.5 rounded-xs ${estilo.forte}`} aria-hidden="true" />
             {estilo.rotulo}
           </p>
-          <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
+          <div data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
             <ValorAnimado valor={valor} oculto={oculto} />
-          </p>
+          </div>
         </div>
         {carregando && <div aria-hidden="true" className="h-11 w-24 rounded-md bg-espuma" />}
         {historico.length > 0 && (
@@ -188,11 +188,11 @@ function Total({ id, valor, historico, carregando }: { id: IdTotal; valor: numbe
               return (
                 <li
                   key={mes.chave}
-                  title={texto}
-                  className={`min-h-0.5 flex-1 rounded-t-xs ${indice === historico.length - 1 ? doMes.forte : doMes.fraca}`}
+                  className={`flex min-h-0.5 flex-1 rounded-t-xs ${indice === historico.length - 1 ? doMes.forte : doMes.fraca}`}
                   style={{ height: `${maior > 0 ? (Math.abs(mes[id]) / maior) * 100 : 0}%` }}
                 >
-                  <span className="sr-only">{texto}</span>
+                  {/* Rótulo em vez de texto escondido: o WAVE mede a cor do texto escondido sobre a barra e acusa contraste baixo. */}
+                  <span role="img" aria-label={texto} title={texto} className="flex-1" />
                 </li>
               );
             })}

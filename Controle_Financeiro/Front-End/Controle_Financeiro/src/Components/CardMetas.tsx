@@ -155,7 +155,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
       {!oculto && (
         // O percentual também está escrito ao lado; o tanque é só visual.
         <div aria-hidden="true" data-testid="tanque-da-meta" className="shrink-0">
-          <SloshGauge value={percentual} liquidColor={cores.tinta} glassColor={cores.espuma} width={72} height={104} radius={16} viscosity={0.2} splash={0.5} />
+          <SloshGauge value={percentual} liquidColor={cores.tinta} glassColor={cores.espuma} width={72} height={104} radius={16} viscosity={0.2} splash={0.5} className="[&>span>span:last-child]:text-[11px]!" />
         </div>
       )}
       <div className="min-w-0 flex-1">
