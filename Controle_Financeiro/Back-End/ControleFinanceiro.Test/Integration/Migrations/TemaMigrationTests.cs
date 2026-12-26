@@ -24,8 +24,8 @@ public sealed class TemaMigrationTests
         context.ChangeTracker.Clear();
         (await context.Usuario.Select(u => u.Tema).ToListAsync()).Should().Equal(null, null);
 
-        (await context.Usuario.SingleAsync(u => u.Email == "ana@teste.local")).DefinirTema("escuro");
-        await context.SaveChangesAsync();
+        // Em SQL, porque o modelo atual tem colunas que ainda não existem nesta versão do banco.
+        await context.Database.ExecuteSqlRawAsync("""UPDATE public."Usuario" SET "Tema" = 'escuro' WHERE "Email" = 'ana@teste.local';""");
         await context.Database.ExecuteSqlRawAsync(TemaNaConta.Script());
         (await context.Usuario.CountAsync(u => u.Tema == "escuro")).Should().Be(1);
 

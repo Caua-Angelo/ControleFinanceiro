@@ -16,6 +16,8 @@ export interface UsuarioLogadoResponse {
   emailConfirmado: boolean;
   /** Nulo se a pessoa nunca escolheu. */
   tema?: Tema | null;
+  /** Abrir o Resumo no mês seguinte depois que as faturas do mês vencem. A API antiga não manda o campo. */
+  mostrarProximaFatura?: boolean;
 }
 
 export function getUsuarioLogado() {
@@ -29,6 +31,10 @@ export async function atualizarUsuario(data: UsuarioUpdateRequest) {
 
 export async function salvarTema(tema: Tema): Promise<void> {
   await api.put("/usuarios/me/tema", { tema });
+}
+
+export async function salvarMostrarProximaFatura(mostrar: boolean): Promise<void> {
+  await api.put("/usuarios/me/proxima-fatura", { mostrar });
 }
 
 /** Envia um link ao e-mail novo. O e-mail da conta só muda quando o link é confirmado. */

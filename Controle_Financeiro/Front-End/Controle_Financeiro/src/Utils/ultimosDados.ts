@@ -15,6 +15,7 @@ interface Partes {
   lancamentos: { transacoes: TransacaoResponse[]; comprasParceladas: CompraParceladaResponse[]; cartoes: CartaoResponse[] };
   limites: { limites: Orcamento[]; categorias: CategoriaResponse[] };
   metas: { metas: Meta[] };
+  preferencias: { mostrarProximaFatura: boolean };
 }
 
 export type ParteGuardada = keyof Partes;
@@ -24,10 +25,12 @@ export type Copia<P extends ParteGuardada> = Partes[P] & {
   quando: number;
 };
 
+/** As listas de cada parte, conferidas ao ler. */
 const CAMPOS: { [P in ParteGuardada]: Array<keyof Partes[P]> } = {
   lancamentos: ["transacoes", "comprasParceladas", "cartoes"],
   limites: ["limites", "categorias"],
   metas: ["metas"],
+  preferencias: [],
 };
 
 const chaveDa = (parte: ParteGuardada) => `ultimos-dados-${parte}`;

@@ -31,6 +31,8 @@ import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
 import { useLancamentos } from "../Utils/useLancamentos";
+import { mesDeAbertura } from "../Utils/mesDeAbertura";
+import { useProximaFatura } from "../Utils/proximaFatura";
 import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
@@ -139,8 +141,30 @@ export default function RelatorioFinanceiro() {
 
   const filtrosSalvos = JSON.parse(localStorage.getItem("filtros-dashboard") || "{}");
 
-  // O período sempre abre no mês corrente; só o tipo de lançamento é restaurado.
-  const [mesSelecionado, setMesSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
+  const hoje = dayjs().format("YYYY-MM-DD");
+  const mesAtual = hoje.slice(0, 7);
+
+  // Meses com lançamento do usuário logado (as listagens da API já vêm filtradas pelo token).
+  // Enquanto os dados carregam, o conjunto fica vazio e os meses futuros ficam desabilitados.
+  const mesesComLancamentos = useMemo(
+    () => (loading ? new Set<string>() : mesesComLancamento(transacoes, comprasParceladas, cartoes)),
+    [loading, transacoes, comprasParceladas, cartoes],
+  );
+
+  const comprasNasFaturas = useMemo(() => comprasDasFaturas(transacoes, comprasParceladas, cartoes), [transacoes, comprasParceladas, cartoes]);
+
+  // A tela abre no mês corrente ou, para quem escolheu isso no Perfil, no seguinte depois que as faturas vencem.
+  const mostrarProximaFatura = useProximaFatura();
+  const mesInicial = useMemo(
+    () => (mostrarProximaFatura ? mesDeAbertura(comprasNasFaturas, cartoes, mesesComLancamentos, hoje) : mesAtual),
+    [mostrarProximaFatura, comprasNasFaturas, cartoes, mesesComLancamentos, hoje, mesAtual],
+  );
+
+  // Nulos até a pessoa escolher um mês. O período escolhido não é guardado; só o tipo de lançamento é restaurado.
+  const [mesEscolhido, setMesEscolhido] = useState<string | null>(null);
+  const [mesFaturaEscolhido, setMesFaturaEscolhido] = useState<string | null>(null);
+  const mesSelecionado = mesEscolhido ?? mesInicial;
+  const mesFaturaSelecionado = mesFaturaEscolhido ?? mesInicial;
 
   const [tipoSelecionado, setTipoSelecionado] = useState<number | "todos">(filtrosSalvos.tipo ?? "todos");
 
@@ -150,8 +174,6 @@ export default function RelatorioFinanceiro() {
     const espera = setTimeout(() => void Promise.all([baixarCardFatura(), baixarCardEvolucao()]).catch(() => {}), ESPERA_DOS_GRAFICOS);
     return () => clearTimeout(espera);
   }, [loading]);
-
-  const [mesFaturaSelecionado, setMesFaturaSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
 
   const [period, setPeriod] = useState<3 | 6 | 12>(6);
 
@@ -239,12 +261,10 @@ export default function RelatorioFinanceiro() {
     return Array.from(usuariosMap.values());
   }, [transacoesFiltradas]);
 
-  const mesAtual = dayjs().format("YYYY-MM");
-
-  const filtrosAtivos = mesSelecionado !== mesAtual || tipoSelecionado !== "todos";
+  const filtrosAtivos = mesSelecionado !== mesInicial || tipoSelecionado !== "todos";
 
   const limparFiltros = () => {
-    setMesSelecionado(mesAtual);
+    setMesEscolhido(null);
 
     setTipoSelecionado("todos");
   };
@@ -286,22 +306,15 @@ export default function RelatorioFinanceiro() {
   const limiteDoMes =
     loading || mesSelecionado === TODOS_OS_MESES || tipoSelecionado !== "todos" ? null : limiteDoTotal(limites.limites, despesasDoMes, receitaParaLimites);
 
-  // Meses com lançamento do usuário logado (as listagens da API já vêm filtradas pelo token).
-  // Enquanto os dados carregam, o conjunto fica vazio e os meses futuros ficam desabilitados.
-  const mesesComLancamentos = useMemo(
-    () => (loading ? new Set<string>() : mesesComLancamento(transacoes, comprasParceladas, cartoes)),
-    [loading, transacoes, comprasParceladas, cartoes],
-  );
-
   const mesDisponivel = (chave: string) => isMesDisponivel(chave, dayjs(), mesesComLancamentos);
 
   const permiteAnoSeguinte = (ano: number) => ano < dayjs().year() || temLancamentoAposAno(ano, mesesComLancamentos);
 
   const escolherMes = (valor: string) => {
-    setMesSelecionado(valor);
+    setMesEscolhido(valor);
 
     // A fatura acompanha o mês escolhido; "Todos os meses" não mexe nela.
-    if (valor !== TODOS_OS_MESES) setMesFaturaSelecionado(valor);
+    if (valor !== TODOS_OS_MESES) setMesFaturaEscolhido(valor);
   };
 
   // Clique numa coluna do gráfico Evolução financeira: escolhe aquele mês no Período (mês futuro sem lançamento não muda nada).
@@ -322,8 +335,6 @@ export default function RelatorioFinanceiro() {
     const { de, ate } = periodoDoMiniCard(period, dayjs());
     return evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, de, ate });
   }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
-
-  const comprasNasFaturas = useMemo(() => comprasDasFaturas(transacoes, comprasParceladas, cartoes), [transacoes, comprasParceladas, cartoes]);
 
   const faturasPorCartao = useMemo(
     () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado),
@@ -362,8 +373,11 @@ export default function RelatorioFinanceiro() {
     return pagamentosDoMes(comprasNasFaturas, cartoes, mesSelecionado);
   }, [comprasNasFaturas, cartoes, mesSelecionado, tipoSelecionado]);
 
-  const hoje = dayjs().format("YYYY-MM-DD");
   const { oculto } = useValoresVisiveis();
+
+  // Explica por que a tela não abriu no mês corrente; some quando a pessoa escolhe um mês. A Análise tem o próprio período.
+  const escolhidoNaAba = aba === "cartoes" ? mesFaturaEscolhido : mesEscolhido;
+  const abriuNoProximo = aba !== "analise" && escolhidoNaAba === null && mesInicial !== mesAtual;
 
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
@@ -390,7 +404,7 @@ export default function RelatorioFinanceiro() {
       <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
       {/* Barra de abas e filtros */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
+      <section className={`flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between ${abriuNoProximo ? "lg:flex-wrap" : ""}`}>
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
         {aba === "analise" ? (
@@ -441,6 +455,11 @@ export default function RelatorioFinanceiro() {
             Limpar
           </button>
         </div>
+        )}
+        {abriuNoProximo && (
+          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave lg:basis-full">
+            Não há mais fatura vencendo em {dayjs(hoje).format("MMMM")}, então você está vendo {dayjs(`${mesInicial}-01`).format("MMMM")}.
+          </p>
         )}
       </section>
 
@@ -552,7 +571,7 @@ export default function RelatorioFinanceiro() {
               faturasPorCartao={faturasPorCartao}
               historicoFaturas={historicoFaturas}
               mesFaturaSelecionado={mesFaturaSelecionado}
-              setMesFaturaSelecionado={setMesFaturaSelecionado}
+              setMesFaturaSelecionado={setMesFaturaEscolhido}
               loadingFaturas={loading}
               totalFaturaAtual={totalFaturaAtual}
               quantidadeItensFatura={quantidadeItensFatura}
@@ -578,7 +597,8 @@ export default function RelatorioFinanceiro() {
         )}
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
-        {!loading && aba === "visao-geral" && resumoPorUsuario.length === 0 && (
+        {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
+        {!loading && aba === "visao-geral" && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>

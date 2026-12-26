@@ -5,11 +5,12 @@ import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
-import { IconeEnvelope, IconePessoa } from "../Components/IconesSecao";
+import { IconeEnvelope, IconeFatura, IconePessoa } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
 import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { definirProximaFatura } from "../Utils/proximaFatura";
 
 const CAMPO =
   "w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
@@ -28,6 +29,9 @@ export function Perfil() {
   const [email, setEmail] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  const [proximaFatura, setProximaFatura] = useState(false);
+  const [salvandoProxima, setSalvandoProxima] = useState(false);
+
   const [novoEmail, setNovoEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -44,6 +48,7 @@ export function Perfil() {
         setNomeSalvo(usuario.nome);
         setDataNascimento(usuario.dataNascimento);
         setEmail(usuario.email);
+        setProximaFatura(usuario.mostrarProximaFatura ?? false);
         setCarregado(true);
       })
       .catch((erro: unknown) => {
@@ -68,6 +73,21 @@ export function Perfil() {
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function aoTrocarProximaFatura(mostrar: boolean) {
+    // Um envio por vez, para o último clique não chegar antes do anterior. Desligar o campo tiraria o foco do teclado.
+    if (salvandoProxima) return;
+    setSalvandoProxima(true);
+    setProximaFatura(mostrar);
+    try {
+      await definirProximaFatura(mostrar);
+    } catch (erro) {
+      setProximaFatura(!mostrar);
+      toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
+    } finally {
+      setSalvandoProxima(false);
     }
   }
 
@@ -141,6 +161,30 @@ export function Perfil() {
                   {salvando ? "Salvando..." : "Salvar"}
                 </button>
               </form>
+            </CardSecao>
+          </Entrada>
+
+          <Entrada>
+            <CardSecao titulo="Cartões" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
+              <label className="flex cursor-pointer items-center justify-between gap-4">
+                <span className="text-sm font-semibold text-texto">Mostrar a próxima fatura depois do vencimento</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={proximaFatura}
+                  onChange={(e) => void aoTrocarProximaFatura(e.target.checked)}
+                  disabled={!carregado}
+                  aria-describedby="ajuda-proxima-fatura"
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                />
+              </label>
+              <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
+                Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.
+              </p>
             </CardSecao>
           </Entrada>
 

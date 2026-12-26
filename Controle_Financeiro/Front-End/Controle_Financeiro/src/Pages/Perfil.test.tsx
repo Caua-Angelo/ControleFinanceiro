@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
+import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarMostrarProximaFatura } from "../Services/UsuarioService";
 import { erroDaApi } from "../test/erroDaApi";
+import { entrarNaConta } from "../test/sessao";
+import { lerUltimosDados } from "../Utils/ultimosDados";
 import { Perfil } from "./Perfil";
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn() }));
 
 const ANA = { id: 1, nome: "Ana Souza", dataNascimento: "1998-05-10", email: "ana@exemplo.test", emailConfirmado: true };
 
@@ -144,5 +146,54 @@ describe("Perfil", () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Erro ao carregar o seu perfil"));
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Enviar link" })).toBeDisabled();
+  });
+});
+
+describe("Perfil: próxima fatura", () => {
+  const opcao = () => screen.getByRole("switch", { name: "Mostrar a próxima fatura depois do vencimento" });
+
+  it("começa desligada e, ao ligar, grava na conta e neste navegador", async () => {
+    entrarNaConta("1");
+    vi.mocked(salvarMostrarProximaFatura).mockResolvedValue();
+    await renderizar();
+    expect(opcao()).not.toBeChecked();
+
+    await userEvent.click(opcao());
+
+    expect(opcao()).toBeChecked();
+    expect(salvarMostrarProximaFatura).toHaveBeenCalledExactlyOnceWith(true);
+    await vi.waitFor(() => expect(lerUltimosDados("preferencias")).toMatchObject({ mostrarProximaFatura: true }));
+  });
+
+  it("mostra a escolha da conta", async () => {
+    vi.mocked(getUsuarioLogado).mockResolvedValue({ ...ANA, mostrarProximaFatura: true });
+    await renderizar();
+
+    expect(opcao()).toBeChecked();
+  });
+
+  it("volta ao que era e avisa se não gravar", async () => {
+    entrarNaConta("1");
+    vi.mocked(salvarMostrarProximaFatura).mockRejectedValue(new Error("fora do ar"));
+    await renderizar();
+
+    await userEvent.click(opcao());
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível salvar. Tente de novo."));
+    expect(opcao()).not.toBeChecked();
+    expect(lerUltimosDados("preferencias")).toBeNull();
+  });
+
+  it("um clique durante o envio não manda outro", async () => {
+    let terminar!: () => void;
+    vi.mocked(salvarMostrarProximaFatura).mockReturnValue(new Promise((resolve) => (terminar = resolve)));
+    await renderizar();
+
+    await userEvent.click(opcao());
+    await userEvent.click(opcao());
+    expect(opcao()).toBeChecked();
+    await act(async () => terminar());
+
+    expect(salvarMostrarProximaFatura).toHaveBeenCalledTimes(1);
   });
 });

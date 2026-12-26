@@ -26,6 +26,10 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(u => u.Tema)
                    .HasMaxLength(10);
 
+            // O padrão no banco deixa a API anterior cadastrar entre o script e a publicação.
+            builder.Property(u => u.MostrarProximaFatura)
+                   .HasDefaultValue(false);
+
             //  Relacionamento 1 -> N (Usuário tem várias Transações)
             builder.HasMany(u => u.Transacao)
                    .WithOne(t => t.Usuario)
