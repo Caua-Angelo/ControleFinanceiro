@@ -68,6 +68,19 @@ public class ProtecoesHttpTests : IClassFixture<CustomWebApplicationFactory>, IC
         resposta.Headers.Contains("Access-Control-Allow-Origin").Should().Be(liberado);
     }
 
+    [Fact]
+    public async Task Cors_ONavegadorGuardaAPermissaoPor2Horas()
+    {
+        var pedido = new HttpRequestMessage(HttpMethod.Options, "/api/transacoes");
+        pedido.Headers.Add("Origin", Site);
+        pedido.Headers.Add("Access-Control-Request-Method", "GET");
+        pedido.Headers.Add("Access-Control-Request-Headers", "authorization");
+
+        var resposta = await _producao.CreateClient().SendAsync(pedido);
+
+        Valor(resposta, "Access-Control-Max-Age").Should().Be("7200");
+    }
+
     [Theory]
     [InlineData("""{"email":123,"senha":"x"}""")]
     [InlineData("""{"email":""")]

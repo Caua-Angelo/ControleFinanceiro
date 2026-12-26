@@ -25,7 +25,7 @@ export interface Resposta {
   corpo: Buffer | string;
 }
 
-/** Serve a pasta do build como a Vercel (endereço sem arquivo abre a página) e, em /api, os dados fictícios. */
+/** Serve a pasta do build como a Vercel (endereço sem arquivo abre a página, menos em /assets) e, em /api, os dados fictícios. */
 export function responder(pasta: string, dados: Record<string, unknown>, metodo: string, caminho: string): Resposta {
   if (caminho.startsWith("/api/")) {
     const rota = caminho.slice("/api".length);
@@ -40,7 +40,10 @@ export function responder(pasta: string, dados: Record<string, unknown>, metodo:
   }
 
   const pedido = join(pasta, normalize(caminho));
-  const arquivo = pedido.startsWith(pasta) && existsSync(pedido) && statSync(pedido).isFile() ? pedido : join(pasta, PAGINA);
+  const existe = pedido.startsWith(pasta) && existsSync(pedido) && statSync(pedido).isFile();
+  if (!existe && caminho.startsWith("/assets/")) return { status: 404, tipo: TIPOS[".txt"], corpo: "" };
+
+  const arquivo = existe ? pedido : join(pasta, PAGINA);
   const corpo = readFileSync(arquivo);
   return {
     status: 200,

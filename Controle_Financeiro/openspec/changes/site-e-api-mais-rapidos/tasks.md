@@ -4,16 +4,16 @@ Caminhos do site a partir de `Front-End/Controle_Financeiro/`; da API, a partir 
 
 ## 1. API
 
-- [ ] 1.1 Criar `/api/saude`. Verificação: `ControleFinanceiro.Test/Integration/Controllers/SaudeControllerTests.cs` confere o 204 sem login e que nenhuma consulta vai ao banco.
-- [ ] 1.2 Guardar a permissão do navegador por 2 horas. Verificação: `ControleFinanceiro.Test/Integration/Controllers/ProtecoesHttpTests.cs`, com endereço permitido e não permitido.
-- [ ] 1.3 Compilar com ReadyToRun no `Dockerfile`. Verificação: `ControleFinanceiro.Test/Unit/Repositorio/DockerfileTests.cs`; como complemento, montar a imagem e repetir a medida do tempo de ligar.
-- [ ] 1.4 Escrever `ControleFinanceiro.Data/Migrations/Scripts/ManterApiAcordada.sql`. Verificação: `ControleFinanceiro.Test/Unit/Repositorio/ManterApiAcordadaTests.cs` confere endereço, intervalo menor que 15 minutos, espera e limpeza.
+- [x] 1.1 Criar `/api/saude`. Verificação: `ControleFinanceiro.Test/Integration/Controllers/SaudeControllerTests.cs` confere o 204 sem login e que nenhuma consulta vai ao banco.
+- [x] 1.2 Guardar a permissão do navegador por 2 horas. Verificação: `ControleFinanceiro.Test/Integration/Controllers/ProtecoesHttpTests.cs`, com endereço permitido e não permitido.
+- [x] 1.3 Compilar com ReadyToRun no `Dockerfile`. Verificação: `ControleFinanceiro.Test/Unit/Repositorio/DockerfileTests.cs`; como complemento, montar a imagem e repetir a medida do tempo de ligar.
+- [x] 1.4 Escrever `ControleFinanceiro.Data/Migrations/Scripts/ManterApiAcordada.sql`. Verificação: `ControleFinanceiro.Test/Unit/Repositorio/ManterApiAcordadaTests.cs` confere endereço, intervalo menor que 15 minutos, espera e limpeza.
 
 ## 2. Site
 
-- [ ] 2.1 Colocar o script do tema na página e o hash na política de conteúdo. Verificação: `ferramentas/temaNaPagina.test.ts` e `ferramentas/politicaDeConteudo.test.ts`.
-- [ ] 2.2 Adiantar a fonte. Verificação: `ferramentas/adiantarFonte.test.ts`.
-- [ ] 2.3 Guardar os arquivos de `/assets` e tirá-los do redirecionamento. Verificação: `ferramentas/vercel.test.ts`; como complemento, conferir na prévia da Vercel um arquivo que existe e um que não existe.
+- [x] 2.1 Colocar o script do tema na página e o hash na política de conteúdo. Verificação: `ferramentas/temaNaPagina.test.ts` e `ferramentas/politicaDeConteudo.test.ts`.
+- [x] 2.2 Adiantar a fonte. Verificação: `ferramentas/adiantarFonte.test.ts`.
+- [x] 2.3 Guardar os arquivos de `/assets` e tirá-los do redirecionamento. Verificação: `ferramentas/vercel.test.ts`; como complemento, conferir na prévia da Vercel um arquivo que existe e um que não existe.
 
 ## 3. Conferência geral
 

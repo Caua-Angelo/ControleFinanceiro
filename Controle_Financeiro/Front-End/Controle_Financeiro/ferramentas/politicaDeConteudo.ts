@@ -1,4 +1,5 @@
 import type { Plugin } from "vite";
+import { hashDoScript, scriptDoTema } from "./temaNaPagina.ts";
 
 /**
  * Política de conteúdo (CSP): de onde a página pode carregar coisas e para onde pode mandar dados.
@@ -10,7 +11,8 @@ export function politicaDeConteudo(urlDaApi?: string): string {
 
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    // O script do tema vai dentro da página; qualquer outro escrito nela continua bloqueado.
+    `script-src 'self' ${hashDoScript(scriptDoTema())}`,
     // Os avisos e os gráficos aplicam estilos direto na página.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
