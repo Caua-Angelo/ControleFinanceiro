@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
@@ -15,6 +15,7 @@ import { TipoTransacao } from "../Types/TipoTransacao";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
+import { useDialogo } from "../Utils/useDialogo";
 
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
@@ -29,7 +30,7 @@ interface ModalNovaTransacaoProps {
 
 /** Cadastro de transação ou compra parcelada em modal, usado na Visão geral e na aba Transações. */
 export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTransacaoProps) {
-  const dialogo = useRef<HTMLDivElement>(null);
+  const dialogo = useDialogo({ onFechar, aberto });
 
   const [descricao, setDescricao] = useState("");
 
@@ -79,9 +80,6 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   // Categorias, cartões e usuário são buscados a cada abertura, para não ficarem desatualizados.
   useEffect(() => {
     if (!aberto) return;
-    // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-    dialogo.current?.focus();
-
     let cancelado = false;
     async function carregarOpcoes() {
       try {
@@ -279,9 +277,6 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
       role="dialog"
       aria-modal="true"
       aria-label="Nova transação"
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape") onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl">
@@ -383,9 +378,11 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
             {tipoSelecionado === "despesa" && (
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-semibold text-texto-suave">Como você pagou?</label>
+                <span id="forma-pagamento" className="mb-2 block text-sm font-semibold text-texto-suave">
+                  Como você pagou?
+                </span>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div role="group" aria-labelledby="forma-pagamento" className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => {

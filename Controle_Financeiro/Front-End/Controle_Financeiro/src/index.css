@@ -91,6 +91,11 @@ body {
   background-color: var(--color-oceano);
 }
 
+/* Texto fora da tela que o Recharts usa para medir os rótulos. Sem cor própria, o WAVE acusa contraste baixo com o fundo. */
+#recharts_measurement_span {
+  color: #ffffff;
+}
+
 /* Desenhos pretos em PNG: ficam brancos no modo escuro. */
 @utility icone-escuro {
   [data-tema="escuro"] & {

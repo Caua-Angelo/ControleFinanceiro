@@ -33,7 +33,7 @@ export default function Layout() {
     <div className="relative isolate min-h-screen w-full flex flex-col bg-oceano">
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-superficie focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-texto"
+        className="sr-only text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-superficie focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-texto"
       >
         Pular para o conteúdo
       </a>

@@ -18,12 +18,6 @@ export function ModalEvolucao({ onFechar, children }: ModalEvolucaoProps) {
   return createPortal(
     <div
       data-testid="fundo-modal-evolucao"
-      onMouseDown={(evento) => {
-        if (evento.target !== evento.currentTarget) return;
-        // Sem isto o navegador tira o foco de quem abriu o modal logo depois de ele voltar.
-        evento.preventDefault();
-        onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-start justify-center overflow-y-auto bg-abismo/55 backdrop-blur-sm sm:p-6"
     >
       <div

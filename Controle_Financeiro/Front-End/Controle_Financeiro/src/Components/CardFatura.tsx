@@ -292,6 +292,7 @@ export function CardFatura({
                         <div
                           role="group"
                           aria-label={`Compras da fatura ${cartao.nome}`}
+                          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a lista rola e não tem nada focável dentro
                           tabIndex={0}
                           className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[27rem] lg:overflow-y-auto lg:pr-1"
                         >

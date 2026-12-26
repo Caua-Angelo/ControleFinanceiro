@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
@@ -19,6 +19,7 @@ import { classeTextoDoTipo } from "../theme/coresDoTipo";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { Button } from "./Button";
@@ -219,7 +220,6 @@ const CLASSE_CAMPO =
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 
 function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, onSalvou }: ModalEditarRecorrenciaProps) {
-  const dialogo = useRef<HTMLDivElement>(null);
   const [descricao, setDescricao] = useState(recorrencia.descricao);
   const [valor, setValor] = useState(recorrencia.valor.toFixed(2).replace(".", ","));
   const [diaDoMes, setDiaDoMes] = useState(recorrencia.diaDoMes);
@@ -227,11 +227,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   const [cartaoId, setCartaoId] = useState<number | "">(recorrencia.cartaoId ?? "");
   const [mesFinal, setMesFinal] = useState(recorrencia.mesFinal ?? "");
   const [salvando, setSalvando] = useState(false);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    dialogo.current?.focus();
-  }, []);
+  const dialogo = useDialogo({ onFechar, ocupado: salvando });
 
   const meses = mesesFinais(recorrencia.proximaData);
   // O mês final de uma recorrência encerrada já passou e não está entre os próximos.
@@ -277,9 +273,6 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       role="dialog"
       aria-modal="true"
       aria-label="Editar recorrência"
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !salvando) onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">

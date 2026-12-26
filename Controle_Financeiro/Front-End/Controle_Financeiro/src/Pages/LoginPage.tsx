@@ -38,11 +38,12 @@ export function LoginPage() {
       tentaculos="esquerda"
       apresentacao={
         <div className="text-white">
-          <p className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[54px]">
+          {/* Não é parágrafo: com letra grande, o WAVE o confunde com um título. */}
+          <div className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[54px]">
             Todo o seu dinheiro,
             <br />
             um mês de cada vez.
-          </p>
+          </div>
           <p className="mt-5 max-w-md text-lg">Contas, cartões, metas e investimentos no mesmo calendário.</p>
         </div>
       }
@@ -63,8 +64,11 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
-            <label className="block text-sm text-texto mb-1">Email</label>
+            <label htmlFor="email" className="block text-sm text-texto mb-1">
+              Email
+            </label>
             <input
+              id="email"
               type="email"
               placeholder="Email"
               value={email}
@@ -76,8 +80,11 @@ export function LoginPage() {
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-texto mb-1">Senha</label>
+            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+              Senha
+            </label>
             <input
+              id="senha"
               type="password"
               placeholder="••••••••"
               value={password}

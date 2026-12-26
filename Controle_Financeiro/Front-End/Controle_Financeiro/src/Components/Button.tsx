@@ -35,7 +35,7 @@ export function Button({ label, onClick, className = "", variant = "primary", ic
 
   const variantClass =
     {
-      primary: "botao-cheio bg-tinta hover:bg-tinta-escura w-full h-11 transition",
+      primary: "botao-cheio bg-tinta text-white hover:bg-tinta-escura w-full h-11 transition",
       saveModal: "botao-cheio px-4 py-2 bg-tinta text-white rounded hover:bg-tinta-escura transition",
       cancelModal: "px-4 py-2 bg-borda text-texto rounded hover:bg-espuma",
       paginacao: "w-fit mx-auto",
@@ -65,7 +65,7 @@ export function Button({ label, onClick, className = "", variant = "primary", ic
     <button
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className={`flex items-center justify-center gap-1 text-white rounded transition ${variantClass} ${className} ${
+      className={`flex items-center justify-center gap-1 rounded transition ${variantClass} ${className} ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
       }`}
     >

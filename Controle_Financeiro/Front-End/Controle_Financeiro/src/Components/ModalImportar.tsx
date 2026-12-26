@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
@@ -14,6 +14,7 @@ import { ErroExtrato, lerExtrato, type Extrato } from "../Utils/extrato";
 import { formatarValor } from "../Utils/formatarValor";
 import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, type DadosDaConta, type LinhaExtrato } from "../Utils/linhasDoExtrato";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { useDialogo } from "../Utils/useDialogo";
 
 const CLASSE_CAMPO =
   "w-full min-w-0 rounded-lg border border-borda bg-superficie px-2.5 py-2 text-sm text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:bg-espuma disabled:text-texto-suave";
@@ -37,18 +38,13 @@ interface ModalImportarProps {
 
 /** Lê um extrato OFX ou CSV no navegador, mostra as linhas para conferir e lança as escolhidas. */
 export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
-  const dialogo = useRef<HTMLDivElement>(null);
   const [arquivo, setArquivo] = useState<ArquivoLido | null>(null);
   /** "conta", o id de um cartão ou "" enquanto a pessoa não escolhe o cartão. */
   const [origem, setOrigem] = useState("");
   const [linhas, setLinhas] = useState<LinhaExtrato[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"lendo" | "importando" | null>(null);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    dialogo.current?.focus();
-  }, []);
+  const dialogo = useDialogo({ onFechar, ocupado: ocupado !== null });
 
   async function escolherArquivo(escolhido: File) {
     setErro(null);
@@ -150,9 +146,6 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Importar extrato"
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !ocupado) onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div

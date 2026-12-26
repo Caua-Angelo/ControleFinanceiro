@@ -43,6 +43,8 @@ describe("ModalConfirmarEmail", () => {
   it("não tem botão de fechar e continua aberto com Esc e clique fora", async () => {
     await abrir();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Enviar link", "Já confirmei", "Sair"]);
+    // O modal ocupa a tela inteira, então o título dele é o da página.
+    expect(screen.getByRole("heading", { level: 1, name: "Confirme seu e-mail" })).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("dialog").parentElement!);

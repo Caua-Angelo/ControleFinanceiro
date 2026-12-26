@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -28,6 +29,19 @@ function cadastrar() {
 }
 
 describe("RegisterPage", () => {
+  it("clicar no nome do campo leva o cursor para ele", async () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    for (const nome of ["Nome", "Data de Nascimento", "Email", "Senha"]) {
+      await userEvent.click(screen.getByText(nome));
+      expect(screen.getByLabelText(nome)).toHaveFocus();
+    }
+  });
+
   it("depois do cadastro entra na conta", async () => {
     vi.mocked(Register).mockResolvedValueOnce({} as never);
     vi.mocked(login).mockResolvedValueOnce("jwt");

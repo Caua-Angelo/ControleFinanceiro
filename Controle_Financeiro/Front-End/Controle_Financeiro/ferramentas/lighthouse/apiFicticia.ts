@@ -1,0 +1,119 @@
+// Dados inventados para o Lighthouse medir as telas com login sem usar a API nem uma conta de verdade.
+
+const DESPESA = 1;
+const RECEITA = 2;
+const INVESTIMENTO = 3;
+
+const MESES_COM_LANCAMENTOS = 7;
+
+const CATEGORIAS = [
+  { id: 1, descricao: "Alimentação", finalidade: DESPESA },
+  { id: 2, descricao: "Lazer", finalidade: DESPESA },
+  { id: 3, descricao: "Mercado", finalidade: DESPESA },
+  { id: 4, descricao: "Moradia", finalidade: DESPESA },
+  { id: 5, descricao: "Transporte", finalidade: DESPESA },
+  { id: 20, descricao: "Salário", finalidade: RECEITA },
+  { id: 30, descricao: "Renda fixa", finalidade: INVESTIMENTO },
+];
+
+/** Tipo da transação de cada finalidade: na API, receita é 1 e despesa é 2. */
+const TIPO: Record<number, number> = { [RECEITA]: 1, [DESPESA]: 2, [INVESTIMENTO]: 3 };
+
+const LANCAMENTOS_DO_MES = [
+  { dia: 3, descricao: "Feira da semana", valor: 182.4, categoriaId: 3 },
+  { dia: 5, descricao: "Salário", valor: 6200, categoriaId: 20 },
+  { dia: 6, descricao: "Aluguel", valor: 1650, categoriaId: 4 },
+  { dia: 7, descricao: "Tesouro Selic", valor: 700, categoriaId: 30 },
+  { dia: 8, descricao: "Conta de luz", valor: 148.3, categoriaId: 4 },
+  { dia: 10, descricao: "Almoço no centro", valor: 38.9, categoriaId: 1, cartaoId: 1 },
+  { dia: 12, descricao: "Supermercado", valor: 415.9, categoriaId: 3, cartaoId: 1 },
+  { dia: 14, descricao: "Combustível", valor: 210, categoriaId: 5, cartaoId: 2 },
+  { dia: 18, descricao: "Pizza", valor: 74.5, categoriaId: 1, cartaoId: 2 },
+  { dia: 19, descricao: "Cinema", valor: 58, categoriaId: 2, cartaoId: 2 },
+];
+
+/** "YYYY-MM" do mês que fica a `distancia` meses de `hoje`. */
+function mes(hoje: Date, distancia: number): string {
+  return new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth() + distancia, 1)).toISOString().slice(0, 7);
+}
+
+function transacoes(hoje: Date) {
+  return Array.from({ length: MESES_COM_LANCAMENTOS }, (_, i) => mes(hoje, -i)).flatMap((anoMes, i) =>
+    LANCAMENTOS_DO_MES.map(({ dia, categoriaId, cartaoId = null, ...lancamento }, j) => {
+      const categoria = CATEGORIAS.find(({ id }) => id === categoriaId)!;
+      return {
+        ...lancamento,
+        id: i * LANCAMENTOS_DO_MES.length + j + 1,
+        tipo: TIPO[categoria.finalidade],
+        usuarioId: 1,
+        usuarioNome: "Ana Teste",
+        categoriaId,
+        categoriaDescricao: categoria.descricao,
+        finalidadeCategoria: categoria.finalidade,
+        data: `${anoMes}-${String(dia).padStart(2, "0")}T00:00:00`,
+        cartaoId,
+        recorrenciaId: null,
+      };
+    }),
+  );
+}
+
+function compraParcelada(hoje: Date, id: number, descricao: string, quantidadeParcelas: number, valorDaParcela: number, pagas: number, cartaoId: number) {
+  return {
+    id,
+    descricao,
+    valorTotal: valorDaParcela * quantidadeParcelas,
+    quantidadeParcelas,
+    dataCompra: `${mes(hoje, -pagas)}-02T00:00:00`,
+    cartaoId,
+    categoriaId: 2,
+    parcelas: Array.from({ length: quantidadeParcelas }, (_, i) => ({
+      id: id * 100 + i,
+      numero: i + 1,
+      valor: valorDaParcela,
+      dataVencimento: `${mes(hoje, i - pagas)}-10T00:00:00`,
+      paga: i < pagas,
+    })),
+  };
+}
+
+/** O que a API responde a cada consulta feita pelas telas medidas. */
+export function dadosFicticios(hoje: Date): Record<string, unknown> {
+  return {
+    "/categorias": CATEGORIAS,
+    "/transacoes": transacoes(hoje),
+    "/Cartao": [
+      { id: 1, nome: "Cartão azul", imagem: "", diaFechamento: 3, diaVencimento: 10 },
+      { id: 2, nome: "Cartão verde", imagem: "", diaFechamento: 5, diaVencimento: 12 },
+    ],
+    "/CompraParcelada": [compraParcelada(hoje, 1, "Notebook", 12, 300, 4, 1), compraParcelada(hoje, 2, "Geladeira", 10, 240, 2, 2)],
+    "/metas": [{ id: 1, nome: "Reserva de emergência", valor: 15000, guardado: 4000, desde: `${mes(hoje, -4)}-01`, prazo: `${mes(hoje, 6)}-01` }],
+    "/orcamentos": [
+      { categoriaId: null, valor: null, percentual: 70 },
+      { categoriaId: 3, valor: 1000, percentual: null },
+    ],
+    "/recorrencias": [
+      {
+        id: 1,
+        descricao: "Aluguel",
+        valor: 1650,
+        tipo: TIPO[DESPESA],
+        categoriaId: 4,
+        categoriaDescricao: "Moradia",
+        cartaoId: null,
+        cartaoNome: null,
+        diaDoMes: 6,
+        proximaData: `${mes(hoje, 1)}-06`,
+        mesFinal: null,
+        situacao: "ativa",
+      },
+    ],
+    "/usuarios/me": { id: 1, nome: "Ana Teste", dataNascimento: "1995-04-10", email: "ana@teste.com", emailConfirmado: true, tema: "claro" },
+    "/versao": { commit: null },
+  };
+}
+
+const base64url = (texto: string) => Buffer.from(texto).toString("base64url");
+
+/** Um login que não vale em nenhuma API: não tem assinatura. */
+export const TOKEN_FICTICIO = [base64url('{"alg":"none"}'), base64url('{"exp":4102444800,"sub":"1","nameid":"1"}'), "x"].join(".");

@@ -225,6 +225,16 @@ describe("MonthPicker: setas de mês anterior e próximo", () => {
     expect(screen.getByRole("button", { name: "Mês anterior" })).toBeDisabled();
   });
 
+  it("diz ao leitor de tela por que o próximo mês está desabilitado", () => {
+    renderizar("2026-12");
+    expect(screen.getByRole("button", { name: "Próximo mês" })).toHaveAccessibleDescription(MENSAGEM_MES_SEM_LANCAMENTO);
+  });
+
+  it("não dá explicação quando o próximo mês pode ser escolhido", () => {
+    renderizar("2026-11");
+    expect(screen.getByRole("button", { name: "Próximo mês" })).not.toHaveAccessibleDescription();
+  });
+
   it("desabilita as duas setas em Todos os meses", () => {
     renderizar("todos");
 

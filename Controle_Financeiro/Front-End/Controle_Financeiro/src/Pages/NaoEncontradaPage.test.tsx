@@ -11,7 +11,8 @@ it("mostra o 404 com os tentáculos e leva para o início", () => {
     </MemoryRouter>,
   );
 
-  expect(screen.getByText("404")).toBeInTheDocument();
+  // Como parágrafo, o WAVE avisa que parece um título.
+  expect(screen.getByText("404").tagName).toBe("DIV");
   expect(screen.getByRole("heading", { level: 1, name: "Página não encontrada" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Ir para o início" })).toHaveAttribute("href", "/");
   expect(screen.getByTestId("tentaculos")).toHaveAttribute("alt", "");

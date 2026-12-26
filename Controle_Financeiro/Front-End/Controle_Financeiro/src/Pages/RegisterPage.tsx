@@ -56,8 +56,11 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Nome */}
           <div>
-            <label className="block text-sm text-texto mb-1">Nome</label>
+            <label htmlFor="nome" className="block text-sm text-texto mb-1">
+              Nome
+            </label>
             <input
+              id="nome"
               type="text"
               placeholder="Nome"
               value={nome}
@@ -69,8 +72,11 @@ export function RegisterPage() {
 
           {/* Data de Nascimento */}
           <div>
-            <label className="block text-sm text-texto mb-1">Data de Nascimento</label>
+            <label htmlFor="data-nascimento" className="block text-sm text-texto mb-1">
+              Data de Nascimento
+            </label>
             <input
+              id="data-nascimento"
               type="date"
               placeholder="Data de Nascimento"
               value={dataNascimento}
@@ -83,8 +89,11 @@ export function RegisterPage() {
 
           {/* Email */}
           <div>
-            <label className="block text-sm text-texto mb-1">Email</label>
+            <label htmlFor="email" className="block text-sm text-texto mb-1">
+              Email
+            </label>
             <input
+              id="email"
               type="email"
               placeholder="Email"
               value={email}
@@ -96,8 +105,11 @@ export function RegisterPage() {
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-texto mb-1">Senha</label>
+            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+              Senha
+            </label>
             <input
+              id="senha"
               type="password"
               placeholder="••••••••"
               value={senha}
