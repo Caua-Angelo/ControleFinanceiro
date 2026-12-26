@@ -36,6 +36,10 @@ describe("paleta Octapod", () => {
     for (const nome of Object.keys(letrasEscuras)) expect(css).toContain(`--text-color-${nome}: var(--color-${nome});`);
   });
 
+  it("os contornos usam as cores das barras", () => {
+    for (const nome of ["tinta", "receita", "despesa"]) expect(css).toContain(`--border-color-${nome}: var(--color-barra-${nome});`);
+  });
+
   it("usa Sora como fonte padrão", () => {
     expect(css).toMatch(/--font-sans:\s*"Sora"/);
   });

@@ -258,7 +258,7 @@ export function ComprasParceladas({
                     {parcelas.map((parcela) => (
                       <span
                         key={parcela.id}
-                        className={`min-w-0 flex-1 rounded-full ${parcela.paga ? "bg-receita" : parcela.id === proximaId ? "bg-tinta" : "bg-borda"}`}
+                        className={`min-w-0 flex-1 rounded-full ${parcela.paga ? "bg-barra-receita" : parcela.id === proximaId ? "bg-barra-tinta" : "bg-borda"}`}
                       />
                     ))}
                   </span>

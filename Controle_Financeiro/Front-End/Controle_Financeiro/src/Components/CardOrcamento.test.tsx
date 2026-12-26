@@ -91,12 +91,12 @@ describe("CardOrcamento", () => {
     expect(mercado).toHaveTextContent(/R\$\s860,00 de R\$\s800,00/);
     expect(mercado).toHaveTextContent(/108% do limitePassou R\$\s60,00/);
     const barra = within(mercado).getByTestId("barra-orcamento");
-    expect(barra).toHaveClass("bg-despesa");
+    expect(barra).toHaveClass("bg-barra-despesa");
     expect(barra).toHaveStyle({ width: "100%" });
 
     const lazer = await linha("Lazer");
     expect(lazer).toHaveTextContent(/40% do limiteRestam R\$\s180,00/);
-    expect(within(lazer).getByTestId("barra-orcamento")).toHaveClass("bg-receita");
+    expect(within(lazer).getByTestId("barra-orcamento")).toHaveClass("bg-barra-receita");
     expect(within(lazer).getByTestId("barra-orcamento")).toHaveStyle({ width: "40%" });
 
     expect(within(await linha("Transporte")).getByTestId("barra-orcamento")).toHaveClass("bg-amber-500");

@@ -85,7 +85,7 @@ describe("FaixaTotais", () => {
     // Sem texto dentro da barra, para o WAVE não acusar contraste baixo.
     for (const barra of barras) expect(barra).toHaveTextContent(/^$/);
     // Mês com saldo negativo fica em vermelho.
-    expect(within(screen.getByTestId("historico-saldo")).getAllByRole("listitem")[0]).toHaveClass("bg-despesa/25");
+    expect(within(screen.getByTestId("historico-saldo")).getAllByRole("listitem")[0]).toHaveClass("bg-barra-despesa/25");
   });
 
   it("diz quando o mês anterior não tem nada", () => {

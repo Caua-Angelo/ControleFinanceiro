@@ -40,7 +40,7 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-receita" />
+          <div className="w-2 h-2 rounded-full bg-barra-receita" />
           <span className="text-sm text-receita">Receitas</span>
         </div>
         <span className="text-sm font-medium">{formatarValor(receita, { oculto })}</span>
@@ -48,7 +48,7 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
 
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-despesa" />
+          <div className="w-2 h-2 rounded-full bg-barra-despesa" />
           <span className="text-sm text-despesa">Despesas</span>
         </div>
         <span className="text-sm font-medium">{formatarValor(despesa, { oculto })}</span>
@@ -56,7 +56,7 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
 
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-investimento" />
+          <div className="w-2 h-2 rounded-full bg-barra-investimento" />
           <span className="text-sm text-investimento">Investimentos</span>
         </div>
         <span className="text-sm font-medium">{formatarValor(investimento, { oculto })}</span>

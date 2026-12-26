@@ -172,17 +172,17 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
 
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
         <Card titulo="Gastos mês a mês" legenda={maisCaro.despesas === maisBarato.despesas ? undefined : `Mais caro: ${nomeDoMes(maisCaro.chave, "MMMM")}. Mais barato: ${nomeDoMes(maisBarato.chave, "MMMM")}.`}>
-          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.despesas }))} media={medias.despesas} cor="bg-despesa" oculto={oculto} />
+          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.despesas }))} media={medias.despesas} cor="bg-barra-despesa" oculto={oculto} />
         </Card>
         <Card titulo="Investimentos mês a mês" legenda={`Você investiu em ${comInvestimento} de ${analise.meses.length} ${analise.meses.length === 1 ? "mês" : "meses"}.`}>
-          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.investimentos }))} media={medias.investimentos} cor="bg-investimento" oculto={oculto} />
+          <ColunasDoMes meses={analise.meses.map((m) => ({ chave: m.chave, valor: m.investimentos }))} media={medias.investimentos} cor="bg-barra-investimento" oculto={oculto} />
         </Card>
         <Card titulo="No que você gasta" legenda="Média por mês de cada categoria. Toque para ver os gastos.">
           <ul className="mt-2 text-sm">
             {categoriasVisiveis.map((c) => (
               <li key={c.categoriaId}>
                 <button type="button" aria-haspopup="dialog" onClick={() => setAberta(c.categoriaId)} className="-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30">
-                  <LinhaComBarra nome={nomeDa(c.categoriaId)} valor={`${dinheiro(c.media)}/mês`} percentual={c.percentual} cor="bg-tinta" oculto={oculto} />
+                  <LinhaComBarra nome={nomeDa(c.categoriaId)} valor={`${dinheiro(c.media)}/mês`} percentual={c.percentual} cor="bg-barra-tinta" oculto={oculto} />
                 </button>
               </li>
             ))}
@@ -204,7 +204,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             <Vazio>Nenhum investimento no período.</Vazio>
           ) : (
             <>
-              <Grupos grupos={analise.investimentosPorCategoria} cor="bg-investimento" oculto={oculto} />
+              <Grupos grupos={analise.investimentosPorCategoria} cor="bg-barra-investimento" oculto={oculto} />
               <h3 className="mt-5 text-sm font-bold text-texto">Onde você mais colocou dinheiro</h3>
               <ol className="mt-1 divide-y divide-borda text-sm">
                 {analise.ativos.slice(0, ITENS_POR_LISTA).map((ativo) => (
@@ -255,7 +255,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
           {analise.repetidos.length === 0 && <Vazio>Nenhum gasto se repetiu o bastante.</Vazio>}
         </Card>
         <Card titulo="Como você paga" legenda="Gastos em cada cartão e fora deles.">
-          <Grupos grupos={analise.formasDePagar} cor="bg-tinta" oculto={oculto} />
+          <Grupos grupos={analise.formasDePagar} cor="bg-barra-tinta" oculto={oculto} />
           {analise.formasDePagar.length === 0 && <Vazio>Nenhum gasto no período.</Vazio>}
         </Card>
       </div>
