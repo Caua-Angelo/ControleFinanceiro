@@ -36,13 +36,15 @@ describe("CalendarioMes", () => {
     expect(within(semanas[4]).getAllByTestId("dia-vazio")).toHaveLength(5);
   });
 
-  it("mostra as etiquetas do dia com a cor do tipo, investimento em azul", () => {
+  it("mostra só o valor na cor do tipo, sem bloco colorido, investimento em azul", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
 
     const salario = within(dia("2026-11-05")).getByText("Salário").closest("[data-tipo]") as HTMLElement;
     expect(salario).toHaveAttribute("data-tipo", "entrada");
     expect(salario).toHaveClass("text-receita-escura");
     expect(within(salario).getByText("+6.200")).toBeInTheDocument();
+    expect(within(salario).getByText("Salário")).toHaveClass("text-texto");
+    for (const etiqueta of document.querySelectorAll("[data-tipo]")) expect(etiqueta.className).not.toMatch(/\bbg-/);
 
     const tesouro = within(dia("2026-11-20")).getByText("Tesouro Selic").closest("[data-tipo]") as HTMLElement;
     expect(tesouro).toHaveClass("text-investimento-escuro");
@@ -137,13 +139,13 @@ describe("CalendarioMes: feriados e faturas", () => {
     localStorage.clear();
   });
 
-  it("marca o feriado com o nome, também para o leitor de tela, e diferencia o fim de semana", () => {
+  it("marca o feriado com o nome, também para o leitor de tela, e usa o mesmo fundo em todos os dias", () => {
     outubro();
 
     expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toBeInTheDocument();
     expect(dia("2026-10-12")).toHaveAccessibleName(/^12 de outubro, feriado \(N\. Sra\. Aparecida\): sem lançamentos\./);
-    expect(dia("2026-10-10")).toHaveClass("bg-borda/50");
-    expect(dia("2026-10-13")).toHaveClass("bg-espuma");
+    expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toHaveClass("text-aviso");
+    for (const data of ["2026-10-10", "2026-10-12", "2026-10-13"]) expect(dia(data)).toHaveClass("bg-superficie", "border-borda");
   });
 
   it("mostra a fatura no dia de pagar, antes dos lançamentos, e explica a mudança ao clicar", async () => {
@@ -152,6 +154,9 @@ describe("CalendarioMes: feriados e faturas", () => {
     expect(within(dia("2026-10-10")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
     const etiquetas = [...dia("2026-10-13").querySelectorAll<HTMLElement>("[data-tipo]")].map((e) => e.dataset.tipo);
     expect(etiquetas).toEqual(["fatura", "saida"]);
+    const fatura = dia("2026-10-13").querySelector("[data-tipo=fatura]") as HTMLElement;
+    expect(fatura).toHaveClass("border-tinta", "text-tinta-escura");
+    expect(fatura.className).not.toMatch(/\bbg-/);
     expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura para pagar, 1 lançamento\..*Fatura Nubank.*Mercado/);
 
     await userEvent.click(dia("2026-10-13"));
