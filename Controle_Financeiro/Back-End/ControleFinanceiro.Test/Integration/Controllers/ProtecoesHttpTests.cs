@@ -18,7 +18,8 @@ public class ProtecoesHttpTests : IClassFixture<CustomWebApplicationFactory>, IC
         }
     }
 
-    private const string Site = "https://controle-financeiro-theta-sooty.vercel.app";
+    private const string Site = "https://octapod.com.br";
+    private const string SiteAntigo = "https://controle-financeiro-theta-sooty.vercel.app";
 
     private readonly CustomWebApplicationFactory _factory;
     private readonly FactoryProducao _producao;
@@ -53,6 +54,9 @@ public class ProtecoesHttpTests : IClassFixture<CustomWebApplicationFactory>, IC
 
     [Theory]
     [InlineData(true, Site, true)]
+    [InlineData(true, SiteAntigo, true)]
+    [InlineData(true, "http://octapod.com.br", false)]
+    [InlineData(true, "https://octapod.com.br.outro-site.com", false)]
     [InlineData(true, "http://localhost:5173", false)]
     [InlineData(true, "https://outro-site.com", false)]
     [InlineData(false, "http://localhost:5173", true)]

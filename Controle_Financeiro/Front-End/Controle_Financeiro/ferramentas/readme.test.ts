@@ -28,6 +28,12 @@ it.each([
   expect(readme).toContain(trecho);
 });
 
+it("o README traz o mesmo endereço da prévia do link", () => {
+  const endereco = /property="og:url" content="([^"]+)\/"/.exec(readFileSync("index.html", "utf-8"))![1];
+
+  expect(readme).toContain(`**Acesse:** ${endereco}\n`);
+});
+
 it("o AGENTS.md manda manter o README atualizado", () => {
   expect(readFileSync(`${raiz}AGENTS.md`, "utf-8")).toMatch(/^## README$/m);
 });

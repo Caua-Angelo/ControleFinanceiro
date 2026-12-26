@@ -5,11 +5,12 @@ public static class ProtecoesHttp
 {
     public const string PoliticaCors = "AllowFrontend";
 
-    private const string SiteEmProducao = "https://controle-financeiro-theta-sooty.vercel.app";
+    // O segundo é o endereço antigo, que continua valendo para quem ainda o usa.
+    private static readonly string[] SitesEmProducao = ["https://octapod.com.br", "https://controle-financeiro-theta-sooty.vercel.app"];
     private static readonly string[] SitesLocais = ["http://localhost:5173", "http://localhost:5174"];
 
     public static string[] SitesPermitidos(IHostEnvironment ambiente) =>
-        ambiente.IsProduction() ? [SiteEmProducao] : [SiteEmProducao, .. SitesLocais];
+        ambiente.IsProduction() ? SitesEmProducao : [.. SitesEmProducao, .. SitesLocais];
 
     public static IApplicationBuilder UseCabecalhosDeProtecao(this IApplicationBuilder app) =>
         app.Use((context, next) =>
