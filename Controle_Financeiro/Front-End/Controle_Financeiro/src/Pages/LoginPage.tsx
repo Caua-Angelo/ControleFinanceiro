@@ -38,11 +38,12 @@ export function LoginPage() {
       tentaculos="esquerda"
       apresentacao={
         <div className="text-white">
-          <p className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[54px]">
+          {/* Não é parágrafo: com letra grande, o WAVE o confunde com um título. */}
+          <div className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[54px]">
             Todo o seu dinheiro,
             <br />
             um mês de cada vez.
-          </p>
+          </div>
           <p className="mt-5 max-w-md text-lg">Contas, cartões, metas e investimentos no mesmo calendário.</p>
         </div>
       }

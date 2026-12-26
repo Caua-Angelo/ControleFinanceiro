@@ -125,7 +125,7 @@ describe("Transações: layout dos cards", () => {
     const celula = await screen.findByTestId("celula-cartao");
     await vi.waitFor(() => expect(celula).toHaveTextContent(nomeLongo));
     expect(celula).toHaveClass("truncate");
-    expect(celula).toHaveAttribute("title", nomeLongo);
+    expect(celula).toHaveAttribute("title", `Cartão: ${nomeLongo}`);
   });
 
   it("usa botões com contorno nas ações da lista e mantém Editar compra desabilitado com parcela paga", async () => {

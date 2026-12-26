@@ -240,7 +240,7 @@ export function ComprasParceladas({
                   <span className="flex items-baseline justify-between gap-3">
                     <span
                       className={`min-w-0 font-semibold text-texto ${empilhado && aberta ? "wrap-break-word" : "truncate"}`}
-                      title={compra.descricao}
+                      title={`Compra: ${compra.descricao}`}
                     >
                       {compra.descricao}
                     </span>

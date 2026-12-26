@@ -79,7 +79,7 @@ describe("CardMetas", () => {
 
     expect(screen.getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["Viagem", "Reserva", "Curso", "Fone novo"]);
     // O "%" do medidor nasce com 9,9px; o mínimo do site é 11px.
-    expect(within(viagem).getByTestId("tanque-da-meta").firstElementChild).toHaveClass("[&>span>span:last-child]:text-[11px]!");
+    expect(within(viagem).getByTestId("tanque-da-meta").firstElementChild).toHaveClass("[&>span>span:last-child]:text-[11px]!", "[&>span>span:last-child]:opacity-100!");
   });
 
   it("com o olhinho fechado somem os valores, as porcentagens, as barras e a sobra", async () => {

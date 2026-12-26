@@ -31,7 +31,8 @@ O `jsx-a11y` aponta 26 erros em 17 arquivos.
 - O lint passa a usar o `jsx-a11y` no nível `strict`, e os 26 erros são resolvidos.
 - Correções para chegar às notas: um `robots.txt` (hoje esse endereço devolve a página do site) e a marcação de conteúdo principal nas telas sem menu.
 - Clicar no nome de um campo do login e do cadastro passa a levar o cursor para o campo.
-- A aparência das telas não muda.
+- O WAVE, rodado nas telas tocadas, achou avisos antigos, que também são resolvidos.
+- A aparência só muda em dois detalhes de contraste: a letra do botão "Cancelar" da edição passa de branca para escura, e o "%" do medidor das metas fica sem transparência.
 
 ## Capabilities
 
@@ -45,7 +46,7 @@ Nenhuma.
 
 ## Impact
 
-- **CI**: passo novo no check `build`, que já é obrigatório. Estimativa de 4 a 5 minutos a mais por PR.
+- **CI**: passo novo no check `build`, que já é obrigatório. Cerca de 3 minutos a mais por PR, medidos no primeiro CI.
 - **Pacotes de desenvolvimento**: `lighthouse` (Apache 2.0) e `eslint-plugin-jsx-a11y` (MIT), gratuitos e fora do site publicado.
 - **Front-End**: `eslint.config.js`, `public/robots.txt`, `ferramentas/`, login, cadastro, `TelaCentral` e os modais.
 - **Back-End e banco**: sem mudança.

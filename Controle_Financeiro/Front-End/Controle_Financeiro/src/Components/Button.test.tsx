@@ -15,6 +15,15 @@ describe("Button: cores da paleta Octapod", () => {
     expect(screen.getByRole("button", { name: "2" })).toHaveClass("bg-tinta");
     expect(screen.getByRole("button", { name: "1" })).toHaveClass("bg-espuma");
   });
+
+  it("Cancelar tem letra escura sobre o fundo claro, e o principal tem letra branca", () => {
+    render(<Button label="Cancelar" onClick={vi.fn()} variant="cancelModal" />);
+    render(<Button label="Entrar" onClick={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveClass("bg-borda", "text-texto");
+    expect(screen.getByRole("button", { name: "Cancelar" })).not.toHaveClass("text-white");
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveClass("text-white");
+  });
 });
 
 describe("Button: ações das listas com contorno", () => {

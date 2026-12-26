@@ -53,6 +53,8 @@ describe("LoginPage", () => {
     );
 
     expect(screen.getByText(/Todo o seu dinheiro/).closest(".hidden")).toHaveClass("lg:block");
+    // Como parágrafo, o WAVE avisa que parece um título.
+    expect(screen.getByText(/Todo o seu dinheiro/).tagName).toBe("DIV");
     expect(screen.getByTestId("tentaculos")).toHaveAttribute("alt", "");
     expect(screen.getByTestId("tentaculos")).toHaveClass("-z-10", "pointer-events-none");
   });

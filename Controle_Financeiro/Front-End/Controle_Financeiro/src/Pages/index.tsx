@@ -457,7 +457,7 @@ export default function RelatorioFinanceiro() {
 
   return (
     <Pagina className="text-texto">
-      <h1 className="sr-only">Resumo financeiro</h1>
+      <h1 className="sr-only text-white">Resumo financeiro</h1>
 
       {/* Barra de abas e filtros */}
       <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">

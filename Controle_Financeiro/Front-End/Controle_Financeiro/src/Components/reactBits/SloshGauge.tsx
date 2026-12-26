@@ -1,4 +1,4 @@
-// SloshGauge do React Bits (https://reactbits.dev), sem mudanças. Licença em LICENCA.md.
+// SloshGauge do React Bits (https://reactbits.dev). Mudança: a cor do líquido também atrás do número (--sg-ink-fundo). Licença em LICENCA.md.
 'use client';
 
 import React, {
@@ -238,7 +238,10 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
     const el = root.current;
     if (el && el.style.getPropertyValue('--sg-level') !== `${y}px`) {
       el.style.setProperty('--sg-level', `${y}px`);
-      el.style.setProperty('--sg-ink', h - y > Math.min(28, w * 0.25) ? 'var(--sg-on-liquid)' : 'var(--sg-on-glass)');
+      const noLiquido = h - y > Math.min(28, w * 0.25);
+      el.style.setProperty('--sg-ink', noLiquido ? 'var(--sg-on-liquid)' : 'var(--sg-on-glass)');
+      // O líquido é desenhado em canvas; a cor dele atrás do número deixa o contraste mensurável.
+      el.style.setProperty('--sg-ink-fundo', noLiquido ? 'var(--sg-liquid)' : 'transparent');
     }
     return !!water.current && swell > 0;
   };
@@ -567,7 +570,7 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
       )}
       {showValue ? (
         <span
-          className="pointer-events-none absolute bottom-[var(--sg-inset)] left-[var(--sg-inset)] inline-flex items-baseline gap-[0.08em] tracking-[-0.05em] [color:var(--sg-ink)]"
+          className="pointer-events-none absolute bottom-[var(--sg-inset)] left-[var(--sg-inset)] inline-flex items-baseline gap-[0.08em] tracking-[-0.05em] [color:var(--sg-ink)] [background-color:var(--sg-ink-fundo)]"
           aria-hidden="true"
         >
           <span ref={readout}>{label}</span>

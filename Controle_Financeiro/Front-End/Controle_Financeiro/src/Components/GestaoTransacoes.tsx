@@ -766,7 +766,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         {!verRecorrentes && (
           <>
             <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
-              <img src={filtro} alt="Filtros" className="icone-escuro w-5 h-5 mr-2" />
+              <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
               Filtros
             </div>
 
@@ -870,7 +870,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
               <div>{obterDescricaoTipo(t.tipo, t.finalidadeCategoria)}</div>
 
-              <div className="min-w-0 truncate" title={obterNomeCartao(t)} data-testid="celula-cartao">
+              <div className="min-w-0 truncate" title={`Cartão: ${obterNomeCartao(t)}`} data-testid="celula-cartao">
                 {obterNomeCartao(t)}
               </div>
 

@@ -90,14 +90,14 @@ export function Perfil() {
 
   return (
     <Pagina>
-      <h1 className="sr-only">Perfil</h1>
+      <h1 className="sr-only text-white">Perfil</h1>
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-[17rem_1fr] lg:gap-10 lg:pt-6">
         <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-white lg:block lg:pt-3">
           <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-superficie text-2xl font-bold text-tinta lg:h-22 lg:w-22 lg:text-3xl">
             {iniciais(nomeSalvo)}
           </span>
           <div className="min-w-0 lg:mt-4">
-            <p className="wrap-anywhere text-xl font-bold tracking-tight lg:text-3xl">{nomeSalvo || "Sua conta"}</p>
+            <div className="wrap-anywhere text-xl font-bold tracking-tight lg:text-3xl">{nomeSalvo || "Sua conta"}</div>
             <p className="wrap-anywhere mt-0.5 text-sm">{email}</p>
           </div>
         </div>

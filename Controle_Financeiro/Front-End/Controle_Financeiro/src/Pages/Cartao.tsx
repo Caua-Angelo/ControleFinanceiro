@@ -173,7 +173,7 @@ export default function Cartao() {
   return (
     <Fragment>
       <Pagina>
-      <h1 className="sr-only">Gerenciar cartões</h1>
+      <h1 className="sr-only text-white">Gerenciar cartões</h1>
         <Entrada>
           <CardSecao
             titulo="Cartões"

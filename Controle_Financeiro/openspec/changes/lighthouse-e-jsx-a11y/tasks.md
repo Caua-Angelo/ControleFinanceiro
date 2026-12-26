@@ -14,6 +14,8 @@ Caminhos a partir de `Front-End/Controle_Financeiro/`.
 - [x] 2.1 Criar o `robots.txt`. Verificação: `ferramentas/robots.test.ts`.
 - [x] 2.2 Marcar o conteúdo principal nas telas sem menu, uma vez por tela. Verificação: `src/Components/TelaCentral.test.tsx`.
 
+- [x] 2.3 Resolver os avisos do WAVE nas telas tocadas: letra do botão "Cancelar", "%" do medidor das metas, textos só para leitor de tela, dicas repetidas e possíveis títulos. Verificação: `src/Components/Button.test.tsx`, `src/Components/CardMetas.test.tsx`, `src/Components/ModalConfirmarEmail.test.tsx`, `src/Pages/LoginPage.test.tsx`, `src/Pages/NaoEncontradaPage.test.tsx` e `src/Pages/Transacao.test.tsx`.
+
 ## 3. Lighthouse no CI
 
 - [x] 3.1 API fictícia com os dados das 5 telas. Verificação: `ferramentas/lighthouse/apiFicticia.test.ts` e `ferramentas/lighthouse/servidor.test.ts`.
@@ -22,5 +24,5 @@ Caminhos a partir de `Front-End/Controle_Financeiro/`.
 
 ## 4. Conferência geral
 
-- [ ] 4.1 Rodar testes, lint, build e Lighthouse. Como complemento, passar o WAVE nas telas tocadas, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.
-- [ ] 4.2 Comparar o mínimo de 70 com as notas do primeiro CI e explicar os comandos novos no README.
+- [x] 4.1 Rodar testes, lint, build e Lighthouse. Como complemento, passar o WAVE nas telas tocadas, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.
+- [x] 4.2 Comparar o mínimo de 70 com as notas do primeiro CI e explicar os comandos novos no README.
