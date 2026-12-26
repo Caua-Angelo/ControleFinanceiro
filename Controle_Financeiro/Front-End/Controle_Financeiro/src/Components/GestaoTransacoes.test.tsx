@@ -3,17 +3,16 @@ import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GestaoTransacoes } from "./GestaoTransacoes";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 import { alterarTransacao, criarTransacao, deletarTransacao, importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas, marcarParcelaComoPaga, reabrirParcela } from "../Services/CompraParceladaService";
 import { listarRecorrencias } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
-import { getUsuarioLogado } from "../Services/UsuarioService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { GestaoComDados } from "../test/GestaoComDados";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
 import { segurar } from "../test/interacoes";
@@ -43,7 +42,6 @@ vi.mock("../Services/RecorrenciaService", () => ({
 }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
 
 let n = 0;
 const transacao = (descricao: string, data: string, tipo: number, finalidade: Finalidade): TransacaoResponse => ({
@@ -85,13 +83,12 @@ beforeEach(() => {
     { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
   ]);
   vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
-  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test", emailConfirmado: true });
 });
 
 afterEach(() => vi.clearAllMocks());
 
 function renderizar({ mes = "2026-11", tipo = "todos" as number | "todos", lista = "todos" as TipoLancamento, onLista = vi.fn(), onAlterou = vi.fn() } = {}) {
-  const resultado = render(<GestaoTransacoes mes={mes} tipo={tipo} lista={lista} onLista={onLista} onAlterou={onAlterou} />);
+  const resultado = render(<GestaoComDados mes={mes} tipo={tipo} lista={lista} onLista={onLista} onAlterou={onAlterou} />);
   return { ...resultado, onLista, onAlterou };
 }
 
@@ -294,7 +291,7 @@ describe("GestaoTransacoes: paginação", () => {
     const { rerender } = renderizar({ lista: "normais" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
-    rerender(<GestaoTransacoes mes="todos" tipo="todos" lista="normais" onLista={vi.fn()} />);
+    rerender(<GestaoComDados mes="todos" tipo="todos" lista="normais" onLista={vi.fn()} />);
 
     expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
   });
@@ -530,8 +527,46 @@ describe("GestaoTransacoes: limites da API", () => {
     vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
     renderizar();
 
-    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
+    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES, { id: MUITAS_ACOES }));
     vi.restoreAllMocks();
+  });
+});
+
+describe("GestaoTransacoes: uma busca por mudança", () => {
+  it("excluir busca as transações uma vez só, e o aviso de sucesso vem com a lista já atualizada", async () => {
+    const sucesso = vi.spyOn(toast, "success");
+    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    renderizar();
+    await screen.findAllByText("Mercado de novembro");
+    let responder!: (transacoes: TransacaoResponse[]) => void;
+    vi.mocked(listarTransacoes).mockClear().mockReturnValue(new Promise((resolve) => (responder = resolve)));
+
+    await segurar(screen.getAllByRole("button", { name: "Excluir" })[0], () => expect(deletarTransacao).toHaveBeenCalled());
+    await vi.waitFor(() => expect(listarTransacoes).toHaveBeenCalledTimes(1));
+    expect(sucesso).not.toHaveBeenCalled();
+
+    responder([transacao("Salário de novembro", "2026-11-05", 1, Finalidade.Receita)]);
+    await vi.waitFor(() => expect(sucesso).toHaveBeenCalledWith("Transação excluída com sucesso!"));
+    expect(screen.queryByText("Mercado de novembro")).not.toBeInTheDocument();
+    expect(listarTransacoes).toHaveBeenCalledTimes(1);
+  });
+
+  it("editar envia só os dados da transação, sem a conta", async () => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    const user = userEvent.setup();
+    renderizar({ tipo: 1 });
+    await user.click((await screen.findAllByRole("button", { name: "Editar" }))[0]);
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalled());
+    expect(vi.mocked(alterarTransacao).mock.calls[0][1]).toEqual({
+      descricao: "Salário de novembro",
+      valor: 100,
+      tipo: 1,
+      categoriaId: 1,
+      data: "2026-11-05",
+      cartaoId: null,
+    });
   });
 });
 

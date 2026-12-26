@@ -1,14 +1,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
-import { alterarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { alterarTransacao, criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarMetas } from "../Services/MetaService";
 import { definirOrcamentos, listarOrcamentos } from "../Services/OrcamentoService";
+import { listarRecorrencias } from "../Services/RecorrenciaService";
+import { getUsuarioLogado } from "../Services/UsuarioService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -647,5 +650,138 @@ describe("Resumo com abas", () => {
 
     await escolherTipo(user, "Receitas");
     expect(within(dia("2026-12-07")).queryByText("Fatura Nubank")).not.toBeInTheDocument();
+  });
+});
+
+describe("Aba Transações com os dados da página", () => {
+  const buscas = () => [listarTransacoes, listarComprasParceladas, consultarCartoes].map((buscar) => vi.mocked(buscar).mock.calls.length);
+  const zerarBuscas = () => [listarTransacoes, listarComprasParceladas, consultarCartoes, consultarCategoria].forEach((buscar) => vi.mocked(buscar).mockClear());
+  const nova: Transacao = { ...base, id: 77, descricao: "Farmácia", valor: 40, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-12-15T00:00:00" };
+
+  /** Segura a próxima busca de transações até o teste responder. */
+  function segurarTransacoes() {
+    let responder!: (lista: Transacao[]) => void;
+    let falhar!: (erro: Error) => void;
+    vi.mocked(listarTransacoes).mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        responder = resolve;
+        falhar = reject;
+      }),
+    );
+    return { responder, falhar };
+  }
+
+  it("mostra a lista na hora e ganha o lançamento feito em outro aparelho, com uma busca de cada tipo", async () => {
+    const user = await renderizar();
+    zerarBuscas();
+    const { responder } = segurarTransacoes();
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Mercado").length).toBeGreaterThan(0);
+
+    responder([...transacoes, nova]);
+    expect((await screen.findAllByText("Farmácia")).length).toBeGreaterThan(0);
+    expect(buscas()).toEqual([1, 1, 1]);
+    expect(consultarCategoria).not.toHaveBeenCalled();
+    expect(getUsuarioLogado).not.toHaveBeenCalled();
+  });
+
+  it("se a atualização falhar, a lista continua na tela e o aviso aparece", async () => {
+    const erro = vi.spyOn(toast, "error");
+    const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await renderizar();
+    const { falhar } = segurarTransacoes();
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    falhar(new Error("fora do ar"));
+
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Erro ao carregar transações", expect.anything()));
+    expect(screen.getAllByText("Mercado").length).toBeGreaterThan(0);
+    erro.mockRestore();
+    noConsole.mockRestore();
+  });
+
+  it("aberta direto pelo endereço, mostra Carregando e busca uma vez só", async () => {
+    const { responder } = segurarTransacoes();
+    render(
+      <MemoryRouter initialEntries={["/?aba=transacoes"]}>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("contagem")).toHaveTextContent("Carregando...");
+
+    responder(transacoes);
+    expect((await screen.findAllByText("Mercado")).length).toBeGreaterThan(0);
+    expect(buscas()).toEqual([1, 1, 1]);
+  });
+
+  it("uma resposta atrasada não traz de volta a transação excluída", async () => {
+    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    const user = await renderizar();
+    const atrasada = segurarTransacoes();
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    vi.mocked(listarTransacoes).mockResolvedValue(transacoes.filter((t) => t.descricao !== "Mercado"));
+
+    const linha = screen.getAllByText("Mercado")[0].parentElement as HTMLElement;
+    await segurar(within(linha).getByRole("button", { name: "Excluir" }), () => expect(deletarTransacao).toHaveBeenCalledWith(2));
+    await vi.waitFor(() => expect(screen.queryByText("Mercado")).not.toBeInTheDocument());
+
+    atrasada.responder([...transacoes, nova]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("Mercado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Farmácia")).not.toBeInTheDocument();
+  });
+
+  it("cadastrar pela aba busca cada tipo de dado uma vez", async () => {
+    vi.mocked(criarTransacao).mockResolvedValue(undefined as never);
+    const user = await renderizar("/?aba=transacoes");
+    await user.click(screen.getByRole("button", { name: "+ Nova transação" }));
+    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+    await user.type(within(modal).getByLabelText("Descrição"), "Farmácia");
+    await user.type(within(modal).getByLabelText("Valor total"), "40");
+    await user.type(within(modal).getByLabelText(/Data/), "2026-12-15");
+    await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
+    await user.click(within(modal).getByRole("button", { name: /^Dinheiro/ }));
+    await within(modal).findByRole("option", { name: "Categoria" });
+    await user.selectOptions(within(modal).getByLabelText(/Categoria/), "1");
+    zerarBuscas();
+    vi.mocked(listarTransacoes).mockResolvedValue([...transacoes, nova]);
+
+    await user.click(within(modal).getByRole("button", { name: "Criar Transação" }));
+
+    expect((await screen.findAllByText("Farmácia")).length).toBeGreaterThan(0);
+    expect(buscas()).toEqual([1, 1, 1]);
+  });
+
+  it("as recorrentes são buscadas de novo quando a atualização das transações chega", async () => {
+    const user = await renderizar("/?lista=recorrentes");
+    vi.mocked(listarRecorrencias).mockClear();
+    const { responder } = segurarTransacoes();
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(await screen.findByText("Academia")).toBeInTheDocument();
+    const antes = vi.mocked(listarRecorrencias).mock.calls.length;
+
+    responder(transacoes);
+    await vi.waitFor(() => expect(vi.mocked(listarRecorrencias).mock.calls.length).toBe(antes + 1));
+  });
+
+  it("se as categorias falharam, avisa na aba e tenta de novo ao abrir", async () => {
+    const erro = vi.spyOn(toast, "error");
+    const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(consultarCategoria).mockRejectedValue(new Error("fora do ar"));
+    const user = await renderizar();
+    expect(erro).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Erro ao carregar as categorias.", expect.anything()));
+
+    vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: Finalidade.Despesa }]);
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(await within(screen.getByLabelText("Categoria")).findByRole("option", { name: "Categoria" })).toBeInTheDocument();
+    erro.mockRestore();
+    noConsole.mockRestore();
   });
 });

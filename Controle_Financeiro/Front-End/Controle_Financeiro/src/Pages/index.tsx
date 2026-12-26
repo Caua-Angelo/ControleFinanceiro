@@ -1,10 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import toast from "react-hot-toast";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
-
-import axios from "axios";
 
 import dayjs from "dayjs";
 
@@ -12,19 +10,8 @@ import "dayjs/locale/pt-br";
 
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
-import { mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { useTitulo } from "../Utils/useTitulo";
 import { useTelaPequena } from "../Utils/useTelaPequena";
-
-import { listarTransacoes } from "../Services/TransacaoService";
-
-import { listarComprasParceladas } from "../Services/CompraParceladaService";
-
-import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
-
-import type { TransacaoResponse } from "../Types/index";
-
-import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
 import { Finalidade } from "../Types/Finalidade";
 
@@ -42,6 +29,7 @@ import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
 import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
+import { useLancamentos } from "../Utils/useLancamentos";
 import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
@@ -64,12 +52,6 @@ import { MiniEvolucao } from "../Components/MiniEvolucao";
 dayjs.extend(customParseFormat);
 
 dayjs.locale("pt-br");
-
-// Com a mensagem como id, as consultas recusadas juntas pelo limite de uso mostram um aviso só.
-function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
-  const mensagem = mensagemErroCarregar(error, mensagemPadrao);
-  toast.error(mensagem, { id: mensagem });
-}
 
 // Os gráficos de barras usam uma biblioteca grande, que a Visão geral não precisa: ela é baixada depois que a tela abre.
 const baixarCardFatura = () => import("../Components/CardFatura");
@@ -109,9 +91,10 @@ export default function RelatorioFinanceiro() {
   };
   const abrirParceladas = () => setParametros({ aba: "transacoes", lista: "parceladas" });
 
-  // Muda quando algo é criado, editado ou excluído: o Resumo recarrega os totais.
-  const [versaoDados, setVersaoDados] = useState(0);
-  const recarregarDados = () => setVersaoDados((v) => v + 1);
+  // Uma cópia só dos dados para todas as abas: depois de criar, editar ou excluir, a lista e os totais mudam juntos.
+  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, recarregar, atualizar } = useLancamentos();
+  // Só até a primeira resposta: as buscas seguintes não escondem o que já está na tela.
+  const loading = versao === 0;
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral.
   const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -134,15 +117,22 @@ export default function RelatorioFinanceiro() {
 
   useTitulo(TITULO_DA_ABA[aba]);
 
+  // Abrir a aba Transações mostra na hora o que a página já tem e busca de novo por trás.
+  const naAbaTransacoes = aba === "transacoes";
+  const abaTransacoesAberta = useRef(false);
+  const semCategorias = limites.estado === "falhou" && limites.categorias.length === 0;
+  const { tentarDeNovo } = limites;
+  useEffect(() => {
+    const acabouDeAbrir = naAbaTransacoes && !abaTransacoesAberta.current;
+    abaTransacoesAberta.current = naAbaTransacoes;
+    if (acabouDeAbrir) atualizar();
+    if (!naAbaTransacoes || !semCategorias) return;
+    if (acabouDeAbrir) tentarDeNovo();
+    else toast.error("Erro ao carregar as categorias.", { id: "categorias" });
+  }, [naAbaTransacoes, semCategorias, atualizar, tentarDeNovo]);
 
   // Abaixo de 768px o calendário vira lista por dia.
   const telaCelular = useTelaPequena("(max-width: 767px)");
-
-  const [transacoes, setTransacoes] = useState<TransacaoResponse[]>([]);
-
-  const [comprasParceladas, setComprasParceladas] = useState<CompraParceladaResponse[]>([]);
-
-  const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
 
   const filtrosSalvos = JSON.parse(localStorage.getItem("filtros-dashboard") || "{}");
 
@@ -150,13 +140,6 @@ export default function RelatorioFinanceiro() {
   const [mesSelecionado, setMesSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
 
   const [tipoSelecionado, setTipoSelecionado] = useState<number | "todos">(filtrosSalvos.tipo ?? "todos");
-
-  const [loading, setLoading] = useState(true);
-
-  const [loadingFaturas, setLoadingFaturas] = useState(true);
-
-  // Falso se alguma consulta falhou: a tela mostra o que chegou, mas um arquivo sairia incompleto. Nulo até a primeira resposta.
-  const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
 
   // Depois que os dados aparecem, os gráficos já ficam prontos para a aba Cartões e o modal. Uma falha aqui aparece ao abrir um deles.
   useEffect(() => {
@@ -171,63 +154,6 @@ export default function RelatorioFinanceiro() {
 
   // No celular a dica do gráfico fica cortada dentro da rolagem; lá os dados do mês tocado aparecem abaixo do gráfico.
   const telaPequena = useTelaPequena();
-
-  useEffect(() => {
-    async function carregarDados() {
-      try {
-        setLoading(true);
-
-        const [resultadoTransacoes, resultadoCompras, resultadoCartoes] = await Promise.allSettled([
-          listarTransacoes(),
-
-          listarComprasParceladas(),
-
-          consultarCartoes(),
-        ]);
-        setDadosCompletos([resultadoTransacoes, resultadoCompras, resultadoCartoes].every((resultado) => resultado.status === "fulfilled"));
-
-        if (resultadoTransacoes.status === "fulfilled") {
-          setTransacoes(resultadoTransacoes.value);
-        } else {
-          const error = resultadoTransacoes.reason;
-
-          if (axios.isAxiosError(error)) {
-            if (error.response?.status !== 401) avisarErroAoCarregar(error, "Erro ao carregar transações");
-          } else {
-            console.error(error);
-
-            toast.error("Não foi possível carregar as transações");
-          }
-        }
-
-        if (resultadoCompras.status === "fulfilled") {
-          setComprasParceladas(resultadoCompras.value);
-        } else {
-          const error = resultadoCompras.reason;
-
-          if (axios.isAxiosError(error)) {
-            if (error.response?.status !== 401) avisarErroAoCarregar(error, "Erro ao carregar o valor da fatura");
-          } else {
-            console.error(error);
-
-            toast.error("Não foi possível carregar o valor da fatura");
-          }
-        }
-
-        if (resultadoCartoes.status === "fulfilled") {
-          setCartoes(resultadoCartoes.value);
-        } else {
-          console.error(resultadoCartoes.reason);
-        }
-      } finally {
-        setLoading(false);
-
-        setLoadingFaturas(false);
-      }
-    }
-
-    carregarDados();
-  }, [versaoDados]);
 
   const transacoesFiltradas = useMemo(() => {
     let resultados = [...transacoes];
@@ -439,7 +365,7 @@ export default function RelatorioFinanceiro() {
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
-    { id: "cartoes", rotulo: loadingFaturas ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
+    { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
     { id: "analise", rotulo: "Análise" },
   ];
 
@@ -596,7 +522,18 @@ export default function RelatorioFinanceiro() {
 
         {aba === "transacoes" && (
           <Entrada>
-            <GestaoTransacoes mes={mesSelecionado} tipo={tipoSelecionado} lista={lista} onLista={trocarLista} onAlterou={recarregarDados} />
+            <GestaoTransacoes
+              mes={mesSelecionado}
+              tipo={tipoSelecionado}
+              lista={lista}
+              onLista={trocarLista}
+              transacoes={transacoes}
+              comprasParceladas={comprasParceladas}
+              cartoes={cartoes}
+              categorias={limites.categorias}
+              versao={versao}
+              onAlterou={recarregar}
+            />
           </Entrada>
         )}
 
@@ -609,7 +546,7 @@ export default function RelatorioFinanceiro() {
               historicoFaturas={historicoFaturas}
               mesFaturaSelecionado={mesFaturaSelecionado}
               setMesFaturaSelecionado={setMesFaturaSelecionado}
-              loadingFaturas={loadingFaturas}
+              loadingFaturas={loading}
               totalFaturaAtual={totalFaturaAtual}
               quantidadeItensFatura={quantidadeItensFatura}
               onParceladas={abrirParceladas}
@@ -631,7 +568,7 @@ export default function RelatorioFinanceiro() {
           </div>
         )}
       </div>
-      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregarDados} />
+      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregar} />
       {limitesAbertos && (
         <ModalLimites
           categorias={limites.categorias}

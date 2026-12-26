@@ -8,7 +8,6 @@ import { criarCompraParcelada } from "../Services/CompraParceladaService";
 import { criarRecorrencia } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
-import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
@@ -50,8 +49,6 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
   const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
 
-  const [usuario, setUsuario] = useState<UsuarioLogadoResponse | null>(null);
-
   const [loadingCriar, setLoadingCriar] = useState(false);
 
   const [tipoSelecionado, setTipoSelecionado] = useState<"" | "receita" | "despesa" | "investimento">("");
@@ -77,16 +74,15 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
-  // Categorias, cartões e usuário são buscados a cada abertura, para não ficarem desatualizados.
+  // Categorias e cartões são buscados a cada abertura, para não ficarem desatualizados.
   useEffect(() => {
     if (!aberto) return;
     let cancelado = false;
     async function carregarOpcoes() {
       try {
-        const [categoriasData, usuarioData, cartoesData] = await Promise.all([consultarCategoria(), getUsuarioLogado(), consultarCartoes()]);
+        const [categoriasData, cartoesData] = await Promise.all([consultarCategoria(), consultarCartoes()]);
         if (cancelado) return;
         setCategorias(categoriasData);
-        setUsuario(usuarioData);
         setCartoes(cartoesData);
       } catch (error) {
         if (cancelado) return;
@@ -119,12 +115,6 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
     if (tipoSelecionado === "despesa" && formaPagamento === "") {
       toast.error("Selecione a forma de pagamento da despesa.");
-
-      return;
-    }
-
-    if (!usuario?.id) {
-      toast.error("Usuário não encontrado.");
 
       return;
     }
@@ -222,8 +212,6 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
             categoriaId: Number(categoriaId),
 
             data: dataFormatada,
-
-            usuarioId: usuario.id,
 
             cartaoId: cartaoDaDespesa,
           };

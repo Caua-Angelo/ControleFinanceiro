@@ -8,7 +8,6 @@ export interface TransacaoRequest {
   valor: number;
   tipo: TipoTransacao;
   categoriaId: number;
-  usuarioId: number;
   data: string;
   cartaoId?: number | null;
 }

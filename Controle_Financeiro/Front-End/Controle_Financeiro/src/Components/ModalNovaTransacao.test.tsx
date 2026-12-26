@@ -10,7 +10,6 @@ import { criarCompraParcelada } from "../Services/CompraParceladaService";
 import { criarRecorrencia } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
-import { getUsuarioLogado } from "../Services/UsuarioService";
 import { Finalidade } from "../Types/Finalidade";
 import { erroDaApi } from "../test/erroDaApi";
 
@@ -19,7 +18,6 @@ vi.mock("../Services/CompraParceladaService", () => ({ criarCompraParcelada: vi.
 vi.mock("../Services/RecorrenciaService", () => ({ criarRecorrencia: vi.fn() }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
 
 const onCriou = vi.fn();
 
@@ -61,7 +59,6 @@ beforeEach(() => {
     { id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa },
   ]);
   vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
-  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test", emailConfirmado: true });
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -89,7 +86,7 @@ describe("ModalNovaTransacao", () => {
 
     expect(modal()).not.toBeInTheDocument();
     expect(consultarCategoria).not.toHaveBeenCalled();
-    expect(getUsuarioLogado).not.toHaveBeenCalled();
+    expect(consultarCartoes).not.toHaveBeenCalled();
   });
 
   it("cadastra uma transação, fecha, avisa e reabre com o formulário limpo", async () => {
@@ -104,7 +101,6 @@ describe("ModalNovaTransacao", () => {
       tipo: 1,
       categoriaId: 1,
       data: "2026-11-20",
-      usuarioId: 1,
       cartaoId: null,
     });
     expect(onCriou).toHaveBeenCalledTimes(1);

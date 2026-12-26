@@ -693,8 +693,8 @@ describe("Tela inicial: limite de uso da API", () => {
       </MemoryRouter>,
     );
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledTimes(2));
-    // O mesmo id faz o segundo aviso substituir o primeiro na tela.
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledTimes(3));
+    // O mesmo id faz cada aviso substituir o anterior na tela.
     for (const chamada of erro.mock.calls) expect(chamada).toEqual([MUITAS_ACOES, { id: MUITAS_ACOES }]);
     vi.mocked(console.error).mockRestore();
   });
