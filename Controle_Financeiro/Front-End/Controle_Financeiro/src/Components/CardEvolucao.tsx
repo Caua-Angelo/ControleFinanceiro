@@ -130,18 +130,18 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
                     {!telaPequena && <Tooltip content={<CustomTooltip />} cursor={{ fill: cores.borda }} />}
                     {/* Uma coluna por mês com a altura da receita: o vermelho cobre, a partir da base, só a parte gasta com despesas
                         e o verde é o que sobrou. Se a despesa passa da receita, a coluna fica toda vermelha, na altura da despesa. */}
-                    <Bar dataKey="gasto" name="Despesas" stackId="mes" fill={cores.despesa} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                    <Bar dataKey="gasto" name="Despesas" stackId="mes" fill={cores["barra-despesa"]} maxBarSize={LARGURA_MAXIMA_BARRA}>
                       {dadosPorMes.map((item) => (
                         <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
                       ))}
                     </Bar>
-                    <Bar dataKey="sobra" name="Receitas" stackId="mes" fill={cores.receita} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                    <Bar dataKey="sobra" name="Receitas" stackId="mes" fill={cores["barra-receita"]} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
                       {dadosPorMes.map((item) => (
                         <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
                       ))}
                     </Bar>
                     {/* Investimento: barra azul ao lado, com a mesma largura da coluna de receita e despesa. */}
-                    <Bar dataKey="investimento" name="Investimentos" fill={cores.investimento} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                    <Bar dataKey="investimento" name="Investimentos" fill={cores["barra-investimento"]} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
                       {dadosPorMes.map((item) => (
                         <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
                       ))}
@@ -172,9 +172,9 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
             onEscolher={clicarMes}
           />
           <ul data-testid="legenda-evolucao" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-medium">
-            <li className="flex items-center gap-1.5 text-receita"><span className="h-2.5 w-2.5 rounded-sm bg-receita" />Receitas</li>
-            <li className="flex items-center gap-1.5 text-despesa"><span className="h-2.5 w-2.5 rounded-sm bg-despesa" />Despesas (parte da receita gasta)</li>
-            <li className="flex items-center gap-1.5 text-investimento"><span className="h-2.5 w-2.5 rounded-sm bg-investimento" />Investimentos</li>
+            <li className="flex items-center gap-1.5 text-receita"><span className="h-2.5 w-2.5 rounded-sm bg-barra-receita" />Receitas</li>
+            <li className="flex items-center gap-1.5 text-despesa"><span className="h-2.5 w-2.5 rounded-sm bg-barra-despesa" />Despesas (parte da receita gasta)</li>
+            <li className="flex items-center gap-1.5 text-investimento"><span className="h-2.5 w-2.5 rounded-sm bg-barra-investimento" />Investimentos</li>
           </ul>
         </CardSecao>
   );

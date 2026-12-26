@@ -183,8 +183,8 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
       <div className="my-1.5 flex h-2.5 overflow-hidden rounded-full bg-borda/60" aria-hidden="true">
         {!oculto && (
           <>
-            <div data-testid="barra-meta" className={`h-full ${concluida ? "bg-receita" : "bg-tinta"}`} style={{ width: `${percentual}%` }} />
-            {percentualPrevisto > 0 && <div data-testid="barra-prevista" className="h-full bg-tinta-clara" style={{ width: `${percentualPrevisto}%` }} />}
+            <div data-testid="barra-meta" className={`h-full ${concluida ? "bg-barra-receita" : "bg-barra-tinta"}`} style={{ width: `${percentual}%` }} />
+            {percentualPrevisto > 0 && <div data-testid="barra-prevista" className="h-full bg-barra-prevista" style={{ width: `${percentualPrevisto}%` }} />}
           </>
         )}
       </div>

@@ -72,7 +72,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                     </span>
                   </span>
                   <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
-                    {!oculto && <span data-testid="barra-categoria" className="block h-full rounded-r bg-tinta" style={{ width: `${percentual}%` }} />}
+                    {!oculto && <span data-testid="barra-categoria" className="block h-full rounded-r bg-barra-tinta" style={{ width: `${percentual}%` }} />}
                   </span>
                 </button>
               </li>

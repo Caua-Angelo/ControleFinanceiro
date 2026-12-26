@@ -43,10 +43,10 @@ const FILTROS: Array<{ id: FiltroCalendario; rotulo: string }> = [
 ];
 
 const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; texto: string; ponto: string }> = {
-  entrada: { rotulo: "Entrada", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-receita" },
-  saida: { rotulo: "Saída", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-despesa" },
-  investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-investimento" },
-  cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-tinta" },
+  entrada: { rotulo: "Entrada", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-barra-receita" },
+  saida: { rotulo: "Saída", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-barra-despesa" },
+  investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-barra-investimento" },
+  cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-barra-tinta" },
 };
 
 function descreverQuantidade(quantidade: number) {

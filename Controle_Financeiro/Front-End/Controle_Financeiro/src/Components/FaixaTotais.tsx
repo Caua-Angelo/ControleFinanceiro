@@ -54,9 +54,9 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   }
 
   const partes = [
-    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-despesa" },
-    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-investimento" },
-    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-receita" },
+    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-barra-despesa" },
+    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-barra-investimento" },
+    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-barra-receita" },
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
@@ -83,7 +83,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
           <div
             key={id}
             data-testid={`parte-${id}`}
-            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-white md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${cor}`}
+            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${cor}`}
             style={{ flex: `${valor} 0 0px` }}
           >
             {largura >= 3 && (
@@ -144,11 +144,11 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
 
 const ESTILO: Record<IdTotal, { rotulo: string; texto: string; forte: string; fraca: string }> = {
   receitas: { rotulo: "Receitas", texto: "text-texto", forte: "bg-texto", fraca: "bg-texto/25" },
-  despesas: { rotulo: "Despesas", texto: "text-despesa", forte: "bg-despesa", fraca: "bg-despesa/25" },
-  investimentos: { rotulo: "Investimentos", texto: "text-investimento", forte: "bg-investimento", fraca: "bg-investimento/25" },
-  saldo: { rotulo: "Saldo final", texto: "text-receita", forte: "bg-receita", fraca: "bg-receita/25" },
+  despesas: { rotulo: "Despesas", texto: "text-despesa", forte: "bg-barra-despesa", fraca: "bg-barra-despesa/25" },
+  investimentos: { rotulo: "Investimentos", texto: "text-investimento", forte: "bg-barra-investimento", fraca: "bg-barra-investimento/25" },
+  saldo: { rotulo: "Saldo final", texto: "text-receita", forte: "bg-barra-receita", fraca: "bg-barra-receita/25" },
 };
-const SALDO_NEGATIVO = { ...ESTILO.saldo, texto: "text-despesa", forte: "bg-despesa", fraca: "bg-despesa/25" };
+const SALDO_NEGATIVO = { ...ESTILO.saldo, texto: "text-despesa", forte: "bg-barra-despesa", fraca: "bg-barra-despesa/25" };
 
 const estiloDo = (id: IdTotal, valor: number) => (id === "saldo" && valor < 0 ? SALDO_NEGATIVO : ESTILO[id]);
 

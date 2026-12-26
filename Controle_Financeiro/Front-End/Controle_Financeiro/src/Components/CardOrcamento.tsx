@@ -11,9 +11,9 @@ import { CardSecao } from "./CardSecao";
 import { IconeAlvo } from "./IconesSecao";
 
 const CORES = {
-  folga: { barra: "bg-receita", texto: "text-texto-suave" },
+  folga: { barra: "bg-barra-receita", texto: "text-texto-suave" },
   atencao: { barra: "bg-amber-500", texto: "text-aviso" },
-  passou: { barra: "bg-despesa", texto: "text-despesa" },
+  passou: { barra: "bg-barra-despesa", texto: "text-despesa" },
 } as const;
 
 interface CardOrcamentoProps extends Pick<Limites, "limites" | "categorias" | "estado" | "atualizados"> {

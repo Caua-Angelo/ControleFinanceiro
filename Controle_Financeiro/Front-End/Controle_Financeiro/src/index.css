@@ -11,7 +11,8 @@
 
 /*
  * Paleta Octapod: manter igual a src/theme/cores.ts. Os valores do modo escuro estão logo abaixo.
- * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida) e aviso.
+ * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida), aviso,
+ * barra-* (barras, pontos e contornos sobre o card) e na-barra (letra dentro de uma barra).
  */
 @theme {
   --font-sans: "Sora", system-ui, sans-serif;
@@ -37,6 +38,12 @@
   --color-marcado: #0B1D33;
   --color-aviso: #973C00;
   --color-aviso-fundo: #FEF3C6;
+  --color-barra-receita: #187A4F;
+  --color-barra-despesa: #C93A3A;
+  --color-barra-investimento: #2563A8;
+  --color-barra-tinta: #6D4AFF;
+  --color-barra-prevista: #B9A8FF;
+  --color-na-barra: #FFFFFF;
 
   /* Cor só das letras (classes text-*): no modo escuro elas clareiam, e os fundos com letra branca, não. */
   --text-color-tinta: var(--color-tinta);
@@ -47,33 +54,44 @@
   --text-color-despesa-escura: var(--color-despesa-escura);
   --text-color-investimento: var(--color-investimento);
   --text-color-investimento-escuro: var(--color-investimento-escuro);
+
+  /* Contornos (classes border-*): acompanham as barras, para aparecer sobre o card também no modo escuro. */
+  --border-color-tinta: var(--color-barra-tinta);
+  --border-color-receita: var(--color-barra-receita);
+  --border-color-despesa: var(--color-barra-despesa);
 }
 
 /* Modo escuro. Quem põe data-tema no <html> é public/tema.js, ao abrir, e src/Utils/tema.ts, ao trocar. */
 [data-tema="escuro"] {
   color-scheme: dark;
 
-  --color-abismo: #0E1927;
-  --color-oceano: #0A121D;
-  --color-espuma: #1C2B3D;
-  --color-borda: #354A62;
-  --color-texto-suave: #A3B5C8;
+  --color-abismo: #1B3759;
+  --color-oceano: #152C4A;
+  --color-espuma: #315480;
+  --color-borda: #4A6B96;
+  --color-texto-suave: #C6D4E4;
   --color-receita: #1C8354;
   --color-investimento: #2F70BA;
-  --color-superficie: #131F2E;
+  --color-superficie: #24446C;
   --color-texto: #E9EFF6;
-  --color-marcado: #3B5169;
+  --color-marcado: #4D719D;
   --color-aviso: #F5C466;
   --color-aviso-fundo: #3D2F12;
+  --color-barra-receita: #3CC88A;
+  --color-barra-despesa: #F98585;
+  --color-barra-investimento: #72ABF0;
+  --color-barra-tinta: #A794FF;
+  --color-barra-prevista: #E2DBFF;
+  --color-na-barra: #0B1D33;
 
-  --text-color-tinta: #B9A8FF;
-  --text-color-tinta-escura: #B9A8FF;
-  --text-color-receita: #4ADE9A;
-  --text-color-receita-escura: #4ADE9A;
-  --text-color-despesa: #FF8A8A;
-  --text-color-despesa-escura: #FF8A8A;
-  --text-color-investimento: #7FB5F2;
-  --text-color-investimento-escuro: #7FB5F2;
+  --text-color-tinta: #D0C5FF;
+  --text-color-tinta-escura: #D0C5FF;
+  --text-color-receita: #5BE5A6;
+  --text-color-receita-escura: #5BE5A6;
+  --text-color-despesa: #FFB8B8;
+  --text-color-despesa-escura: #FFB8B8;
+  --text-color-investimento: #A6CEF9;
+  --text-color-investimento-escuro: #A6CEF9;
 }
 
 /* reset essencial */

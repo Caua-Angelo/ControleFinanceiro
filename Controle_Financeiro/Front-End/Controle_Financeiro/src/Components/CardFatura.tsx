@@ -153,7 +153,7 @@ export function CardFatura({
                   tick={<TickEixoMoeda />}
                 />
                 <Tooltip formatter={(valor) => formatarValor(Number(valor), { oculto })} cursor={{ fill: cores.borda }} contentStyle={{ borderRadius: 12, borderColor: cores.borda, backgroundColor: cores.superficie }} itemStyle={{ color: cores.texto }} />
-                <Bar dataKey="total" name="Fatura total" fill={cores.despesa} radius={[6, 6, 0, 0]} maxBarSize={36}>
+                <Bar dataKey="total" name="Fatura total" fill={cores["barra-despesa"]} radius={[6, 6, 0, 0]} maxBarSize={36}>
                   {historicoFaturas.map((item) => (
                     <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesFaturaSelecionado)} />
                   ))}

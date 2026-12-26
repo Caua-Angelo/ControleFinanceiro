@@ -91,8 +91,14 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta.texto, paleta.borda)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(["tinta", "receita", "despesa", "investimento"] as NomeCor[])("barra e contorno %s aparecem no card (3:1)", (cor) => {
+  const barras: NomeCor[] = ["barra-tinta", "barra-receita", "barra-despesa", "barra-investimento"];
+
+  it.each(barras)("%s, usada em barras e contornos, aparece no card (3:1)", (cor) => {
     expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(barras)("letra dentro da %s", (cor) => {
+    expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
   });
 
   const dias = { parado: paleta.superficie, "com o mouse em cima": paleta.espuma };

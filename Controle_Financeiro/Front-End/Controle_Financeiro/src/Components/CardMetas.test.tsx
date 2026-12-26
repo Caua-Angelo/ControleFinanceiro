@@ -72,7 +72,7 @@ describe("CardMetas", () => {
 
     const fone = await linha("Fone novo");
     expect(fone).toHaveTextContent("100%Concluída");
-    expect(within(fone).getByTestId("barra-meta")).toHaveClass("bg-receita");
+    expect(within(fone).getByTestId("barra-meta")).toHaveClass("bg-barra-receita");
     expect(screen.queryByRole("button", { name: /Guardar|Retirar/ })).not.toBeInTheDocument();
     // Sem sobra nenhuma, não há previsão para mostrar.
     expect(screen.getByTestId("card-metas")).not.toHaveTextContent("previstos");
