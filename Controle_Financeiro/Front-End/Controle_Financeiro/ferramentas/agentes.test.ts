@@ -1,0 +1,22 @@
+import { existsSync, readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { MINIMOS } from "./lighthouse/notas.ts";
+
+const raiz = "../../../";
+const regras = readFileSync(`${raiz}AGENTS.md`, "utf-8");
+
+it("o AGENTS.md traz as notas mínimas cobradas no CI", () => {
+  const { celular, computador } = MINIMOS;
+  expect(regras).toContain(`mínimo de ${celular.performance} no celular e ${computador.performance} no computador`);
+
+  const outras = [celular, computador].flatMap((notas) => [notas.accessibility, notas["best-practices"], notas.seo]);
+  expect(new Set(outras).size).toBe(1);
+  expect(regras).toContain(`| Lighthouse, acessibilidade, boas práticas e SEO | ${outras[0]} |`);
+});
+
+it("os arquivos e pastas citados no AGENTS.md existem", () => {
+  const citados = [...regras.matchAll(/`((?:Controle_Financeiro|\.github)\/[^`\s]+|README\.md)`/g)].map(([, caminho]) => caminho);
+
+  expect(citados.length).toBeGreaterThan(5);
+  expect(citados.filter((caminho) => !existsSync(raiz + caminho))).toEqual([]);
+});
