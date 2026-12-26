@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import toast from "react-hot-toast";
@@ -32,6 +32,7 @@ import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
 import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
+import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
@@ -136,13 +137,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
   const [parcelasProcessando, setParcelasProcessando] = useState<number[]>([]);
 
   const [showModal, setShowModal] = useState(false);
-
-  const modalEdicao = useRef<HTMLDivElement>(null);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    if (showModal) modalEdicao.current?.focus();
-  }, [showModal]);
 
   const [transacaoSelecionada, setTransacaoSelecionada] = useState<TransacaoResponse | null>(null);
 
@@ -410,6 +404,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
     setCompraParceladaSelecionada(null);
   }
+
+  const modalEdicao = useDialogo({ onFechar: fecharModalEditar, ocupado: loadingEditar, aberto: showModal });
 
   async function editarTransacao() {
     if (!descricaoEdit.trim() || valorEdit === "" || !dataEdit) {
@@ -1017,9 +1013,6 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             role="dialog"
             aria-modal="true"
             aria-label={compraParceladaSelecionada ? "Editar compra parcelada" : "Editar transação"}
-            onKeyDown={(evento) => {
-              if (evento.key === "Escape" && !loadingEditar) fecharModalEditar();
-            }}
             className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
           >
             <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
@@ -1152,9 +1145,11 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
                   {tipoEdit === 2 && (
                     <div className="mb-4">
-                      <label className="mb-2 block text-sm font-semibold text-texto-suave">Como você pagou?</label>
+                      <span id="forma-pagamento-edit" className="mb-2 block text-sm font-semibold text-texto-suave">
+                        Como você pagou?
+                      </span>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div role="group" aria-labelledby="forma-pagamento-edit" className="grid grid-cols-2 gap-3">
                         <button
                           type="button"
                           onClick={() => {

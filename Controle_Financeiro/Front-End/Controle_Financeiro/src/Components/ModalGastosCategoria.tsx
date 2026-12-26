@@ -34,12 +34,6 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
   return createPortal(
     <div
       data-testid="fundo-modal-gastos"
-      onMouseDown={(evento) => {
-        if (evento.target !== evento.currentTarget) return;
-        // Sem isto o navegador tira o foco de quem abriu o modal logo depois de ele voltar.
-        evento.preventDefault();
-        onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center bg-abismo/55 p-3 backdrop-blur-sm sm:p-6"
     >
       <div
@@ -75,7 +69,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
           </strong>
         </div>
 
-        {/* tabIndex: sem nada focável dentro, é o que deixa rolar a lista pelo teclado. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- sem nada focável dentro, é o que deixa rolar a lista pelo teclado. */}
         <ul tabIndex={0} aria-label={`Gastos em ${categoria}`} className="-mx-1 min-h-0 divide-y divide-borda overflow-y-auto px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta/30">
           {ordenados.map((gasto) => (
             <li key={gasto.chave} className="flex items-center justify-between gap-4 py-3 text-sm">

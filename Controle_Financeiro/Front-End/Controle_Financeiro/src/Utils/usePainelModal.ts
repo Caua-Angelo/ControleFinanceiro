@@ -4,7 +4,7 @@ const FOCAVEIS = 'a[href], button:not([disabled]), input:not([disabled]), select
 
 /**
  * Comportamento de um modal enquanto ele está montado: o foco vai para o botão de fechar, fica preso no painel e volta
- * para quem abriu; Esc fecha; a página atrás não rola.
+ * para quem abriu; Esc e clique no fundo (o elemento em volta do painel) fecham; a página atrás não rola.
  */
 export function usePainelModal(onFechar: () => void) {
   const painelRef = useRef<HTMLDivElement>(null);
@@ -49,9 +49,18 @@ export function usePainelModal(onFechar: () => void) {
       }
     };
 
+    const aoClicar = (evento: MouseEvent) => {
+      if (!painelRef.current || evento.target !== painelRef.current.parentElement) return;
+      // Sem isto o navegador tira o foco de quem abriu o modal logo depois de ele voltar.
+      evento.preventDefault();
+      onFecharRef.current();
+    };
+
     document.addEventListener("keydown", aoTeclar);
+    document.addEventListener("mousedown", aoClicar);
     return () => {
       document.removeEventListener("keydown", aoTeclar);
+      document.removeEventListener("mousedown", aoClicar);
       document.body.style.overflow = overflowAnterior;
       quemAbriu?.focus?.();
     };

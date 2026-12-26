@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -10,6 +10,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { lerLimite, lerPercentual, limiteEmReais, type ReceitaDosLimites } from "../Utils/orcamento";
+import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 type Unidade = "%" | "R$";
@@ -36,18 +37,13 @@ interface ModalLimitesProps {
 
 /** Janela "Definir limites": o total de gastos e cada categoria de despesa, em % da receita ou em reais. */
 export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou }: ModalLimitesProps) {
-  const dialogo = useRef<HTMLDivElement>(null);
   const [salvando, setSalvando] = useState(false);
+  const dialogo = useDialogo({ onFechar, ocupado: salvando });
   const [campos, setCampos] = useState<Record<number, Campo>>(() =>
     Object.fromEntries(limites.map((limite) => [limite.categoriaId ?? TOTAL, campoDo(limite)])),
   );
 
   const deDespesa = categorias.filter((categoria) => categoria.finalidade === Finalidade.Despesa);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    dialogo.current?.focus();
-  }, []);
 
   async function salvar() {
     const novos: Orcamento[] = [];
@@ -93,9 +89,6 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       role="dialog"
       aria-modal="true"
       aria-label="Limites por mês"
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !salvando) onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form

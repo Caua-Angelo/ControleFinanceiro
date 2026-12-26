@@ -121,7 +121,7 @@ describe("ModalNovaTransacao", () => {
     await user.type(dentro.getByLabelText("Valor total"), "3200");
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
-    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await user.click(within(dentro.getByRole("group", { name: "Como você pagou?" })).getByRole("button", { name: "Cartão de crédito" }));
     await dentro.findByRole("option", { name: "Nubank" });
     await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
     await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");

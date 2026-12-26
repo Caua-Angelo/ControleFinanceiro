@@ -36,3 +36,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Reprova o PR se uma nota ficar abaixo dos mínimos de ferramentas/lighthouse/notas.ts.
+      - name: Lighthouse
+        run: npm run lighthouse

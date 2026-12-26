@@ -63,8 +63,11 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
-            <label className="block text-sm text-texto mb-1">Email</label>
+            <label htmlFor="email" className="block text-sm text-texto mb-1">
+              Email
+            </label>
             <input
+              id="email"
               type="email"
               placeholder="Email"
               value={email}
@@ -76,8 +79,11 @@ export function LoginPage() {
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-texto mb-1">Senha</label>
+            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+              Senha
+            </label>
             <input
+              id="senha"
               type="password"
               placeholder="••••••••"
               value={password}

@@ -32,6 +32,19 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Esqueci minha senha" })).toHaveClass("min-h-6");
   });
 
+  it("clicar no nome do campo leva o cursor para ele", async () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    for (const nome of ["Email", "Senha"]) {
+      await userEvent.click(screen.getByText(nome));
+      expect(screen.getByLabelText(nome)).toHaveFocus();
+    }
+  });
+
   it("mostra a frase no computador e os tentáculos como enfeite, atrás do formulário", () => {
     render(
       <MemoryRouter>

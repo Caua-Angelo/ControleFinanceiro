@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 
@@ -6,6 +6,7 @@ import { consultarCategoria } from "../Services/CategoriaService";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { montarRelatorio, nomeDoPeriodo, periodosDoRelatorio, type DadosDoResumo, type Relatorio } from "../Utils/relatorio";
+import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
@@ -23,7 +24,6 @@ interface ModalExportarProps extends DadosDoResumo {
 /** Escolhe mês ou ano e baixa os lançamentos em Excel ou PDF. O arquivo é montado no navegador. */
 export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCompletos, onFechar }: ModalExportarProps) {
   const { oculto } = useValoresVisiveis();
-  const dialogo = useRef<HTMLDivElement>(null);
   const dados = useMemo(() => ({ transacoes, compras, cartoes }), [transacoes, compras, cartoes]);
   const { meses, anos } = useMemo(() => periodosDoRelatorio(dados), [dados]);
 
@@ -33,11 +33,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
   const [ano, setAno] = useState(() => mes.slice(0, 4));
   const [formato, setFormato] = useState<Formato>("excel");
   const [gerando, setGerando] = useState(false);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    dialogo.current?.focus();
-  }, []);
+  const dialogo = useDialogo({ onFechar, ocupado: gerando });
 
   async function baixar() {
     try {
@@ -66,9 +62,6 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
       role="dialog"
       aria-modal="true"
       aria-label="Exportar lançamentos"
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !gerando) onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">

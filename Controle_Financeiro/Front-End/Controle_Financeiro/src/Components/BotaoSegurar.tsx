@@ -22,7 +22,7 @@ export function BotaoSegurar({ aoSegurar, pergunta, disabled }: BotaoSegurarProp
   }
 
   return (
-    <span className="inline-flex" onClick={aoClicar}>
+    <span role="presentation" className="inline-flex" onClick={aoClicar}>
       <HoldButton
         size="sm"
         radius={8}

@@ -398,6 +398,13 @@ describe("GestaoTransacoes: fechar o modal de edição", () => {
     expect(atualizarCompraParcelada).not.toHaveBeenCalled();
   });
 
+  it("a pergunta da forma de pagamento dá nome ao grupo de botões", async () => {
+    await abrirEdicao("normais", "Editar");
+
+    const grupo = screen.getByRole("group", { name: "Como você pagou?" });
+    expect(within(grupo).getByRole("button", { name: "Cartão de crédito" })).toBeInTheDocument();
+  });
+
   it("não fecha enquanto a edição está sendo salva", async () => {
     let responder = () => {};
     vi.mocked(alterarTransacao).mockReturnValue(new Promise((resolve) => (responder = () => resolve(undefined as never))));

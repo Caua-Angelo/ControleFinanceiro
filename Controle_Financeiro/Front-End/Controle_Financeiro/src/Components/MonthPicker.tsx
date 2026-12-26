@@ -244,13 +244,18 @@ export function MonthPicker({
         <button
           type="button"
           aria-label="Próximo mês"
-          aria-description={dicaProximo}
+          aria-describedby={dicaProximo && `${painelId}-dica-proximo`}
           onClick={() => proximoMes && proximoHabilitado && onChange(proximoMes)}
           disabled={!proximoHabilitado}
           className={classeSeta}
         >
           <span aria-hidden="true">›</span>
         </button>
+        {dicaProximo && (
+          <span id={`${painelId}-dica-proximo`} hidden>
+            {dicaProximo}
+          </span>
+        )}
       </span>
     </div>
   );

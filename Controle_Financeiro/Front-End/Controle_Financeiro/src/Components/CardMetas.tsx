@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -10,6 +10,7 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
 import { lerLimite } from "../Utils/orcamento";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { useCores } from "../theme/useCores";
 
@@ -367,12 +368,7 @@ interface ModalProps {
 }
 
 function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
-  const dialogo = useRef<HTMLDivElement>(null);
-
-  // Com o foco dentro do modal, o Esc funciona logo ao abrir.
-  useEffect(() => {
-    dialogo.current?.focus();
-  }, []);
+  const dialogo = useDialogo({ onFechar, ocupado });
 
   return createPortal(
     <div
@@ -381,9 +377,6 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !ocupado) onFechar();
-      }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form

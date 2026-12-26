@@ -99,7 +99,7 @@ export function MiniEvolucao({ dados, selecionado, periodo, onPeriodo, onEscolhe
 
       {mes && (
         <>
-          <div onPointerUp={escolher} onPointerCancel={() => marcar(null)} onPointerLeave={() => marcar(null)} onKeyDown={escolher}>
+          <div role="presentation" onPointerUp={escolher} onPointerCancel={() => marcar(null)} onPointerLeave={() => marcar(null)} onKeyDown={escolher}>
             <ActivityRibbon
               label={`Gastos de ${dayjs(`${mes.chave}-01`).locale("pt-br").format("MMMM [de] YYYY")}`}
               unit=""
