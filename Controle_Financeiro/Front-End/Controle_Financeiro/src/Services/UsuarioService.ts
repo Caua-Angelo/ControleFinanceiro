@@ -1,5 +1,6 @@
 import type { Tema } from "../Utils/tema";
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 
 export interface UsuarioUpdateRequest {
   nome: string;
@@ -17,9 +18,8 @@ export interface UsuarioLogadoResponse {
   tema?: Tema | null;
 }
 
-export async function getUsuarioLogado() {
-  const response = await api.get("/usuarios/me");
-  return response.data as UsuarioLogadoResponse;
+export function getUsuarioLogado() {
+  return reaproveitar("/usuarios/me", async () => (await api.get<UsuarioLogadoResponse>("/usuarios/me")).data);
 }
 
 export async function atualizarUsuario(data: UsuarioUpdateRequest) {

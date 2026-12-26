@@ -1,5 +1,6 @@
 
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 
 export interface CartaoRequest {
   nome: string;
@@ -21,9 +22,8 @@ export async function criarCartao(data: CartaoRequest) {
   return response.data;
 }
 
-export async function consultarCartoes(): Promise<CartaoResponse[]> {
-  const response = await api.get("/Cartao");
-  return response.data;
+export function consultarCartoes(): Promise<CartaoResponse[]> {
+  return reaproveitar("/Cartao", async () => (await api.get<CartaoResponse[]>("/Cartao")).data);
 }
 
 export async function consultarCartao(id: number): Promise<CartaoResponse> {

@@ -1,6 +1,7 @@
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { TipoTransacao } from "../Types/TipoTransacao";
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 
 
 export interface TransacaoRequest {
@@ -12,9 +13,8 @@ export interface TransacaoRequest {
   cartaoId?: number | null;
 }
 
-export async function listarTransacoes(params?: { usuarioId?: number; categoriaId?: number }) {
-  const response = await api.get("/transacoes", { params });
-  return response.data as TransacaoResponse[];
+export function listarTransacoes() {
+  return reaproveitar("/transacoes", async () => (await api.get<TransacaoResponse[]>("/transacoes")).data);
 }
 
 export async function consultarTransacaoPorId(id: number) {

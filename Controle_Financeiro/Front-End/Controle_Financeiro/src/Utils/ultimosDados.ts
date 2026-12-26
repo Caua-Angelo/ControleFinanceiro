@@ -52,10 +52,10 @@ export function lerUltimosDados<P extends ParteGuardada>(parte: P): Copia<P> | n
  * Guarda uma resposta completa. `conta` é a que estava aberta quando a busca começou: se a pessoa saiu
  * ou trocou de conta enquanto a resposta vinha, nada é guardado.
  */
-export function guardarUltimosDados<P extends ParteGuardada>(parte: P, dados: Partes[P], conta: string | null) {
+export function guardarUltimosDados<P extends ParteGuardada>(parte: P, dados: Partes[P], conta: string | null, quando = Date.now()) {
   try {
     if (!conta || conta !== contaAberta()) return;
-    localStorage.setItem(chaveDa(parte), JSON.stringify({ formato: FORMATO, conta, quando: Date.now(), ...dados }));
+    localStorage.setItem(chaveDa(parte), JSON.stringify({ formato: FORMATO, conta, quando, ...dados }));
   } catch {
     // Não coube. A cópia anterior ficaria cada vez mais velha, então ela também sai.
     apagar(parte);

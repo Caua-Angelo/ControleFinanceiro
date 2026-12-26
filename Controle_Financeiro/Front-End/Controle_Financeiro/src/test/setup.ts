@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { descartarRespostas } from "../Services/respostasRecentes";
 
 // O jsdom não implementa ResizeObserver, usado pelo ResponsiveContainer do Recharts.
 class ResizeObserverStub {
@@ -38,5 +39,6 @@ HTMLCanvasElement.prototype.getContext = () => null;
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  descartarRespostas();
   delete document.documentElement.dataset.tema;
 });

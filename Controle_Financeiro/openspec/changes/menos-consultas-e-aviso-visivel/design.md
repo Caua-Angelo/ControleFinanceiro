@@ -6,7 +6,7 @@
 2. **Qualquer gravação descarta tudo.** O descarte fica no `ApiService`, para todo POST, PUT, PATCH e DELETE, quando ele começa e quando termina, com sucesso ou erro. É mais simples e seguro do que decidir o que cada gravação afeta. Uma leitura que começou antes do descarte não é guardada.
 3. **Só respostas com sucesso são guardadas.** Depois de uma falha, a próxima tela tenta de novo.
 4. **Consultas iguais ao mesmo tempo viram uma só.**
-5. **Importar extrato sempre busca de novo.** Ele compara com o que já existe para não lançar repetido, então não pode usar uma lista de 1 minuto atrás.
+5. **Importar extrato e conferir a confirmação do e-mail sempre buscam de novo.** O extrato compara com o que já existe para não lançar repetido, então não pode usar uma lista de 1 minuto atrás. O e-mail é confirmado em outra aba ou aparelho, e a janela espera por isso.
 6. **A versão da API e as recorrentes ficam de fora.** A lista de recorrentes depende de a API ter lançado as vencidas.
 7. **Apagar junto com a sessão.** `limparSessao` descarta a memória, e a resposta guardada leva a conta que a pediu.
 8. **A hora dos dados é a da resposta,** e não a da reutilização, para "Dados de 26/12 às 14:30" continuar verdadeiro.

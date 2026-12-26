@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { consultarCategoria } from "../Services/CategoriaService";
+import { horaDosDados } from "../Services/respostasRecentes";
 import { listarOrcamentos, type Orcamento } from "../Services/OrcamentoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { contaAberta } from "./token";
@@ -41,7 +42,7 @@ export function useLimites(): Limites {
       else console.error(categoriasResultado.reason);
       if (limitesResultado.status === "fulfilled" && categoriasResultado.status === "fulfilled") {
         setBusca("pronto");
-        guardarUltimosDados("limites", { limites: limitesResultado.value, categorias: categoriasResultado.value }, conta);
+        guardarUltimosDados("limites", { limites: limitesResultado.value, categorias: categoriasResultado.value }, conta, horaDosDados(limitesResultado.value, categoriasResultado.value));
       } else setBusca("falhou");
     });
     return () => {

@@ -860,7 +860,8 @@ describe("Resumo com os últimos dados", () => {
     await vi.waitFor(() => expect(despesas()).toBe("R$ 3.010,15"));
     expect(screen.getByRole("listitem", { name: "Praia" })).toBeInTheDocument();
     expect(screen.queryByRole("listitem", { name: "Casa" })).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    // O aviso completa 1 segundo na tela.
+    await vi.waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement(), 3000);
 
     // A resposta nova é a que fica guardada.
     cleanup();
@@ -896,7 +897,7 @@ describe("Resumo com os últimos dados", () => {
     abrir();
     pendentes.forEach(({ falhar }) => falhar(new Error("fora do ar")));
 
-    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de 20/12 às 12:00"));
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de 20/12 às 12:00"), 3000);
     expect(despesas()).toBe("R$ 3.710,15");
     expect(screen.getByRole("listitem", { name: "Casa" })).toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "Viagem" })).toBeInTheDocument();
@@ -916,7 +917,7 @@ describe("Resumo com os últimos dados", () => {
     vi.mocked(listarTransacoes).mockResolvedValueOnce([]);
     vi.mocked(consultarCartoes).mockRejectedValueOnce(new Error("fora do ar"));
     abrir();
-    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de"));
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de"), 3000);
     vi.mocked(console.error).mockRestore();
     cleanup();
 

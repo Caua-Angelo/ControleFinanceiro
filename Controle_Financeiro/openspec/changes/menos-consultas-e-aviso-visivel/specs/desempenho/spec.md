@@ -22,6 +22,10 @@ Ao trocar de tela, o site SHALL reaproveitar as respostas da API com menos de 1 
 - **WHEN** a pessoa abre a importação de extrato
 - **THEN** o site busca os lançamentos de novo, para reconhecer os repetidos
 
+#### Scenario: E-mail confirmado em outro aparelho
+- **WHEN** a pessoa confirma o e-mail pelo celular e clica em "Já confirmei" no computador
+- **THEN** o site confere com a API na hora
+
 #### Scenario: Depois de uma falha
 - **GIVEN** uma consulta falhou
 - **WHEN** a pessoa troca de tela

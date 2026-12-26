@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
 import { AxiosError, AxiosHeaders } from "axios";
 import { api, ehRotaPublicaDeAuth } from "./ApiService";
+import { reaproveitar, temRespostaRecente } from "./respostasRecentes";
 import { lerEmailPendente } from "../Utils/emailPendente";
 import { erroDaApi } from "../test/erroDaApi";
-import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
+import { chavesGuardadas, entrarComDadosGuardados, entrarNaConta } from "../test/sessao";
 
 function jwtVencido(): string {
   const payload = btoa(JSON.stringify({ exp: 1 })).replace(/=+$/, "");
@@ -117,5 +118,54 @@ describe("ApiService: fim da sessão", () => {
 
     expect(adapter).not.toHaveBeenCalled();
     expect(chavesGuardadas()).toEqual([]);
+  });
+});
+
+describe("ApiService: respostas recentes", () => {
+  const responder = async (config: InternalAxiosRequestConfig) => ({ data: {}, status: 200, statusText: "", headers: {}, config });
+  const guardarMetas = () => reaproveitar("/metas", async () => []);
+
+  beforeEach(async () => {
+    entrarNaConta("1");
+    await guardarMetas();
+  });
+
+  it("uma leitura não descarta nada", async () => {
+    await api.get("/transacoes", { adapter: responder });
+
+    expect(temRespostaRecente("/metas")).toBe(true);
+  });
+
+  it.each(["post", "put", "patch", "delete"])("um %s descarta tudo, inclusive o que chegou enquanto ele era gravado", async (method) => {
+    await api.request({
+      url: "/transacoes/1",
+      method,
+      adapter: async (config) => {
+        expect(temRespostaRecente("/metas")).toBe(false);
+        await guardarMetas();
+        return responder(config);
+      },
+    });
+
+    expect(temRespostaRecente("/metas")).toBe(false);
+  });
+
+  it("uma gravação que falha também descarta", async () => {
+    const adapter = async (config: InternalAxiosRequestConfig) => {
+      await guardarMetas();
+      throw new AxiosError("caiu a conexão", "ERR_NETWORK", config);
+    };
+    await expect(api.post("/transacoes", {}, { adapter })).rejects.toBeInstanceOf(AxiosError);
+
+    expect(temRespostaRecente("/metas")).toBe(false);
+  });
+
+  it("um pedido parado por falta de e-mail confirmado não segura os próximos", async () => {
+    const consultar = () =>
+      reaproveitar("/transacoes", () => api.get("/transacoes", { adapter: async () => Promise.reject(erroDaApi(403, "Confirme.", { codigo: "EMAIL_NAO_CONFIRMADO" })) }));
+    void consultar();
+    await vi.waitFor(() => expect(lerEmailPendente()).toBe(true));
+
+    expect(await reaproveitar("/transacoes", async () => ["agora"])).toEqual(["agora"]);
   });
 });

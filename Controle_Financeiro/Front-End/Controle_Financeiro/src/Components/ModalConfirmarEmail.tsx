@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Marca } from "./Marca";
 import { TelaCentral } from "./TelaCentral";
 import { enviarConfirmacao, logout } from "../Services/AuthService";
+import { descartarRespostas } from "../Services/respostasRecentes";
 import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -23,9 +24,13 @@ export function ModalConfirmarEmail() {
 
   /** Devolve se o e-mail já foi confirmado. Consultas ao mesmo tempo (volta à aba e clique) viram uma só. */
   const conferir = useCallback(async () => {
-    consulta.current ??= getUsuarioLogado().finally(() => {
-      consulta.current = null;
-    });
+    if (!consulta.current) {
+      // O e-mail é confirmado em outra aba ou aparelho, então vale só a resposta de agora.
+      descartarRespostas();
+      consulta.current = getUsuarioLogado().finally(() => {
+        consulta.current = null;
+      });
+    }
     const usuario = await consulta.current;
     setEmail(usuario.email);
     if (usuario.emailConfirmado) definirEmailPendente(false);
