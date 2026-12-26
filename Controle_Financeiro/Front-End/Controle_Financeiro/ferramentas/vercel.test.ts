@@ -15,7 +15,8 @@ const cache = (caminho: string) =>
     .find((cabecalho) => cabecalho.key === "Cache-Control")?.value;
 
 it("guarda no navegador só os arquivos com hash no nome", () => {
-  expect(cache("/assets/index-BVL9aX9n.js")).toBe("public, max-age=31536000, immutable");
+  // Uma semana, e não um ano: a Vercel manda o mesmo cabeçalho no 404 de um arquivo antigo, que poderia voltar ao desfazer uma publicação.
+  expect(cache("/assets/index-BVL9aX9n.js")).toBe("public, max-age=604800");
   // Estes mudam sem mudar de nome: continuam conferidos a cada visita.
   for (const caminho of ["/", "/login", "/index.html", "/favicon.svg", "/versao.json"]) expect(cache(caminho)).toBeUndefined();
 });

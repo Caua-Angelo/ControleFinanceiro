@@ -26,13 +26,13 @@
 7. **Permissão guardada por 2 horas.** É o máximo que o Chrome aceita. Vale só para o endereço já permitido.
 8. **`public/tema.js` continua sendo a fonte.** No build, um plugin coloca o conteúdo na página e calcula o hash do mesmo texto. Os testes atuais continuam lendo o arquivo.
 9. **Hash, e não `'unsafe-inline'`, para scripts.** Um script injetado continua bloqueado.
-10. **`/assets` com `max-age=31536000, immutable`, e fora do redirecionamento para o `index.html`.** Hoje um arquivo que não existe mais devolve a página do site; guardada por um ano, ela ficaria no lugar do arquivo.
+10. **`/assets` guardado por 7 dias (`max-age=604800`), e fora do redirecionamento para o `index.html`.** Hoje um arquivo que não existe mais devolve a página do site; guardada, ela ficaria no lugar do arquivo. O prazo seria de um ano, mas em produção a Vercel mandou o mesmo cabeçalho no 404: se uma publicação fosse desfeita, quem recebeu o 404 ficaria sem o arquivo por um ano.
 
 ## Risks / Trade-offs
 
 - [Outro serviço grátis no Render gasta as horas e tudo para até o mês seguinte] → conferir a conta antes de rodar o script.
 - [Supabase ou o agendador para] → a API volta a dormir, como hoje, e liga mais rápido.
-- [Resposta 404 de `/assets` também ser guardada] → conferir na prévia da Vercel antes do merge. Se acontecer, usar um prazo menor em vez de `immutable`.
+- [Resposta 404 de `/assets` também ser guardada] → aconteceu. A prévia da Vercel pede login e só deu para ver em produção; o prazo caiu para 7 dias.
 - [Mudar os endereços permitidos na API demora até 2 horas para valer em quem já abriu o site] → aceito, porque o endereço raramente muda.
 - [Hash errado bloqueia o script do tema] → teste que calcula o hash do script na página montada, e o Lighthouse do CI abre o build real.
 
@@ -44,3 +44,9 @@
 4. Conferir as execuções e abrir o site depois de mais de 15 minutos parado.
 
 Para voltar atrás: rodar o comando de desligar do script e reverter o PR.
+
+## Resultado das medidas
+
+- API ligar, sem contar os dados: de 15,0 s para 9,9 s, na mesma simulação da proposta.
+- Login na tela: 0,88 s na primeira visita e 0,67 s nas seguintes, com 200 ms por resposta.
+- Lighthouse do CI: 95 ou mais em desempenho no celular nas telas lidas do registro (login, Visão geral, Transações e Análise).

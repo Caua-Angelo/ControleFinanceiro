@@ -13,10 +13,10 @@ Caminhos do site a partir de `Front-End/Controle_Financeiro/`; da API, a partir 
 
 - [x] 2.1 Colocar o script do tema na página e o hash na política de conteúdo. Verificação: `ferramentas/temaNaPagina.test.ts` e `ferramentas/politicaDeConteudo.test.ts`.
 - [x] 2.2 Adiantar a fonte. Verificação: `ferramentas/adiantarFonte.test.ts`.
-- [x] 2.3 Guardar os arquivos de `/assets` e tirá-los do redirecionamento. Verificação: `ferramentas/vercel.test.ts`; como complemento, conferir na prévia da Vercel um arquivo que existe e um que não existe.
+- [x] 2.3 Guardar os arquivos de `/assets` e tirá-los do redirecionamento. Verificação: `ferramentas/vercel.test.ts`; como complemento, conferir em produção um arquivo que existe e um que não existe.
 
 ## 3. Conferência geral
 
-- [ ] 3.1 Rodar testes, lint, build e Lighthouse, sem baixar nenhuma nota. Passar o WAVE no login e na Visão geral, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.
-- [ ] 3.2 Repetir as medidas da proposta e anotar o resultado.
+- [x] 3.1 Rodar testes, lint, build e Lighthouse, sem baixar nenhuma nota. Passar o WAVE no login e na Visão geral, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.
+- [x] 3.2 Repetir as medidas da proposta e anotar o resultado.
 - [ ] 3.3 Depois da publicação, conferir `/api/saude`, o Cauã rodar o script e conferir que a API não dorme.
