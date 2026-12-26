@@ -78,6 +78,8 @@ describe("FaixaTotais", () => {
     const barras = within(screen.getByTestId("historico-receitas")).getAllByRole("listitem");
     expect(barras.map((barra) => barra.style.height)).toEqual(["50%", "100%", "100%"]);
     expect(barras[2]).toHaveClass("bg-texto");
+    // Parágrafo grande e em negrito parece título para o WAVE.
+    expect(screen.getByTestId("valor-receitas").tagName).toBe("DIV");
     const ultima = within(barras[2]).getByRole("img", { name: /^dez: R\$\s6\.200,00$/ });
     expect(ultima).toHaveAttribute("title", ultima.getAttribute("aria-label"));
     // Sem texto dentro da barra, para o WAVE não acusar contraste baixo.

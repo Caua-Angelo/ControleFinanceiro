@@ -175,9 +175,9 @@ function Total({ id, valor, historico, carregando }: { id: IdTotal; valor: numbe
             <span className={`size-2.5 rounded-xs ${estilo.forte}`} aria-hidden="true" />
             {estilo.rotulo}
           </p>
-          <p data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
+          <div data-testid={`valor-${id}`} className={`whitespace-nowrap tabular-nums text-xl font-bold tracking-tight 2xl:text-2xl ${estilo.texto}`}>
             <ValorAnimado valor={valor} oculto={oculto} />
-          </p>
+          </div>
         </div>
         {carregando && <div aria-hidden="true" className="h-11 w-24 rounded-md bg-espuma" />}
         {historico.length > 0 && (
