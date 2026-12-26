@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RedefinirSenhaPage } from "./RedefinirSenhaPage";
+import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
 import { redefinirSenha } from "../Services/AuthService";
 
 vi.mock("../Services/AuthService", () => ({ redefinirSenha: vi.fn() }));
@@ -77,7 +78,7 @@ describe("RedefinirSenhaPage", () => {
   });
 
   it("sucesso troca a senha, apaga a sessão salva e vai para o login com a mensagem", async () => {
-    localStorage.setItem("token", "sessao-antiga");
+    entrarComDadosGuardados();
     redefinir.mockResolvedValue();
     renderizar("#token=abc123");
 
@@ -86,6 +87,7 @@ describe("RedefinirSenhaPage", () => {
     expect(redefinir).toHaveBeenCalledWith("abc123", "senhaNova123");
     expect(await screen.findByText("login: Senha alterada. Entre com a nova senha.")).toBeInTheDocument();
     expect(localStorage.getItem("token")).toBeNull();
+    expect(chavesGuardadas()).toEqual([]);
   });
 
   it("link expirado mostra a mensagem da API e o botão de pedir outro", async () => {

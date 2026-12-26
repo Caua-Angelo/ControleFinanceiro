@@ -21,6 +21,7 @@ import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
 import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Pagina } from "../Components/Pagina";
+import { AvisoDeAtualizacao } from "../Components/AvisoDeAtualizacao";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
 import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { ModalEvolucao } from "../Components/ModalEvolucao";
@@ -92,14 +93,16 @@ export default function RelatorioFinanceiro() {
   const abrirParceladas = () => setParametros({ aba: "transacoes", lista: "parceladas" });
 
   // Uma cópia só dos dados para todas as abas: depois de criar, editar ou excluir, a lista e os totais mudam juntos.
-  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, recarregar, atualizar } = useLancamentos();
-  // Só até a primeira resposta: as buscas seguintes não escondem o que já está na tela.
-  const loading = versao === 0;
+  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar } = useLancamentos();
+  // Só na primeira visita, até a resposta. Depois, a tela abre com os últimos dados e as buscas não escondem o que já está nela.
+  const loading = telaCompleta === null;
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral.
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const [limitesAbertos, setLimitesAbertos] = useState(false);
   const limites = useLimites();
+  // As categorias valem mesmo se os limites falharem.
+  const estadoDasCategorias = limites.categorias.length > 0 ? "pronto" : limites.estado;
   const [mesesDaAnalise, setMesesDaAnalise] = useState<MesesDaAnalise>(6);
   const [exportarAberto, setExportarAberto] = useState(false);
 
@@ -382,8 +385,9 @@ export default function RelatorioFinanceiro() {
   );
 
   return (
-    <Pagina className="text-texto">
+    <Pagina className="relative text-texto">
       <h1 className="sr-only text-white">Resumo financeiro</h1>
+      <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
       {/* Barra de abas e filtros */}
       <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
@@ -453,9 +457,10 @@ export default function RelatorioFinanceiro() {
                 mes={mesSelecionado}
                 historico={historicoDosTotais}
                 filtrado={tipoSelecionado !== "todos"}
-                carregando={dadosCompletos === null || limites.estado === "carregando"}
+                carregando={loading || limites.estado === "carregando"}
+                atualizando={atualizando || (limites.estado === "pronto" && !limites.atualizados)}
                 limite={limiteDoMes}
-                onDefinirLimites={limites.estado === "pronto" ? () => setLimitesAbertos(true) : undefined}
+                onDefinirLimites={limites.atualizados ? () => setLimitesAbertos(true) : undefined}
                 onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
                 onImposto={() => navigate("/imposto-de-renda")}
               />
@@ -492,6 +497,7 @@ export default function RelatorioFinanceiro() {
                     limites={limites.limites}
                     categorias={limites.categorias}
                     estado={limites.estado}
+                    atualizados={limites.atualizados}
                     onDefinir={() => setLimitesAbertos(true)}
                   />
                 </Entrada>
@@ -510,10 +516,10 @@ export default function RelatorioFinanceiro() {
                   />
                 </Entrada>
                 <Entrada>
-                  <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} />
+                  <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} categorias={limites.categorias} estadoDasCategorias={estadoDasCategorias} />
                 </Entrada>
                 <Entrada>
-                  <CardMetas sobraDe={sobraDe} dadosCompletos={dadosCompletos} />
+                  <CardMetas sobraDe={sobraDe} dadosCompletos={telaCompleta} />
                 </Entrada>
               </div>
             </div>
@@ -531,6 +537,7 @@ export default function RelatorioFinanceiro() {
               comprasParceladas={comprasParceladas}
               cartoes={cartoes}
               categorias={limites.categorias}
+              carregando={loading}
               versao={versao}
               onAlterou={recarregar}
             />
@@ -558,7 +565,15 @@ export default function RelatorioFinanceiro() {
 
         {aba === "analise" && loading && <p className="min-h-screen text-sm text-white">Carregando...</p>}
         {aba === "analise" && !loading && (
-          <AnaliseGastos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} meses={mesesDaAnalise} dadosCompletos={dadosCompletos === true} />
+          <AnaliseGastos
+            transacoes={transacoes}
+            compras={comprasParceladas}
+            cartoes={cartoes}
+            meses={mesesDaAnalise}
+            dadosCompletos={telaCompleta === true}
+            categorias={limites.categorias}
+            estadoDasCategorias={estadoDasCategorias}
+          />
         )}
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}

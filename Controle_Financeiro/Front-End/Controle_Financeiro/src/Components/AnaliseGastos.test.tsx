@@ -2,13 +2,10 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { consultarCategoria } from "../Services/CategoriaService";
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { AnaliseGastos } from "./AnaliseGastos";
-
-vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 
 const NOMES = ["Mercado", "Lazer", "Saúde", "Transporte", "Pets", "Viagens", "Educação", "Moradia"];
 const base = { usuarioId: 1, usuarioNome: "Teste", categoriaDescricao: "Categoria" };
@@ -25,14 +22,15 @@ const TRES_MESES = [
   aporte("2026-11", 600),
 ];
 
+const CATEGORIAS = NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalidade: Finalidade.Despesa }));
+
 const card = async (titulo: string) => (await screen.findByRole("heading", { level: 2, name: titulo })).closest("section")!;
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
 const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true) =>
-  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={[]} meses={3} dadosCompletos={dadosCompletos} />);
+  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={[]} meses={3} dadosCompletos={dadosCompletos} categorias={CATEGORIAS} estadoDasCategorias="pronto" />);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 25, 12) });
-  vi.mocked(consultarCategoria).mockResolvedValue(NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalidade: Finalidade.Despesa })));
 });
 afterEach(() => {
   act(() => definirValoresVisiveis(true));

@@ -25,6 +25,8 @@ interface FaixaTotaisProps {
   filtrado?: boolean;
   /** Antes de os dados chegarem, guarda o lugar da barra, do histórico e dos botões, para a tela não pular. */
   carregando?: boolean;
+  /** Com os dados da última visita na tela, os botões que esperam a API aparecem desligados. */
+  atualizando?: boolean;
   /** Limite do total de gastos do mês; nulo quando não foi definido ou não se aplica. */
   limite?: LimiteDoTotal | null;
   /** Abre a janela de limites; sem ele, o botão não aparece. */
@@ -220,6 +222,7 @@ export function FaixaTotais({
   historico = [],
   filtrado = false,
   carregando = false,
+  atualizando = false,
   limite = null,
   onDefinirLimites,
   onExportar,
@@ -229,6 +232,7 @@ export function FaixaTotais({
   const comBarra = !carregando && receitas > 0 && !filtrado;
   const meses = carregando ? [] : historico;
   const passou = Math.round(-saldo * 100) / 100;
+  const esperandoApi = carregando || atualizando;
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
 
   return (
@@ -242,10 +246,10 @@ export function FaixaTotais({
             {comBarra ? `${lancamentos}. Para onde foi o que entrou:` : lancamentos}
           </p>
         </div>
-        {(carregando || onDefinirLimites || onExportar || onImposto) && (
+        {(esperandoApi || onDefinirLimites || onExportar || onImposto) && (
           <div className="flex flex-wrap gap-2">
-            {(carregando || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
-            {(carregando || onExportar) && <Button label="Exportar" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
+            {(esperandoApi || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
+            {(esperandoApi || onExportar) && <Button label="Exportar" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
             {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
           </div>
         )}

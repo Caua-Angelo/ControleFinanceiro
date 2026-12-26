@@ -19,6 +19,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarExcel } from "../Utils/exportarExcel";
 import { formatarValor } from "../Utils/formatarValor";
+import { entrarNaConta } from "../test/sessao";
 import { esperarGraficos, escolherTipo, segurar } from "../test/interacoes";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
@@ -364,9 +365,8 @@ describe("Resumo com abas", () => {
   });
 
   it("o orçamento segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {
-    // Duas consultas ao abrir a tela: os gastos por categoria e os limites.
     const categorias = [{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }];
-    vi.mocked(consultarCategoria).mockResolvedValueOnce(categorias).mockResolvedValueOnce(categorias);
+    vi.mocked(consultarCategoria).mockResolvedValueOnce(categorias);
     vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: 1, valor: 5000, percentual: null }]);
     const user = await renderizar();
     const casa = await screen.findByRole("listitem", { name: "Casa" });
@@ -783,5 +783,156 @@ describe("Aba Transações com os dados da página", () => {
     expect(await within(screen.getByLabelText("Categoria")).findByRole("option", { name: "Categoria" })).toBeInTheDocument();
     erro.mockRestore();
     noConsole.mockRestore();
+  });
+});
+
+describe("Resumo com os últimos dados", () => {
+  const meta = { id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null, desde: "2026-12-01" };
+  const consultas = [listarTransacoes, listarComprasParceladas, consultarCartoes, consultarCategoria, listarOrcamentos, listarMetas];
+  const despesas = () => screen.getByTestId("valor-despesas").textContent!.replace(/\s/g, " ");
+  const abrir = (rota = "/") =>
+    render(
+      <MemoryRouter initialEntries={[rota]}>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }]);
+    vi.mocked(listarOrcamentos).mockResolvedValue([{ categoriaId: 1, valor: 5000, percentual: null }]);
+    vi.mocked(listarMetas).mockResolvedValue([meta]);
+  });
+  afterEach(() => {
+    vi.mocked(listarOrcamentos).mockResolvedValue([]);
+    vi.mocked(listarMetas).mockResolvedValue([]);
+  });
+
+  /** Uma visita completa na conta 1, às 12h de 20/12, que deixa a cópia guardada. */
+  async function primeiraVisita() {
+    entrarNaConta("1");
+    await renderizar();
+    await screen.findByRole("listitem", { name: "Viagem" });
+    cleanup();
+  }
+
+  /** As próximas consultas ficam sem resposta até o teste escolher. */
+  function segurarTudo() {
+    const pendentes: Array<{ responder: (dados: unknown) => void; falhar: (erro: Error) => void }> = [];
+    for (const consulta of consultas) {
+      vi.mocked(consulta as () => Promise<unknown>).mockReturnValueOnce(new Promise((responder, falhar) => pendentes.push({ responder, falhar })));
+    }
+    return pendentes;
+  }
+
+  it("a primeira visita espera a API, sem dizer que está atualizando", async () => {
+    entrarNaConta("1");
+    segurarTudo();
+    abrir();
+
+    expect(screen.getByRole("tab", { name: "Cartões" })).toBeInTheDocument();
+    expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
+    expect(screen.getByText("Carregando metas...")).toBeInTheDocument();
+  });
+
+  it("busca cada tipo de dado uma vez só ao abrir", async () => {
+    await renderizar();
+    await screen.findByRole("listitem", { name: "Viagem" });
+
+    expect(consultas.map((consulta) => vi.mocked(consulta).mock.calls.length)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it("abre na hora com tudo da última visita e troca pelos dados novos quando a API responde", async () => {
+    await primeiraVisita();
+    const pendentes = segurarTudo();
+    abrir();
+
+    // Sem esperar nada: é o primeiro desenho da tela.
+    expect(despesas()).toBe("R$ 3.710,15");
+    expect(screen.getByRole("tab", { name: /^Cartões · / })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Casa" })).toHaveTextContent(/de R\$\s5\.000,00/);
+    expect(screen.getByRole("listitem", { name: "Viagem" })).toBeInTheDocument();
+    expect(screen.queryByText(/Carregando/)).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Atualizando...");
+
+    const novos = [transacoes.filter((t) => t.descricao !== "Mercado"), compras, cartoes, [{ id: 1, descricao: "Moradia", finalidade: 1 }], [], [{ ...meta, nome: "Praia" }]];
+    pendentes.forEach(({ responder }, indice) => responder(novos[indice]));
+
+    await vi.waitFor(() => expect(despesas()).toBe("R$ 3.010,15"));
+    expect(screen.getByRole("listitem", { name: "Praia" })).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "Casa" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    // A resposta nova é a que fica guardada.
+    cleanup();
+    segurarTudo();
+    abrir();
+    expect(despesas()).toBe("R$ 3.010,15");
+  });
+
+  it("exportar, definir limites e a lista de recorrentes esperam a resposta", async () => {
+    await primeiraVisita();
+    const pendentes = segurarTudo();
+    vi.mocked(listarRecorrencias).mockClear();
+    abrir("/?lista=recorrentes");
+
+    const botoes = () => [screen.getByRole("button", { name: "Exportar" }), ...screen.getAllByRole("button", { name: "Definir limites" })];
+    expect(botoes()).toHaveLength(3);
+    for (const botao of botoes()) expect(botao).toBeDisabled();
+    await userEvent.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(listarRecorrencias).not.toHaveBeenCalled();
+
+    const iguais = [transacoes, compras, cartoes, [{ id: 1, descricao: "Casa", finalidade: 1 }], [], [meta]];
+    pendentes.forEach(({ responder }, indice) => responder(iguais[indice]));
+    expect(await screen.findByText("Academia")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Visão geral" }));
+    for (const botao of botoes()) expect(botao).toBeEnabled();
+  });
+
+  it("se a API falhar, os últimos dados continuam na tela, com o dia e a hora deles", async () => {
+    await primeiraVisita();
+    vi.setSystemTime(new Date(2026, 11, 21, 9, 0, 0));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const pendentes = segurarTudo();
+    abrir();
+    pendentes.forEach(({ falhar }) => falhar(new Error("fora do ar")));
+
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de 20/12 às 12:00"));
+    expect(despesas()).toBe("R$ 3.710,15");
+    expect(screen.getByRole("listitem", { name: "Casa" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Viagem" })).toBeInTheDocument();
+    expect(screen.getByText(/Não foi possível atualizar as metas/)).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
+
+    // A falha não estraga a cópia.
+    cleanup();
+    segurarTudo();
+    abrir();
+    expect(despesas()).toBe("R$ 3.710,15");
+  });
+
+  it("uma resposta pela metade não troca a cópia guardada", async () => {
+    await primeiraVisita();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarTransacoes).mockResolvedValueOnce([]);
+    vi.mocked(consultarCartoes).mockRejectedValueOnce(new Error("fora do ar"));
+    abrir();
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de"));
+    vi.mocked(console.error).mockRestore();
+    cleanup();
+
+    segurarTudo();
+    abrir();
+    expect(despesas()).toBe("R$ 3.710,15");
+  });
+
+  it("outra conta não vê nada da anterior, nem por um instante", async () => {
+    await primeiraVisita();
+    entrarNaConta("2");
+    segurarTudo();
+    abrir();
+
+    expect(despesas()).toBe("R$ 0,00");
+    expect(screen.queryByText(/Mercado|Viagem|Nubank/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
   });
 });

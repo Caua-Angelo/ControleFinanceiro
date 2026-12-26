@@ -1,15 +1,12 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { consultarCategoria } from "../Services/CategoriaService";
 import { Finalidade } from "../Types/Finalidade";
 import type { Despesa } from "../Utils/orcamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { GastosPorCategoria } from "./GastosPorCategoria";
-
-vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 
 const NOMES = ["Moradia", "Mercado", "Lazer", "Saúde", "Transporte", "Pets", "Viagens"];
 
@@ -33,11 +30,12 @@ const DO_MERCADO = [
   despesa("t-3", 1, 250, { descricao: "Aluguel" }),
 ];
 
-const itens = () => screen.findAllByRole("listitem");
+const CATEGORIAS = {
+  categorias: NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalidade: Finalidade.Despesa })),
+  estadoDasCategorias: "pronto",
+} as const;
 
-beforeEach(() => {
-  vi.mocked(consultarCategoria).mockResolvedValue(NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalidade: Finalidade.Despesa })));
-});
+const itens = () => screen.findAllByRole("listitem");
 
 afterEach(() => {
   act(() => definirValoresVisiveis(true));
@@ -45,7 +43,7 @@ afterEach(() => {
 
 describe("GastosPorCategoria", () => {
   it("mostra nome, valor, % e barra de cada categoria, da maior para a menor", async () => {
-    render(<GastosPorCategoria mes="2026-12" despesas={DUAS} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DUAS} />);
 
     const [moradia, mercado] = await itens();
     expect(moradia).toHaveTextContent(/^MoradiaR\$\s750,0075%$/);
@@ -57,7 +55,7 @@ describe("GastosPorCategoria", () => {
   });
 
   it("começa com as 5 maiores e mostra as outras em 'Ver mais'", async () => {
-    render(<GastosPorCategoria mes="2026-12" despesas={SETE} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={SETE} />);
     expect(await itens()).toHaveLength(5);
 
     await userEvent.click(screen.getByRole("button", { name: "Ver mais 2 categorias" }));
@@ -70,7 +68,7 @@ describe("GastosPorCategoria", () => {
   });
 
   it("com o olhinho fechado somem os valores, as porcentagens e as barras", async () => {
-    render(<GastosPorCategoria mes="2026-12" despesas={DUAS} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DUAS} />);
     await itens();
 
     act(() => definirValoresVisiveis(false));
@@ -81,33 +79,32 @@ describe("GastosPorCategoria", () => {
   });
 
   it("avisa quando não há gasto no período", async () => {
-    const { rerender } = render(<GastosPorCategoria mes="2026-12" despesas={[]} />);
+    const { rerender } = render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={[]} />);
     expect(await screen.findByText("Nenhum gasto neste mês.")).toBeInTheDocument();
 
-    rerender(<GastosPorCategoria mes="todos" despesas={[]} />);
+    rerender(<GastosPorCategoria {...CATEGORIAS} mes="todos" despesas={[]} />);
     expect(screen.getByText("Nenhum gasto lançado.")).toBeInTheDocument();
     expect(screen.getByText("todos os meses")).toBeInTheDocument();
   });
 
   it("não diz que o mês está sem gasto enquanto as transações carregam", async () => {
-    render(<GastosPorCategoria mes="2026-12" despesas={[]} carregando />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={[]} carregando />);
     await act(async () => {});
 
     expect(screen.getByText("Carregando...")).toBeInTheDocument();
     expect(screen.queryByText("Nenhum gasto neste mês.")).not.toBeInTheDocument();
   });
 
-  it("avisa quando as categorias não carregam", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(consultarCategoria).mockRejectedValue(new Error("falhou"));
-    render(<GastosPorCategoria mes="2026-12" despesas={DUAS} />);
+  it("espera as categorias e avisa quando elas não carregam", () => {
+    const { rerender } = render(<GastosPorCategoria mes="2026-12" despesas={DUAS} categorias={[]} estadoDasCategorias="carregando" />);
+    expect(screen.getByText("Carregando...")).toBeInTheDocument();
 
-    expect(await screen.findByText("Não foi possível carregar as categorias.")).toBeInTheDocument();
-    vi.mocked(console.error).mockRestore();
+    rerender(<GastosPorCategoria mes="2026-12" despesas={DUAS} categorias={[]} estadoDasCategorias="falhou" />);
+    expect(screen.getByText("Não foi possível carregar as categorias.")).toBeInTheDocument();
   });
 
   it("clicar na categoria abre os gastos dela, do maior para o menor, com o total igual ao do card", async () => {
-    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DO_MERCADO} />);
     await userEvent.click(await screen.findByRole("button", { name: /^Mercado/ }));
 
     const modal = within(screen.getByRole("dialog", { name: "Mercado" }));
@@ -123,7 +120,7 @@ describe("GastosPorCategoria", () => {
 
   it("o modal fecha pelo X, por Esc e por clique fora, e devolve o foco à categoria", async () => {
     const user = userEvent.setup();
-    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DO_MERCADO} />);
     const mercado = await screen.findByRole("button", { name: /^Mercado/ });
 
     const fechamentos = [
@@ -142,7 +139,7 @@ describe("GastosPorCategoria", () => {
 
   it("com o olhinho fechado o modal mostra as descrições sem os valores nem a %", async () => {
     act(() => definirValoresVisiveis(false));
-    render(<GastosPorCategoria mes="2026-12" despesas={DO_MERCADO} />);
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DO_MERCADO} />);
     await userEvent.click(await screen.findByRole("button", { name: /^Mercado/ }));
 
     const modal = screen.getByRole("dialog", { name: "Mercado" });

@@ -7,6 +7,7 @@ import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 import { sincronizarTema } from "../Utils/temaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
+import { limparSessao } from "../Utils/sessao";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
 const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
@@ -21,7 +22,7 @@ export default function Layout() {
   }, []);
 
   function logout() {
-    localStorage.removeItem("token");
+    limparSessao();
     window.location.href = "/login";
   }
 

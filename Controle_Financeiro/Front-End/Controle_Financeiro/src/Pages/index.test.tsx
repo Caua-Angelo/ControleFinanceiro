@@ -594,11 +594,12 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(totalFatura()).toBe(brl(200));
   });
 
-  it("mostra o nome completo do cartão ao passar o mouse no seletor de cartões", async () => {
+  it("o nome comprido do cartão quebra a linha em vez de ser cortado no seletor de cartões", async () => {
     await renderizarTela("cartoes");
 
     const nomes = screen.getAllByText("Nubank", { selector: "p" });
-    expect(nomes.some((nome) => nome.getAttribute("title") === "Nubank")).toBe(true);
+    expect(nomes.some((nome) => nome.classList.contains("wrap-anywhere"))).toBe(true);
+    expect(nomes.some((nome) => nome.classList.contains("truncate"))).toBe(false);
   });
 });
 

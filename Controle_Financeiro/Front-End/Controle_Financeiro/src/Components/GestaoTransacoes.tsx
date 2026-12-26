@@ -64,6 +64,8 @@ interface GestaoTransacoesProps {
   comprasParceladas: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
   categorias: CategoriaResponse[];
+  /** Ainda não há nada para mostrar. */
+  carregando: boolean;
   /** 0 até a primeira resposta; muda a cada busca. Listar as transações é o que lança as recorrentes vencidas, então a lista de recorrentes vem depois. */
   versao: number;
   /** Chamado depois de criar, editar, excluir ou pagar parcela. Busca os dados de novo; a promessa termina com a lista já atualizada. */
@@ -93,6 +95,7 @@ export function GestaoTransacoes({
   comprasParceladas,
   cartoes,
   categorias,
+  carregando,
   versao,
   onAlterou,
 }: GestaoTransacoesProps) {
@@ -112,8 +115,6 @@ export function GestaoTransacoes({
   const [importacaoAberta, setImportacaoAberta] = useState(false);
 
   const verRecorrentes = tipoLancamento === "recorrentes";
-
-  const carregando = versao === 0;
 
   const [paginaTransacoesEscolhida, setPaginaTransacoes] = useState(1);
   const [paginaParceladasEscolhida, setPaginaParceladas] = useState(1);
@@ -680,7 +681,7 @@ export function GestaoTransacoes({
           ))}
         </div>
 
-        {verRecorrentes && !carregando && (
+        {verRecorrentes && versao > 0 && (
           <ListaRecorrentes categorias={categorias} cartoes={cartoes} versao={versao} onAlterou={onAlterou} />
         )}
 

@@ -108,9 +108,9 @@ export function CardFatura({
           <div className="min-w-0">
             <p className="text-xs font-medium text-texto">Total gasto em todos os cartões neste mês</p>
 
-            <p data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
+            <div data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
               {loadingFaturas ? "Carregando..." : <ValorAnimado valor={totalFaturaAtual} oculto={oculto} />}
-            </p>
+            </div>
 
             {!loadingFaturas && totalPago > 0 && (
               <p data-testid="total-pago-fatura" className="text-sm font-semibold text-receita">
@@ -209,7 +209,7 @@ export function CardFatura({
                     </Brilho>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-texto" title={cartao.nome}>
+                      <p className="wrap-anywhere text-sm font-bold text-texto">
                         {cartao.nome}
                       </p>
 
@@ -323,9 +323,9 @@ export function CardFatura({
                         <p className="text-sm font-bold">
                           Total{!loadingFaturas && fatura && ` · ${fatura.compras.length} ${fatura.compras.length === 1 ? "compra" : "compras"}`}
                         </p>
-                        <p className="whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
+                        <div className="whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
                           <ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} />
-                        </p>
+                        </div>
                       </div>
                     </div>
                   </div>

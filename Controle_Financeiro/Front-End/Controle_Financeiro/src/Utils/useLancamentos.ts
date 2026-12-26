@@ -8,6 +8,8 @@ import { listarTransacoes } from "../Services/TransacaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { mensagemErroCarregar } from "./mensagemErroApi";
+import { contaAberta } from "./token";
+import { guardarUltimosDados, lerUltimosDados } from "./ultimosDados";
 
 export interface Lancamentos {
   transacoes: TransacaoResponse[];
@@ -17,6 +19,12 @@ export interface Lancamentos {
   versao: number;
   /** Falso se alguma consulta falhou: a tela mostra o que chegou, mas um arquivo sairia incompleto. Nulo até a primeira resposta. */
   dadosCompletos: boolean | null;
+  /** O que está na tela: nulo até haver algo, falso se falta uma parte. A cópia da última visita conta como tudo. */
+  telaCompleta: boolean | null;
+  /** Os dados na tela são da última visita e a resposta ainda não chegou. */
+  atualizando: boolean;
+  /** Se a última busca falhou e a tela ficou com dados anteriores, quando eles chegaram. */
+  dadosDe: number | null;
   /** Busca tudo de novo, depois de uma mudança. A promessa termina com a tela já atualizada e nunca falha: o erro vira aviso. */
   recarregar: () => Promise<void>;
   /** Busca de novo sem esconder o que está na tela. Se já houver uma busca em andamento, não faz outra. */
@@ -34,9 +42,12 @@ function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
 
 /** Transações, compras parceladas e cartões da conta. A página toda usa esta cópia, para a lista e os totais nunca discordarem. */
 export function useLancamentos(): Lancamentos {
-  const [transacoes, setTransacoes] = useState<TransacaoResponse[]>([]);
-  const [comprasParceladas, setComprasParceladas] = useState<CompraParceladaResponse[]>([]);
-  const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
+  const [copia] = useState(() => lerUltimosDados("lancamentos"));
+  const [transacoes, setTransacoes] = useState<TransacaoResponse[]>(copia?.transacoes ?? []);
+  const [comprasParceladas, setComprasParceladas] = useState<CompraParceladaResponse[]>(copia?.comprasParceladas ?? []);
+  const [cartoes, setCartoes] = useState<CartaoResponse[]>(copia?.cartoes ?? []);
+  // Hora da última resposta completa, desta visita ou da cópia.
+  const [ultimaCompleta, setUltimaCompleta] = useState<number | null>(copia?.quando ?? null);
   const [versao, setVersao] = useState(0);
   const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
 
@@ -46,6 +57,7 @@ export function useLancamentos(): Lancamentos {
 
   const recarregar = useCallback((): Promise<void> => {
     const numero = ++ultimaBusca.current;
+    const conta = contaAberta();
 
     async function buscar() {
       const [resultadoTransacoes, resultadoCompras, resultadoCartoes] = await Promise.allSettled([
@@ -70,7 +82,16 @@ export function useLancamentos(): Lancamentos {
       if (resultadoCartoes.status === "fulfilled") setCartoes(resultadoCartoes.value);
       else avisarErroAoCarregar(resultadoCartoes.reason, "Erro ao carregar os cartões");
 
-      setDadosCompletos([resultadoTransacoes, resultadoCompras, resultadoCartoes].every((resultado) => resultado.status === "fulfilled"));
+      const completos = resultadoTransacoes.status === "fulfilled" && resultadoCompras.status === "fulfilled" && resultadoCartoes.status === "fulfilled";
+      setDadosCompletos(completos);
+      if (completos) {
+        setUltimaCompleta(Date.now());
+        guardarUltimosDados(
+          "lancamentos",
+          { transacoes: resultadoTransacoes.value, comprasParceladas: resultadoCompras.value, cartoes: resultadoCartoes.value },
+          conta,
+        );
+      }
       setVersao((atual) => atual + 1);
     }
 
@@ -87,5 +108,16 @@ export function useLancamentos(): Lancamentos {
     void recarregar();
   }, [recarregar]);
 
-  return { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, recarregar, atualizar };
+  return {
+    transacoes,
+    comprasParceladas,
+    cartoes,
+    versao,
+    dadosCompletos,
+    telaCompleta: ultimaCompleta !== null || dadosCompletos,
+    atualizando: versao === 0 && copia !== null,
+    dadosDe: dadosCompletos === false ? ultimaCompleta : null,
+    recarregar,
+    atualizar,
+  };
 }
