@@ -41,7 +41,7 @@ O site SHALL servir um favicon com o símbolo do Octapod, tanto no ambiente loca
 - **THEN** a aba mostra o ícone do Octapod, e não o ícone padrão do navegador
 
 ### Requirement: Paleta única
-As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gráficos) SHALL vir da paleta do Octapod, definida em um único lugar. Uma mudança de cor na paleta MUST se refletir em todas as telas sem editar cada tela.
+As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gráficos) SHALL vir da paleta do Octapod, definida em um único lugar, com um valor para o modo claro e outro para o escuro. Uma mudança de cor na paleta MUST se refletir em todas as telas sem editar cada tela.
 
 #### Scenario: Botão principal em telas diferentes
 - **WHEN** o usuário vê o botão principal no login, em Transações e em Cartões
@@ -51,8 +51,12 @@ As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gr�
 - **WHEN** o usuário abre o gráfico de evolução no Resumo
 - **THEN** as linhas, os eixos e a legenda usam cores da paleta do Octapod
 
+#### Scenario: Cards no modo escuro
+- **WHEN** o modo escuro está ligado
+- **THEN** cards, janelas, campos, gráficos e avisos têm fundo escuro
+
 ### Requirement: Cores com significado financeiro
-Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul em cards, listas, gráficos e saldos. No card de totais da Visão geral, Receitas SHALL aparecer em azul-escuro, porque nele o verde é o que sobrou. Saldo negativo MUST aparecer em vermelho e saldo positivo em verde.
+Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul em cards, listas, gráficos e saldos. No card de totais da Visão geral, Receitas SHALL aparecer na cor do texto principal (azul-escuro no modo claro, quase branco no escuro), porque nele o verde é o que sobrou. Saldo negativo MUST aparecer em vermelho e saldo positivo em verde.
 
 #### Scenario: Card de saldo negativo
 - **WHEN** o saldo do período é negativo
@@ -64,10 +68,10 @@ Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul e
 
 #### Scenario: Receitas no card de totais
 - **WHEN** a pessoa abre a Visão geral
-- **THEN** Receitas aparece em azul-escuro e o Saldo final positivo em verde
+- **THEN** Receitas aparece na cor do texto principal e o Saldo final positivo em verde
 
 ### Requirement: Contraste legível
-Todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e textos grandes (18px ou mais, ou 14px em negrito) de pelo menos 3:1, conforme WCAG 2.1 AA. Nas etiquetas do calendário, a conta MUST considerar a cor do dia por baixo da etiqueta.
+Nos modos claro e escuro, todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e textos grandes (18px ou mais, ou 14px em negrito) de pelo menos 3:1, conforme WCAG 2.1 AA. Nas etiquetas do calendário, a conta MUST considerar a cor do dia por baixo da etiqueta.
 
 #### Scenario: Texto sobre o fundo escuro do cabeçalho
 - **WHEN** o cabeçalho mostra os links do menu
