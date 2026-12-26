@@ -11,5 +11,5 @@
 
 ## 3. Conferência
 
-- [ ] 3.1 Rodar os testes da API e, no site, `npm run lint`, `npm test`, `npm run build` e `npm run lighthouse`.
+- [x] 3.1 Rodar os testes da API e, no site, `npm run lint`, `npm test`, `npm run build` e `npm run lighthouse`.
 - [x] 3.2 Passar o WAVE em Visão geral, Transações, Cartões e Perfil, nos modos claro e escuro: 0 erros, 0 erros de contraste e 0 alertas.

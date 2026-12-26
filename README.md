@@ -1,4 +1,4 @@
-﻿# 💰 Controle Financeiro
+# 🐙 Octapod
 
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
 ![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)
@@ -7,29 +7,52 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-06B6D4?logo=tailwindcss)
 
-Aplicação web para gerenciamento financeiro pessoal. Permite registrar receitas e despesas em categorias prontas, acompanhar cartões de crédito e controlar compras parceladas e suas faturas.
+Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, cartões e compras parceladas, e mostra para onde o dinheiro vai em cada mês.
+
+**Acesse:** https://controle-financeiro-theta-sooty.vercel.app
 
 ## ✨ Funcionalidades
 
-- Cadastro e autenticação de usuários com JWT; as senhas são armazenadas com hash BCrypt.
-- Cadastro, consulta, edição e exclusão de transações e cartões.
-- 33 categorias fixas, iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
-- Transações associadas ao usuário autenticado, com descrição, valor, tipo, data, categoria e cartão opcional.
-- Compras parceladas no cartão, com geração automática das parcelas e cálculo de vencimentos a partir dos dias de fechamento e vencimento.
-- Marcação de parcelas como pagas e opção para reabri-las.
-- Painel com resumo financeiro e consulta às faturas por mês e cartão.
-- Validações de domínio e tratamento global de exceções na API.
+**Dia a dia**
+
+- Visão geral do mês, com totais, calendário de lançamentos, evolução, gastos por categoria e limites.
+- Cadastro de receitas, despesas e investimentos em 33 categorias prontas.
+- Lançamentos que se repetem todo mês, como salário e aluguel, criados sozinhos.
+- Busca por descrição, ativo ou valor.
+- Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
+
+**Cartões**
+
+- Fatura de cada mês, com o dia de pagamento ajustado para dia útil.
+- Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
+
+**Planejamento e análise**
+
+- Limites de gasto em reais ou em % da receita, no total e por categoria.
+- Metas de economia que avançam com a sobra de cada mês.
+- Aba Análise, com médias, hábitos de gasto e o que mudou no último mês.
+- Resumo anual para ajudar na declaração do imposto de renda.
+- Exportação dos lançamentos em Excel ou PDF.
+
+**Conta e uso**
+
+- Confirmação de e-mail, recuperação de senha e login de 2 ou 30 dias.
+- Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 
 ## 📋 Regras de negócio
 
-- Valores de transação e de compra parcelada devem ser maiores que zero.
-- Usuários menores de 18 anos podem registrar somente despesas.
-- Categorias possuem finalidade **Despesa**, **Receita** ou **Investimento**. Despesas aceitam categorias de Despesa ou Investimento; receitas aceitam somente categorias de Receita.
-- Compras parceladas exigem um cartão do usuário e aceitam uma das categorias fixas; devem ter de 2 a 60 parcelas.
-- A descrição de uma transação deve ter de 3 a 100 caracteres; datas são obrigatórias.
-- O cadastro rejeita e-mails já existentes e exige senha com pelo menos 8 caracteres.
-- Só usa o site quem confirmou o e-mail. Até lá, o site mostra um modal que não fecha e a API recusa as rotas com login. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas e 30 cartões.
+- Os valores de transações e compras parceladas devem ser maiores que zero.
+- Uma transação é **Receita**, **Despesa** ou **Investimento**, e a categoria precisa ser do mesmo tipo.
+- As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
+- A descrição da transação tem de 3 a 100 caracteres, e a data não pode ser futura.
+- Só despesas podem ser lançadas em um cartão.
+- Compras parceladas exigem um cartão e têm de 2 a 60 parcelas.
+- Cada conta só vê e altera os próprios dados.
+- O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
+- Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 lançamentos recorrentes, 30 cartões e 20 metas.
+
+As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
 
 ## 🛠️ Tecnologias
 
@@ -39,14 +62,15 @@ Aplicação web para gerenciamento financeiro pessoal. Permite registrar receita
 - Entity Framework Core 11 e PostgreSQL (Npgsql)
 - JWT Bearer e BCrypt
 - Serilog e Swagger
-- xUnit e ASP.NET Core WebApplicationFactory para testes
+- xUnit, FluentAssertions e WebApplicationFactory para testes
 
 ### 💻 Frontend
 
 - React 19, TypeScript 7 e Vite 8
 - React Router, Axios e Day.js
 - Tailwind CSS 4, Recharts e React Hot Toast
-- Vitest e Testing Library para testes
+- jsPDF e write-excel-file para exportar
+- Vitest, Testing Library, Lighthouse e ESLint com `jsx-a11y` para testes e qualidade
 
 ## 🏗️ Arquitetura e estrutura
 
@@ -62,7 +86,9 @@ O backend separa responsabilidades em projetos:
 O frontend está em `Controle_Financeiro/Front-End/Controle_Financeiro/src` e organiza o código em páginas, componentes, serviços, tipos e utilitários.
 
 ```text
+AGENTS.md                  regras para agentes de IA
 Controle_Financeiro/
+├── openspec/              regras atuais e propostas de mudança
 ├── Back-End/
 │   ├── ControleFinanceiro.API/
 │   ├── ControleFinanceiro.Application/
@@ -72,34 +98,27 @@ Controle_Financeiro/
 │   └── ControleFinanceiro.Test/
 └── Front-End/
     └── Controle_Financeiro/
+        ├── ferramentas/   etapas do build e medição do Lighthouse
         └── src/
             ├── Components/
             ├── Pages/
             ├── Services/
             ├── Types/
-            └── Utils/
+            ├── Utils/
+            ├── routes/
+            └── theme/
 ```
 
-## 🔌 Endpoints principais
+## 🔌 API
 
-As rotas abaixo representam as operações implementadas pelos controllers. As rotas de dados financeiros exigem autenticação JWT; login e cadastro são públicos.
-
-| Recurso | Rota base | Operações |
-| --- | --- | --- |
-| Autenticação | `/api/auth` | `POST /login`, `POST /register`, `POST /esqueci-senha`, `POST /redefinir-senha`, `POST /confirmar-email`, `POST /enviar-confirmacao` (exige login) |
-| Transações | `/api/transacoes` | `GET`, `GET /{id}`, `POST`, `POST /importar`, `PUT /{id}`, `DELETE /{id}` |
-| Categorias | `/api/categorias` | `GET`, `GET /{id}` |
-| Cartões | `/api/Cartao` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| Compras parceladas | `/api/CompraParcelada` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| Parcelas | `/api/CompraParcelada/parcelas` | `PATCH /{id}/pagar`, `PATCH /{id}/reabrir` |
-| Usuários | `/api/usuarios` | Consulte a documentação Swagger para as operações disponíveis. |
+A API cuida das contas e do login, das transações, dos lançamentos recorrentes, dos cartões, das compras parceladas, dos limites e das metas. Os dados financeiros exigem login, e cada conta só acessa os próprios. As rotas estão no Swagger, que só abre em ambiente de desenvolvimento.
 
 ## ▶️ Executar localmente
 
 ### 📦 Pré-requisitos
 
 - .NET 11 SDK
-- Node.js 22.12 ou mais novo e npm
+- Node.js 22.19 ou mais novo e npm
 - PostgreSQL
 
 ### 🔧 Configurar e iniciar o backend
@@ -153,7 +172,7 @@ A partir da pasta `Controle_Financeiro/Back-End`:
 dotnet test ControleFinanceiro.sln
 ```
 
-Os testes de integração usam `WebApplicationFactory` e configuração de teste com provedor InMemory.
+Os testes de integração usam um banco em memória. Os de migration precisam de um Postgres descartável, porque apagam o que houver nele, e são pulados sem a variável `TEST_POSTGRES_CONNECTION`. O CI roda todos.
 
 A partir da pasta `Controle_Financeiro/Front-End/Controle_Financeiro`:
 
@@ -165,6 +184,10 @@ npm run lighthouse
 
 O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, mede cinco telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
 
+## 🤝 Como contribuir
+
+Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull request, com o CI verde. As regras completas estão no [`AGENTS.md`](AGENTS.md).
+
 ## 🔐 Configurações e observações
 
 - `appsettings.Example.json` é um modelo de configuração. Crie localmente `appsettings.Development.json` com valores próprios.
@@ -172,9 +195,8 @@ O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` 
 - `ConfirmacaoEmail:Obrigatoria` (padrão `true`) exige o e-mail confirmado. Com `false`, ninguém é bloqueado; use em produção só se o envio de e-mails parar.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
-- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas` e `LimitesUso__Cartoes`.
+- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias` e `LimitesUso__Metas`.
 - Swagger é ativado fora de produção.
-- A documentação e as telas continuam em desenvolvimento; consulte os controllers e o Swagger para o contrato atualizado da API.
 
 ## 👤 Autor
 
