@@ -21,10 +21,10 @@ A API SHALL informar ao navegador que a permissão dada ao site vale por 2 horas
 - **THEN** o navegador envia direto a consulta
 
 ### Requirement: Arquivos do site guardados no navegador
-Os arquivos com hash no nome SHALL ficar guardados no navegador sem nova conferência. A página inicial MUST ser conferida a cada visita. Um arquivo que não existe mais MUST responder 404, e não a página do site.
+Os arquivos com hash no nome SHALL ficar guardados no navegador por 7 dias sem nova conferência. A página inicial MUST ser conferida a cada visita. Um arquivo que não existe mais MUST responder 404, e não a página do site.
 
 #### Scenario: Segunda visita
-- **WHEN** a pessoa volta ao site sem que ele tenha mudado
+- **WHEN** a pessoa volta ao site em menos de 7 dias, sem que ele tenha mudado
 - **THEN** os arquivos com hash não são pedidos de novo
 
 #### Scenario: Visita depois de uma publicação
