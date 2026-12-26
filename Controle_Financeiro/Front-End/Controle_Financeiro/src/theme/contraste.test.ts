@@ -95,16 +95,10 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
   });
 
-  const dias = {
-    comum: paleta.espuma,
-    "fim de semana": mistura(paleta.borda, paleta.superficie, 0.5),
-    feriado: mistura(paleta["aviso-fundo"], paleta.superficie, 0.7),
-    selecionado: paleta.superficie,
-  };
-  const etiquetas = [["receita-escura", "receita"], ["despesa-escura", "despesa"], ["investimento-escuro", "investimento"], ["tinta-escura", "tinta"]] as const;
+  const dias = { parado: paleta.superficie, "com o mouse em cima": paleta.espuma };
 
-  it.each(Object.entries(dias))("etiquetas e nome do feriado no calendário, dia %s", (_dia, fundo) => {
-    for (const [texto, tom] of etiquetas) expect(contraste(letra(texto), mistura(paleta[tom], fundo, 0.12)), texto).toBeGreaterThanOrEqual(4.5);
-    expect(contraste(paleta.aviso, fundo)).toBeGreaterThanOrEqual(4.5);
+  it.each(Object.entries(dias))("letras do calendário, dia %s", (_dia, fundo) => {
+    for (const cor of ["texto", "texto-suave", "receita-escura", "despesa-escura", "investimento-escuro", "tinta-escura", "aviso"] as const)
+      expect(contraste(letra(cor), fundo), cor).toBeGreaterThanOrEqual(4.5);
   });
 });

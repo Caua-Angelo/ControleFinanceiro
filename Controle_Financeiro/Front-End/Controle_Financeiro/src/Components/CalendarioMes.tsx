@@ -13,7 +13,7 @@ import {
   type LancamentoDoDia,
   type TipoEtiqueta,
 } from "../Utils/calendario";
-import { ehFimDeSemana, motivoDoAdiamento, nomeDoFeriado } from "../Utils/diasUteis";
+import { motivoDoAdiamento, nomeDoFeriado } from "../Utils/diasUteis";
 import type { PagamentoDeFatura } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -42,11 +42,11 @@ const FILTROS: Array<{ id: FiltroCalendario; rotulo: string }> = [
   { id: "cartao", rotulo: "Cartão" },
 ];
 
-const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; etiqueta: string; texto: string; ponto: string }> = {
-  entrada: { rotulo: "Entrada", etiqueta: "bg-receita/12 text-receita-escura", texto: "text-receita", ponto: "bg-receita" },
-  saida: { rotulo: "Saída", etiqueta: "bg-despesa/12 text-despesa-escura", texto: "text-despesa", ponto: "bg-despesa" },
-  investimento: { rotulo: "Investimento", etiqueta: "bg-investimento/12 text-investimento-escuro", texto: "text-investimento", ponto: "bg-investimento" },
-  cartao: { rotulo: "Cartão", etiqueta: "bg-tinta/12 text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-tinta" },
+const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; texto: string; ponto: string }> = {
+  entrada: { rotulo: "Entrada", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-receita" },
+  saida: { rotulo: "Saída", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-despesa" },
+  investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-investimento" },
+  cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-tinta" },
 };
 
 function descreverQuantidade(quantidade: number) {
@@ -63,8 +63,8 @@ function descreverDia(lancamentos: number, faturas: number) {
 function EtiquetaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
   const { oculto } = useValoresVisiveis();
   return (
-    <span data-tipo="fatura" className="block min-w-0 rounded-md bg-tinta-escura px-1.5 py-1 text-left text-[11px] leading-tight font-semibold text-white">
-      <span className="block truncate">Fatura {pagamento.cartaoNome}</span>
+    <span data-tipo="fatura" className="block min-w-0 rounded-md border border-tinta px-1.5 py-1 text-left text-[11px] leading-tight font-semibold text-tinta-escura">
+      <span className="block truncate text-texto">Fatura {pagamento.cartaoNome}</span>
       <span className="block truncate tabular-nums font-bold">{formatarValor(pagamento.total, { oculto })}</span>
     </span>
   );
@@ -93,7 +93,7 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
-    <span data-tipo={item.tipo} className={`block min-w-0 rounded-md px-1.5 py-1 text-left text-[11px] leading-tight font-semibold ${estilo.etiqueta}`}>
+    <span data-tipo={item.tipo} className={`block min-w-0 px-1 py-0.5 text-left text-[11px] leading-tight font-semibold ${estilo.valor}`}>
       <span className="block truncate text-texto">{item.descricao}</span>
       <span className="block whitespace-nowrap tabular-nums font-bold">{valorCurto(item, { oculto })}</span>
     </span>
@@ -215,7 +215,6 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 const faturasDoDia = faturasPorDia.get(data) ?? [];
                 const { faturas, visiveis, restantes } = etiquetasDoDia(doDia, faturasDoDia);
                 const feriado = nomeDoFeriado(data);
-                const fundo = feriado ? "bg-aviso-fundo/70" : ehFimDeSemana(data) ? "bg-borda/50" : "bg-espuma";
                 const ehHoje = data === hoje;
                 const selecionado = data === diaSelecionado;
                 const numero = Number(data.slice(8));
@@ -229,8 +228,8 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       aria-pressed={selecionado}
                       aria-current={ehHoje ? "date" : undefined}
                       onClick={() => setDiaSelecionado(data)}
-                      className={`flex h-full min-h-24 w-full flex-col gap-1 rounded-xl p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 xl:min-h-28 xl:p-2 ${
-                        selecionado ? "border-2 border-tinta bg-superficie" : `border-2 border-transparent hover:border-borda ${fundo}`
+                      className={`flex h-full min-h-24 w-full flex-col gap-1 rounded-xl border bg-superficie p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 xl:min-h-28 xl:p-2 ${
+                        selecionado ? "border-tinta ring-1 ring-tinta" : "border-borda hover:bg-espuma"
                       }`}
                     >
                       <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length)}`}. </span>
