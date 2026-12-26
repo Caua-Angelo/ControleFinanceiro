@@ -6,7 +6,18 @@ interface Regra {
   headers: { key: string; value: string }[];
 }
 
-const vercel = JSON.parse(readFileSync("vercel.json", "utf-8")) as { headers: Regra[]; rewrites: { source: string; destination: string }[] };
+interface Redirecionamento {
+  source: string;
+  has: { type: string; value: string }[];
+  destination: string;
+  permanent: boolean;
+}
+
+const vercel = JSON.parse(readFileSync("vercel.json", "utf-8")) as {
+  headers: Regra[];
+  redirects: Redirecionamento[];
+  rewrites: { source: string; destination: string }[];
+};
 const casa = (source: string, caminho: string) => new RegExp(`^${source}$`).test(caminho);
 const cache = (caminho: string) =>
   vercel.headers
@@ -26,4 +37,16 @@ it("um arquivo que não existe mais não devolve a página do site", () => {
 
   expect(abreAPagina("/assets/index-antigo.js")).toBe(false);
   for (const caminho of ["/", "/login", "/perfil", "/imposto-de-renda", "/nao-existe"]) expect(abreAPagina(caminho)).toBe(true);
+});
+
+it("só o endereço antigo leva ao novo, na mesma página e sem ficar guardado no navegador", () => {
+  expect(vercel.redirects).toHaveLength(1);
+  const [regra] = vercel.redirects;
+  const destino = (caminho: string) => caminho.replace(new RegExp(`^${regra.source}$`), regra.destination);
+
+  // Sem esta condição, o endereço novo redirecionaria para ele mesmo, e as publicações de teste não abririam.
+  expect(regra.has).toEqual([{ type: "host", value: "controle-financeiro-theta-sooty.vercel.app" }]);
+  expect(regra.permanent).toBe(false);
+  expect(destino("/")).toBe("https://octapod.com.br/");
+  expect(destino("/perfil")).toBe("https://octapod.com.br/perfil");
 });
