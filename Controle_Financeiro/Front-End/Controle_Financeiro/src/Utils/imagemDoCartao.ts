@@ -1,10 +1,10 @@
-import nubank from "../assets/Cartoes/Cartao-Nubank.png";
-import santander from "../assets/Cartoes/Cartao-Santander.png";
-import bradesco from "../assets/Cartoes/Cartao-Bradesco.png";
-import inter from "../assets/Cartoes/Cartao-Inter.png";
-import amazonPrime from "../assets/Cartoes/Cartao-Amazon-Prime.png";
-import bancoBrasil from "../assets/Cartoes/Cartao-Banco-Brasil.png";
-import caixa from "../assets/Cartoes/Cartao-Caixa.png";
+import nubank from "../assets/Cartoes/Cartao-Nubank.webp";
+import santander from "../assets/Cartoes/Cartao-Santander.webp";
+import bradesco from "../assets/Cartoes/Cartao-Bradesco.webp";
+import inter from "../assets/Cartoes/Cartao-Inter.webp";
+import amazonPrime from "../assets/Cartoes/Cartao-Amazon-Prime.webp";
+import bancoBrasil from "../assets/Cartoes/Cartao-Banco-Brasil.webp";
+import caixa from "../assets/Cartoes/Cartao-Caixa.webp";
 
 /** Cartões com imagem no projeto; `imagem` é o nome guardado no cadastro do cartão. */
 export const CARTOES_DISPONIVEIS = [

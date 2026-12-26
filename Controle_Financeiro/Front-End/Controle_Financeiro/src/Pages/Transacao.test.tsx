@@ -3,14 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
-import { getUsuarioLogado } from "../Services/UsuarioService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { GestaoComDados } from "../test/GestaoComDados";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -30,7 +29,6 @@ vi.mock("../Services/CompraParceladaService", () => ({
 }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn() }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
 
 function transacao(id: number, descricao: string, tipo: number, finalidadeCategoria: Finalidade): TransacaoResponse {
   return {
@@ -56,7 +54,6 @@ beforeEach(() => {
   vi.mocked(listarComprasParceladas).mockResolvedValue([]);
   vi.mocked(consultarCategoria).mockResolvedValue([]);
   vi.mocked(consultarCartoes).mockResolvedValue([]);
-  vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.com", emailConfirmado: true });
 });
 
 afterEach(() => {
@@ -73,7 +70,7 @@ describe("Transações: cores da paleta Octapod", () => {
   it("mostra receita em verde, despesa em vermelho e investimento em azul na lista", async () => {
     render(
       <MemoryRouter>
-        <GestaoTransacoes mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
+        <GestaoComDados mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
       </MemoryRouter>,
     );
 
@@ -89,7 +86,7 @@ describe("Transações: layout dos cards", () => {
   function renderizar() {
     render(
       <MemoryRouter>
-        <GestaoTransacoes mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
+        <GestaoComDados mes="todos" tipo="todos" lista="todos" onLista={vi.fn()} />
       </MemoryRouter>,
     );
   }

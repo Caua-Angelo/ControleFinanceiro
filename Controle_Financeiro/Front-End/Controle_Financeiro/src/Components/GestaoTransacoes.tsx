@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
 
 import toast from "react-hot-toast";
@@ -6,10 +6,9 @@ import toast from "react-hot-toast";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { listarTransacoes, deletarTransacao, alterarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
+import { deletarTransacao, alterarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
 
 import {
-  listarComprasParceladas,
   criarCompraParcelada,
   atualizarCompraParcelada,
   deletarCompraParcelada,
@@ -17,11 +16,7 @@ import {
   reabrirParcela,
 } from "../Services/CompraParceladaService";
 
-import { consultarCategoria } from "../Services/CategoriaService";
-
-import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
-
-import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
+import type { CartaoResponse } from "../Services/CartaoService";
 
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 
@@ -34,7 +29,7 @@ import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -56,7 +51,6 @@ type TransacaoComCartao = TransacaoResponse & {
   cartao?: { id: number; nome: string } | null;
 };
 
-
 interface GestaoTransacoesProps {
   /** Mês do Período do Resumo ("YYYY-MM") ou "todos". */
   mes: string;
@@ -65,8 +59,15 @@ interface GestaoTransacoesProps {
   /** Seletor Todas / À vista / Parceladas / Recorrentes, guardado na URL pelo Resumo. */
   lista: TipoLancamento;
   onLista: (lista: TipoLancamento) => void;
-  /** Avisado depois de criar, editar, excluir ou pagar parcela, para o Resumo recarregar os totais. */
-  onAlterou?: () => void;
+  /** Dados da página, os mesmos dos totais das outras abas. */
+  transacoes: TransacaoResponse[];
+  comprasParceladas: CompraParceladaResponse[];
+  cartoes: CartaoResponse[];
+  categorias: CategoriaResponse[];
+  /** 0 até a primeira resposta; muda a cada busca. Listar as transações é o que lança as recorrentes vencidas, então a lista de recorrentes vem depois. */
+  versao: number;
+  /** Chamado depois de criar, editar, excluir ou pagar parcela. Busca os dados de novo; a promessa termina com a lista já atualizada. */
+  onAlterou: () => Promise<void>;
 }
 
 /** "15 transações e 3 parceladas": as mesmas contas do rodapé de cada lista. */
@@ -83,18 +84,19 @@ function EtiquetaRecorrente() {
 }
 
 /** Tela única de transações (aba Transações do Resumo): lista do mês com filtros, cadastro em modal, edição, exclusão e parcelas. */
-export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento, onLista: setTipoLancamento, onAlterou }: GestaoTransacoesProps) {
+export function GestaoTransacoes({
+  mes,
+  tipo: tipoDaBarra,
+  lista: tipoLancamento,
+  onLista: setTipoLancamento,
+  transacoes,
+  comprasParceladas,
+  cartoes,
+  categorias,
+  versao,
+  onAlterou,
+}: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
-  const [transacoes, setTransacoes] = useState<TransacaoResponse[]>([]);
-
-  const [comprasParceladas, setComprasParceladas] = useState<CompraParceladaResponse[]>([]);
-
-  const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
-
-  const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
-
-  const [usuario, setUsuario] = useState<UsuarioLogadoResponse | null>(null);
-
   const [filtroDescricao, setFiltroDescricao] = useState("");
   const [buscaSoNoMes, setBuscaSoNoMes] = useState(false);
   const buscando = filtroDescricao.trim() !== "";
@@ -111,14 +113,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
   const verRecorrentes = tipoLancamento === "recorrentes";
 
-  // 0 até a primeira carga: listar as transações é o que lança as recorrentes vencidas, então a lista de recorrentes vem depois.
-  const [versaoTransacoes, setVersaoTransacoes] = useState(0);
-
-  const carregando = versaoTransacoes === 0;
-
-  function avisarAlteracao() {
-    onAlterou?.();
-  }
+  const carregando = versao === 0;
 
   const [paginaTransacoesEscolhida, setPaginaTransacoes] = useState(1);
   const [paginaParceladasEscolhida, setPaginaParceladas] = useState(1);
@@ -170,45 +165,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     return rotulos[grupoDoLancamento(tipoTransacao, finalidadeCategoria)];
   }
 
-
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  useEffect(() => {
-    async function carregarDados() {
-      try {
-        const [transacoesData, comprasData, categoriasData, usuarioData, cartoesData] = await Promise.all([
-          listarTransacoes(),
-
-          listarComprasParceladas(),
-
-          consultarCategoria(),
-
-          getUsuarioLogado(),
-
-          consultarCartoes(),
-        ]);
-
-        setTransacoes(transacoesData);
-
-        setComprasParceladas(comprasData);
-
-        setCategorias(categoriasData);
-
-        setUsuario(usuarioData);
-
-        setCartoes(cartoesData);
-      } catch (error) {
-        console.error(error);
-
-        toast.error(mensagemErroCarregar(error, "Erro ao carregar os dados financeiros."));
-      } finally {
-        setVersaoTransacoes((versao) => versao + 1);
-      }
-    }
-
-    carregarDados();
-  }, []);
 
   const categoriasFiltradasEdit = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipoEdit === "") return false;
@@ -251,43 +209,16 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
     </div>
   );
 
-  async function listarTodasTransacoes() {
-    const dados = await listarTransacoes();
-
-    setTransacoes(dados);
-  }
-
-  async function listarTodasComprasParceladas() {
-    const dados = await listarComprasParceladas();
-
-    setComprasParceladas(dados);
-  }
-
-  async function aoCriar() {
-    try {
-      await Promise.all([listarTodasTransacoes(), listarTodasComprasParceladas()]);
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroCarregar(error, "Erro ao atualizar a lista de transações."));
-    }
-
-    setVersaoTransacoes((versao) => versao + 1);
-
-    avisarAlteracao();
-  }
-
   async function DeletarTransacao(id: number) {
     try {
       setDeletingId(id);
 
       await deletarTransacao(id);
 
-      await listarTodasTransacoes();
+      await onAlterou();
 
       toast.success("Transação excluída com sucesso!");
 
-      avisarAlteracao();
     } catch (error) {
       console.error(error);
 
@@ -307,11 +238,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
       await deletarCompraParcelada(compra.id);
 
-      await listarTodasComprasParceladas();
+      await onAlterou();
 
       toast.success("Compra parcelada excluída com sucesso!");
 
-      avisarAlteracao();
     } catch (error) {
       console.error(error);
 
@@ -331,11 +261,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         await marcarParcelaComoPaga(parcelaId);
       }
 
-      await listarTodasComprasParceladas();
+      await onAlterou();
 
       toast.success(paga ? "Parcela reaberta com sucesso!" : "Parcela marcada como paga!");
 
-      avisarAlteracao();
     } catch (error) {
       console.error(error);
 
@@ -469,11 +398,9 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           categoriaId: Number(categoriaIdEdit),
         });
 
-        await listarTodasComprasParceladas();
+        await onAlterou();
 
         toast.success("Compra parcelada atualizada com sucesso!");
-
-        avisarAlteracao();
 
         setShowModal(false);
 
@@ -489,8 +416,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
       return;
     }
 
-    if (!transacaoSelecionada || !usuario?.id) {
-      toast.error("Usuário ou transação não encontrados.");
+    if (!transacaoSelecionada) {
+      toast.error("Transação não encontrada.");
 
       return;
     }
@@ -547,11 +474,9 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
         await deletarTransacao(transacaoSelecionada.id);
 
-        await Promise.all([listarTodasTransacoes(), listarTodasComprasParceladas()]);
+        await onAlterou();
 
         toast.success("Transação convertida em compra parcelada!");
-
-        avisarAlteracao();
 
         setShowModal(false);
 
@@ -573,18 +498,14 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
         data: dayjs(dataEdit).format("YYYY-MM-DD"),
 
-        usuarioId: usuario.id,
-
         cartaoId: Number(tipoEdit) === 2 && formaPagamentoEdit === "cartao" && cartaoIdEdit !== "" ? Number(cartaoIdEdit) : null,
       };
 
       await alterarTransacao(transacaoSelecionada.id, payload);
 
-      await listarTodasTransacoes();
+      await onAlterou();
 
       toast.success("Transação atualizada com sucesso!");
-
-      avisarAlteracao();
 
       setShowModal(false);
 
@@ -759,8 +680,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           ))}
         </div>
 
-        {verRecorrentes && versaoTransacoes > 0 && (
-          <ListaRecorrentes categorias={categorias} cartoes={cartoes} versao={versaoTransacoes} onAlterou={aoCriar} />
+        {verRecorrentes && !carregando && (
+          <ListaRecorrentes categorias={categorias} cartoes={cartoes} versao={versao} onAlterou={onAlterou} />
         )}
 
         {!verRecorrentes && (
@@ -1246,8 +1167,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           </div>,
           document.body,
         )}
-      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={aoCriar} />
-      {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={aoCriar} />}
+      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
+      {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={onAlterou} />}
     </>
   );
 }
