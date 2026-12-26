@@ -1,11 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: README em dia
-Uma mudança que altera algo descrito no `README.md` SHALL atualizá-lo no mesmo pull request. As rotas base da API e as versões principais escritas nele MUST ser as do código.
-
-#### Scenario: Rota nova na API
-- **WHEN** um PR cria um controller com uma rota base que não está no README
-- **THEN** um teste automatizado falha e mostra a rota
+Uma mudança que altera algo descrito no `README.md` SHALL atualizá-lo no mesmo pull request. As versões principais escritas nele MUST ser as do código, e ele MUST NOT listar as rotas da API.
 
 #### Scenario: Versão principal atualizada
 - **WHEN** um PR passa o React para uma versão principal nova e não muda o README
