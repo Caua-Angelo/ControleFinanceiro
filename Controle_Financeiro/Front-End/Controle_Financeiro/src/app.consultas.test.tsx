@@ -110,7 +110,7 @@ describe("App: consultas ao trocar de tela", () => {
     await irPara("/");
     await resumoPronto();
     expect(screen.getByText("Atualizando...")).toBeInTheDocument();
-    expect(novasConsultas()).toHaveLength(6);
+    expect(novasConsultas()).toHaveLength(7);
   });
 
   it("busca de novo depois de uma gravação", async () => {
@@ -124,6 +124,6 @@ describe("App: consultas ao trocar de tela", () => {
     await vi.waitFor(() => expect(consultas).toContain("put /usuarios/me"));
     await irPara("/");
     await resumoPronto();
-    expect(novasConsultas()).toHaveLength(7);
+    expect(novasConsultas()).toHaveLength(8);
   });
 });

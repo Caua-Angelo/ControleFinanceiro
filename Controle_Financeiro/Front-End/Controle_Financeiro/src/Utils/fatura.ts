@@ -125,14 +125,6 @@ export function faturasDoMes(compras: CompraDaFatura[], cartoes: CartaoResponse[
     .filter((fatura) => fatura.quantidade > 0);
 }
 
-/** Mês que a aba Cartões abre: o atual enquanto alguma fatura dele ainda pode ser paga, e depois o próximo. "YYYY-MM". */
-export function mesDaProximaFatura(compras: CompraDaFatura[], cartoes: CartaoResponse[], hoje: string): string {
-  const mesAtual = hoje.slice(0, 7);
-  const aindaVence = faturasDoMes(compras, cartoes, mesAtual).some((fatura) => fatura.pagamento >= hoje);
-  if (aindaVence || cartoes.length === 0) return mesAtual;
-  return dayjs(`${mesAtual}-01`).add(1, "month").format("YYYY-MM");
-}
-
 /** Faturas pagas no mês "YYYY-MM", inclusive a do mês anterior que o fim de semana ou o feriado empurrou para este. */
 export function pagamentosDoMes(compras: CompraDaFatura[], cartoes: CartaoResponse[], mes: string): PagamentoDeFatura[] {
   const mesAnterior = dayjs(`${mes}-01`).subtract(1, "month").format("YYYY-MM");

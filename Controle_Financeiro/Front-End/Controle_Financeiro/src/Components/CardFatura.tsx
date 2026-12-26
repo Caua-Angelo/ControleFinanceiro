@@ -34,8 +34,6 @@ interface CardFaturaProps {
   loadingFaturas: boolean;
   totalFaturaAtual: number;
   quantidadeItensFatura: number;
-  /** O app abriu sozinho no próximo mês, porque as faturas deste já venceram. */
-  abriuNaProxima?: boolean;
   /** Hoje, "YYYY-MM-DD". */
   hoje: string;
   onParceladas: () => void;
@@ -52,7 +50,6 @@ export function CardFatura({
   loadingFaturas,
   totalFaturaAtual,
   quantidadeItensFatura,
-  abriuNaProxima = false,
   hoje,
   onParceladas,
   onGerenciarCartoes,
@@ -62,8 +59,6 @@ export function CardFatura({
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState<number | null>(null);
 
   const mesFatura = dayjs(`${mesFaturaSelecionado}-01`).locale("pt-br").format("MMMM [de] YYYY");
-
-  const mesPassado = dayjs(hoje).locale("pt-br").format("MMMM");
 
   const totalPago = somarCompras(faturasPorCartao.flatMap((fatura) => fatura.compras).filter((compra) => compra.paga));
 
@@ -111,9 +106,6 @@ export function CardFatura({
     >
       <div data-testid="conteudo-fatura" className="grid h-full grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-        {abriuNaProxima && (
-          <p className="text-sm text-texto-suave">Não há mais fatura vencendo em {mesPassado}. Esta é a próxima.</p>
-        )}
         {/* Total de todos os cartões */}
         <div className="flex flex-col gap-1 rounded-xl bg-espuma px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0">

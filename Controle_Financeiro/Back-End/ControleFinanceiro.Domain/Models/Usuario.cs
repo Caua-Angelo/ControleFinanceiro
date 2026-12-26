@@ -28,6 +28,9 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>"claro" ou "escuro". Nulo enquanto a pessoa não escolhe: vale o modo do aparelho.</summary>
         public string? Tema { get; private set; }
 
+        /// <summary>Abre o site no mês seguinte depois que as faturas do mês vencem.</summary>
+        public bool MostrarProximaFatura { get; private set; }
+
         public ICollection<Categoria> Categorias { get; private set; } = new List<Categoria>();
 
         protected Usuario() { }
@@ -75,6 +78,8 @@ namespace ControleFinanceiro.Domain.Models
 
             Tema = tema;
         }
+
+        public void DefinirMostrarProximaFatura(bool mostrar) => MostrarProximaFatura = mostrar;
 
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
         public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();

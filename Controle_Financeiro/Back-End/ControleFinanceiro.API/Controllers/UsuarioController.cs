@@ -77,6 +77,19 @@ namespace ControleFinanceiro.API.Controllers
             return NoContent();
         }
 
+        [HttpPut("me/proxima-fatura")]
+        [SwaggerOperation(
+         Summary = "Liga ou desliga a próxima fatura",
+         Description = "Guarda na conta se o site abre no mês seguinte depois que as faturas do mês vencem.",
+         OperationId = "SalvarProximaFatura")]
+        public async Task<IActionResult> SalvarProximaFatura([FromBody] ProximaFaturaSalvarDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            await _usuarioService.SalvarProximaFaturaAsync(usuarioId, dto.Mostrar!.Value);
+            return NoContent();
+        }
+
         [HttpPost("me/email")]
         [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
         [SwaggerOperation(

@@ -1,18 +1,19 @@
-# Próxima fatura depois do vencimento
+# Próximo mês depois do vencimento
 
 ## Why
 
-A aba Cartões abre sempre na fatura do mês atual. Depois que ela vence, o que interessa é saber quanto pagar no mês seguinte, e hoje é preciso trocar o mês à mão toda vez. O Cauã pediu isso em 26/12/2026, com uma opção para cada pessoa escolher.
+O Resumo abre sempre no mês atual. Depois que as faturas dos cartões vencem, o que interessa é saber quanto pagar no mês seguinte, e hoje é preciso trocar o mês à mão toda vez. O Cauã pediu isso em 26/12/2026, com uma opção para cada pessoa escolher, e decidiu que vale também para a Visão geral.
 
 ## What Changes
 
 - O Perfil ganha a opção "Mostrar a próxima fatura depois do vencimento". Ela começa desligada e fica salva na conta.
-- Com a opção ligada, a aba Cartões abre no mês seguinte quando nenhuma fatura do mês atual vence mais. Com cartões que vencem nos dias 10 e 15, a troca acontece no dia 16. No próprio dia de pagar, a fatura ainda aparece.
-- Uma linha explica a troca: "Não há mais fatura vencendo em dezembro. Esta é a próxima."
-- No computador, o nome da aba mostra de que mês é o valor: "Cartões · jan R$ 1.668".
-- Os outros meses continuam disponíveis em "Mês da fatura".
+- Com a opção ligada, a Visão geral, as Transações e os Cartões abrem no mês seguinte quando nenhuma fatura do mês atual vence mais. Com cartões que vencem nos dias 10 e 15, a troca acontece no dia 16. No próprio dia de pagar, ainda aparece o mês atual.
+- Uma linha abaixo das abas explica a troca: "Não há mais fatura vencendo em dezembro, então você está vendo janeiro."
+- O mês atual continua a um clique, no seletor de mês. "Limpar" volta para o mês em que a tela abriu.
 
-Fora do escopo: o mês da Visão geral, que continua no atual; mudar cartão por cartão, porque o total e o gráfico da aba são de um mês só; e saber se a fatura foi paga, informação que o app não tem.
+**O que muda para a pessoa:** com a opção ligada, um gasto lançado hoje na data de hoje fica no mês atual, e é preciso voltar um mês para vê-lo na lista.
+
+Fora do escopo: a aba Análise, que tem o próprio período; mudar cartão por cartão, porque os totais são de um mês só; e saber se a fatura foi paga, informação que o app não tem.
 
 ## Capabilities
 
@@ -22,12 +23,11 @@ Nenhuma.
 
 ### Modified Capabilities
 
-- `fatura-cartao`: mês em que a aba Cartões abre.
 - `perfil`: opção salva na conta.
-- `resumo-filtro-mensal`: a fatura só acompanha o Período depois que a pessoa escolhe um mês.
+- `resumo-filtro-mensal`: mês em que o Resumo abre e para onde "Limpar" volta.
 
 ## Impact
 
 - **Banco:** coluna nova `MostrarProximaFatura` em `Usuario`, com o valor falso nas contas atuais. O script do Supabase precisa rodar antes do merge.
 - **API:** `GET /api/usuarios/me` devolve `mostrarProximaFatura`, e `PUT /api/usuarios/me/proxima-fatura` grava.
-- **Site:** `Perfil.tsx`, `Pages/index.tsx`, `CardFatura.tsx`, `Utils/fatura.ts` e `Utils/useProximaFatura.ts` (novo).
+- **Site:** `Perfil.tsx`, `Pages/index.tsx`, `Utils/ultimosDados.ts`, e os novos `Utils/mesDeAbertura.ts` e `Utils/proximaFatura.ts`.

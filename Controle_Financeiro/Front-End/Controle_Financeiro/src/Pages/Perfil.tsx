@@ -7,9 +7,10 @@ import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
 import { IconeEnvelope, IconeFatura, IconePessoa } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
-import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarMostrarProximaFatura } from "../Services/UsuarioService";
+import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { definirProximaFatura } from "../Utils/proximaFatura";
 
 const CAMPO =
   "w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
@@ -29,6 +30,7 @@ export function Perfil() {
   const [salvando, setSalvando] = useState(false);
 
   const [proximaFatura, setProximaFatura] = useState(false);
+  const [salvandoProxima, setSalvandoProxima] = useState(false);
 
   const [novoEmail, setNovoEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -75,12 +77,17 @@ export function Perfil() {
   }
 
   async function aoTrocarProximaFatura(mostrar: boolean) {
+    // Um envio por vez, para o último clique não chegar antes do anterior. Desligar o campo tiraria o foco do teclado.
+    if (salvandoProxima) return;
+    setSalvandoProxima(true);
     setProximaFatura(mostrar);
     try {
-      await salvarMostrarProximaFatura(mostrar);
+      await definirProximaFatura(mostrar);
     } catch (erro) {
       setProximaFatura(!mostrar);
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
+    } finally {
+      setSalvandoProxima(false);
     }
   }
 
@@ -158,7 +165,7 @@ export function Perfil() {
           </Entrada>
 
           <Entrada>
-            <CardSecao titulo="Cartões" descricao="Como a aba Cartões abre para você." icone={<IconeFatura />}>
+            <CardSecao titulo="Cartões" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
               <label className="flex cursor-pointer items-center justify-between gap-4">
                 <span className="text-sm font-semibold text-texto">Mostrar a próxima fatura depois do vencimento</span>
                 <input
@@ -176,7 +183,7 @@ export function Perfil() {
                 />
               </label>
               <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
-                Quando todas as faturas do mês já venceram, a aba Cartões abre no mês seguinte. Os outros meses continuam em "Mês da fatura".
+                Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.
               </p>
             </CardSecao>
           </Entrada>

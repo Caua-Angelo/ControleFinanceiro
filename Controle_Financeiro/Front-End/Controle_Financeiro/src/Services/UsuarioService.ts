@@ -16,7 +16,7 @@ export interface UsuarioLogadoResponse {
   emailConfirmado: boolean;
   /** Nulo se a pessoa nunca escolheu. */
   tema?: Tema | null;
-  /** Abrir a aba Cartões na próxima fatura quando as do mês já venceram. */
+  /** Abrir o Resumo no mês seguinte depois que as faturas do mês vencem. A API antiga não manda o campo. */
   mostrarProximaFatura?: boolean;
 }
 

@@ -9,6 +9,7 @@ namespace ControleFinanceiro.Application.Interfaces
         Task<UsuarioConsultarDTO> AddAsync(UsuarioIncluirDTO dto);
         Task<UsuarioConsultarDTO> UpdateAsync(int id, UsuarioAlterarDTO dto);
         Task SalvarTemaAsync(int id, string tema);
+        Task SalvarProximaFaturaAsync(int id, bool mostrar);
         Task DeleteAsync(int id);
     }
 }

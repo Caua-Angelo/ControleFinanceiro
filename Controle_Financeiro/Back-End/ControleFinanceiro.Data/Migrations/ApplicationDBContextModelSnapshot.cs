@@ -445,6 +445,11 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<bool>("MostrarProximaFatura")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<string>("Nome")
                     .IsRequired()
                     .HasMaxLength(100)

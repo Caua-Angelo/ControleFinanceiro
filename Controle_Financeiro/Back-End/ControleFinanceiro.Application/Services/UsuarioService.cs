@@ -70,6 +70,17 @@ namespace ControleFinanceiro.Application.Services
             await _usuarioRepository.SaveAsync();
         }
 
+        public async Task SalvarProximaFaturaAsync(int id, bool mostrar)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
+            if (usuario == null)
+                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+
+            usuario.DefinirMostrarProximaFatura(mostrar);
+
+            await _usuarioRepository.SaveAsync();
+        }
+
         public async Task DeleteAsync(int id)
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);

@@ -19,6 +19,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarExcel } from "../Utils/exportarExcel";
 import { formatarValor } from "../Utils/formatarValor";
+import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { entrarNaConta } from "../test/sessao";
 import { esperarGraficos, escolherTipo, segurar } from "../test/interacoes";
 
@@ -655,7 +656,7 @@ describe("Resumo com abas", () => {
 
 describe("Aba Transações com os dados da página", () => {
   const buscas = () => [listarTransacoes, listarComprasParceladas, consultarCartoes].map((buscar) => vi.mocked(buscar).mock.calls.length);
-  const zerarBuscas = () => [listarTransacoes, listarComprasParceladas, consultarCartoes, consultarCategoria].forEach((buscar) => vi.mocked(buscar).mockClear());
+  const zerarBuscas = () => [listarTransacoes, listarComprasParceladas, consultarCartoes, consultarCategoria, getUsuarioLogado].forEach((buscar) => vi.mocked(buscar).mockClear());
   const nova: Transacao = { ...base, id: 77, descricao: "Farmácia", valor: 40, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-12-15T00:00:00" };
 
   /** Segura a próxima busca de transações até o teste responder. */
@@ -935,5 +936,94 @@ describe("Resumo com os últimos dados", () => {
     expect(despesas()).toBe("R$ 0,00");
     expect(screen.queryByText(/Mercado|Viagem|Nubank/)).not.toBeInTheDocument();
     expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
+  });
+});
+
+// Hoje é 20/12/2026: a fatura de dezembro do Nubank venceu no dia 5, um sábado, e foi paga até o dia 7. Janeiro tem uma parcela.
+describe("Próxima fatura depois do vencimento", () => {
+  const CONTA = { id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test", emailConfirmado: true };
+  const periodo = () => document.getElementById("select-mes");
+  const mesDaFatura = () => screen.getByTestId("mes-fatura-titulo");
+  const explicacao = () => screen.queryByTestId("abriu-no-proximo");
+  const preferir = (mostrarProximaFatura?: boolean) => vi.mocked(getUsuarioLogado).mockResolvedValue({ ...CONTA, mostrarProximaFatura });
+
+  beforeEach(() => entrarNaConta("1"));
+  afterEach(() => preferir());
+
+  it("com a opção ligada, Visão geral, Transações e Cartões abrem em janeiro e explicam por quê", async () => {
+    preferir(true);
+    const user = await renderizar();
+
+    await vi.waitFor(() => expect(periodo()).toHaveTextContent("Janeiro de 2027"));
+    expect(explicacao()).toHaveTextContent("Não há mais fatura vencendo em dezembro, então você está vendo janeiro.");
+    expect(screen.getByTestId("valor-despesas")).toHaveTextContent("R$ 1.000,00");
+    expect(screen.getByRole("button", { name: "Limpar" })).toBeDisabled();
+    // Janeiro só tem a parcela da fatura, e ela é um lançamento.
+    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+    expect(periodo()).toHaveTextContent("Janeiro de 2027");
+    expect(explicacao()).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    await esperarGraficos();
+    expect(mesDaFatura()).toHaveTextContent("janeiro de 2027");
+    expect(explicacao()).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Análise" }));
+    expect(explicacao()).not.toBeInTheDocument();
+  });
+
+  it("o mês que a pessoa escolhe vale mais, e Limpar volta para o mês da abertura", async () => {
+    preferir(true);
+    const user = await renderizar();
+    await vi.waitFor(() => expect(periodo()).toHaveTextContent("Janeiro de 2027"));
+
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+    expect(explicacao()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    await esperarGraficos();
+    expect(mesDaFatura()).toHaveTextContent("dezembro de 2026");
+
+    await user.click(screen.getByRole("tab", { name: "Visão geral" }));
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(periodo()).toHaveTextContent("Janeiro de 2027");
+  });
+
+  it.each([
+    ["desligada", () => preferir(false)],
+    ["que a API ainda não conhece", () => preferir()],
+    ["que não pôde ser lida", () => vi.mocked(getUsuarioLogado).mockRejectedValue(new Error("fora do ar"))],
+  ])("com a opção %s, abre em dezembro", async (_, preparar) => {
+    preparar();
+    await renderizar();
+
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+    expect(explicacao()).not.toBeInTheDocument();
+  });
+
+  it("no dia de pagar ainda abre em dezembro", async () => {
+    vi.setSystemTime(new Date(2026, 11, 7, 12, 0, 0));
+    preferir(true);
+    await renderizar();
+    await vi.waitFor(() => expect(lerUltimosDados("preferencias")).toMatchObject({ mostrarProximaFatura: true }));
+
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+  });
+
+  it("na visita seguinte já abre em janeiro, sem esperar a API", async () => {
+    guardarUltimosDados("preferencias", { mostrarProximaFatura: true }, "1");
+    guardarUltimosDados("lancamentos", { transacoes, comprasParceladas: compras, cartoes }, "1");
+    vi.mocked(getUsuarioLogado).mockReturnValueOnce(new Promise(() => {}));
+    render(
+      <MemoryRouter>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+    expect(periodo()).toHaveTextContent("Janeiro de 2027");
+    await vi.waitFor(() => expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument(), 3000);
   });
 });
