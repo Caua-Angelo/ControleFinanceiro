@@ -8,6 +8,8 @@ import { consultarCartoes } from "../Services/CartaoService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
+import { reaproveitar, temRespostaRecente } from "../Services/respostasRecentes";
+import { entrarNaConta } from "../test/sessao";
 import { erroDaApi } from "../test/erroDaApi";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
@@ -61,6 +63,18 @@ afterEach(() => {
 });
 
 describe("ModalImportar", () => {
+  it("não usa uma lista de antes para procurar repetidos", async () => {
+    entrarNaConta("1");
+    await reaproveitar("/transacoes", async () => []);
+    vi.mocked(listarTransacoes).mockImplementationOnce(async () => {
+      expect(temRespostaRecente("/transacoes")).toBe(false);
+      return [];
+    });
+    await enviar(renderizar(), CONTA);
+
+    expect(await screen.findByText("extrato.csv · 4 linhas")).toBeInTheDocument();
+  });
+
   it("confere, completa as categorias e importa só as linhas escolhidas", async () => {
     const sucesso = vi.spyOn(toast, "success");
     const user = renderizar();

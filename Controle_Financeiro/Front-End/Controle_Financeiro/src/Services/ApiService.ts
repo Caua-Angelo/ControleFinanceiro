@@ -2,6 +2,7 @@ import axios, { AxiosError } from "axios";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { limparSessao } from "../Utils/sessao";
 import { tokenExpirado } from "../Utils/token";
+import { descartarRespostas } from "./respostasRecentes";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -36,8 +37,14 @@ export function ehRotaPublicaDeAuth(url?: string): boolean {
   return ROTAS_PUBLICAS_DE_AUTH.some((rota) => caminho.endsWith(rota));
 }
 
+/** Uma gravação pode mudar qualquer lista, então todas são buscadas de novo depois dela. */
+function descartarSeGravou(metodo?: string) {
+  if (metodo?.toLowerCase() !== "get") descartarRespostas();
+}
+
 api.interceptors.request.use(
   (config) => {
+    descartarSeGravou(config.method);
     const token = localStorage.getItem("token");
 
     if (!token || ehRotaPublicaDeAuth(config.url)) {
@@ -58,8 +65,14 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    descartarSeGravou(response.config.method);
+    return response;
+  },
   (error: AxiosError<{ codigo?: string }>) => {
+    // Mesmo com erro: a gravação pode ter dado certo e só a resposta se perdeu.
+    descartarSeGravou(error.config?.method);
+
     if (error.response?.status === 401 && !ehRotaPublicaDeAuth(error.config?.url)) {
       redirecionarParaLogin();
     }
@@ -68,6 +81,8 @@ api.interceptors.response.use(
     // então ele fica sem resposta, para ela não mostrar um aviso de erro por cima do modal.
     if (error.response?.status === 403 && error.response.data?.codigo === "EMAIL_NAO_CONFIRMADO") {
       definirEmailPendente(true);
+      // Este pedido nunca termina, então ninguém mais pode esperar por ele.
+      descartarRespostas();
       return new Promise<never>(() => {});
     }
 

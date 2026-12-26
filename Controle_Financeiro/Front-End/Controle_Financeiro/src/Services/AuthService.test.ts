@@ -4,7 +4,8 @@ const post = vi.fn();
 vi.mock("./ApiService", () => ({ api: { post: (...args: unknown[]) => post(...args) } }));
 
 import { confirmarEmail, enviarConfirmacao, login, logout, pedirRecuperacaoSenha, redefinirSenha } from "./AuthService";
-import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
+import { chavesGuardadas, entrarComDadosGuardados, entrarNaConta } from "../test/sessao";
+import { reaproveitar, temRespostaRecente } from "./respostasRecentes";
 import { lerEmailPendente } from "../Utils/emailPendente";
 
 describe("AuthService: recuperação de senha", () => {
@@ -79,14 +80,17 @@ describe("AuthService: confirmação de e-mail", () => {
   it.each([
     ["sair", async () => logout()],
     ["entrar", () => login("bia@teste.com", "senha1234")],
-  ])("%s apaga os últimos dados guardados", async (_, acao) => {
+  ])("%s apaga os últimos dados e as respostas recentes", async (_, acao) => {
     post.mockResolvedValue({ data: { token: "jwt" } });
     entrarComDadosGuardados();
     expect(chavesGuardadas()).toHaveLength(1);
+    await reaproveitar("/metas", async () => []);
 
     await acao();
 
     expect(chavesGuardadas()).toEqual([]);
+    entrarNaConta("1");
+    expect(temRespostaRecente("/metas")).toBe(false);
   });
 
   it("confirma e pede o link nas rotas certas", async () => {

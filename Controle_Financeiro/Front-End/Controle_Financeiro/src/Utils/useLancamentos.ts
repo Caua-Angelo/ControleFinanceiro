@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { horaDosDados, temRespostaRecente } from "../Services/respostasRecentes";
 import { listarTransacoes } from "../Services/TransacaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
@@ -27,7 +28,7 @@ export interface Lancamentos {
   dadosDe: number | null;
   /** Busca tudo de novo, depois de uma mudança. A promessa termina com a tela já atualizada e nunca falha: o erro vira aviso. */
   recarregar: () => Promise<void>;
-  /** Busca de novo sem esconder o que está na tela. Se já houver uma busca em andamento, não faz outra. */
+  /** Busca de novo sem esconder o que está na tela, se os dados tiverem mais de 1 minuto. Se já houver uma busca em andamento, não faz outra. */
   atualizar: () => void;
 }
 
@@ -48,6 +49,8 @@ export function useLancamentos(): Lancamentos {
   const [cartoes, setCartoes] = useState<CartaoResponse[]>(copia?.cartoes ?? []);
   // Hora da última resposta completa, desta visita ou da cópia.
   const [ultimaCompleta, setUltimaCompleta] = useState<number | null>(copia?.quando ?? null);
+  // Voltando de outra tela em menos de 1 minuto, os dados já são os de agora.
+  const [recentes] = useState(() => temRespostaRecente("/transacoes", "/CompraParcelada", "/Cartao"));
   const [versao, setVersao] = useState(0);
   const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
 
@@ -85,11 +88,13 @@ export function useLancamentos(): Lancamentos {
       const completos = resultadoTransacoes.status === "fulfilled" && resultadoCompras.status === "fulfilled" && resultadoCartoes.status === "fulfilled";
       setDadosCompletos(completos);
       if (completos) {
-        setUltimaCompleta(Date.now());
+        const quando = horaDosDados(resultadoTransacoes.value, resultadoCompras.value, resultadoCartoes.value);
+        setUltimaCompleta(quando);
         guardarUltimosDados(
           "lancamentos",
           { transacoes: resultadoTransacoes.value, comprasParceladas: resultadoCompras.value, cartoes: resultadoCartoes.value },
           conta,
+          quando,
         );
       }
       setVersao((atual) => atual + 1);
@@ -115,7 +120,7 @@ export function useLancamentos(): Lancamentos {
     versao,
     dadosCompletos,
     telaCompleta: ultimaCompleta !== null || dadosCompletos,
-    atualizando: versao === 0 && copia !== null,
+    atualizando: versao === 0 && copia !== null && !recentes,
     dadosDe: dadosCompletos === false ? ultimaCompleta : null,
     recarregar,
     atualizar,

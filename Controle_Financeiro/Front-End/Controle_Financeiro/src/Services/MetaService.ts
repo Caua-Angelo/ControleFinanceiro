@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 
 /** Meta de economia. O total guardado hoje é o valor daqui mais a sobra dos meses, calculada em `Utils/metas.ts`. */
 export interface Meta {
@@ -19,9 +20,8 @@ export type MetaRequest = Pick<Meta, "nome" | "valor" | "prazo" | "guardado"> & 
 };
 
 /** As metas na ordem em que a sobra enche cada uma. */
-export async function listarMetas() {
-  const response = await api.get("/metas");
-  return response.data as Meta[];
+export function listarMetas() {
+  return reaproveitar("/metas", async () => (await api.get<Meta[]>("/metas")).data);
 }
 
 export async function criarMeta(data: MetaRequest) {

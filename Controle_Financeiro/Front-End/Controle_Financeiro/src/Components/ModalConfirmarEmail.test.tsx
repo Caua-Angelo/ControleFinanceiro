@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { enviarConfirmacao } from "../Services/AuthService";
+import { reaproveitar, temRespostaRecente } from "../Services/respostasRecentes";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { definirEmailPendente, lerEmailPendente } from "../Utils/emailPendente";
+import { entrarNaConta } from "../test/sessao";
 import { erroDaApi } from "../test/erroDaApi";
 import { ModalConfirmarEmail } from "./ModalConfirmarEmail";
 
@@ -38,6 +40,16 @@ describe("ModalConfirmarEmail", () => {
     definirEmailPendente(true);
     consultar.mockReset().mockResolvedValue(conta(false));
     enviar.mockReset().mockResolvedValue();
+  });
+
+  it("confere sempre com a API, porque o link abre em outra aba ou aparelho", async () => {
+    entrarNaConta("1");
+    await abrir();
+    await reaproveitar("/usuarios/me", async () => conta(false));
+    consultar.mockImplementationOnce(async () => conta(!temRespostaRecente("/usuarios/me")));
+    await clicar("Já confirmei");
+
+    await waitFor(() => expect(lerEmailPendente()).toBe(false));
   });
 
   it("não tem botão de fechar e continua aberto com Esc e clique fora", async () => {

@@ -5,6 +5,7 @@ import "dayjs/locale/pt-br";
 import toast from "react-hot-toast";
 
 import { alterarMeta, criarMeta, excluirMeta, listarMetas, type Meta } from "../Services/MetaService";
+import { horaDosDados } from "../Services/respostasRecentes";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
@@ -58,7 +59,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
         setMetas(dados);
         setEstado("pronto");
         setAntigas(false);
-        guardarUltimosDados("metas", { metas: dados }, conta);
+        guardarUltimosDados("metas", { metas: dados }, conta, horaDosDados(dados));
       })
       .catch((error) => {
         if (cancelado) return;

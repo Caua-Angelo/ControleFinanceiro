@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { consultarCartoes } from "../Services/CartaoService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { descartarRespostas } from "../Services/respostasRecentes";
 import { importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { classeTextoDoTipo } from "../theme/coresDoTipo";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
@@ -52,6 +53,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
     try {
       const extrato = await lerExtrato(escolhido);
       // Sempre do servidor: com uma lista antiga, um lançamento repetido passaria sem aviso.
+      descartarRespostas();
       const [transacoes, compras, categorias, cartoes] = await Promise.all([
         listarTransacoes(),
         listarComprasParceladas(),

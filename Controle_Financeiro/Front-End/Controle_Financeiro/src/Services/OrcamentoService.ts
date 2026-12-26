@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 
 /** Limite por mês de uma categoria de despesa ou, sem categoria, do total de gastos: em reais ou em % da receita. */
 export interface Orcamento {
@@ -7,9 +8,8 @@ export interface Orcamento {
   percentual: number | null;
 }
 
-export async function listarOrcamentos() {
-  const response = await api.get("/orcamentos");
-  return response.data as Orcamento[];
+export function listarOrcamentos() {
+  return reaproveitar("/orcamentos", async () => (await api.get<Orcamento[]>("/orcamentos")).data);
 }
 
 /** Troca todos os limites da conta. O que não for enviado fica sem limite. */

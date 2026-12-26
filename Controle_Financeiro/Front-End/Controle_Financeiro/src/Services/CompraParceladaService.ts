@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { reaproveitar } from "./respostasRecentes";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
 export interface CompraParceladaRequest {
@@ -12,9 +13,8 @@ export interface CompraParceladaRequest {
 
 export type CompraParceladaAtualizarRequest = CompraParceladaRequest;
 
-export async function listarComprasParceladas() {
-  const response = await api.get("/CompraParcelada");
-  return response.data as CompraParceladaResponse[];
+export function listarComprasParceladas() {
+  return reaproveitar("/CompraParcelada", async () => (await api.get<CompraParceladaResponse[]>("/CompraParcelada")).data);
 }
 
 export async function consultarCompraParceladaPorId(id: number) {
