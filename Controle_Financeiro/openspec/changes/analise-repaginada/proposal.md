@@ -12,6 +12,7 @@ O Cauã não gosta dos gráficos em colunas da aba Análise e acha a página can
 - **No que você investe:** uma rosca com as categorias e os 3 ativos com mais dinheiro.
 - **O que mudou:** quatro quadros com ícone, seta e valor, no lugar da lista.
 - **Gastos que se repetem:** etiquetas com nome e média, no lugar da lista.
+- **Palavra "média":** aparece só onde o número é média, com o período ("últimos 6 meses") no topo e em "No que você gasta". Totais e porcentagens ficam sem ela.
 - **Sai da tela, para ter menos texto:** a comparação com o período anterior, a % da receita, o mês mais caro e o mais barato, em quantos meses houve investimento, o 4º e o 5º ativo e a 5ª mudança.
 
 As contas não mudam: os números continuam vindo de `Utils/analise.ts`.

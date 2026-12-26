@@ -1,23 +1,5 @@
 ## MODIFIED Requirements
 
-### Requirement: Seu mês típico
-A aba SHALL abrir com um painel que mostra a média por mês de gastos em destaque e as médias de receitas, investimentos e sobra. O painel SHALL dizer de que mês a que mês vai a média.
-
-#### Scenario: Média de gastos
-- **WHEN** os 3 meses têm R$ 900,00, R$ 1.200,00 e R$ 1.500,00 de despesas
-- **THEN** "Você gasta por mês" mostra R$ 1.200
-
-### Requirement: Gastos e investimentos mês a mês
-O painel do topo SHALL mostrar uma curva dos gastos e outra dos investimentos, com um ponto por mês, na mesma escala. O maior, o menor e o último valor de cada curva SHALL aparecer escritos. Os valores de todos os meses SHALL estar disponíveis para leitor de tela.
-
-#### Scenario: Mês mais caro
-- **WHEN** agosto teve o maior gasto do período, R$ 3.745,00
-- **THEN** a curva de gastos mostra "3.745" em agosto
-
-#### Scenario: Só um mês fechado
-- **WHEN** a conta tem só um mês fechado
-- **THEN** cada curva vira um ponto com o valor
-
 ### Requirement: No que você gasta
 A aba SHALL mostrar uma rosca com as 5 categorias com mais despesa no período e "Outras", ao lado de uma lista com ícone, nome e média por mês. O centro da rosca SHALL mostrar a % da maior categoria. Clicar numa categoria SHALL abrir os gastos dela no período, e "Outras" SHALL abrir a lista das demais.
 
@@ -63,3 +45,44 @@ Com o olhinho fechado, a aba MUST NOT mostrar valores, porcentagens nem o tamanh
 #### Scenario: Olhinho fechado
 - **WHEN** a pessoa esconde os valores
 - **THEN** as médias viram "R$ ••••", as roscas ficam numa cor só e as curvas ficam sem números
+
+## ADDED Requirements
+
+### Requirement: Painel com as médias do período
+A aba SHALL abrir com um painel que mostra a média por mês de gastos em destaque e as médias de receitas, investimentos e sobra. O painel SHALL dizer que são médias e de quantos meses.
+
+#### Scenario: Média de gastos
+- **WHEN** os 3 meses têm R$ 900,00, R$ 1.200,00 e R$ 1.500,00 de despesas
+- **THEN** o painel mostra "Você gasta em média por mês", R$ 1.200 e "nos últimos 3 meses"
+
+### Requirement: Curvas de gastos e investimentos
+O painel do topo SHALL mostrar uma curva dos gastos e outra dos investimentos, com um ponto por mês, na mesma escala. O maior, o menor e o último valor de cada curva SHALL aparecer escritos. Os valores de todos os meses SHALL estar disponíveis para leitor de tela.
+
+#### Scenario: Mês mais caro
+- **WHEN** agosto teve o maior gasto do período, R$ 3.745,00
+- **THEN** a curva de gastos mostra "3.745" em agosto
+
+#### Scenario: Só um mês fechado
+- **WHEN** a conta tem só um mês fechado
+- **THEN** cada curva vira um ponto com o valor
+
+### Requirement: Palavra média só onde o número é média
+Os blocos que mostram médias SHALL trazer a palavra "média", e o painel do topo e "No que você gasta" SHALL dizer também o período, como "últimos 6 meses". Totais, porcentagens e os valores de cada mês nas curvas MUST NOT ser chamados de média. O número de meses SHALL ser o de meses usados na conta.
+
+#### Scenario: Período de 6 meses
+- **WHEN** o período é de 6 meses e todos têm lançamento
+- **THEN** "No que você gasta" diz "Média por mês dos últimos 6 meses" e "Como você paga" não fala em média
+
+#### Scenario: Conta nova
+- **WHEN** o período é de 6 meses, mas só há 2 meses fechados com lançamento
+- **THEN** os textos falam em "últimos 2 meses"
+
+## REMOVED Requirements
+
+### Requirement: Seu mês típico
+**Reason**: o card dá lugar ao painel do topo, sem a % da receita e sem a comparação com o período anterior.
+**Migration**: nenhuma; as médias aparecem em "Painel com as médias do período".
+
+### Requirement: Gastos e investimentos mês a mês
+**Reason**: os dois gráficos em colunas dão lugar às curvas do painel do topo.
+**Migration**: nenhuma; os mesmos valores aparecem em "Curvas de gastos e investimentos".

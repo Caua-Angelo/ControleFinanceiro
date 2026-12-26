@@ -12,6 +12,7 @@
 - [ ] 2.2 Trocar "No que você gasta" pela rosca com a lista, mantendo a janela da categoria e abrindo as demais em "Outras". Verificação: `Components/AnaliseGastos.test.tsx`.
 - [ ] 2.3 Mostrar a imagem de cada cartão em "Como você paga", com o ícone padrão para cartão sem imagem e o desenho de dinheiro em "Sem cartão". Verificação: `Components/AnaliseGastos.test.tsx`.
 - [ ] 2.4 Refazer "No que você investe", "O que mudou" e "Gastos que se repetem". Verificação: `Components/AnaliseGastos.test.tsx`.
+- [ ] 2.5 Escrever "média" e o período só nos blocos que mostram média, com o número de meses usados na conta. Verificação: `Components/AnaliseGastos.test.tsx`.
 
 ## 3. Conferência
 
