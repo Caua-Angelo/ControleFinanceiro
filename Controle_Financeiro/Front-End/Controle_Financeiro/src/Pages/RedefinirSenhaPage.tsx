@@ -54,9 +54,9 @@ export function RedefinirSenhaPage() {
 
   return (
     <TelaCentral>
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
           <h1 className="titulo-degrade mx-auto text-xl font-semibold">Nova senha</h1>
           <p className="text-texto-suave text-sm">Escolha a nova senha da sua conta</p>
         </div>
@@ -64,7 +64,7 @@ export function RedefinirSenhaPage() {
         {token && !linkInvalido ? (
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div>
-              <label htmlFor="nova-senha" className="block text-sm text-abismo mb-1">
+              <label htmlFor="nova-senha" className="block text-sm text-texto mb-1">
                 Nova senha
               </label>
               <input
@@ -81,7 +81,7 @@ export function RedefinirSenhaPage() {
             </div>
 
             <div>
-              <label htmlFor="confirmacao-senha" className="block text-sm text-abismo mb-1">
+              <label htmlFor="confirmacao-senha" className="block text-sm text-texto mb-1">
                 Confirme a nova senha
               </label>
               <input

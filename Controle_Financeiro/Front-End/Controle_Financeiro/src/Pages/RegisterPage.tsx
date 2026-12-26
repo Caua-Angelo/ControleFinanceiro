@@ -46,9 +46,9 @@ export function RegisterPage() {
 
   return (
     <TelaCentral>
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
           <h1 className="titulo-degrade mx-auto text-xl font-semibold">Registrar-se</h1>
           <p className="text-texto-suave text-sm">Crie sua conta para continuar</p>
         </div>
@@ -56,7 +56,7 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Nome */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Nome</label>
+            <label className="block text-sm text-texto mb-1">Nome</label>
             <input
               type="text"
               placeholder="Nome"
@@ -69,7 +69,7 @@ export function RegisterPage() {
 
           {/* Data de Nascimento */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Data de Nascimento</label>
+            <label className="block text-sm text-texto mb-1">Data de Nascimento</label>
             <input
               type="date"
               placeholder="Data de Nascimento"
@@ -83,7 +83,7 @@ export function RegisterPage() {
 
           {/* Email */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Email</label>
+            <label className="block text-sm text-texto mb-1">Email</label>
             <input
               type="email"
               placeholder="Email"
@@ -96,7 +96,7 @@ export function RegisterPage() {
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Senha</label>
+            <label className="block text-sm text-texto mb-1">Senha</label>
             <input
               type="password"
               placeholder="••••••••"

@@ -25,7 +25,7 @@ import { Button } from "./Button";
 
 const SITUACOES = {
   ativa: { rotulo: "Ativa", classe: "bg-receita/10 text-receita" },
-  pausada: { rotulo: "Pausada", classe: "bg-amber-100 text-amber-800" },
+  pausada: { rotulo: "Pausada", classe: "bg-aviso-fundo text-aviso" },
   encerrada: { rotulo: "Encerrada", classe: "bg-espuma text-texto-suave" },
 } as const;
 
@@ -139,11 +139,11 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
             <li
               key={recorrencia.id}
               aria-label={recorrencia.descricao}
-              className="grid gap-3 rounded-xl border border-borda bg-white p-4 md:grid-cols-[1fr_150px_290px] md:items-center"
+              className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 md:grid-cols-[1fr_150px_290px] md:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="min-w-0 font-semibold text-abismo wrap-break-word">{recorrencia.descricao}</h3>
+                  <h3 className="min-w-0 font-semibold text-texto wrap-break-word">{recorrencia.descricao}</h3>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
                 </div>
                 <p className="mt-1 text-sm text-texto-suave">{detalhes.join(" · ")}</p>
@@ -215,7 +215,7 @@ interface ModalEditarRecorrenciaProps {
 }
 
 const CLASSE_CAMPO =
-  "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15";
+  "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15";
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 
 function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, onSalvou }: ModalEditarRecorrenciaProps) {
@@ -282,13 +282,13 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       }}
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
-      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
+      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
         <button
           type="button"
           aria-label="Fechar edição"
           onClick={onFechar}
           disabled={salvando}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -382,7 +382,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
             type="button"
             onClick={onFechar}
             disabled={salvando}
-            className="botao-contorno rounded-xl border border-borda bg-white px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
+            className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
           >
             Cancelar
           </button>

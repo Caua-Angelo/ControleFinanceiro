@@ -443,7 +443,7 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
   it("mostra receitas em azul-escuro, despesas em vermelho e investimentos em azul", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Receitas")).toHaveClass("text-abismo");
+    expect(elementoDoValor("Receitas")).toHaveClass("text-texto");
     expect(elementoDoValor("Despesas")).toHaveClass("text-despesa");
     expect(elementoDoValor("Investimentos")).toHaveClass("text-investimento");
   });

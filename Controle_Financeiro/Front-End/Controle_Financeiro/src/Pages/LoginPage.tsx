@@ -47,9 +47,9 @@ export function LoginPage() {
         </div>
       }
     >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
           <h1 className="titulo-degrade mx-auto text-xl font-semibold">Que bom te ver de novo</h1>
           <p className="text-texto-suave text-sm">Entre para ver como está o seu mês.</p>
         </div>
@@ -63,7 +63,7 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Email</label>
+            <label className="block text-sm text-texto mb-1">Email</label>
             <input
               type="email"
               placeholder="Email"
@@ -76,7 +76,7 @@ export function LoginPage() {
 
           {/* Senha */}
           <div>
-            <label className="block text-sm text-abismo mb-1">Senha</label>
+            <label className="block text-sm text-texto mb-1">Senha</label>
             <input
               type="password"
               placeholder="••••••••"
@@ -86,7 +86,7 @@ export function LoginPage() {
               required
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <label className="alvo-toque flex cursor-pointer items-center gap-2 text-sm text-abismo">
+              <label className="alvo-toque flex cursor-pointer items-center gap-2 text-sm text-texto">
                 <input
                   type="checkbox"
                   checked={manterConectado}

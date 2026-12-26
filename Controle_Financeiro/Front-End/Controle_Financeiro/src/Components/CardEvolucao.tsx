@@ -9,7 +9,7 @@ import { CustomTooltip } from "./CustomTooltip";
 import { IconeGrafico } from "./IconesSecao";
 import { MesesDoGrafico } from "./MesesDoGrafico";
 import { TODOS_OS_MESES } from "./MonthPicker";
-import { cores } from "../theme/cores";
+import { useCores } from "../theme/useCores";
 import { LARGURA_MAXIMA_BARRA } from "../Utils/barraReceita";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
@@ -45,6 +45,7 @@ interface CardEvolucaoProps {
 
 /** Card Evolução financeira: receita com a parte gasta, investimento ao lado; clicar num mês escolhe o Período. */
 export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherMesDoGrafico, mesDisponivel, telaPequena }: CardEvolucaoProps) {
+  const { cores } = useCores();
   // No celular o gráfico rola na horizontal: mostra o mês escolhido no meio (ou, sem mês escolhido, os mais recentes).
   const rolagemEvolucaoRef = useRef<HTMLDivElement>(null);
   const indiceMesNoGrafico = dadosPorMes.findIndex((item) => item.chave === mesSelecionado);
@@ -126,7 +127,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
                       tick={{ fill: cores["texto-suave"], fontSize: 11 }}
                     />
                     <YAxis hide />
-                    {!telaPequena && <Tooltip content={<CustomTooltip />} />}
+                    {!telaPequena && <Tooltip content={<CustomTooltip />} cursor={{ fill: cores.borda }} />}
                     {/* Uma coluna por mês com a altura da receita: o vermelho cobre, a partir da base, só a parte gasta com despesas
                         e o verde é o que sobrou. Se a despesa passa da receita, a coluna fica toda vermelha, na altura da despesa. */}
                     <Bar dataKey="gasto" name="Despesas" stackId="mes" fill={cores.despesa} maxBarSize={LARGURA_MAXIMA_BARRA}>

@@ -12,8 +12,8 @@ import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 
 const CAMPO =
-  "w-full rounded-lg border border-borda bg-white px-3 py-2 text-abismo focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
-const ROTULO = "mb-1 block text-sm font-medium text-abismo";
+  "w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
+const ROTULO = "mb-1 block text-sm font-medium text-texto";
 const FORMULARIO = "grid grid-cols-1 items-end gap-4 sm:grid-cols-2";
 const BOTAO =
   "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
@@ -93,7 +93,7 @@ export function Perfil() {
       <h1 className="sr-only">Perfil</h1>
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-[17rem_1fr] lg:gap-10 lg:pt-6">
         <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-white lg:block lg:pt-3">
-          <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white text-2xl font-bold text-tinta lg:h-22 lg:w-22 lg:text-3xl">
+          <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-superficie text-2xl font-bold text-tinta lg:h-22 lg:w-22 lg:text-3xl">
             {iniciais(nomeSalvo)}
           </span>
           <div className="min-w-0 lg:mt-4">
@@ -149,7 +149,7 @@ export function Perfil() {
               titulo="E-mail"
               descricao={
                 <>
-                  Você entra com <strong className="wrap-anywhere text-abismo">{email || "..."}</strong>
+                  Você entra com <strong className="wrap-anywhere text-texto">{email || "..."}</strong>
                 </>
               }
               icone={<IconeEnvelope />}

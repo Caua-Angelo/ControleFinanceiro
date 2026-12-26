@@ -74,7 +74,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   const mesFinalValido = opcoesMesFinal.some((mes) => mes.valor === mesFinal) ? mesFinal : "";
 
   const classeCampo =
-    "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
   // Categorias, cartões e usuário são buscados a cada abertura, para não ficarem desatualizados.
   useEffect(() => {
@@ -289,7 +289,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
           type="button"
           aria-label="Fechar cadastro"
           onClick={() => onFechar()}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo"
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -397,8 +397,8 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
                     }}
                     className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       formaPagamento === "dinheiro"
-                        ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
-                        : "border-borda bg-white text-texto-suave hover:border-borda"
+                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
                     }`}
                   >
                     Dinheiro / Débito / Pix
@@ -409,8 +409,8 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
                     onClick={() => setFormaPagamento("cartao")}
                     className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       formaPagamento === "cartao"
-                        ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
-                        : "border-borda bg-white text-texto-suave hover:border-borda"
+                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
                     }`}
                   >
                     Cartão de crédito
@@ -509,17 +509,17 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
             )}
 
             {ehParcelada && tipo === 2 && valor !== "" && Number(valor.replace(",", ".")) > 0 && (
-              <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-white p-5">
-                <p className="font-semibold text-abismo">Resumo do parcelamento</p>
+              <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-superficie p-5">
+                <p className="font-semibold text-texto">Resumo do parcelamento</p>
 
                 <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                  <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
-                    Valor total<strong className="mt-1 block text-lg text-abismo">{formatarValor(Number(valor.replace(",", ".")))}</strong>
+                  <span className="rounded-xl bg-superficie px-3 py-3 text-texto-suave shadow-sm">
+                    Valor total<strong className="mt-1 block text-lg text-texto">{formatarValor(Number(valor.replace(",", ".")))}</strong>
                   </span>
 
-                  <span className="rounded-xl bg-white px-3 py-3 text-texto-suave shadow-sm">
+                  <span className="rounded-xl bg-superficie px-3 py-3 text-texto-suave shadow-sm">
                     Valor aproximado por parcela
-                    <strong className="mt-1 block text-lg text-abismo">
+                    <strong className="mt-1 block text-lg text-texto">
                       {formatarValor(Number(valor.replace(",", ".")) / Number(quantidadeParcelas))}
                     </strong>
                   </span>
@@ -532,9 +532,9 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
             )}
 
             {!ehParcelada && (
-              <div className={`md:col-span-2 rounded-2xl border p-4 transition ${ehRecorrente ? "border-tinta bg-tinta/5" : "border-borda bg-white"}`}>
+              <div className={`md:col-span-2 rounded-2xl border p-4 transition ${ehRecorrente ? "border-tinta bg-tinta/5" : "border-borda bg-superficie"}`}>
                 <label className="flex cursor-pointer items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-abismo">Repetir todo mês</span>
+                  <span className="text-sm font-semibold text-texto">Repetir todo mês</span>
                   <input
                     type="checkbox"
                     role="switch"

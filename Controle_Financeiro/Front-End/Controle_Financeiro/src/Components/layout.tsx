@@ -1,6 +1,7 @@
 import { Link, Outlet } from "react-router-dom";
 import { Suspense, useState } from "react";
 
+import { BotaoTema } from "./BotaoTema";
 import { FundoAurora } from "./FundoAurora";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
@@ -27,7 +28,7 @@ export default function Layout() {
     <div className="relative isolate min-h-screen w-full flex flex-col bg-oceano">
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-abismo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-superficie focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-texto"
       >
         Pular para o conteúdo
       </a>
@@ -41,23 +42,27 @@ export default function Layout() {
               <Marca />
             </Link>
 
-            {/* Menu desktop */}
-            <div className="hidden md:flex items-center gap-2">
-              {destinos.map((d) => (
-                <Link key={d.para} to={d.para} className={menuLink}>
-                  {d.rotulo}
-                </Link>
-              ))}
+            <div className="flex items-center gap-2">
+              {/* Menu desktop */}
+              <div className="hidden md:flex items-center gap-2">
+                {destinos.map((d) => (
+                  <Link key={d.para} to={d.para} className={menuLink}>
+                    {d.rotulo}
+                  </Link>
+                ))}
 
-              <button onClick={logout} className={menuLink}>
-                Sair
+                <button onClick={logout} className={menuLink}>
+                  Sair
+                </button>
+              </div>
+
+              <BotaoTema />
+
+              {/* Botão mobile */}
+              <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label="Abrir menu">
+                ☰
               </button>
             </div>
-
-            {/* Botão mobile */}
-            <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label="Abrir menu">
-              ☰
-            </button>
           </div>
 
           {/* Menu mobile */}

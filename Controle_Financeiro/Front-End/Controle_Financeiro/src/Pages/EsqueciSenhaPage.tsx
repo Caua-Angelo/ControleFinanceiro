@@ -40,22 +40,22 @@ export function EsqueciSenhaPage() {
 
   return (
     <TelaCentral>
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+      <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
-          <Marca tamanho={56} className="justify-center flex-col mb-4 text-abismo" textoClassName="text-2xl" />
+          <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
           <h1 className="titulo-degrade mx-auto text-xl font-semibold">Esqueci minha senha</h1>
           <p className="text-texto-suave text-sm">Informe o e-mail da sua conta para receber um link de nova senha</p>
         </div>
 
         {enviado ? (
-          <div role="status" className="space-y-3 text-sm text-abismo">
+          <div role="status" className="space-y-3 text-sm text-texto">
             <p>{enviado}</p>
             <p className="text-texto-suave">O link vale por 30 minutos. Se não chegar em alguns minutos, olhe a caixa de spam.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div>
-              <label htmlFor="email-recuperacao" className="block text-sm text-abismo mb-1">
+              <label htmlFor="email-recuperacao" className="block text-sm text-texto mb-1">
                 Email
               </label>
               <input

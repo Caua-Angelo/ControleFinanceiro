@@ -104,12 +104,12 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   return (
     <div className="relative mt-3 pt-5">
       {barra}
-      <div data-testid="risco-limite" aria-hidden="true" style={{ left: `${posicao}%` }} className="absolute -bottom-1 top-4 w-[3px] -translate-x-1/2 rounded-full bg-abismo ring-2 ring-white" />
+      <div data-testid="risco-limite" aria-hidden="true" style={{ left: `${posicao}%` }} className="absolute -bottom-1 top-4 w-[3px] -translate-x-1/2 rounded-full bg-texto ring-2 ring-superficie" />
       <span
         aria-hidden="true"
         // Perto das pontas o texto para antes da borda do card.
         style={{ left: `clamp(2.25rem, ${posicao}%, 100% - 2.25rem)` }}
-        className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-bold leading-4 text-abismo"
+        className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-bold leading-4 text-texto"
       >
         limite{limite.percentual != null && !limite.receita.doMesAnterior && ` ${escreverPercentual(limite.percentual)}`}
       </span>
@@ -117,7 +117,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   );
 }
 
-const COR_DO_LIMITE = { folga: "text-receita", atencao: "text-amber-800", passou: "text-despesa" } as const;
+const COR_DO_LIMITE = { folga: "text-receita", atencao: "text-aviso", passou: "text-despesa" } as const;
 
 function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita } }: { limite: LimiteDoTotal }) {
   const { oculto } = useValoresVisiveis();
@@ -126,7 +126,7 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
 
   return (
     <p data-testid="limite-total" className="mt-2.5 text-sm text-texto-suave">
-      Você quer gastar até <strong className="text-abismo">{daReceita || emReais}</strong>
+      Você quer gastar até <strong className="text-texto">{daReceita || emReais}</strong>
       {daReceita && emReais && ` (${emReais})`}.
       {limite === null && " O valor aparece quando houver receita lançada."}
       {limite !== null && !oculto && (
@@ -141,7 +141,7 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
 }
 
 const ESTILO: Record<IdTotal, { rotulo: string; texto: string; forte: string; fraca: string }> = {
-  receitas: { rotulo: "Receitas", texto: "text-abismo", forte: "bg-abismo", fraca: "bg-abismo/25" },
+  receitas: { rotulo: "Receitas", texto: "text-texto", forte: "bg-texto", fraca: "bg-texto/25" },
   despesas: { rotulo: "Despesas", texto: "text-despesa", forte: "bg-despesa", fraca: "bg-despesa/25" },
   investimentos: { rotulo: "Investimentos", texto: "text-investimento", forte: "bg-investimento", fraca: "bg-investimento/25" },
   saldo: { rotulo: "Saldo final", texto: "text-receita", forte: "bg-receita", fraca: "bg-receita/25" },
@@ -232,7 +232,7 @@ export function FaixaTotais({
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
 
   return (
-    <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-6">
+    <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
           <h2 className="titulo-degrade text-lg font-bold tracking-tight">

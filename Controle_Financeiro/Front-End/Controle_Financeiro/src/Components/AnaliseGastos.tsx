@@ -25,7 +25,7 @@ const textoDoPercentual = (percentual: number, oculto: boolean) => (percentual <
 function Card({ titulo, legenda, children }: { titulo: string; legenda?: ReactNode; children: ReactNode }) {
   return (
     <Entrada>
-      <section className="h-full rounded-2xl border border-borda bg-white p-4 shadow-lg shadow-abismo/25 sm:p-5">
+      <section className="h-full rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
         <h2 className="titulo-degrade text-base font-bold">{titulo}</h2>
         {legenda && <p className="mt-0.5 text-sm text-texto-suave">{legenda}</p>}
         {children}
@@ -45,14 +45,14 @@ function ColunasDoMes({ meses, media, cor, oculto }: { meses: Array<{ chave: str
           <div key={mes.chave} title={`${nomeDoMes(mes.chave, "MMMM [de] YYYY")}: ${formatarValor(mes.valor, { oculto })}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
             <span className="sr-only">{`${nomeDoMes(mes.chave, "MMMM [de] YYYY")}: ${formatarValor(mes.valor, { oculto })}`}</span>
             {!oculto && (poucos || mes.valor === maximo) && (
-              <span aria-hidden="true" className="z-10 mb-1 whitespace-nowrap rounded bg-white px-1 text-[11px] font-semibold tabular-nums text-abismo">{valorSemCentavos(mes.valor).replace("R$", "").trim()}</span>
+              <span aria-hidden="true" className="z-10 mb-1 whitespace-nowrap rounded bg-superficie px-1 text-[11px] font-semibold tabular-nums text-texto">{valorSemCentavos(mes.valor).replace("R$", "").trim()}</span>
             )}
             <span data-testid="coluna-mes" className={`w-full max-w-10 rounded-t ${cor}`} style={{ height: `${(mes.valor / maior) * 82}%` }} />
           </div>
         ))}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-abismo/60"
+          className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-texto/60"
           style={{ bottom: `calc((100% - 1.5rem) * ${(media / maior) * 0.82})` }}
         />
       </div>
@@ -64,7 +64,7 @@ function ColunasDoMes({ meses, media, cor, oculto }: { meses: Array<{ chave: str
         ))}
       </div>
       <p className="mt-2 flex items-center gap-2 text-xs text-texto-suave">
-        <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-abismo/60" /> sua média: {formatarValor(media, { oculto })}
+        <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-texto/60" /> sua média: {formatarValor(media, { oculto })}
       </p>
     </div>
   );
@@ -74,10 +74,10 @@ function LinhaComBarra({ nome, valor, percentual, cor, oculto }: { nome: string;
   return (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-abismo wrap-break-word">{nome}</span>
+        <span className="min-w-0 text-texto wrap-break-word">{nome}</span>
         <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap tabular-nums">
           <span className="text-xs text-texto-suave">{valor}</span>
-          <strong className="min-w-9 text-right text-abismo">{textoDoPercentual(percentual, oculto)}</strong>
+          <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual, oculto)}</strong>
         </span>
       </span>
       <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
@@ -166,7 +166,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
   const numeros = [
     { rotulo: "Você gasta", valor: medias.despesas, cor: "text-despesa", parte: parteDaReceita(medias.despesas), antes: comparar("despesas") },
     { rotulo: "Você investe", valor: medias.investimentos, cor: "text-investimento", parte: parteDaReceita(medias.investimentos), antes: comparar("investimentos") },
-    { rotulo: "Você ganha", valor: medias.receitas, cor: "text-abismo", parte: null, antes: comparar("receitas") },
+    { rotulo: "Você ganha", valor: medias.receitas, cor: "text-texto", parte: null, antes: comparar("receitas") },
     { rotulo: "Sobra", valor: medias.saldo, cor: medias.saldo < 0 ? "text-despesa" : "text-receita", parte: parteDaReceita(medias.saldo), antes: comparar("saldo") },
   ];
 
@@ -178,7 +178,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             <div key={numero.rotulo} className="min-w-0">
               <dt className="text-sm text-texto-suave">{numero.rotulo}</dt>
               <dd className={`text-xl font-bold tabular-nums tracking-tight sm:text-3xl ${numero.cor}`}><ValorAnimado valor={numero.valor} oculto={oculto} /></dd>
-              {numero.parte && <dd className="mt-0.5 text-xs text-abismo">{numero.parte}</dd>}
+              {numero.parte && <dd className="mt-0.5 text-xs text-texto">{numero.parte}</dd>}
               {numero.antes && <dd className="mt-0.5 text-xs text-texto-suave">{numero.antes}</dd>}
             </div>
           ))}
@@ -220,12 +220,12 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
           ) : (
             <>
               <Grupos grupos={analise.investimentosPorCategoria} cor="bg-investimento" oculto={oculto} />
-              <h3 className="mt-5 text-sm font-bold text-abismo">Onde você mais colocou dinheiro</h3>
+              <h3 className="mt-5 text-sm font-bold text-texto">Onde você mais colocou dinheiro</h3>
               <ol className="mt-1 divide-y divide-borda text-sm">
                 {analise.ativos.slice(0, ITENS_POR_LISTA).map((ativo) => (
                   <li key={ativo.nome} className="flex justify-between gap-3 py-2">
-                    <span className="min-w-0 text-abismo wrap-break-word">{ativo.nome}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-abismo">{dinheiro(ativo.total)}</span>
+                    <span className="min-w-0 text-texto wrap-break-word">{ativo.nome}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-texto">{dinheiro(ativo.total)}</span>
                   </li>
                 ))}
               </ol>
@@ -240,7 +240,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             {analise.mudancas.slice(0, ITENS_POR_LISTA).map((m) => (
               <li key={m.categoriaId} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block text-abismo wrap-break-word">{nomeDa(m.categoriaId)}</span>
+                  <span className="block text-texto wrap-break-word">{nomeDa(m.categoriaId)}</span>
                   <span className="block text-xs tabular-nums text-texto-suave">
                     {dinheiro(m.ultimo)}, média {dinheiro(m.media)}
                   </span>
@@ -258,12 +258,12 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             {analise.repetidos.slice(0, ITENS_POR_LISTA).map((r) => (
               <li key={r.descricao} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block text-abismo wrap-break-word">{r.descricao}</span>
+                  <span className="block text-texto wrap-break-word">{r.descricao}</span>
                   <span className="block text-xs text-texto-suave">
                     em {r.meses} de {analise.meses.length} meses
                   </span>
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums text-abismo">{dinheiro(r.media)}/mês</span>
+                <span className="shrink-0 font-semibold tabular-nums text-texto">{dinheiro(r.media)}/mês</span>
               </li>
             ))}
           </ul>

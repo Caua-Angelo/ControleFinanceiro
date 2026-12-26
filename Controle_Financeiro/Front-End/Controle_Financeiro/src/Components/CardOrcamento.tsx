@@ -12,7 +12,7 @@ import { IconeAlvo } from "./IconesSecao";
 
 const CORES = {
   folga: { barra: "bg-receita", texto: "text-texto-suave" },
-  atencao: { barra: "bg-amber-500", texto: "text-amber-800" },
+  atencao: { barra: "bg-amber-500", texto: "text-aviso" },
   passou: { barra: "bg-despesa", texto: "text-despesa" },
 } as const;
 
@@ -88,7 +88,7 @@ function Linha({ linha, oculto }: { linha: LinhaOrcamento; oculto: boolean }) {
 
   return (
     <li aria-label={linha.descricao}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-abismo">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-texto">
         <span className="min-w-0 font-semibold wrap-break-word">{linha.descricao}</span>
         <span className="tabular-nums">
           <strong>{formatarValor(gasto, { oculto })}</strong> de {limite === null ? daReceita : formatarValor(limite, { oculto })}

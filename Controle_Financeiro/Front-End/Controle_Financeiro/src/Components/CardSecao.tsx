@@ -31,7 +31,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
           <span
             data-testid="selo-card"
             className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-              escura ? "bg-white/10 text-espuma" : "bg-tinta/10 text-tinta"
+              escura ? "bg-white/10 text-white" : "bg-tinta/10 text-tinta"
             }`}
           >
             {icone}
@@ -39,7 +39,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
         )}
         <div className="min-w-0">
           {sobretitulo && (
-            <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${escura ? "text-espuma" : "text-tinta"}`}>{sobretitulo}</p>
+            <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${escura ? "text-white" : "text-tinta"}`}>{sobretitulo}</p>
           )}
           <h2 className={`titulo-degrade text-xl font-bold tracking-tight sm:text-2xl ${escura ? "degrade-claro" : ""}`}>{titulo}</h2>
           {descricao && <p className={`mt-0.5 text-sm ${escura ? "text-white/70" : "text-texto-suave"}`}>{descricao}</p>}
@@ -51,7 +51,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
 
   if (escura) {
     return (
-      <section data-variante="escura" className={`flex flex-col overflow-hidden rounded-2xl border border-borda bg-white ${SOMBRA} ${className}`}>
+      <section data-variante="escura" className={`flex flex-col overflow-hidden rounded-2xl border border-borda bg-superficie ${SOMBRA} ${className}`}>
         <div className="bg-linear-to-br from-abismo to-oceano px-4 py-3 sm:px-6">{cabecalho}</div>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
@@ -61,7 +61,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
   const faixa = variante === "formulario" ? "border-t-4 border-t-tinta" : "";
 
   return (
-    <section data-variante={variante} className={`flex flex-col rounded-2xl border border-borda bg-white p-4 sm:p-6 ${faixa} ${SOMBRA} ${className}`}>
+    <section data-variante={variante} className={`flex flex-col rounded-2xl border border-borda bg-superficie p-4 sm:p-6 ${faixa} ${SOMBRA} ${className}`}>
       {cabecalho}
       {children}
     </section>

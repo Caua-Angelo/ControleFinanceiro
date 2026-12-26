@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { contraste } from "./contraste";
-import { cores, type NomeCor } from "./cores";
+import { cores, coresEscuras, letrasEscuras, type Cores, type NomeCor } from "./cores";
+
+/** Uma cor transparente por cima de outra, como em `bg-receita/12`. */
+const mistura = (cor: string, fundo: string, opacidade: number) =>
+  "#" +
+  [1, 3, 5]
+    .map((i) => Math.round(parseInt(cor.slice(i, i + 2), 16) * opacidade + parseInt(fundo.slice(i, i + 2), 16) * (1 - opacidade)).toString(16).padStart(2, "0"))
+    .join("");
 
 describe("contraste", () => {
   it("calcula os extremos da escala WCAG", () => {
@@ -46,33 +53,8 @@ describe("contraste", () => {
     expect(contraste(cores["texto-suave"], tingido(cor, 0.06))).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Etiquetas do calendário (12%) sobre dia comum, fim de semana (borda a 50%) e feriado (amber-100 a 70%), e "Parcela" da fatura (10%).
-  function misturar(cor: string, fundo: string, opacidade: number) {
-    const canal = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
-    return "#" + [1, 3, 5].map((i) => Math.round(canal(cor, i) * opacidade + canal(fundo, i) * (1 - opacidade)).toString(16).padStart(2, "0")).join("");
-  }
-  const dias = {
-    comum: cores.espuma,
-    "fim de semana": misturar(cores.borda, cores.branco, 0.5),
-    feriado: misturar("#FEF3C6", cores.branco, 0.7),
-    selecionado: cores.branco,
-  };
-  const etiquetas: [NomeCor, NomeCor][] = [
-    ["receita-escura", "receita"],
-    ["despesa-escura", "despesa"],
-    ["investimento-escuro", "investimento"],
-    ["tinta-escura", "tinta"],
-  ];
-
-  it.each(etiquetas.flatMap(([texto, tom]) => Object.entries(dias).map(([dia, fundo]) => ({ texto, tom, dia, fundo }))))(
-    "$texto na etiqueta do calendário tem pelo menos 4,5:1 em dia $dia",
-    ({ texto, tom, fundo }) => {
-      expect(contraste(cores[texto], misturar(cores[tom], fundo, 0.12))).toBeGreaterThanOrEqual(4.5);
-    },
-  );
-
   it("a etiqueta Parcela da fatura tem pelo menos 4,5:1", () => {
-    expect(contraste(cores["despesa-escura"], misturar(cores.despesa, cores.branco, 0.1))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(cores["despesa-escura"], mistura(cores.despesa, cores.branco, 0.1))).toBeGreaterThanOrEqual(4.5);
   });
 
   // Linhas de transações: fundo espuma com valores em verde, vermelho e azul.
@@ -83,5 +65,46 @@ describe("contraste", () => {
   // Ícone branco sobre o quadrado de cor forte dos indicadores.
   it.each(["receita", "despesa", "investimento"] as NomeCor[])("branco sobre %s tem pelo menos 4,5:1", (cor) => {
     expect(contraste(cores.branco, cores[cor])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+const modos: [string, Cores, Partial<Cores>][] = [
+  ["claro", cores, {}],
+  ["escuro", coresEscuras, letrasEscuras],
+];
+
+describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
+  const letra = (cor: NomeCor) => letras[cor] ?? paleta[cor];
+  const letrasDosCards: NomeCor[] = ["texto", "texto-suave", "tinta", "tinta-escura", "receita", "despesa", "investimento"];
+
+  it.each(letrasDosCards.flatMap((cor) => (["superficie", "espuma"] as const).map((fundo) => [cor, fundo] as const)))("letra %s sobre %s", (cor, fundo) => {
+    expect(contraste(letra(cor), paleta[fundo])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["tinta", "tinta-escura", "receita", "despesa", "investimento", "marcado", "abismo", "oceano"] as NomeCor[])("letra branca sobre %s", (fundo) => {
+    expect(contraste(cores.branco, paleta[fundo])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("aviso e botão cinza", () => {
+    expect(contraste(paleta.aviso, paleta["aviso-fundo"])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(paleta.aviso, paleta.superficie)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(paleta.texto, paleta.borda)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["tinta", "receita", "despesa", "investimento"] as NomeCor[])("barra e contorno %s aparecem no card (3:1)", (cor) => {
+    expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
+  });
+
+  const dias = {
+    comum: paleta.espuma,
+    "fim de semana": mistura(paleta.borda, paleta.superficie, 0.5),
+    feriado: mistura(paleta["aviso-fundo"], paleta.superficie, 0.7),
+    selecionado: paleta.superficie,
+  };
+  const etiquetas = [["receita-escura", "receita"], ["despesa-escura", "despesa"], ["investimento-escuro", "investimento"], ["tinta-escura", "tinta"]] as const;
+
+  it.each(Object.entries(dias))("etiquetas e nome do feriado no calendário, dia %s", (_dia, fundo) => {
+    for (const [texto, tom] of etiquetas) expect(contraste(letra(texto), mistura(paleta[tom], fundo, 0.12)), texto).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(paleta.aviso, fundo)).toBeGreaterThanOrEqual(4.5);
   });
 });

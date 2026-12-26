@@ -25,7 +25,7 @@ describe("FaixaTotais", () => {
     expect(texto("valor-despesas")).toBe("R$ 2.900,00");
     expect(texto("valor-investimentos")).toBe("R$ 500,00");
     expect(texto("valor-saldo")).toBe("R$ 2.800,00");
-    expect(screen.getByTestId("valor-receitas")).toHaveClass("text-abismo");
+    expect(screen.getByTestId("valor-receitas")).toHaveClass("text-texto");
     expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita");
     expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("4 lançamentos");
     expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-1", "xl:grid-cols-4");
@@ -77,7 +77,7 @@ describe("FaixaTotais", () => {
 
     const barras = within(screen.getByTestId("historico-receitas")).getAllByRole("listitem");
     expect(barras.map((barra) => barra.style.height)).toEqual(["50%", "100%", "100%"]);
-    expect(barras[2]).toHaveClass("bg-abismo");
+    expect(barras[2]).toHaveClass("bg-texto");
     // Mês com saldo negativo fica em vermelho.
     expect(within(screen.getByTestId("historico-saldo")).getAllByRole("listitem")[0]).toHaveClass("bg-despesa/25");
   });

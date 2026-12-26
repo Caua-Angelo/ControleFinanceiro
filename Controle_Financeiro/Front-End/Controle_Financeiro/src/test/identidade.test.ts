@@ -24,6 +24,23 @@ describe("identidade visual Octapod", () => {
     expect(comHex).toEqual([]);
   });
 
+  // Estas cores não mudam no modo escuro: card branco e letra azul-marinho ficariam errados nele.
+  it("usa as cores que acompanham o modo claro e escuro", () => {
+    const fixas = /(?<!after:)\bbg-white(?!\/1)|\btext-abismo\b|\bto-white\b|\bborder-(?:t-)?white\b(?!\/[12]0\b)|\b(?:bg|text)-(?:amber|gray|slate|red|green|blue)-(?!500\b)\d+/;
+    const comCorFixa = codigo
+      .filter((c) => !c.startsWith("src/Components/reactBits/"))
+      .flatMap((c) => lerArquivo(c).split("\n").filter((linha) => fixas.test(linha)).map((linha) => `${c}: ${linha.trim()}`));
+
+    expect(comCorFixa).toEqual([]);
+  });
+
+  // `cores` é sempre a paleta clara. Só o logo e os arquivos exportados são iguais nos dois modos.
+  it("as telas pegam as cores com useCores", () => {
+    const comPaletaClara = codigo.filter((c) => /import \{[^}]*\bcores\b[^}]*\} from "[./]*theme\/cores"/.test(lerArquivo(c)));
+
+    expect(comPaletaClara).toEqual(["src/Components/OctapodLogo.tsx", "src/Utils/exportarExcel.ts", "src/Utils/exportarPdf.ts", "src/Utils/tema.ts"]);
+  });
+
   it("tem descrição, título e imagem para o link compartilhado", () => {
     const pagina = new DOMParser().parseFromString(lerArquivo("index.html"), "text/html");
     const conteudo = (seletor: string) => pagina.querySelector(seletor)?.getAttribute("content") ?? "";

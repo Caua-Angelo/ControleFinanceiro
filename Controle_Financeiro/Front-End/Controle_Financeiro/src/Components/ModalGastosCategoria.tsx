@@ -47,14 +47,14 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-gastos-categoria"
-        className="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+        className="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-superficie p-5 shadow-2xl sm:p-6"
       >
         <button
           ref={fecharRef}
           type="button"
           aria-label="Fechar gastos da categoria"
           onClick={onFechar}
-          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -80,10 +80,10 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
           {ordenados.map((gasto) => (
             <li key={gasto.chave} className="flex items-center justify-between gap-4 py-3 text-sm">
               <span className="min-w-0">
-                <span className="block text-abismo wrap-break-word">{gasto.descricao}</span>
+                <span className="block text-texto wrap-break-word">{gasto.descricao}</span>
                 <span className="block text-xs text-texto-suave">{detalhe(gasto)}</span>
               </span>
-              <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-abismo">{formatarValor(gasto.valor, { oculto })}</span>
+              <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-texto">{formatarValor(gasto.valor, { oculto })}</span>
             </li>
           ))}
         </ul>

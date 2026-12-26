@@ -63,15 +63,15 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
       </div>
 
       <div className="border-t border-borda pt-2 flex items-center justify-between gap-4">
-        <span className="text-sm text-abismo">% da receita gasto</span>
-        <span data-testid="percentual-gasto" className={`text-sm font-bold ${passouDaReceita ? "text-despesa" : "text-abismo"}`}>
+        <span className="text-sm text-texto">% da receita gasto</span>
+        <span data-testid="percentual-gasto" className={`text-sm font-bold ${passouDaReceita ? "text-despesa" : "text-texto"}`}>
           {percentualGasto === null ? "—" : formatarPercentual(percentualGasto, { oculto })}
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <span className="text-sm text-abismo">Sobrou no mês</span>
-        <span data-testid="sobrou-no-mes" className={`text-sm font-bold ${faltou ? "text-despesa" : "text-abismo"}`}>
+        <span className="text-sm text-texto">Sobrou no mês</span>
+        <span data-testid="sobrou-no-mes" className={`text-sm font-bold ${faltou ? "text-despesa" : "text-texto"}`}>
           {formatarValor(sobrou, { oculto })}
         </span>
       </div>
@@ -88,7 +88,7 @@ export function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   const dados = payload[0].payload ?? {};
 
   return (
-    <div className="bg-white border border-borda rounded-lg shadow-lg px-4 py-3 min-w-55">
+    <div className="bg-superficie border border-borda rounded-lg shadow-lg px-4 py-3 min-w-55">
       <p className="text-sm font-semibold text-texto-suave mb-3">{label}</p>
       <DadosDoMes
         receita={dados.receita ?? 0}

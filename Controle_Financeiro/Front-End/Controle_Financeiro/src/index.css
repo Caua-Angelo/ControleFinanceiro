@@ -9,7 +9,10 @@
   src: url("./assets/fonts/sora-latin-wght-normal.woff2") format("woff2-variations");
 }
 
-/* Paleta Octapod: manter igual a src/theme/cores.ts */
+/*
+ * Paleta Octapod: manter igual a src/theme/cores.ts. Os valores do modo escuro estão logo abaixo.
+ * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida) e aviso.
+ */
 @theme {
   --font-sans: "Sora", system-ui, sans-serif;
 
@@ -29,6 +32,48 @@
   --color-despesa-clara: #FF7B7B;
   --color-investimento: #2563A8;
   --color-investimento-escuro: #1D5391;
+  --color-superficie: #FFFFFF;
+  --color-texto: #0B1D33;
+  --color-marcado: #0B1D33;
+  --color-aviso: #973C00;
+  --color-aviso-fundo: #FEF3C6;
+
+  /* Cor só das letras (classes text-*): no modo escuro elas clareiam, e os fundos com letra branca, não. */
+  --text-color-tinta: var(--color-tinta);
+  --text-color-tinta-escura: var(--color-tinta-escura);
+  --text-color-receita: var(--color-receita);
+  --text-color-receita-escura: var(--color-receita-escura);
+  --text-color-despesa: var(--color-despesa);
+  --text-color-despesa-escura: var(--color-despesa-escura);
+  --text-color-investimento: var(--color-investimento);
+  --text-color-investimento-escuro: var(--color-investimento-escuro);
+}
+
+/* Modo escuro. Quem põe data-tema no <html> é public/tema.js, ao abrir, e src/Utils/tema.ts, ao trocar. */
+[data-tema="escuro"] {
+  color-scheme: dark;
+
+  --color-abismo: #0E1927;
+  --color-oceano: #0A121D;
+  --color-espuma: #1C2B3D;
+  --color-borda: #354A62;
+  --color-texto-suave: #A3B5C8;
+  --color-receita: #1C8354;
+  --color-investimento: #2F70BA;
+  --color-superficie: #131F2E;
+  --color-texto: #E9EFF6;
+  --color-marcado: #3B5169;
+  --color-aviso: #F5C466;
+  --color-aviso-fundo: #3D2F12;
+
+  --text-color-tinta: #B9A8FF;
+  --text-color-tinta-escura: #B9A8FF;
+  --text-color-receita: #4ADE9A;
+  --text-color-receita-escura: #4ADE9A;
+  --text-color-despesa: #FF8A8A;
+  --text-color-despesa-escura: #FF8A8A;
+  --text-color-investimento: #7FB5F2;
+  --text-color-investimento-escuro: #7FB5F2;
 }
 
 /* reset essencial */
@@ -44,6 +89,20 @@ body,
 /* Enquanto uma tela é baixada, aparece o azul do fundo em vez de branco. */
 body {
   background-color: var(--color-oceano);
+}
+
+/* Desenhos pretos em PNG: ficam brancos no modo escuro. */
+@utility icone-escuro {
+  [data-tema="escuro"] & {
+    filter: invert(1);
+  }
+}
+
+/* No modo escuro, as luzes do fundo ficam mais fracas. */
+@utility aurora-suave {
+  [data-tema="escuro"] & {
+    opacity: 0.45;
+  }
 }
 
 /* Área de toque de pelo menos 40x40px para botões e links pequenos (celular), sem mudar o desenho deles. */
@@ -108,7 +167,7 @@ body {
 @utility titulo-degrade {
   width: fit-content;
   max-width: 100%;
-  background-image: linear-gradient(90deg, var(--color-tinta), var(--color-investimento), var(--color-tinta));
+  background-image: linear-gradient(90deg, var(--text-color-tinta), var(--text-color-investimento), var(--text-color-tinta));
   background-size: 300% 100%;
   background-clip: text;
   color: transparent;

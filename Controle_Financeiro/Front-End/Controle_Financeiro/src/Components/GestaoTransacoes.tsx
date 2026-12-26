@@ -178,7 +178,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
 
   const classeCampo =
-    "w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-sm text-abismo shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
   useEffect(() => {
     async function carregarDados() {
@@ -724,7 +724,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             <button
               type="button"
               onClick={() => setImportacaoAberta(true)}
-              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-white px-4 py-2.5 text-sm font-bold text-abismo transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-superficie px-4 py-2.5 text-sm font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
               Importar extrato
             </button>
@@ -755,7 +755,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               aria-pressed={tipoLancamento === aba.value}
               onClick={() => setTipoLancamento(aba.value as TipoLancamento)}
               className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
-                tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-abismo hover:bg-borda"
+                tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-texto hover:bg-borda"
               }`}
             >
               {aba.label}
@@ -770,7 +770,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
         {!verRecorrentes && (
           <>
             <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
-              <img src={filtro} alt="Filtros" className="w-5 h-5 mr-2" />
+              <img src={filtro} alt="Filtros" className="icone-escuro w-5 h-5 mr-2" />
               Filtros
             </div>
 
@@ -809,7 +809,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
 
               <button
                 type="button"
-                className="botao-contorno rounded-xl border border-borda bg-white px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+                className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
                 onClick={() => {
                   setFiltroDescricao("");
 
@@ -841,7 +841,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                         aria-pressed={buscaSoNoMes === soNoMes}
                         onClick={() => setBuscaSoNoMes(soNoMes)}
                         className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
-                          buscaSoNoMes === soNoMes ? "bg-white text-abismo shadow-sm" : "text-texto-suave hover:text-abismo"
+                          buscaSoNoMes === soNoMes ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"
                         }`}
                       >
                         {rotulo}
@@ -860,10 +860,10 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
           <Fragment key={`transacao-${t.id}`}>
             <div
               className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_205px] items-center gap-3 rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
-                index % 2 === 0 ? "bg-white" : "bg-espuma"
+                index % 2 === 0 ? "bg-superficie" : "bg-espuma"
               } hover:bg-tinta/5`}
             >
-              <div className="font-medium text-abismo wrap-break-word">
+              <div className="font-medium text-texto wrap-break-word">
                 {t.descricao}
                 {t.recorrenciaId != null && <EtiquetaRecorrente />}
               </div>
@@ -885,9 +885,9 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
               </div>
             </div>
 
-            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-white px-3.5 py-3 shadow-sm md:hidden">
+            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-superficie px-3.5 py-3 shadow-sm md:hidden">
               <div className="flex items-baseline justify-between gap-3">
-                <div className="min-w-0 font-semibold text-abismo wrap-break-word">
+                <div className="min-w-0 font-semibold text-texto wrap-break-word">
                   {t.descricao}
                   {t.recorrenciaId != null && <EtiquetaRecorrente />}
                 </div>
@@ -919,7 +919,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaTransacoes(paginaTransacoes - 1)}
                 disabled={paginaTransacoes === 1}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Anterior
               </button>
@@ -930,7 +930,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaTransacoes(paginaTransacoes + 1)}
                 disabled={paginaTransacoes >= totalPaginasTransacoes}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Próxima
               </button>
@@ -967,7 +967,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaParceladas(paginaParceladas - 1)}
                 disabled={paginaParceladas === 1}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Anterior
               </button>
@@ -978,7 +978,7 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                 type="button"
                 onClick={() => setPaginaParceladas(paginaParceladas + 1)}
                 disabled={paginaParceladas >= totalPaginasParceladas}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-abismo hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
+                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Próxima
               </button>
@@ -1022,13 +1022,13 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
             }}
             className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
           >
-            <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl sm:p-7">
+            <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
               <button
                 type="button"
                 aria-label="Fechar edição"
                 onClick={fecharModalEditar}
                 disabled={loadingEditar}
-                className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo disabled:cursor-not-allowed disabled:opacity-40"
+                className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -1166,8 +1166,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                           }}
                           className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                             formaPagamentoEdit === "dinheiro"
-                              ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
-                              : "border-borda bg-white text-texto-suave hover:border-borda"
+                              ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                              : "border-borda bg-superficie text-texto-suave hover:border-borda"
                           }`}
                         >
                           Dinheiro / Débito / Pix
@@ -1178,8 +1178,8 @@ export function GestaoTransacoes({ mes, tipo: tipoDaBarra, lista: tipoLancamento
                           onClick={() => setFormaPagamentoEdit("cartao")}
                           className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                             formaPagamentoEdit === "cartao"
-                              ? "border-tinta bg-espuma text-abismo ring-2 ring-tinta/20"
-                              : "border-borda bg-white text-texto-suave hover:border-borda"
+                              ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                              : "border-borda bg-superficie text-texto-suave hover:border-borda"
                           }`}
                         >
                           Cartão de crédito

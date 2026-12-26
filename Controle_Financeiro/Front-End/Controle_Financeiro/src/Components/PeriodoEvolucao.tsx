@@ -58,7 +58,7 @@ export function PeriodoEvolucaoControles({ periodo, onPeriodo, mesDisponivel, pe
             type="button"
             aria-pressed={atalhoAtivo === atalho}
             onClick={() => onPeriodo(atalho === "tudo" ? periodoTudo(mesesComLancamento, hoje) : periodoDoAtalho(atalho, hoje, mesDisponivel))}
-            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === atalho ? "bg-white text-abismo shadow-sm" : "text-texto-suave hover:text-abismo"}`}
+            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === atalho ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"}`}
           >
             {rotuloAtalho(atalho)}
           </button>

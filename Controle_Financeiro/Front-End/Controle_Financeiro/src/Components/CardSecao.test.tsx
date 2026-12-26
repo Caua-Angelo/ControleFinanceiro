@@ -33,7 +33,7 @@ describe("CardSecao", () => {
     render(<CardSecao titulo="Cartões" />);
 
     const secao = screen.getByRole("heading", { name: "Cartões" }).closest("section");
-    expect(secao).toHaveClass("bg-white", "border-borda", "rounded-2xl");
+    expect(secao).toHaveClass("bg-superficie", "border-borda", "rounded-2xl");
     expect(secao).not.toHaveClass("bg-espuma");
   });
 
@@ -52,13 +52,13 @@ describe("CardSecao", () => {
     expect(screen.getByTestId("selo-card")).toContainElement(screen.getByTestId("icone"));
 
     rerender(<CardSecao titulo="Cartões" variante="escura" icone={<svg data-testid="icone" />} />);
-    expect(screen.getByTestId("selo-card")).toHaveClass("bg-white/10", "text-espuma");
+    expect(screen.getByTestId("selo-card")).toHaveClass("bg-white/10", "text-white");
   });
 
   it("tem faixa roxa no topo na variante formulario", () => {
     const { rerender } = render(<CardSecao titulo="Adicionar transação" variante="formulario" />);
     const secao = () => screen.getByRole("heading", { name: "Adicionar transação" }).closest("section");
-    expect(secao()).toHaveClass("border-t-4", "border-t-tinta", "bg-white");
+    expect(secao()).toHaveClass("border-t-4", "border-t-tinta", "bg-superficie");
 
     rerender(<CardSecao titulo="Adicionar transação" />);
     expect(secao()).not.toHaveClass("border-t-4");

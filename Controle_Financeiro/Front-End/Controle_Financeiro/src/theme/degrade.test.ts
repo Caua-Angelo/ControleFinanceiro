@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { lerArquivo } from "../test/arquivos";
-import { cores, type NomeCor } from "./cores";
+import { cores, coresEscuras, letrasEscuras, type NomeCor } from "./cores";
 
-const canais = (nome: NomeCor) => [1, 3, 5].map((i) => parseInt(cores[nome].slice(i, i + 2), 16));
+const canaisDoHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const canais = (nome: NomeCor) => canaisDoHex(cores[nome]);
 
 function luminancia(rgb: number[]) {
   const [r, g, b] = rgb.map((canal) => {
@@ -26,12 +27,20 @@ describe("títulos em degradê", () => {
     ["titulo-degrade", "tinta", "investimento", ["branco"]],
     ["degrade-claro", "branco", "tinta-clara", ["abismo", "oceano"]],
   ])("%s tem contraste de 4,5:1 em todo o degradê", (nome, de, ate, fundos) => {
-    const variavel = (cor: NomeCor) => `var(--color-${cor === "branco" ? "white" : cor})`;
+    const variavel = (cor: NomeCor) => (nome === "titulo-degrade" ? `var(--text-color-${cor})` : `var(--color-${cor === "branco" ? "white" : cor})`);
     expect(regra(nome)).toContain(`linear-gradient(90deg, ${variavel(de)}, ${variavel(ate)}, ${variavel(de)})`);
 
     for (let passo = 0; passo <= 10; passo++) {
       const cor = canais(de).map((canal, i) => canal + ((canais(ate)[i] - canal) * passo) / 10);
       for (const fundo of fundos) expect(contraste(cor, canais(fundo))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("titulo-degrade tem contraste de 4,5:1 também no modo escuro", () => {
+    const [de, ate] = [canaisDoHex(letrasEscuras.tinta), canaisDoHex(letrasEscuras.investimento)];
+    for (let passo = 0; passo <= 10; passo++) {
+      const cor = de.map((canal, i) => canal + ((ate[i] - canal) * passo) / 10);
+      expect(contraste(cor, canaisDoHex(coresEscuras.superficie))).toBeGreaterThanOrEqual(4.5);
     }
   });
 

@@ -43,16 +43,16 @@ const FOLHAS = {
     botao: "-rotate-12 rounded-md border-2 border-receita px-2 py-0.5 text-receita hover:bg-receita/10",
   },
   proxima: {
-    folha: "border-tinta border-t-white bg-tinta",
+    folha: "border-tinta border-t-superficie bg-tinta",
     numero: "text-white",
     texto: "text-white",
-    botao: "rounded-lg bg-white px-3.5 py-1.5 text-tinta-escura hover:bg-espuma",
+    botao: "rounded-lg bg-superficie px-3.5 py-1.5 text-tinta-escura hover:bg-espuma",
   },
   aberta: {
-    folha: "border-borda border-t-texto-suave/40 bg-amber-50/50",
-    numero: "text-abismo",
+    folha: "border-borda border-t-texto-suave/40 bg-aviso-fundo/20",
+    numero: "text-texto",
     texto: "text-texto-suave",
-    botao: "rounded-lg border border-borda bg-white px-3 py-1 text-tinta-escura hover:border-tinta",
+    botao: "rounded-lg border border-borda bg-superficie px-3 py-1 text-tinta-escura hover:border-tinta",
   },
 } as const;
 
@@ -146,7 +146,7 @@ export function ComprasParceladas({
                 {imagem ? <img src={imagem} alt="" className="h-9 w-14 shrink-0 rounded-md object-contain" /> : <IconeCartao />}
                 <div className="min-w-0">
                   <h4 className="text-lg font-semibold wrap-break-word">{escolhida.descricao}</h4>
-                  <p className="text-sm text-borda">
+                  <p className="text-sm text-white/80">
                     Comprado em {formatarData(escolhida.dataCompra)} no {cartao?.nome ?? "cartão"}
                   </p>
                 </div>
@@ -162,7 +162,7 @@ export function ComprasParceladas({
                 ["pagas", `${pagas} de ${parcelas.length}`],
               ].map(([rotulo, valor]) => (
                 <div key={rotulo} className="flex flex-col-reverse">
-                  <dt className="text-sm text-borda">{rotulo}</dt>
+                  <dt className="text-sm text-white/80">{rotulo}</dt>
                   <dd className="whitespace-nowrap text-lg font-semibold tabular-nums">{valor}</dd>
                 </div>
               ))}
@@ -212,13 +212,13 @@ export function ComprasParceladas({
   return (
     <div className="mb-4">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-lg font-semibold text-abismo">Compras parceladas</h3>
+        <h3 className="text-lg font-semibold text-texto">Compras parceladas</h3>
         <p data-testid="resumo-parceladas" className="text-sm text-texto-suave">
           {quantidade} {quantidade === 1 ? "compra" : "compras"}, {moeda(totalEmAberto)} em aberto
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-borda bg-white lg:grid lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+      <div className="overflow-hidden rounded-2xl border border-borda bg-superficie lg:grid lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
         <ul className="space-y-1.5 bg-espuma p-2 sm:p-3">
           {compras.map((compra) => {
             const atual = compra.id === escolhida.id;
@@ -229,22 +229,22 @@ export function ComprasParceladas({
             const proximaId = parcelas.find((parcela) => !parcela.paga)?.id;
 
             return (
-              <li key={compra.id} className={`rounded-xl ${aberta ? "bg-white shadow-sm" : ""}`}>
+              <li key={compra.id} className={`rounded-xl ${aberta ? "bg-superficie shadow-sm" : ""}`}>
                 <button
                   type="button"
                   aria-expanded={empilhado ? aberta : undefined}
                   aria-pressed={empilhado ? undefined : atual}
                   onClick={() => escolher(compra.id)}
-                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${aberta ? "" : "hover:bg-white/70"}`}
+                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${aberta ? "" : "hover:bg-superficie/70"}`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span
-                      className={`min-w-0 font-semibold text-abismo ${empilhado && aberta ? "wrap-break-word" : "truncate"}`}
+                      className={`min-w-0 font-semibold text-texto ${empilhado && aberta ? "wrap-break-word" : "truncate"}`}
                       title={compra.descricao}
                     >
                       {compra.descricao}
                     </span>
-                    <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-abismo">
+                    <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-texto">
                       {pagas === parcelas.length ? "Quitada" : moeda(emAberto)}
                     </span>
                   </span>

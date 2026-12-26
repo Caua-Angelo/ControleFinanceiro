@@ -94,7 +94,7 @@ describe("MiniEvolucao", () => {
     const nomes = [...screen.getByTestId("meses-da-linha").children] as HTMLElement[];
     expect(nomes).toHaveLength(quantidade);
     expect(nomes.slice(-3).map((nome) => nome.textContent)).toEqual(["set", "out", "nov"]);
-    expect(nomes.filter((nome) => nome.classList.contains("bg-abismo")).map((nome) => nome.textContent)).toEqual(["nov"]);
+    expect(nomes.filter((nome) => nome.classList.contains("bg-marcado")).map((nome) => nome.textContent)).toEqual(["nov"]);
     expect(nomes[0].style.left).toBe("0%");
     expect(nomes.at(-1)!.style.left).toBe("100%");
   });

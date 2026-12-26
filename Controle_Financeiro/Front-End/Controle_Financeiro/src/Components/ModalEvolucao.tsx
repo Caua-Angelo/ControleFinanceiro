@@ -40,7 +40,7 @@ export function ModalEvolucao({ onFechar, children }: ModalEvolucaoProps) {
             type="button"
             aria-label="Fechar gráfico expandido"
             onClick={onFechar}
-            className="alvo-toque flex h-9 w-9 items-center justify-center rounded-full bg-white text-abismo shadow-md transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+            className="alvo-toque flex h-9 w-9 items-center justify-center rounded-full bg-superficie text-texto shadow-md transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
               <path d="M6 6l12 12M18 6L6 18" />

@@ -42,7 +42,7 @@ describe("Cartões: layout dos cards", () => {
 
     const titulo = await screen.findByRole("heading", { level: 2, name: "Cartões" });
     const secao = titulo.closest("section");
-    expect(secao).toHaveClass("bg-white");
+    expect(secao).toHaveClass("bg-superficie");
     expect(secao).not.toHaveClass("bg-espuma");
     expect(titulo.closest(".max-w-400")).not.toBeNull();
     expect(within(secao as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
@@ -72,8 +72,8 @@ describe("Cartões: layout dos cards", () => {
     vi.mocked(consultarCartoes).mockResolvedValue([{ id: 1, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 }]);
     renderizar();
 
-    expect(await screen.findByRole("button", { name: "Editar" })).toHaveClass("border-tinta", "bg-white");
-    expect(screen.getByRole("button", { name: "Excluir" })).toHaveClass("border-despesa", "bg-white");
+    expect(await screen.findByRole("button", { name: "Editar" })).toHaveClass("border-tinta", "bg-superficie");
+    expect(screen.getByRole("button", { name: "Excluir" })).toHaveClass("border-despesa", "bg-superficie");
   });
 });
 

@@ -54,10 +54,10 @@ export function CaixaDoMes({ chave, receita, despesa, investimento, percentualGa
       role="dialog"
       aria-labelledby={idTitulo}
       data-testid="caixa-mes"
-      className={`absolute z-10 rounded-xl border border-borda bg-white px-4 py-3 shadow-lg shadow-abismo/25 ${className}`}
+      className={`absolute z-10 rounded-xl border border-borda bg-superficie px-4 py-3 shadow-lg shadow-abismo/25 ${className}`}
     >
       <div className="mb-3 flex items-start justify-between gap-3">
-        <p id={idTitulo} className="text-sm font-bold text-abismo first-letter:uppercase">
+        <p id={idTitulo} className="text-sm font-bold text-texto first-letter:uppercase">
           {dayjs(`${chave}-01`).locale("pt-br").format("MMMM [de] YYYY")}
         </p>
         <button
@@ -65,7 +65,7 @@ export function CaixaDoMes({ chave, receita, despesa, investimento, percentualGa
           type="button"
           aria-label="Fechar"
           onClick={onFechar}
-          className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-abismo focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta"
+          className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />

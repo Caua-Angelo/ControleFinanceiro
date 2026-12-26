@@ -456,11 +456,11 @@ export default function RelatorioFinanceiro() {
   );
 
   return (
-    <Pagina className="text-abismo">
+    <Pagina className="text-texto">
       <h1 className="sr-only">Resumo financeiro</h1>
 
       {/* Barra de abas e filtros */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-white p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between">
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
         {aba === "analise" ? (
@@ -499,14 +499,14 @@ export default function RelatorioFinanceiro() {
               onChange={escolherMes}
               isMesDisponivel={mesDisponivel}
               permiteAnoSeguinte={permiteAnoSeguinte}
-              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-abismo outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
+              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
             />
           </div>
           <FiltroTipo valor={tipoSelecionado} onTrocar={setTipoSelecionado} />
           <button
             onClick={limparFiltros}
             disabled={!filtrosAtivos}
-            className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-abismo transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
+            className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-texto transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
           >
             Limpar
           </button>
@@ -541,7 +541,7 @@ export default function RelatorioFinanceiro() {
                   {mesSelecionado === TODOS_OS_MESES ? (
                     <section
                       data-testid="calendario-sem-mes"
-                      className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-white p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
+                      className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-superficie p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
                     >
                       <p>Escolha um mês para ver o calendário de lançamentos.</p>
                       {botaoNovaTransacao}
@@ -602,7 +602,7 @@ export default function RelatorioFinanceiro() {
 
         {aba === "cartoes" && (
           <Entrada>
-            <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-white p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
+            <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
             <CardFatura
               cartoes={cartoes}
               faturasPorCartao={faturasPorCartao}
@@ -626,7 +626,7 @@ export default function RelatorioFinanceiro() {
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
         {!loading && aba === "visao-geral" && resumoPorUsuario.length === 0 && (
-          <div className="rounded-xl border border-dashed border-borda bg-white p-4 text-center text-sm text-texto-suave">
+          <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>
         )}
