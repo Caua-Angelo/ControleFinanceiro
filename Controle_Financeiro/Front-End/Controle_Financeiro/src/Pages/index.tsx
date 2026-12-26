@@ -31,8 +31,9 @@ import { lancamentosDoMes } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
 import { useLancamentos } from "../Utils/useLancamentos";
+import { useProximaFatura } from "../Utils/useProximaFatura";
 import { useLimites } from "../Utils/useLimites";
-import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
+import { comprasDasFaturas, faturasDoMes, mesDaProximaFatura, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { Entrada } from "../Components/Entrada";
@@ -151,7 +152,9 @@ export default function RelatorioFinanceiro() {
     return () => clearTimeout(espera);
   }, [loading]);
 
-  const [mesFaturaSelecionado, setMesFaturaSelecionado] = useState<string>(() => dayjs().format("YYYY-MM"));
+  // Nulo até a pessoa escolher um mês; enquanto isso, vale o mês que o app abre sozinho.
+  const [mesFaturaEscolhido, setMesFaturaSelecionado] = useState<string | null>(null);
+  const mostrarProximaFatura = useProximaFatura();
 
   const [period, setPeriod] = useState<3 | 6 | 12>(6);
 
@@ -325,6 +328,13 @@ export default function RelatorioFinanceiro() {
 
   const comprasNasFaturas = useMemo(() => comprasDasFaturas(transacoes, comprasParceladas, cartoes), [transacoes, comprasParceladas, cartoes]);
 
+  const mesFaturaAutomatico = useMemo(
+    () => (mostrarProximaFatura && !loading ? mesDaProximaFatura(comprasNasFaturas, cartoes, dayjs().format("YYYY-MM-DD")) : mesAtual),
+    [mostrarProximaFatura, loading, comprasNasFaturas, cartoes, mesAtual],
+  );
+  const mesFaturaSelecionado = mesFaturaEscolhido ?? mesFaturaAutomatico;
+  const abriuNaProxima = mesFaturaEscolhido === null && mesFaturaAutomatico !== mesAtual;
+
   const faturasPorCartao = useMemo(
     () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado),
     [comprasNasFaturas, cartoes, mesFaturaSelecionado],
@@ -368,7 +378,7 @@ export default function RelatorioFinanceiro() {
   const abas: AbaResumo<IdAbaResumo>[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
-    { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
+    { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${abriuNaProxima ? `${dayjs(`${mesFaturaSelecionado}-01`).format("MMM")} ` : ""}${valorSemCentavos(totalFaturaAtual, { oculto })}` },
     { id: "analise", rotulo: "Análise" },
   ];
 
@@ -552,6 +562,7 @@ export default function RelatorioFinanceiro() {
               faturasPorCartao={faturasPorCartao}
               historicoFaturas={historicoFaturas}
               mesFaturaSelecionado={mesFaturaSelecionado}
+              abriuNaProxima={abriuNaProxima}
               setMesFaturaSelecionado={setMesFaturaSelecionado}
               loadingFaturas={loading}
               totalFaturaAtual={totalFaturaAtual}

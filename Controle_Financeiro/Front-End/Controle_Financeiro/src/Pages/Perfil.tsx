@@ -5,9 +5,9 @@ import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
-import { IconeEnvelope, IconePessoa } from "../Components/IconesSecao";
+import { IconeEnvelope, IconeFatura, IconePessoa } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
-import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
+import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarMostrarProximaFatura } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 
@@ -28,6 +28,8 @@ export function Perfil() {
   const [email, setEmail] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  const [proximaFatura, setProximaFatura] = useState(false);
+
   const [novoEmail, setNovoEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -44,6 +46,7 @@ export function Perfil() {
         setNomeSalvo(usuario.nome);
         setDataNascimento(usuario.dataNascimento);
         setEmail(usuario.email);
+        setProximaFatura(usuario.mostrarProximaFatura ?? false);
         setCarregado(true);
       })
       .catch((erro: unknown) => {
@@ -68,6 +71,16 @@ export function Perfil() {
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function aoTrocarProximaFatura(mostrar: boolean) {
+    setProximaFatura(mostrar);
+    try {
+      await salvarMostrarProximaFatura(mostrar);
+    } catch (erro) {
+      setProximaFatura(!mostrar);
+      toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     }
   }
 
@@ -141,6 +154,30 @@ export function Perfil() {
                   {salvando ? "Salvando..." : "Salvar"}
                 </button>
               </form>
+            </CardSecao>
+          </Entrada>
+
+          <Entrada>
+            <CardSecao titulo="Cartões" descricao="Como a aba Cartões abre para você." icone={<IconeFatura />}>
+              <label className="flex cursor-pointer items-center justify-between gap-4">
+                <span className="text-sm font-semibold text-texto">Mostrar a próxima fatura depois do vencimento</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={proximaFatura}
+                  onChange={(e) => void aoTrocarProximaFatura(e.target.checked)}
+                  disabled={!carregado}
+                  aria-describedby="ajuda-proxima-fatura"
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                />
+              </label>
+              <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
+                Quando todas as faturas do mês já venceram, a aba Cartões abre no mês seguinte. Os outros meses continuam em "Mês da fatura".
+              </p>
             </CardSecao>
           </Entrada>
 
