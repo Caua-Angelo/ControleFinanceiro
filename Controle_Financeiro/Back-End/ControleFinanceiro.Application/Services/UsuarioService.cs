@@ -59,6 +59,17 @@ namespace ControleFinanceiro.Application.Services
         }
 
         
+        public async Task SalvarTemaAsync(int id, string tema)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
+            if (usuario == null)
+                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+
+            usuario.DefinirTema(tema);
+
+            await _usuarioRepository.SaveAsync();
+        }
+
         public async Task DeleteAsync(int id)
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);

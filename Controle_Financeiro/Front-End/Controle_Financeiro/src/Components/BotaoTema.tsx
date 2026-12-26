@@ -1,15 +1,21 @@
 import { useTema } from "../Utils/tema";
+import { enviarTema } from "../Utils/temaDaConta";
 
-/** Botão do cabeçalho que troca entre o modo claro e o escuro. A lua leva ao escuro, e o sol, ao claro. */
+/** Botão do cabeçalho que troca entre o modo claro e o escuro e salva na conta. A lua leva ao escuro, e o sol, ao claro. */
 export function BotaoTema() {
   const { tema, alternar } = useTema();
   const escuro = tema === "escuro";
   const rotulo = escuro ? "Usar modo claro" : "Usar modo escuro";
 
+  function trocar() {
+    alternar();
+    void enviarTema();
+  }
+
   return (
     <button
       type="button"
-      onClick={alternar}
+      onClick={trocar}
       aria-label={rotulo}
       title={rotulo}
       className="alvo-toque flex items-center justify-center rounded-lg px-2 py-2 text-white/85 transition-colors hover:bg-tinta hover:text-white"

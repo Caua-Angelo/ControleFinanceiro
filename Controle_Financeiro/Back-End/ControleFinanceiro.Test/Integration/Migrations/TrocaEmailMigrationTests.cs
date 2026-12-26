@@ -16,9 +16,7 @@ public sealed class TrocaEmailMigrationTests
         await using var context = await new PostgresMigrationFixture().CreateContextAsync();
         var migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync(PostgresMigrationFixture.OrcamentosMigration);
-        var usuario = new Usuario("Ana", new DateOnly(1999, 1, 1), "ana@teste.local", "hash");
-        context.Add(usuario);
-        await context.SaveChangesAsync();
+        var usuario = await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "ana@teste.local");
         var agora = DateTime.UtcNow;
         await context.Database.ExecuteSqlAsync($"""
             INSERT INTO public."TokenConfirmacaoEmail" ("UsuarioId", "HashToken", "CriadoEm", "ExpiraEm")

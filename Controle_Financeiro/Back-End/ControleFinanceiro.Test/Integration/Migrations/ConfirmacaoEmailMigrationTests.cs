@@ -17,7 +17,7 @@ public sealed class ConfirmacaoEmailMigrationTests
         "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'Usuario' AND column_name IN ('EmailConfirmadoEm', 'CriadoEm')";
 
     [Fact]
-    public async Task Up_ContasExistentesFicamSemConfirmacaoENaoSaoApagadas_EDownDesfaz()
+    public async Task Up_ContasExistentesFicamSemConfirmacao_EDownDesfaz()
     {
         await using var context = await new PostgresMigrationFixture().CreateContextAsync();
         var migrator = context.GetService<IMigrator>();
@@ -34,28 +34,34 @@ public sealed class ConfirmacaoEmailMigrationTests
             """)).Should().Be(1);
         (await ContarAsync(context, ContarTabela)).Should().Be(1);
 
-        // A limpeza roda no banco real: apaga a conta nova abandonada, com o token dela, e poupa a antiga.
-        var agora = DateTime.UtcNow;
-        var nova = new Usuario("Conta Nova", new DateOnly(1990, 1, 1), "nova@test.local", "hash");
-        nova.RegistrarCriacao(agora.AddDays(-8));
-        context.Usuario.Add(nova);
-        await context.SaveChangesAsync();
-        // Por SQL: neste ponto das migrations a tabela ainda não tem as colunas mais novas do modelo.
-        await context.Database.ExecuteSqlAsync($"""
-            INSERT INTO public."TokenConfirmacaoEmail" ("UsuarioId", "HashToken", "CriadoEm", "ExpiraEm")
-            VALUES ({nova.Id}, 'abc', {agora.AddDays(-8)}, {agora.AddDays(-7)})
-            """);
-        context.ChangeTracker.Clear();
-
-        (await new TokenConfirmacaoEmailRepository(context).ApagarContasAbandonadasAsync(agora.AddDays(-7))).Should().Be(1);
-        (await context.TokenConfirmacaoEmail.CountAsync()).Should().Be(0);
-
         await migrator.MigrateAsync(PostgresMigrationFixture.EmailUnicoMigration);
 
         (await ContarAsync(context, ContarTabela)).Should().Be(0);
         (await ContarAsync(context, ContarColunas)).Should().Be(0);
         (await ContarAsync(context, "SELECT COUNT(*) FROM public.\"Usuario\" WHERE \"Email\" = 'antiga@test.local'")).Should().Be(1);
         (await ContarAsync(context, "SELECT COUNT(*) FROM public.\"Categoria\"")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Limpeza_ApagaAContaNovaAbandonada_EPoupaAAntiga()
+    {
+        // No banco real e completo: a limpeza lê a conta com todas as colunas do modelo.
+        await using var context = await new PostgresMigrationFixture().CreateContextAsync();
+        await context.GetService<IMigrator>().MigrateAsync();
+        await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "antiga@test.local");
+        var agora = DateTime.UtcNow;
+        var nova = new Usuario("Conta Nova", new DateOnly(1990, 1, 1), "nova@test.local", "hash");
+        nova.RegistrarCriacao(agora.AddDays(-8));
+        context.Usuario.Add(nova);
+        await context.SaveChangesAsync();
+        context.Add(new TokenConfirmacaoEmail(nova.Id, "abc", agora.AddDays(-8), agora.AddDays(-7)));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        (await new TokenConfirmacaoEmailRepository(context).ApagarContasAbandonadasAsync(agora.AddDays(-7))).Should().Be(1);
+
+        (await context.TokenConfirmacaoEmail.CountAsync()).Should().Be(0);
+        (await context.Usuario.Select(u => u.Email).ToListAsync()).Should().Equal("antiga@test.local");
     }
 
     private static async Task<int> ContarAsync(DbContext context, string sql) =>

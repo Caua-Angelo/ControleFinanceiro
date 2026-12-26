@@ -15,7 +15,8 @@ namespace ControleFinanceiro.Application.Mapping
             Nome = usuario.Nome,
             DataNascimento = usuario.DataNascimento,
             // EmailConfirmado fica com o controller, que já sabe a resposta pelo token.
-            Email = usuario.Email
+            Email = usuario.Email,
+            Tema = usuario.Tema
         };
 
         public static CategoriaConsultarDTO ParaDTO(this Categoria categoria) => new()

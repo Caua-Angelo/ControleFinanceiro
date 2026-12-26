@@ -450,6 +450,10 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("Tema")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
                 b.Property<int>("VersaoSessao")
                     .HasColumnType("integer");
 

@@ -1,10 +1,11 @@
 import { Link, Outlet } from "react-router-dom";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { BotaoTema } from "./BotaoTema";
 import { FundoAurora } from "./FundoAurora";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
+import { sincronizarTema } from "../Utils/temaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
@@ -14,6 +15,10 @@ const DESTINOS_DO_DONO = [{ para: "/versao", rotulo: "Versão" }, ...DESTINOS];
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const destinos = useEhDono() ? DESTINOS_DO_DONO : DESTINOS;
+
+  useEffect(() => {
+    void sincronizarTema();
+  }, []);
 
   function logout() {
     localStorage.removeItem("token");

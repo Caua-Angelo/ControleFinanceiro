@@ -56,6 +56,15 @@ describe("AuthService: confirmação de e-mail", () => {
     expect(post).toHaveBeenCalledWith("/auth/login", { email: "ana@teste.com", senha: "senha1234", manterConectado: enviado });
   });
 
+  it("entrar esquece a escolha de tema que não foi enviada, para não gravar em outra conta", async () => {
+    post.mockResolvedValue({ data: { token: "jwt" } });
+    localStorage.setItem("tema-pendente", "1");
+
+    await login("ana@teste.com", "senha1234");
+
+    expect(localStorage.getItem("tema-pendente")).toBeNull();
+  });
+
   it("sair apaga o token e o aviso de e-mail pendente", async () => {
     post.mockResolvedValue({ data: { token: "jwt", emailConfirmado: false } });
     await login("ana@teste.com", "senha1234");

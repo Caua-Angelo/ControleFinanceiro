@@ -1,5 +1,6 @@
 import { api } from "./ApiService";
 import { definirEmailPendente } from "../Utils/emailPendente";
+import { esquecerTemaPendente } from "../Utils/temaDaConta";
 
 export async function login(email: string, senha: string, manterConectado = false) {
   const response = await api.post("/auth/login", {
@@ -11,6 +12,7 @@ export async function login(email: string, senha: string, manterConectado = fals
   const token = response.data.token;
 
   localStorage.setItem("token", token);
+  esquecerTemaPendente();
   // Só o "false" explícito mostra o modal: a API antiga não manda o campo.
   definirEmailPendente(response.data.emailConfirmado === false);
 
