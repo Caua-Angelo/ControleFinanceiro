@@ -45,7 +45,7 @@ A aba "Visão geral" SHALL mostrar, num card com o nome do mês escolhido, Recei
 - **THEN** a parte gasta da barra da receita mostra 47%
 
 ### Requirement: Calendário de lançamentos
-A aba "Visão geral" SHALL mostrar o calendário do mês escolhido com semanas começando no domingo e dias de outros meses vazios. Cada dia SHALL mostrar os lançamentos daquele dia como etiquetas coloridas (entrada verde, saída vermelha, investimento azul, compra no cartão roxa), com no máximo 2 etiquetas e "+N" para o resto. O dia de hoje MUST ficar marcado.
+A aba "Visão geral" SHALL mostrar o calendário do mês escolhido com semanas começando no domingo e dias de outros meses vazios. Cada dia SHALL mostrar os lançamentos daquele dia como etiquetas com o nome na cor do texto e só o valor na cor do tipo (entrada verde, saída vermelha, investimento azul, compra no cartão roxa), sem fundo colorido, com no máximo 2 etiquetas e "+N" para o resto. O dia de hoje MUST ficar marcado.
 
 #### Scenario: Novembro de 2026
 - **WHEN** o mês escolhido é novembro de 2026
@@ -57,7 +57,7 @@ A aba "Visão geral" SHALL mostrar o calendário do mês escolhido com semanas c
 
 #### Scenario: Investimento no calendário
 - **WHEN** um lançamento é de categoria de investimento
-- **THEN** a etiqueta é azul e é tratada como Investimento, não como Saída
+- **THEN** o valor é azul e a etiqueta é tratada como Investimento, não como Saída
 
 ### Requirement: Filtro e dia selecionado no calendário
 Chips "Todos", "Entradas", "Saídas", "Investimentos" e "Cartão" SHALL filtrar o calendário. Clicar num dia SHALL destacá-lo e mostrar a lista completa daquele dia.
@@ -321,14 +321,14 @@ Os dados do mês, no mini card e na dica e na caixinha do gráfico expandido, SH
 - **THEN** "Sobrou no mês" mostra "R$ ••••", sem a cor vermelha
 
 ### Requirement: Feriados no calendário
-O calendário da Visão geral SHALL marcar os feriados bancários nacionais com o nome e diferenciar sábados e domingos dos dias úteis. Na lista do celular, o nome do feriado SHALL aparecer nos dias listados, e um feriado sem lançamento nem pagamento MUST NOT criar um dia na lista.
+O calendário da Visão geral SHALL marcar os feriados bancários nacionais com o nome na cor de aviso. Todos os dias, inclusive fins de semana e feriados, SHALL ter o mesmo fundo. Na lista do celular, o nome do feriado SHALL aparecer nos dias listados, e um feriado sem lançamento nem pagamento MUST NOT criar um dia na lista.
 
 #### Scenario: Feriado na grade
 - **WHEN** o mês escolhido é outubro de 2026
 - **THEN** o dia 12 mostra "N. Sra. Aparecida", e o leitor de tela também anuncia o feriado
 
 ### Requirement: Pagamento da fatura no calendário
-O calendário SHALL mostrar a fatura de cada cartão no dia de pagamento, com o nome do cartão e o total, num visual diferente do das compras. Ela SHALL aparecer nos filtros "Todos" e "Cartão", antes dos lançamentos do dia, e seguir o olhinho. Ela MUST NOT entrar nos totais nem na quantidade de lançamentos. Cartão sem compra na fatura MUST NOT aparecer.
+O calendário SHALL mostrar a fatura de cada cartão no dia de pagamento, com o nome do cartão e o total, dentro de um contorno roxo que a diferencia das compras. Ela SHALL aparecer nos filtros "Todos" e "Cartão", antes dos lançamentos do dia, e seguir o olhinho. Ela MUST NOT entrar nos totais nem na quantidade de lançamentos. Cartão sem compra na fatura MUST NOT aparecer.
 
 #### Scenario: Fatura adiada
 - **WHEN** o cartão Nubank vence no dia 10 e tem fatura em outubro de 2026
