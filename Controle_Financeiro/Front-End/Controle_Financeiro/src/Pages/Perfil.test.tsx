@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { guardarSimulacao, lerSimulacao, PADRAO } from "../Utils/simulacao";
 import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarMostrarProximaFatura } from "../Services/UsuarioService";
 import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
@@ -291,11 +292,15 @@ describe("Perfil: excluir a conta", () => {
   it("com a senha certa, exclui, limpa o navegador e avisa no login", async () => {
     vi.mocked(excluirConta).mockResolvedValue();
     const modal = await abrir();
+    entrarNaConta("1");
+    guardarSimulacao({ ...PADRAO, anos: 10 });
     await userEvent.type(modal.getByLabelText("Digite a sua senha para confirmar"), "senha1234");
     await userEvent.click(modal.getByRole("button", { name: "Excluir minha conta" }));
 
     expect(await screen.findByText("login: Sua conta e os seus dados foram excluídos.")).toBeInTheDocument();
     expect(excluirConta).toHaveBeenCalledWith("senha1234");
     expect(localStorage.getItem("token")).toBeNull();
+    entrarNaConta("1");
+    expect(lerSimulacao()).toEqual(PADRAO);
   });
 });

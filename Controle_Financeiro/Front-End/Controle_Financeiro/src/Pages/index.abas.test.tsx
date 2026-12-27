@@ -156,6 +156,31 @@ describe("Resumo com abas", () => {
     expect(screen.getByLabelText("Tipo de lançamento")).toBeInTheDocument();
   });
 
+  it("abre os Investimentos pela URL, com o mesmo período da Análise", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([
+      ...transacoes,
+      { ...base, id: 91, descricao: "PETR4", valor: 12, tipo: 1, categoriaDescricao: "Rendimentos", finalidadeCategoria: Finalidade.Receita, data: "2027-01-04T00:00:00" },
+    ]);
+    const user = await renderizar("/?aba=investimentos");
+
+    expect(screen.getByRole("tab", { name: "Investimentos" })).toHaveAttribute("aria-selected", "true");
+    expect(document.title).toContain("Investimentos");
+    const mes = screen.getByRole("slider", { name: "Mês dos proventos" });
+    expect(mes).toHaveAttribute("aria-valuemax", "12");
+    expect(screen.queryByLabelText("Tipo de lançamento")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "3 meses" }));
+    expect(screen.getByRole("slider", { name: "Mês dos proventos" })).toHaveAttribute("aria-valuemax", "6");
+    await user.click(screen.getByRole("tab", { name: "Análise" }));
+    expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("no celular, usa nomes curtos para as cinco abas caberem numa linha", async () => {
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
+    await renderizar();
+    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.split(" · ")[0].trim())).toEqual(["Geral", "Transações", "Cartões", "Análise", "Investir"]);
+  });
+
   // O atalho fica na barra de cima (layout.tsx), que não faz parte desta página.
   it("não mostra Versão entre os filtros da Visão geral", async () => {
     await renderizar();
@@ -208,10 +233,10 @@ describe("Resumo com abas", () => {
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
   });
 
-  it("tem quatro abas e o link antigo da aba Evolução cai na Visão geral", async () => {
+  it("tem cinco abas e o link antigo da aba Evolução cai na Visão geral", async () => {
     await renderizar("/?aba=evolucao");
 
-    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.replace(/\s/g, " "))).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210", "Análise"]);
+    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.replace(/\s/g, " "))).toEqual(["Visão geral", "Transações", "Cartões · R$ 1.210", "Análise", "Investimentos"]);
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("tab", { name: "Evolução" })).not.toBeInTheDocument();
   });
@@ -973,8 +998,10 @@ describe("Próxima fatura depois do vencimento", () => {
     expect(mesDaFatura()).toHaveTextContent("janeiro de 2027");
     expect(explicacao()).toBeInTheDocument();
 
-    await user.click(screen.getByRole("tab", { name: "Análise" }));
-    expect(explicacao()).not.toBeInTheDocument();
+    for (const aba of ["Análise", "Investimentos"]) {
+      await user.click(screen.getByRole("tab", { name: aba }));
+      expect(explicacao()).not.toBeInTheDocument();
+    }
   });
 
   it("o mês que a pessoa escolhe vale mais, e Limpar volta para o mês da abertura", async () => {

@@ -27,7 +27,6 @@ export interface Proventos {
   recebido: number;
   /** Tudo que ainda vai cair, inclusive depois do último mês acima. */
   aReceber: number;
-  noProximoMes: number;
   /** Do mais perto ao mais distante. */
   futuros: Provento[];
 }
@@ -58,7 +57,6 @@ export function analisarProventos(transacoes: TransacaoComCartao[], quantidade: 
     meses,
     recebido: somar(meses.flatMap(({ pagamentos }) => pagamentos.filter(jaCaiu))),
     aReceber: somar(futuros),
-    noProximoMes: meses[quantidade + 1].aReceber,
     futuros,
   };
 }

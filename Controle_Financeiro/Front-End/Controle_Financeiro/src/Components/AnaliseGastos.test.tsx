@@ -40,40 +40,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const provento = (data: string, valor: number): TransacaoComCartao => ({ ...receita("2026-11", valor), id: id++, descricao: "PETR4", categoriaId: 21, categoriaDescricao: "Rendimentos", data });
-
-describe("Proventos no painel do topo", () => {
-  it("abre nos gastos e troca só o painel ao clicar em Proventos", async () => {
-    abrir([...TRES_MESES, provento("2026-11-10", 40), provento("2027-01-04", 12), provento("2028-08-16", 30)]);
-
-    const topo = await painel();
-    expect(within(topo).getByRole("button", { name: "Gastos e investimentos" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(within(topo).getByRole("button", { name: "Proventos" }));
-
-    expect(texto(topo)).toContain("Você ainda vai receberR$ 42em proventos até ago/28");
-    expect(texto(topo)).toContain("Recebeu desde set/26R$ 40Recebe em janeiroR$ 12");
-    expect(within(topo).queryByTestId("curva")).not.toBeInTheDocument();
-    expect(await card("No que você gasta")).toBeInTheDocument();
-
-    await userEvent.click(within(topo).getByRole("button", { name: "Gastos e investimentos" }));
-    expect(texto(topo)).toContain("Você gasta em média por mês");
-  });
-
-  it("sem nada a receber, destaca o que já foi recebido", async () => {
-    abrir([...TRES_MESES, provento("2026-11-10", 40)]);
-
-    const topo = await painel();
-    await userEvent.click(within(topo).getByRole("button", { name: "Proventos" }));
-    expect(texto(topo)).toContain("Você recebeuR$ 40em proventos desde set/26");
-    expect(topo).toHaveTextContent("Nenhum provento previsto.");
-  });
-
-  it("não mostra o botão para quem não tem provento", async () => {
-    abrir(TRES_MESES);
-    expect(within(await painel()).queryByRole("button")).not.toBeInTheDocument();
-  });
-});
-
 describe("AnaliseGastos", () => {
   it("mostra no topo as médias e de quantos meses elas são", async () => {
     abrir(TRES_MESES);
@@ -103,16 +69,13 @@ describe("AnaliseGastos", () => {
     expect(await card("O que mudou em novembro")).toHaveTextContent("Comparado com a sua média");
     expect(await card("Gastos que se repetem")).toHaveTextContent("Média de cada um");
     expect(await card("Como você paga")).not.toHaveTextContent(/média/i);
-    expect(await card("No que você investe")).not.toHaveTextContent(/média/i);
   });
 
-  it("mostra em que a pessoa investe, com o total e os ativos", async () => {
-    abrir([...TRES_MESES, aporte("2026-10", 300)]);
+  it("deixa os proventos e os investimentos para a aba Investimentos", async () => {
+    abrir([...TRES_MESES, { ...receita("2026-11", 40), categoriaDescricao: "Rendimentos" }]);
 
-    const investe = texto(await card("No que você investe"));
-    expect(investe).toContain("R$ 900em 3 meses");
-    expect(investe).toContain("Ações e fundos100%");
-    expect(investe).toContain("MXRF11 R$ 900");
+    expect(within(await painel()).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText("No que você investe")).not.toBeInTheDocument();
   });
 
   it("mostra o que mudou e o que se repete", async () => {
@@ -182,16 +145,12 @@ describe("AnaliseGastos", () => {
   });
 
   it("mostra no centro a categoria da fatia sob o mouse", async () => {
-    abrir([gasto("2026-11", 600, 1), gasto("2026-11", 400, 2), aporte("2026-11", 600)]);
+    abrir([gasto("2026-11", 600, 1), gasto("2026-11", 400, 2)]);
     const gastos = await card("No que você gasta");
-    const investe = await card("No que você investe");
     expect(gastos).toHaveTextContent("60%é Mercado");
 
     fireEvent.pointerEnter(within(gastos).getAllByTestId("fatia")[1]);
     expect(gastos).toHaveTextContent("40%é Lazer");
-
-    fireEvent.pointerEnter(within(investe).getByTestId("fatia"));
-    expect(investe).toHaveTextContent("100%é Ações e fundos");
   });
 
   it("com 6 categorias, mostra todas pelo nome", async () => {

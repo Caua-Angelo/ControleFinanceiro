@@ -7,7 +7,7 @@ Manter o site acessível e rápido, com notas mínimas do Lighthouse e regras de
 ## Requirements
 
 ### Requirement: Notas mínimas do Lighthouse
-Todo PR SHALL medir o login, a Visão geral, Transações, Análise e Cartões com o Lighthouse. O check `build` MUST reprovar o PR quando uma nota ficar abaixo do mínimo: 100 em acessibilidade, boas práticas e SEO; em desempenho, 70 no celular e 95 no computador.
+Todo PR SHALL medir o login, a Visão geral, Transações, Análise, Investimentos e Cartões com o Lighthouse. O check `build` MUST reprovar o PR quando uma nota ficar abaixo do mínimo: 100 em acessibilidade, boas práticas e SEO; em desempenho, 70 no celular e 95 no computador.
 
 #### Scenario: Nota abaixo do mínimo
 - **WHEN** um PR deixa a acessibilidade da tela Cartões em 98
@@ -62,7 +62,7 @@ O endereço `/robots.txt` SHALL devolver um arquivo de texto válido, e não a p
 - **THEN** ele recebe regras válidas que permitem ler o site
 
 ### Requirement: Números sobrepostos no gráfico da Análise
-Todo PR SHALL abrir a Análise num navegador de verdade, no celular e no computador, com 3, 6 e 12 meses e valores próximos do zero. O check `build` MUST reprovar o PR quando um número escrito cobrir outro número, um ponto ou o nome de um mês, ou quando não houver número no gráfico.
+Todo PR SHALL abrir a Análise num navegador de verdade, no celular e no computador, com 3, 6 e 12 meses e valores próximos do zero. O check `build` MUST reprovar o PR quando um número escrito cobrir outro número, um ponto ou o nome de um mês, ou quando não houver número no gráfico. SHALL conferir também que o nome de um mês não cobre outro nos gráficos da Análise e da aba Investimentos.
 
 #### Scenario: Número em cima do mês
 - **WHEN** uma mudança faz o número de agosto cobrir a palavra "ago"

@@ -1,0 +1,28 @@
+## MODIFIED Requirements
+
+### Requirement: Notas mínimas do Lighthouse
+Todo PR SHALL medir o login, a Visão geral, Transações, Análise, Investimentos e Cartões com o Lighthouse. O check `build` MUST reprovar o PR quando uma nota ficar abaixo do mínimo: 100 em acessibilidade, boas práticas e SEO; em desempenho, 70 no celular e 95 no computador.
+
+#### Scenario: Nota abaixo do mínimo
+- **WHEN** um PR deixa a acessibilidade da tela Cartões em 98
+- **THEN** o check `build` reprova o PR
+- **AND** o registro mostra a tela, a categoria, a nota, o mínimo e o que falhou
+
+#### Scenario: Nota igual ao mínimo
+- **WHEN** todas as notas são iguais ou maiores que os mínimos
+- **THEN** o passo do Lighthouse passa
+
+#### Scenario: Uma medida lenta no celular
+- **WHEN** uma das três medidas de desempenho de uma tela no celular fica abaixo de 70 e as outras duas não
+- **THEN** vale a nota do meio e o PR não é reprovado por isso
+
+#### Scenario: Medida que não termina
+- **WHEN** o Lighthouse não consegue medir uma tela
+- **THEN** o check `build` reprova o PR
+
+### Requirement: Números sobrepostos no gráfico da Análise
+Todo PR SHALL abrir a Análise num navegador de verdade, no celular e no computador, com 3, 6 e 12 meses e valores próximos do zero. O check `build` MUST reprovar o PR quando um número escrito cobrir outro número, um ponto ou o nome de um mês, ou quando não houver número no gráfico. SHALL conferir também que o nome de um mês não cobre outro nos gráficos da Análise e da aba Investimentos.
+
+#### Scenario: Número em cima do mês
+- **WHEN** uma mudança faz o número de agosto cobrir a palavra "ago"
+- **THEN** o check `build` falha e diz qual número cobre qual texto, em que tela e período

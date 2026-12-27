@@ -5,6 +5,7 @@ import { logout } from "../Services/AuthService";
 import { excluirConta } from "../Services/UsuarioService";
 import { esquecerDesmarcados } from "../Utils/gastosDesmarcados";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { esquecerSimulacao } from "../Utils/simulacao";
 import { contaAberta } from "../Utils/token";
 import { useDialogo } from "../Utils/useDialogo";
 import { CampoSenha } from "./CampoSenha";
@@ -31,7 +32,9 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
     setErro(null);
     try {
       await excluirConta(senha);
-      esquecerDesmarcados(Number(contaAberta()));
+      const conta = contaAberta();
+      esquecerDesmarcados(Number(conta));
+      esquecerSimulacao(conta);
       logout();
       navigate("/login", { replace: true, state: { mensagem: MENSAGEM_CONTA_EXCLUIDA } });
     } catch (falha) {

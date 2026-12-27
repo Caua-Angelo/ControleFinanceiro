@@ -18,10 +18,10 @@ describe("dadosFicticios", () => {
     expect(Object.keys(dados)).toEqual(expect.arrayContaining(consultas));
   });
 
-  it("tem lançamentos no mês de hoje e nos seis anteriores, mesmo no dia 31 e na virada do ano", () => {
+  it("tem lançamentos no mês de hoje e nos seis anteriores, e proventos a receber, mesmo no dia 31 e na virada do ano", () => {
     const meses = new Set(transacoes.map(({ data }) => data.slice(0, 7)));
 
-    expect([...meses]).toEqual(["2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08", "2025-07"]);
+    expect([...meses]).toEqual(["2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08", "2025-07", "2026-02", "2026-03", "2026-05"]);
   });
 
   it("não repete id e tem receita, despesa e investimento", () => {
