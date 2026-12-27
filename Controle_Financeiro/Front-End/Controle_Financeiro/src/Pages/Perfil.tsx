@@ -51,7 +51,7 @@ export function Perfil() {
         if (cancelado) return;
         setNome(usuario.nome);
         setNomeSalvo(usuario.nome);
-        setDataNascimento(usuario.dataNascimento);
+        setDataNascimento(usuario.dataNascimento ?? "");
         setEmail(usuario.email);
         setProximaFatura(usuario.mostrarProximaFatura ?? false);
         setCarregado(true);
@@ -70,7 +70,7 @@ export function Perfil() {
     evento.preventDefault();
     setSalvando(true);
     try {
-      const usuario = await atualizarUsuario({ nome, dataNascimento });
+      const usuario = await atualizarUsuario({ nome, dataNascimento: dataNascimento || null });
       setNome(usuario.nome);
       setNomeSalvo(usuario.nome);
       toast.success("Dados salvos!");
@@ -148,7 +148,7 @@ export function Perfil() {
                 </div>
                 <div>
                   <label htmlFor="perfil-nascimento" className={ROTULO}>
-                    Data de nascimento
+                    Data de nascimento (opcional)
                   </label>
                   <input
                     id="perfil-nascimento"
@@ -159,7 +159,6 @@ export function Perfil() {
                     max={dayjs().subtract(1, "day").format("YYYY-MM-DD")}
                     disabled={!carregado}
                     className={CAMPO}
-                    required
                   />
                 </div>
                 <button type="submit" disabled={!carregado || salvando} className={BOTAO}>

@@ -54,6 +54,10 @@ namespace ControleFinanceiro.Domain.Models
             Parcelas.Add(parcela);
         }
 
+        /// <summary>Nome e categoria não mudam as parcelas, então valem também para a compra com parcela paga.</summary>
+        public void AtualizarIdentificacao(string descricao, Categoria categoria)
+            => Atualizar(descricao, ValorTotal, QuantidadeParcelas, DataCompra, Cartao, categoria);
+
         public void Atualizar(
             string descricao,
             decimal valorTotal,

@@ -4,14 +4,14 @@ import { reaproveitar } from "./respostasRecentes";
 
 export interface UsuarioUpdateRequest {
   nome: string;
-  /** "YYYY-MM-DD" */
-  dataNascimento: string;
+  /** "YYYY-MM-DD", ou nulo se a pessoa não informou. */
+  dataNascimento: string | null;
 }
 export interface UsuarioLogadoResponse {
   id: number;
   nome: string;
-  /** "YYYY-MM-DD" */
-  dataNascimento: string;
+  /** "YYYY-MM-DD", ou nulo se a pessoa não informou. */
+  dataNascimento: string | null;
   email: string;
   emailConfirmado: boolean;
   /** Nulo se a pessoa nunca escolheu. */

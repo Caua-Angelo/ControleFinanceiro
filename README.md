@@ -48,7 +48,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
 - A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
 - Só despesas podem ser lançadas em um cartão.
-- Compras parceladas exigem um cartão e têm de 2 a 60 parcelas.
+- Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.

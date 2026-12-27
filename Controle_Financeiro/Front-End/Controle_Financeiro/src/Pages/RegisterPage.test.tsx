@@ -36,10 +36,19 @@ describe("RegisterPage", () => {
       </MemoryRouter>,
     );
 
-    for (const nome of ["Nome", "Data de Nascimento", "Email", "Senha"]) {
+    for (const nome of ["Nome", "Email", "Senha"]) {
       await userEvent.click(screen.getByText(nome));
       expect(screen.getByLabelText(nome)).toHaveFocus();
     }
+  });
+
+  it("pede só nome, e-mail e senha", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+    expect([...document.querySelectorAll("input")].map((campo) => campo.id)).toEqual(["nome", "email", "senha"]);
   });
 
   it("diz ao gerenciador de senhas que a senha é nova", () => {
@@ -59,6 +68,7 @@ describe("RegisterPage", () => {
     cadastrar();
 
     expect(await screen.findByText("dentro do site")).toBeInTheDocument();
+    expect(Register).toHaveBeenCalledWith("", "ana@teste.com", "senha1234");
     expect(login).toHaveBeenCalledWith("ana@teste.com", "senha1234");
   });
 

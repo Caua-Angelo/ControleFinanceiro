@@ -59,7 +59,7 @@ describe("Perfil", () => {
   it("mostra os dados da conta logada", async () => {
     await renderizar();
 
-    expect(screen.getByLabelText("Data de nascimento")).toHaveValue("1998-05-10");
+    expect(screen.getByLabelText("Data de nascimento (opcional)")).toHaveValue("1998-05-10");
     const conta = within(screen.getByTestId("identificacao"));
     expect(conta.getByText("AS")).toBeInTheDocument();
     expect(conta.getByText("Ana Souza")).toBeInTheDocument();
@@ -104,6 +104,16 @@ describe("Perfil", () => {
     expect(atualizarUsuario).toHaveBeenCalledWith({ nome: "Ana Lima ", dataNascimento: "1998-05-10" });
     expect(toast.success).toHaveBeenCalledWith("Dados salvos!");
     expect(nome()).toHaveValue("Ana Lima");
+  });
+
+  it("salva sem a data de nascimento", async () => {
+    vi.mocked(atualizarUsuario).mockResolvedValue({ ...ANA, dataNascimento: null });
+    await renderizar();
+    await userEvent.clear(screen.getByLabelText("Data de nascimento (opcional)"));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(atualizarUsuario).toHaveBeenCalledWith({ nome: "Ana Souza", dataNascimento: null });
+    expect(toast.success).toHaveBeenCalledWith("Dados salvos!");
   });
 
   it("mostra o motivo quando a API recusa o nome", async () => {

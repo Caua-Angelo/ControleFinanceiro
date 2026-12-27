@@ -30,7 +30,7 @@ export function PrivacidadePage() {
 
         <Parte titulo="O que o Octapod guarda">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Da sua conta: nome, data de nascimento, e-mail e preferências, como o modo escuro.</li>
+            <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
             <li>O que você lança: transações, cartões (nome e dias de fechamento e vencimento), compras parceladas, limites e metas.</li>
           </ul>

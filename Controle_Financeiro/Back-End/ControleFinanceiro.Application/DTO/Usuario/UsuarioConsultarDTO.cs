@@ -4,7 +4,7 @@
     {
         public int Id { get; set; }
         public string Nome { get; set; } = string.Empty;
-        public DateOnly DataNascimento { get; set; }
+        public DateOnly? DataNascimento { get; set; }
         public string Email { get; set; } = string.Empty;
         public bool EmailConfirmado { get; set; }
         public string? Tema { get; set; }

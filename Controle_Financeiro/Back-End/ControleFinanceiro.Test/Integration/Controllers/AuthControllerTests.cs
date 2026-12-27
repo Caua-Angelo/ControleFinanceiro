@@ -106,6 +106,16 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Register_SoComNomeEmailESenha_CriaAContaSemDataDeNascimento()
+    {
+        var resposta = await _client.PostAsJsonAsync("/api/auth/register",
+            new { Nome = "Bia", Email = "bia-sem-data@teste.com", Senha = "senha123" });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContain("0001-01-01");
+    }
+
+    [Fact]
     public async Task Register_ComEmailJaExistente_DeveRetornar409()
     {
         // Arrange

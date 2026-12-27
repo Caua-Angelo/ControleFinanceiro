@@ -180,9 +180,15 @@ namespace ControleFinanceiro.Application.Services
             if (compra.UsuarioId != userId)
                 throw new ForbiddenException("Acesso negado.");
 
-            if (compra.Parcelas.Any(p => p.Paga))
+            var temParcelaPaga = compra.Parcelas.Any(p => p.Paga);
+
+            if (temParcelaPaga &&
+                (dto.ValorTotal != compra.ValorTotal ||
+                 dto.QuantidadeParcelas != compra.QuantidadeParcelas ||
+                 dto.DataCompra != compra.DataCompra ||
+                 dto.CartaoId != compra.CartaoId))
                 throw new OperacaoInvalidaException(
-                    "Não é possível editar uma compra com parcelas pagas.");
+                    "Numa compra com parcelas pagas, só dá para mudar a descrição e a categoria.");
 
             var cartao = await _cartaoRepository.GetByIdAsync(
                 dto.CartaoId,
@@ -197,6 +203,14 @@ namespace ControleFinanceiro.Application.Services
             if (categoria is null)
                 throw new OperacaoInvalidaException(
                     "Categoria não encontrada para este usuário.");
+
+            if (temParcelaPaga)
+            {
+                compra.AtualizarIdentificacao(dto.Descricao, categoria);
+                await _compraRepository.SaveAsync();
+
+                return MapearResposta(compra);
+            }
 
             compra.Atualizar(
                 dto.Descricao,

@@ -125,7 +125,7 @@ describe("Transações: layout dos cards", () => {
     expect(celula).toHaveAttribute("title", `Cartão: ${nomeLongo}`);
   });
 
-  it("usa botões com contorno nas ações da lista e mantém Editar compra desabilitado com parcela paga", async () => {
+  it("usa botões com contorno nas ações da lista e deixa Editar compra liberado com parcela paga", async () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([
       {
         id: 1,
@@ -149,7 +149,7 @@ describe("Transações: layout dos cards", () => {
     expect(excluir).toHaveClass("border-despesa!");
 
     const editarCompra = await screen.findByRole("button", { name: "Editar compra" });
-    expect(editarCompra).toBeDisabled();
+    expect(editarCompra).toBeEnabled();
     expect(screen.getByRole("button", { name: "Excluir compra" })).toBeEnabled();
     // As parcelas já aparecem no carnê, sem precisar abrir.
     expect(screen.queryByRole("button", { name: "Ver parcelas" })).not.toBeInTheDocument();

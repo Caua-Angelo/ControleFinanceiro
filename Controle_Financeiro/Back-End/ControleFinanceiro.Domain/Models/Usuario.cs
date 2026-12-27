@@ -9,7 +9,8 @@ namespace ControleFinanceiro.Domain.Models
 
         public string Nome { get; private set; } = null!;
 
-        public DateOnly DataNascimento { get; private set; }
+        /// <summary>Opcional: nulo em quem não informou.</summary>
+        public DateOnly? DataNascimento { get; private set; }
 
         public ICollection<Transacao> Transacao { get; private set; } = new List<Transacao>();
 
@@ -35,13 +36,13 @@ namespace ControleFinanceiro.Domain.Models
 
         protected Usuario() { }
 
-        public Usuario(string nome, DateOnly dataNascimento, string email, string senhaHash)
+        public Usuario(string nome, DateOnly? dataNascimento, string email, string senhaHash)
         {
             ValidateDomain(nome, dataNascimento, email);
             HashSenha = senhaHash;
         }
 
-        public void Update(string nome, DateOnly dataNascimento)
+        public void Update(string nome, DateOnly? dataNascimento)
         {
             ValidateDomain(nome, dataNascimento, Email);
         }
@@ -84,7 +85,7 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
         public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 
-        private void ValidateDomain(string nome, DateOnly dataNascimento, string email)
+        private void ValidateDomain(string nome, DateOnly? dataNascimento, string email)
         {
             nome = nome?.Trim() ?? string.Empty;
 
