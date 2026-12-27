@@ -9,6 +9,7 @@ Em 26/12/2026 o Cauã pediu um backup automático e escolheu guardar as cópias 
 ## What Changes
 
 - **Cópia todo dia de madrugada,** com o computador desligado ou não. Também dá para pedir uma na hora, por um botão no GitHub.
+- **Horários de reserva:** 7h41, 12h17 e 18h47. Eles só copiam se o dia ainda não tiver uma cópia; se já tiver, terminam em segundos. Em 27/12/2026 o GitHub não iniciou a rotina das 3h23 e não avisou.
 - **Criptografada** antes de ser guardada. Sem a frase secreta, o arquivo não abre.
 - **Testada toda vez:** a cópia é aberta e restaurada em um banco temporário, que confere todas as tabelas. Se algo falhar, o GitHub manda um e-mail.
 - **Guarda as 30 últimas cópias diárias e uma por mês nos últimos 12 meses.** As antigas só são apagadas depois que uma nova passa no teste.

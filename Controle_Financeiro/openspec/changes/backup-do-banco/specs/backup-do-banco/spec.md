@@ -7,6 +7,16 @@ O banco de produção SHALL ser copiado uma vez por dia, sem depender do computa
 - **WHEN** chega o horário da rotina
 - **THEN** uma cópia criptografada do banco fica guardada com a data
 
+#### Scenario: O GitHub pula um horário
+- **GIVEN** a rotina da madrugada não foi iniciada
+- **WHEN** chega o próximo horário de reserva
+- **THEN** a cópia do dia é feita
+
+#### Scenario: O dia já tem cópia
+- **GIVEN** já existe uma cópia com a data de hoje
+- **WHEN** chega um horário de reserva
+- **THEN** nenhuma outra cópia é feita
+
 #### Scenario: Cópia pedida na hora
 - **WHEN** a rotina é iniciada à mão
 - **THEN** uma cópia é feita na hora, com a mesma conferência

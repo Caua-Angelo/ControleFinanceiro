@@ -9,13 +9,15 @@
 5. **GPG com AES-256 e uma frase secreta.** O Git para Windows já traz o GPG, então dá para abrir a cópia sem instalar nada.
 6. **Cópias em Releases, e não em commits.** Assim uma cópia antiga é apagada de verdade. Os artefatos do Actions foram descartados porque vencem por data: se a rotina parasse, todas as cópias sumiriam em 30 dias.
 7. **Conferência a cada cópia:** descriptografar, restaurar em um Postgres temporário da mesma versão, e comparar a quantidade de linhas de cada tabela com a gravada no momento da cópia. Banco sem usuários ou sem transações conta como falha.
-8. **Nada de dados no registro da execução:** só o nome das tabelas e a quantidade de linhas.
+8. **Quatro horários por dia, uma cópia.** A documentação do GitHub diz que um horário agendado pode atrasar ou ser descartado, e nesse caso não há execução nem e-mail. Cada horário agendado começa olhando se já existe uma cópia com a data de hoje, em Fortaleza. Uma cópia pedida à mão é sempre feita. A verificação usa só os nomes das cópias, sem entrar no banco.
+9. **Nada de dados no registro da execução:** só o nome das tabelas e a quantidade de linhas.
 
 ## Risks / Trade-offs
 
 - **Frase secreta perdida** → as cópias não abrem. Ela fica com o Cauã, fora do GitHub.
 - **Conta do GitHub invadida** → quem entrar baixa as cópias, mas elas estão criptografadas. Os campos secretos não podem ser lidos pela tela, mas quem controla a conta consegue criar uma rotina que os usa. A verificação em duas etapas reduz esse risco.
 - **Até um dia de lançamentos perdidos** → é o intervalo entre as cópias.
+- **O GitHub descartar os quatro horários do dia** → não há aviso, e a cópia fica para o dia seguinte. Um serviço de fora poderia vigiar isso, mas precisaria de uma chave do GitHub.
 - **GitHub desligar a rotina sem avisar** → a regra de 60 dias sem atividade vale para repositórios públicos, e este é privado.
 
 ## Verificado antes da proposta
