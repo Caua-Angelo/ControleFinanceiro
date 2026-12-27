@@ -1,4 +1,4 @@
-// npm run lighthouse: monta o site, procura números sobrepostos no gráfico da Análise e mede as telas com o Lighthouse.
+// npm run lighthouse: monta o site, procura textos sobrepostos nos gráficos e mede as telas com o Lighthouse.
 // Sai com erro se houver sobreposição ou se uma nota ficar abaixo do mínimo.
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -18,6 +18,7 @@ const TELAS = {
   "Visão geral": "/",
   Transações: "/?aba=transacoes",
   Análise: "/?aba=analise",
+  Investimentos: "/?aba=investimentos",
   Cartões: "/cartao",
 };
 
@@ -56,10 +57,10 @@ try {
   await node(["node_modules/vite/bin/vite.js", "build", "--outDir", site, "--logLevel", "error"], { VITE_API_URL: `${ENDERECO}/api` });
 
   const servidorApertado = await abrirServidor(site, dadosComMesesApertados(new Date()), PORTA);
-  const sobrepostos = await conferirSobreposicoes(ENDERECO + TELAS.Análise);
+  const sobrepostos = await conferirSobreposicoes({ analise: ENDERECO + TELAS.Análise, investimentos: ENDERECO + TELAS.Investimentos });
   await new Promise((fechado) => servidorApertado.close(fechado));
   reprovado = sobrepostos.length > 0;
-  console.log(reprovado ? `✗ Números sobrepostos na Análise:\n  ${sobrepostos.join("\n  ")}` : "✓ Gráfico da Análise sem números sobrepostos");
+  console.log(reprovado ? `✗ Textos sobrepostos nos gráficos:\n  ${sobrepostos.join("\n  ")}` : "✓ Gráficos sem textos sobrepostos");
 
   const servidor = await abrirServidor(site, dadosFicticios(new Date()), PORTA);
 

@@ -10,6 +10,7 @@ describe("regras do Resumo", () => {
     expect(abaDaUrl("cartoes")).toBe("cartoes");
     expect(abaDaUrl("transacoes")).toBe("transacoes");
     expect(abaDaUrl("analise")).toBe("analise");
+    expect(abaDaUrl("investimentos")).toBe("investimentos");
     // A aba Evolução saiu: o link antigo cai na Visão geral.
     expect(abaDaUrl("evolucao")).toBe("visao-geral");
     expect(abaDaUrl("qualquer")).toBe("visao-geral");

@@ -40,8 +40,10 @@ function mes(hoje: Date, distancia: number): string {
 }
 
 function transacoes(hoje: Date) {
-  return Array.from({ length: MESES_COM_LANCAMENTOS }, (_, i) => mes(hoje, -i)).flatMap((anoMes, i) =>
-    LANCAMENTOS_DO_MES.map(({ dia, categoriaId, cartaoId = null, ...lancamento }, j) => {
+  const passados = Array.from({ length: MESES_COM_LANCAMENTOS }, (_, i) => ({ anoMes: mes(hoje, -i), lancamentos: LANCAMENTOS_DO_MES }));
+  const proventosFuturos = [1, 2, 4].map((i) => ({ anoMes: mes(hoje, i), lancamentos: LANCAMENTOS_DO_MES.filter(({ categoriaId }) => categoriaId === 21) }));
+  return [...passados, ...proventosFuturos].flatMap(({ anoMes, lancamentos }, i) =>
+    lancamentos.map(({ dia, categoriaId, cartaoId = null, ...lancamento }, j) => {
       const categoria = CATEGORIAS.find(({ id }) => id === categoriaId)!;
       return {
         ...lancamento,

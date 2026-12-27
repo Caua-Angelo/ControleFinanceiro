@@ -7,7 +7,7 @@ Organizar o Resumo financeiro em abas (Visão geral, Evolução, Transações e 
 ## Requirements
 
 ### Requirement: Abas do Resumo
-O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartões · R$ <total da fatura do Mês da fatura>" e "Análise", com o seletor de mês, o filtro de tipo e "Limpar" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
+O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartões · R$ <total da fatura do Mês da fatura>", "Análise" e "Investimentos", com o seletor de mês, o filtro de tipo e "Limpar" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
 
 #### Scenario: Trocar de aba pelo teclado
 - **WHEN** o foco está na aba "Visão geral" e o usuário aperta a seta para a direita
@@ -29,9 +29,13 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 - **WHEN** o usuário abre `/?aba=analise`
 - **THEN** a aba "Análise" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
 
+#### Scenario: Abrir os investimentos
+- **WHEN** o usuário abre `/?aba=investimentos`
+- **THEN** a aba "Investimentos" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
+
 #### Scenario: Abas no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** "Visão geral", "Transações", "Cartões" e "Análise" aparecem na mesma linha, sem cortar nenhum nome
+- **THEN** "Geral", "Transações", "Cartões", "Análise" e "Investir" aparecem na mesma linha, sem cortar nenhum nome
 
 ### Requirement: Faixa de totais
 O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, logo abaixo da quantidade de lançamentos e em cima da barra da receita, e no celular, dois por linha.

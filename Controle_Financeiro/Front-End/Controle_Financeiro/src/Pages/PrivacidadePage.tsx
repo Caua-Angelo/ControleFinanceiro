@@ -61,8 +61,8 @@ export function PrivacidadePage() {
 
         <Parte titulo="O que fica no seu navegador">
           <p>
-            O seu login e uma cópia dos últimos dados, para o site abrir mais rápido. Os dois são apagados quando você clica em Sair. Escolhas como o modo escuro e os filtros
-            continuam no navegador.
+            O seu login e uma cópia dos últimos dados, para o site abrir mais rápido. Os dois são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
+            e os números da sua simulação de dividendos continuam no navegador. “Excluir conta” também apaga a simulação.
           </p>
         </Parte>
 

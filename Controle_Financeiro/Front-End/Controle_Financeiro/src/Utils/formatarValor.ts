@@ -20,3 +20,6 @@ export function formatarPercentual(valor: number, { oculto = false }: OpcoesOcul
   if (oculto) return PERCENTUAL_OCULTO;
   return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
 }
+
+/** Parte de um total: a que não chega a 1% aparece como "<1%", e não como zero. */
+export const formatarParte = (percentual: number, { oculto = false }: OpcoesOcultar = {}) => (percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto }));

@@ -1,4 +1,10 @@
-## ADDED Requirements
+# investimentos Specification
+
+## Purpose
+
+Aba do Resumo que reúne os proventos recebidos e a receber, a projeção de dividendos e onde o dinheiro foi investido.
+
+## Requirements
 
 ### Requirement: Aba Investimentos
 A aba "Investimentos" SHALL reunir os proventos, a projeção de dividendos e "No que você investe". O painel do topo SHALL ter os botões "Proventos" e "Projeção" e abrir em "Proventos". Sem nenhum provento na conta, o painel SHALL mostrar a projeção, sem os botões. A aba MUST funcionar também em conta sem mês fechado.
@@ -71,7 +77,7 @@ A pessoa SHALL poder definir quanto já tem investido, os dois aportes por mês,
 
 #### Scenario: Ativos perdendo valor
 - **WHEN** a pessoa põe -10 na variação anual
-- **THEN** a carteira e os dividendos projetados diminuem
+- **THEN** a carteira e os dividendos projetados ficam menores do que com 0%
 
 ### Requirement: Mudanças na simulação
 O gráfico SHALL acompanhar cada mudança válida. Um valor inválido SHALL ser avisado no campo e MUST NOT mudar o gráfico. As escolhas SHALL ficar no navegador, separadas por conta.

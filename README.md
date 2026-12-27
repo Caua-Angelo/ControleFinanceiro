@@ -30,7 +30,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 - Limites de gasto em reais ou em % da receita, no total e por categoria.
 - Metas de economia que avançam com a sobra de cada mês.
-- Aba Análise, com médias, hábitos de gasto, o que mudou no último mês e os proventos recebidos e a receber.
+- Aba Análise, com médias, hábitos de gasto, e o que mudou no último mês.
+- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma projeção de dividendos em que você escolhe o tempo, as taxas e o reinvestimento.
 - Resumo anual para ajudar na declaração do imposto de renda.
 - Exportação dos lançamentos em Excel ou PDF.
 
@@ -184,7 +185,7 @@ npm run lint
 npm run lighthouse
 ```
 
-O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há números sobrepostos nos gráficos da Análise, mede cinco telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
+O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede seis telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
 
 ## 🤝 Como contribuir
 

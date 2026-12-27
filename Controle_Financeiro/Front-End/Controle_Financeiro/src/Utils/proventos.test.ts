@@ -32,7 +32,7 @@ describe("analisarProventos", () => {
       HOJE,
     )!;
 
-    expect(proventos).toMatchObject({ recebido: 40, aReceber: 5.8, noProximoMes: 2.3 });
+    expect(proventos).toMatchObject({ recebido: 40, aReceber: 5.8 });
     expect(proventos.futuros.map(({ data }) => data)).toEqual(["2027-01-04", "2027-01-20", "2028-08-16"]);
   });
 

@@ -52,6 +52,7 @@ import { ModalImportar } from "../Components/ModalImportar";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
+import { AbaInvestimentos } from "../Components/AbaInvestimentos";
 import { AnaliseGastos } from "../Components/AnaliseGastos";
 import type { MesesDaAnalise } from "../Utils/analise";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
@@ -73,6 +74,7 @@ const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
   transacoes: "Transações",
   cartoes: "Cartões",
   analise: "Análise",
+  investimentos: "Investimentos",
 };
 
 export default function RelatorioFinanceiro() {
@@ -411,17 +413,19 @@ export default function RelatorioFinanceiro() {
 
   const { oculto } = useValoresVisiveis();
 
-  // Explica por que a tela não abriu no mês corrente; some quando a pessoa escolhe um mês. A Análise tem o próprio período.
+  // Explica por que a tela não abriu no mês corrente; some quando a pessoa escolhe um mês. A Análise e os Investimentos têm o próprio período.
   const escolhidoNaAba = aba === "cartoes" ? mesFaturaEscolhido : mesEscolhido;
-  const abriuNoProximo = aba !== "analise" && escolhidoNaAba === null && mesInicial !== mesAtual;
+  const temPeriodoProprio = aba === "analise" || aba === "investimentos";
+  const abriuNoProximo = !temPeriodoProprio && escolhidoNaAba === null && mesInicial !== mesAtual;
 
+  // Nomes curtos no celular, para as cinco abas caberem numa linha.
   const abas: AbaResumo<IdAbaResumo>[] = [
-    { id: "visao-geral", rotulo: "Visão geral" },
+    { id: "visao-geral", rotulo: telaPequena ? "Geral" : "Visão geral" },
     { id: "transacoes", rotulo: "Transações" },
     { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
     { id: "analise", rotulo: "Análise" },
+    { id: "investimentos", rotulo: telaPequena ? "Investir" : "Investimentos" },
   ];
-
 
   // Fica ao lado do título do calendário; com "Todos os meses" não há calendário e o botão vai para o card do aviso.
   const botaoNovaTransacao = (
@@ -440,11 +444,11 @@ export default function RelatorioFinanceiro() {
       <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
       {/* Barra de abas e filtros */}
-      <section className={`flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 lg:flex-row lg:items-center lg:justify-between ${abriuNoProximo ? "lg:flex-wrap" : ""}`}>
+      <section className={`flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 xl:flex-row xl:items-center xl:justify-between ${abriuNoProximo ? "xl:flex-wrap" : ""}`}>
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
-        {aba === "analise" ? (
-          <div className="flex items-center gap-2 lg:justify-end">
+        {temPeriodoProprio ? (
+          <div className="flex items-center gap-2 xl:justify-end">
             <BotaoOcultarValores />
             <div role="group" aria-label="Período da análise" className="flex gap-1 rounded-lg border border-borda p-1">
               {([3, 6, 12] as const).map((quantidade) => (
@@ -462,11 +466,11 @@ export default function RelatorioFinanceiro() {
           </div>
         ) : aba === "cartoes" ? (
           // O mês da fatura é escolhido no próprio card.
-          <div className="flex items-center lg:justify-end">
+          <div className="flex items-center xl:justify-end">
             <BotaoOcultarValores />
           </div>
         ) : (
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
           {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <BotaoOcultarValores />
@@ -493,7 +497,7 @@ export default function RelatorioFinanceiro() {
         </div>
         )}
         {abriuNoProximo && (
-          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave lg:basis-full">
+          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave xl:basis-full">
             Não há mais fatura vencendo em {dayjs(hoje).format("MMMM")}, então você está vendo {dayjs(`${mesInicial}-01`).format("MMMM")}.
           </p>
         )}
@@ -639,7 +643,7 @@ export default function RelatorioFinanceiro() {
           </Entrada>
         )}
 
-        {aba === "analise" && loading && <p className="min-h-screen text-sm text-white">Carregando...</p>}
+        {temPeriodoProprio && loading && <p className="min-h-screen text-sm text-white">Carregando...</p>}
         {aba === "analise" && !loading && (
           <AnaliseGastos
             transacoes={transacoes}
@@ -650,6 +654,9 @@ export default function RelatorioFinanceiro() {
             categorias={limites.categorias}
             estadoDasCategorias={estadoDasCategorias}
           />
+        )}
+        {aba === "investimentos" && !loading && (
+          <AbaInvestimentos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} meses={mesesDaAnalise} dadosCompletos={telaCompleta === true} />
         )}
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}

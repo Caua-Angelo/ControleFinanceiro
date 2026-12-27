@@ -34,6 +34,13 @@ it("o README traz o mesmo endereço da prévia do link", () => {
   expect(readme).toContain(`**Acesse:** ${endereco}\n`);
 });
 
+it("o README conta quantas telas o Lighthouse mede e cita cada aba do Resumo", () => {
+  const telas = /const TELAS = \{([\s\S]*?)\n\};/.exec(readFileSync("ferramentas/lighthouse/medir.ts", "utf-8"))![1].trim().split("\n");
+  expect(telas).toHaveLength(6);
+  expect(readme).toContain("mede seis telas");
+  for (const aba of ["Análise", "Investimentos"]) expect(readme).toContain(`- Aba ${aba},`);
+});
+
 it("o AGENTS.md manda manter o README atualizado", () => {
   expect(readFileSync(`${raiz}AGENTS.md`, "utf-8")).toMatch(/^## README$/m);
 });

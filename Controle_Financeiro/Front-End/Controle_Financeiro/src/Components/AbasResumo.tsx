@@ -24,7 +24,7 @@ interface Fundo {
 
 const FOLGA_PARA_ARRASTAR = 4;
 const CLASSE_ABA =
-  "flex h-8 flex-auto items-center justify-center whitespace-nowrap rounded-[9px] px-[clamp(2px,12.5vw-40.5px,15px)] text-[13px] max-[359px]:text-xs font-semibold sm:h-9 sm:flex-none sm:px-[18px] sm:text-sm";
+  "flex h-8 flex-auto items-center justify-center whitespace-nowrap rounded-[9px] px-[clamp(2px,10vw-34px,15px)] text-[13px] max-[359px]:text-[11px] font-semibold sm:h-9 sm:flex-none sm:px-[18px] sm:text-sm";
 
 /**
  * Abas do Resumo (padrão WAI-ARIA, ativação automática): setas esquerda/direita trocam de aba,

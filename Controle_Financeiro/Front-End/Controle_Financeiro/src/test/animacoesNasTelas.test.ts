@@ -25,12 +25,12 @@ describe("animações em todas as telas", () => {
   });
 
   it("os cards de todas as telas entram com animação", () => {
-    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Pages/Perfil.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/TelaCentral.tsx"];
+    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Pages/Perfil.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/AbaInvestimentos.tsx", "src/Components/CardDaAnalise.tsx", "src/Components/TelaCentral.tsx"];
     for (const c of paginas) expect(lerArquivo(c), c).toContain("<Entrada");
   });
 
   it("os totais em destaque contam", () => {
-    const comTotais = ["FaixaTotais", "AnaliseGastos", "CardFatura", "ModalGastosCategoria"].map((nome) => `src/Components/${nome}.tsx`);
+    const comTotais = ["FaixaTotais", "AnaliseGastos", "ProventosEmArea", "CardFatura", "ModalGastosCategoria"].map((nome) => `src/Components/${nome}.tsx`);
     for (const c of [...comTotais, "src/Pages/ImpostoDeRenda.tsx"]) expect(lerArquivo(c), c).toContain("<ValorAnimado");
   });
 });
