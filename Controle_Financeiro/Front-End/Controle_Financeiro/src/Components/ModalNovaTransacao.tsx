@@ -11,6 +11,7 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import { lerValor } from "../Utils/lerValor";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
@@ -71,6 +72,8 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   // Trocar a data pode tirar o mês escolhido da lista.
   const mesFinalValido = opcoesMesFinal.some((mes) => mes.valor === mesFinal) ? mesFinal : "";
 
+  const valorLido = lerValor(valor);
+
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
 
@@ -119,14 +122,14 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
       return;
     }
 
-    const valorNumerico = Number(valor.replace(",", "."));
+    const valorNumerico = valorLido;
 
     if (ehParcelada && data > dayjs().format("YYYY-MM-DD")) {
       toast.error("A data da compra parcelada não pode ser futura.");
       return;
     }
 
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+    if (valorNumerico === null) {
       toast.error("Informe um valor válido.");
 
       return;
@@ -493,19 +496,19 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
               </>
             )}
 
-            {ehParcelada && tipo === 2 && valor !== "" && Number(valor.replace(",", ".")) > 0 && (
+            {ehParcelada && tipo === 2 && valorLido !== null && (
               <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-superficie p-5">
                 <p className="font-semibold text-texto">Resumo do parcelamento</p>
 
                 <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                   <span className="rounded-xl bg-superficie px-3 py-3 text-texto-suave shadow-sm">
-                    Valor total<strong className="mt-1 block text-lg text-texto">{formatarValor(Number(valor.replace(",", ".")))}</strong>
+                    Valor total<strong className="mt-1 block text-lg text-texto">{formatarValor(valorLido)}</strong>
                   </span>
 
                   <span className="rounded-xl bg-superficie px-3 py-3 text-texto-suave shadow-sm">
                     Valor aproximado por parcela
                     <strong className="mt-1 block text-lg text-texto">
-                      {formatarValor(Number(valor.replace(",", ".")) / Number(quantidadeParcelas))}
+                      {formatarValor(valorLido / Number(quantidadeParcelas))}
                     </strong>
                   </span>
                 </div>

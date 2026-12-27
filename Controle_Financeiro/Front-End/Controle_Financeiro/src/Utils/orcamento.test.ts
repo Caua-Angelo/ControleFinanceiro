@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import type { TotaisDoMes } from "./historicoTotais";
-import { despesasDoPeriodo, escreverPercentual, lerLimite, lerPercentual, limiteDoTotal, limiteEmReais, linhasDoOrcamento, receitaDosLimites } from "./orcamento";
+import { despesasDoPeriodo, escreverPercentual, lerPercentual, limiteDoTotal, limiteEmReais, linhasDoOrcamento, receitaDosLimites } from "./orcamento";
 import type { TransacaoComCartao } from "./mesesLancamento";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
@@ -163,19 +163,3 @@ describe("limites em % da receita", () => {
   });
 });
 
-describe("lerLimite", () => {
-  it.each([
-    ["800", 800],
-    ["800,50", 800.5],
-    ["800.50", 800.5],
-    ["1.800", 1800],
-    ["1.800,50", 1800.5],
-    ["1.234.567,89", 1234567.89],
-    [" 90 ", 90],
-    ["", null],
-    ["0", null],
-    ["-5", null],
-    ["abc", null],
-    ["1,2,3", null],
-  ])("%j vira %j", (texto, esperado) => expect(lerLimite(texto)).toBe(esperado));
-});

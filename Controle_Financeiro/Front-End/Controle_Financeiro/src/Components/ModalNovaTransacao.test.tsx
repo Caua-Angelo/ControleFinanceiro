@@ -110,11 +110,37 @@ describe("ModalNovaTransacao", () => {
     expect(screen.getByLabelText("Valor total")).toHaveValue("");
   });
 
+  it.each([
+    ["1.200", 1200],
+    ["1.200,50", 1200.5],
+    ["1200.50", 1200.5],
+  ])("lê o valor %s como %d", async (digitado, valor) => {
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.clear(screen.getByLabelText("Valor total"));
+    await user.type(screen.getByLabelText("Valor total"), digitado);
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ valor })));
+  });
+
+  it("recusa um texto que não é valor", async () => {
+    const erro = vi.spyOn(toast, "error");
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.clear(screen.getByLabelText("Valor total"));
+    await user.type(screen.getByLabelText("Valor total"), "12.00.0");
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+
+    expect(erro).toHaveBeenLastCalledWith("Informe um valor válido.");
+    expect(criarTransacao).not.toHaveBeenCalled();
+  });
+
   it("cadastra uma compra parcelada no cartão", async () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor total"), "3200");
+    await user.type(dentro.getByLabelText("Valor total"), "3.200");
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
     await user.click(within(dentro.getByRole("group", { name: "Como você pagou?" })).getByRole("button", { name: "Cartão de crédito" }));
@@ -122,6 +148,7 @@ describe("ModalNovaTransacao", () => {
     await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
     await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");
     await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    expect(dentro.getByText(/^R\$\s400,00$/)).toBeInTheDocument();
     await user.click(dentro.getByRole("button", { name: "Criar Compra Parcelada" }));
 
     await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
@@ -231,7 +258,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor total"), "3200");
+    await user.type(dentro.getByLabelText("Valor total"), "3.200");
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");

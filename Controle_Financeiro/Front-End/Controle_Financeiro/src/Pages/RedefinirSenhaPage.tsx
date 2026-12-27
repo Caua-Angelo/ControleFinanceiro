@@ -2,6 +2,7 @@ import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { redefinirSenha } from "../Services/AuthService";
@@ -68,9 +69,8 @@ export function RedefinirSenhaPage() {
               <label htmlFor="nova-senha" className="block text-sm text-texto mb-1">
                 Nova senha
               </label>
-              <input
+              <CampoSenha
                 id="nova-senha"
-                type="password"
                 autoComplete="new-password"
                 placeholder="••••••••"
                 value={novaSenha}
@@ -85,9 +85,8 @@ export function RedefinirSenhaPage() {
               <label htmlFor="confirmacao-senha" className="block text-sm text-texto mb-1">
                 Confirme a nova senha
               </label>
-              <input
+              <CampoSenha
                 id="confirmacao-senha"
-                type="password"
                 autoComplete="new-password"
                 placeholder="••••••••"
                 value={confirmacao}

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
+import { CampoSenha } from "../Components/CampoSenha";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
 import { IconeEnvelope, IconeFatura, IconePessoa } from "../Components/IconesSecao";
@@ -218,9 +219,8 @@ export function Perfil() {
                   <label htmlFor="perfil-senha" className={ROTULO}>
                     Senha atual
                   </label>
-                  <input
+                  <CampoSenha
                     id="perfil-senha"
-                    type="password"
                     autoComplete="current-password"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}

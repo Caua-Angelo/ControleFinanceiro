@@ -42,6 +42,17 @@ describe("RegisterPage", () => {
     }
   });
 
+  it("diz ao gerenciador de senhas que a senha é nova", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "new-password");
+  });
+
   it("depois do cadastro entra na conta", async () => {
     vi.mocked(Register).mockResolvedValueOnce({} as never);
     vi.mocked(login).mockResolvedValueOnce("jwt");

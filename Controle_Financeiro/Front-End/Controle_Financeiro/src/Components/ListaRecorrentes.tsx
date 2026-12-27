@@ -16,6 +16,7 @@ import { Finalidade } from "../Types/Finalidade";
 import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo } from "../theme/coresDoTipo";
+import { lerValor } from "../Utils/lerValor";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
@@ -236,12 +237,12 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   }
 
   async function salvar() {
-    const valorNumerico = Number(valor.replace(",", "."));
+    const valorNumerico = lerValor(valor);
     if (!descricao.trim()) {
       toast.error("Informe a descrição.");
       return;
     }
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+    if (valorNumerico === null) {
       toast.error("Informe um valor válido.");
       return;
     }
