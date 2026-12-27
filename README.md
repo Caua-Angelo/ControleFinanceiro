@@ -23,7 +23,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Cartões**
 
-- Fatura de cada mês, com o dia de pagamento ajustado para dia útil.
+- Fatura de cada mês, com o dia de pagamento ajustado para dia útil e quanto dela foi para cada categoria.
 - Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
 
 **Planejamento e análise**

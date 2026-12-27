@@ -29,4 +29,4 @@ Escolher uma categoria em "Onde foi parar" SHALL destacar as compras dela no ext
 #### Scenario: Celular
 - **WHEN** a pessoa toca em "Mercado" no celular
 - **THEN** a tela rola até a primeira compra de mercado
-- **AND** em cima das compras aparece "Mercado", com o valor da categoria e o botão "Limpar", que tira o destaque
+- **AND** em cima das compras aparece "Mercado", com o valor da categoria e o botão "Limpar", que tira o destaque e continua à vista enquanto a lista rola

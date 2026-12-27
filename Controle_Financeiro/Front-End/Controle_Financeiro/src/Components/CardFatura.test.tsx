@@ -1,10 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CardFatura } from "./CardFatura";
 import { IconeCategoria } from "./IconeCategoria";
 import { Finalidade } from "../Types/Finalidade";
 import { faturasDoMes, type CompraDaFatura } from "../Utils/fatura";
+import { simularTela } from "../test/tela";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 };
@@ -51,7 +52,8 @@ function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-
   );
 }
 
-const linha = (descricao: string) => screen.getByText(descricao).closest("[data-testid=compra-cupom]") as HTMLElement;
+/** A compra no extrato; a mesma palavra pode ser também o nome de uma categoria na lista ao lado. */
+const linha = (descricao: string) => screen.getAllByTestId("compra-cupom").find((compra) => within(compra).queryByText(descricao)) as HTMLElement;
 
 const desenho = (elemento: HTMLElement) => elemento.querySelector("path")!.getAttribute("d");
 const desenhoDaCategoria = (nome: string) => desenho(render(<IconeCategoria nome={nome} />).container);
@@ -59,6 +61,7 @@ const desenhoDaCategoria = (nome: string) => desenho(render(<IconeCategoria nome
 afterEach(() => {
   act(() => definirValoresVisiveis(true));
   localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 describe("CardFatura", () => {
@@ -116,8 +119,8 @@ describe("CardFatura", () => {
 
     const lista = screen.getByRole("group", { name: "Compras da fatura Nubank" });
     expect(lista).toHaveAttribute("tabindex", "0");
-    expect(lista).toHaveClass("lg:max-h-[27rem]", "lg:overflow-y-auto");
-    expect(lista).not.toHaveClass("max-h-[27rem]", "overflow-y-auto");
+    expect(lista).toHaveClass("lg:max-h-[38rem]", "lg:overflow-y-auto");
+    expect(lista).not.toHaveClass("max-h-[38rem]", "overflow-y-auto");
   });
 
   it("sem parcela paga, não mostra o valor já pago", () => {
@@ -168,5 +171,115 @@ describe("CardFatura", () => {
     renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 }, "2026-12-15");
 
     expect(screen.getByTestId("pagamento-fatura").textContent).toBe("O prazo foi até seg, 14/12Vencimento dia 12, sábado.");
+  });
+});
+
+describe("CardFatura, destaque por categoria", () => {
+  const VISA = { id: 20, nome: "Visa", imagem: "", diaFechamento: 10, diaVencimento: 17 };
+  const FATURAS = [MERCADO, NOTEBOOK, GELADEIRA, item(6, "Feira", 40, { cartaoId: 20 }), item(7, "Padaria", 30, { mes: "2027-01" })];
+  const rolar = vi.fn();
+
+  function Tela({ mes }: { mes: string }) {
+    return (
+      <CardFatura
+        cartoes={[NUBANK, VISA]}
+        categorias={CATEGORIAS}
+        faturasPorCartao={faturasDoMes(FATURAS, [NUBANK, VISA], mes)}
+        historicoFaturas={[]}
+        mesFaturaSelecionado={mes}
+        setMesFaturaSelecionado={vi.fn()}
+        loadingFaturas={false}
+        totalFaturaAtual={0}
+        quantidadeItensFatura={0}
+        hoje="2026-12-01"
+        onParceladas={vi.fn()}
+        onGerenciarCartoes={vi.fn()}
+      />
+    );
+  }
+
+  const categoria = (nome: string) => screen.getByRole("button", { name: new RegExp(`^${nome}.*da fatura`) });
+  const acesas = () => screen.getAllByTestId("compra-cupom").filter((compra) => compra.dataset.acesa === "true");
+
+  beforeEach(() => {
+    rolar.mockClear();
+    Element.prototype.scrollIntoView = rolar;
+  });
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  it("começa sem destaque e sem rolar a tela", () => {
+    render(<Tela mes="2026-12" />);
+
+    expect(acesas()).toHaveLength(0);
+    expect(linha("Notebook")).not.toHaveClass("text-texto-suave");
+    expect(rolar).not.toHaveBeenCalled();
+  });
+
+  it("destaca as compras da categoria, clareia as outras, mantém o total e volta ao normal ao tocar de novo", () => {
+    render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+
+    expect(categoria("Mercado")).toHaveAttribute("aria-pressed", "true");
+    expect(acesas()).toEqual([linha("Mercado"), linha("Geladeira")]);
+    expect(linha("Notebook")).toHaveClass("text-texto-suave");
+    expect(screen.getByTestId("total-cupom")).toHaveTextContent(/3 compras\s*R\$\s500,00/);
+
+    fireEvent.click(categoria("Mercado"));
+    expect(acesas()).toHaveLength(0);
+    expect(linha("Notebook")).not.toHaveClass("text-texto-suave");
+  });
+
+  it("rola até a primeira compra destacada, sem animação para quem pediu menos movimento", () => {
+    render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+
+    expect(rolar).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "auto" });
+    expect(rolar.mock.contexts[0]).toBe(linha("Mercado"));
+  });
+
+  it("rola com animação quando ela está ligada", () => {
+    simularTela();
+    render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+
+    expect(rolar).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });
+  });
+
+  it("trocar de cartão ou de mês tira o destaque", () => {
+    const { rerender } = render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+    fireEvent.click(screen.getByRole("button", { name: /^Visa/ }));
+    expect(linha("Feira")).toBeInTheDocument();
+    expect(acesas()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nubank/ }));
+    fireEvent.click(categoria("Casa e eletrônicos"));
+    fireEvent.click(categoria("Mercado"));
+    rerender(<Tela mes="2027-01" />);
+    expect(linha("Padaria")).toBeInTheDocument();
+    expect(acesas()).toHaveLength(0);
+  });
+
+  it("no celular, mostra a categoria em cima das compras, e Limpar tira o destaque sem perder o foco", () => {
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches: media.includes("max-width: 1023px") || media.includes("prefers-reduced-motion"), media, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+
+    expect(rolar).toHaveBeenCalledWith({ block: "center", behavior: "auto" });
+    expect(screen.getByTestId("resumo-destaque")).toHaveTextContent(/^Mercado · R\$\s380,00Limpar$/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(acesas()).toHaveLength(0);
+    expect(screen.queryByTestId("resumo-destaque")).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Compras da fatura Nubank" })).toHaveFocus();
+  });
+
+  it("no computador, não repete a categoria em cima das compras", () => {
+    render(<Tela mes="2026-12" />);
+    fireEvent.click(categoria("Mercado"));
+
+    expect(screen.queryByTestId("resumo-destaque")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { Brilho } from "./Brilho";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -7,6 +7,7 @@ import "dayjs/locale/pt-br";
 import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 import { CardSecao } from "./CardSecao";
+import { CategoriasDaFatura } from "./CategoriasDaFatura";
 import { ValorAnimado } from "./ValorAnimado";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { IconeCategoria } from "./IconeCategoria";
@@ -18,15 +19,20 @@ import type { CartaoResponse } from "../Services/CartaoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { useCores } from "../theme/useCores";
+import { animacoesLigadas } from "../Utils/animacoes";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
+import { useTelaPequena } from "../Utils/useTelaPequena";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
 
 const LARGURA_MINIMA_MES_FATURA = 28;
+
+// Abaixo do `lg` do Tailwind o extrato fica embaixo da lista de categorias, e não ao lado.
+const UMA_COLUNA = "(max-width: 1023px)";
 
 interface CardFaturaProps {
   cartoes: CartaoResponse[];
@@ -69,6 +75,33 @@ export function CardFatura({
 
   // Se nenhum cartão foi escolhido, mostra o primeiro por padrão.
   const cartaoAtivoId = cartaoSelecionadoId ?? cartoes[0]?.id ?? null;
+
+  const umaColuna = useTelaPequena(UMA_COLUNA);
+  const listaRef = useRef<HTMLDivElement>(null);
+  const [destaque, setDestaque] = useState<{ categoriaId: number; cartaoId: number | null; mes: string } | null>(null);
+
+  // O destaque vale só para a fatura em que foi escolhido: trocar de cartão ou de mês o desliga.
+  const comprasDoCartao = loadingFaturas ? [] : (faturasPorCartao.find((fatura) => fatura.cartaoId === cartaoAtivoId)?.compras ?? []);
+  const comprasAcesas =
+    destaque?.cartaoId === cartaoAtivoId && destaque?.mes === mesFaturaSelecionado
+      ? comprasDoCartao.filter((compra) => compra.categoriaId === destaque.categoriaId)
+      : [];
+  const categoriaAcesa = comprasAcesas[0]?.categoriaId ?? null;
+
+  useEffect(() => {
+    if (!destaque) return;
+    // "nearest" não mexe na tela quando a compra já está à vista. A margem (scroll-my) deixa ver também as compras vizinhas.
+    listaRef.current
+      ?.querySelector("[data-acesa=true]")
+      ?.scrollIntoView({ block: umaColuna ? "center" : "nearest", behavior: animacoesLigadas() ? "smooth" : "auto" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só a escolha da categoria rola a tela, não virar o celular
+  }, [destaque]);
+
+  function limparDestaque() {
+    setDestaque(null);
+    // O botão "Limpar" some; sem isto o foco do teclado voltaria ao começo da página.
+    listaRef.current?.focus({ preventScroll: true });
+  }
 
   return (
     <CardSecao
@@ -253,6 +286,16 @@ export function CardFatura({
           )}
         </div>
 
+        <CategoriasDaFatura
+          key={`${cartaoAtivoId}-${mesFaturaSelecionado}`}
+          compras={comprasDoCartao}
+          categorias={categorias}
+          escolhida={categoriaAcesa}
+          onEscolher={(categoriaId) =>
+            setDestaque(categoriaId === null ? null : { categoriaId, cartaoId: cartaoAtivoId, mes: mesFaturaSelecionado })
+          }
+        />
+
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
@@ -297,23 +340,40 @@ export function CardFatura({
                           ))}
                         </div>
                       ) : fatura && fatura.compras.length > 0 ? (
-                        // No computador uma fatura longa rola dentro do cupom, e por isso a lista recebe o foco do teclado.
+                        <>
+                        {categoriaAcesa !== null && umaColuna && (
+                          <div data-testid="resumo-destaque" className="sticky top-20 z-10 mb-2 flex items-center justify-between gap-3 rounded-lg bg-espuma px-3 py-2 text-sm shadow-md shadow-abismo/20">
+                            <span className="min-w-0 wrap-break-word">
+                              <strong>{categorias.find((item) => item.id === categoriaAcesa)?.descricao ?? "Sem categoria"}</strong>
+                              {" · "}
+                              <span className="whitespace-nowrap tabular-nums">{formatarValor(somarCompras(comprasAcesas), { oculto })}</span>
+                            </span>
+                            <button type="button" onClick={limparDestaque} className="alvo-toque min-h-6 shrink-0 font-semibold text-tinta-escura hover:underline">
+                              Limpar
+                            </button>
+                          </div>
+                        )}
+                        {/* No computador uma fatura longa rola dentro do cupom, e por isso a lista recebe o foco do teclado. */}
                         <div
+                          ref={listaRef}
                           role="group"
                           aria-label={`Compras da fatura ${cartao.nome}`}
                           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a lista rola e não tem nada focável dentro
                           tabIndex={0}
-                          className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[27rem] lg:overflow-y-auto lg:pr-1"
+                          className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[38rem] lg:overflow-y-auto lg:pr-1"
                         >
                           {fatura.compras.map((compra) => {
                             const categoria = categorias.find((item) => item.id === compra.categoriaId)?.descricao;
+                            const acesa = compra.categoriaId === categoriaAcesa;
+                            // As outras compras clareiam pela cor, não por transparência, para continuarem legíveis.
+                            const luz = categoriaAcesa === null ? "" : acesa ? "bg-tinta/10 ring-2 ring-inset ring-barra-tinta" : "text-texto-suave";
                             return (
-                              <div key={`${compra.origem}-${compra.id}`} data-testid="compra-cupom" className="flex items-center gap-3 py-2">
+                              <div key={`${compra.origem}-${compra.id}`} data-testid="compra-cupom" data-acesa={acesa} className={`flex scroll-my-40 items-center gap-3 rounded-xl px-2 py-2 transition-colors ${luz}`}>
                                 <span {...(categoria && { role: "img", "aria-label": categoria, title: categoria })} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
                                   <IconeCategoria nome={categoria ?? ""} />
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-baseline gap-2 text-sm font-semibold">
+                                  <div className={`flex items-baseline gap-2 text-sm ${categoriaAcesa === null || acesa ? "font-semibold" : ""}`}>
                                     <p className="wrap-anywhere min-w-0">{compra.descricaoCompra}</p>
                                     <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-borda" />
                                     <p className="shrink-0 tabular-nums">{formatarValor(compra.valor, { oculto })}</p>
@@ -328,6 +388,7 @@ export function CardFatura({
                             );
                           })}
                         </div>
+                        </>
                       ) : (
                         <div className="py-4 text-center">
                           <p className="font-semibold">Nenhuma compra encontrada</p>
