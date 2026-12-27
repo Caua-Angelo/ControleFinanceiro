@@ -2,7 +2,7 @@ import { Link, Outlet } from "react-router-dom";
 import { Suspense, useEffect, useState } from "react";
 
 import { BotaoTema } from "./BotaoTema";
-import { FundoAurora } from "./FundoAurora";
+import { FundoOndas } from "./FundoOndas";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 import { sincronizarTema } from "../Utils/temaDaConta";
@@ -38,7 +38,7 @@ export default function Layout() {
       >
         Pular para o conteúdo
       </a>
-      <FundoAurora />
+      <FundoOndas />
       {/* Navbar */}
       <header className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md">
         <nav className="px-4 md:px-8 py-3">
@@ -96,7 +96,7 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="h-10 text-tinta-clara flex items-center justify-center text-sm">{NOME_MARCA}</footer>
+      <footer className="h-10 text-white flex items-center justify-center text-sm">{NOME_MARCA}</footer>
     </div>
   );
 }

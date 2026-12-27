@@ -52,6 +52,11 @@ describe("Layout", () => {
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
   });
 
+  it("o rodapé é branco, para dar leitura sobre as ondas", () => {
+    renderizar();
+    expect(screen.getByRole("contentinfo")).toHaveClass("text-white");
+  });
+
   it("mostra Octapod no cabeçalho e no rodapé, sem o nome antigo", () => {
     renderizar();
 
