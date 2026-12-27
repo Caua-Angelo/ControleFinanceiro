@@ -42,9 +42,11 @@ O Spec Kit (`.specify/`, `specs/` e as skills `speckit-*`) foi usado antes do Op
 | Lighthouse, desempenho | mínimo de 70 no celular e 95 no computador | CI |
 | Lighthouse, acessibilidade, boas práticas e SEO | 100 | CI |
 | ESLint com `jsx-a11y` | nenhum erro | CI |
+| Números do gráfico da Análise | nenhum em cima de outro número, de um ponto ou de um mês | CI, em `ferramentas/lighthouse/sobreposicao.ts` |
 | WAVE, extensão da WebAIM | 0 erros, 0 erros de contraste e 0 alertas | você, à mão |
 
 - Passe o WAVE em toda tela que a mudança tocar, nos modos claro e escuro. Se não conseguir rodá-lo, diga isso no pull request.
+- O Vitest não calcula posições na tela, e o WAVE não acusa texto sobre texto. Ao mudar um gráfico, confira num navegador de verdade com valores zerados, pequenos e muito próximos.
 - Use as cores que acompanham o modo escuro, como `bg-superficie` e `text-texto`, e `useCores()` nos gráficos.
 
 ## Segurança
