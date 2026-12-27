@@ -12,7 +12,7 @@ const base = { usuarioId: 1, usuarioNome: "Teste" };
 const aporte = (data: string, valor: number, descricao = "MXRF11", categoriaDescricao = "Ações e fundos"): TransacaoComCartao => ({ ...base, id: id++, descricao, valor, tipo: 3, data, categoriaId: 30, categoriaDescricao, finalidadeCategoria: Finalidade.Investimento });
 const provento = (data: string, valor: number): TransacaoComCartao => ({ ...base, id: id++, descricao: "PETR4", valor, tipo: 1, data, categoriaId: 21, categoriaDescricao: "Rendimentos", finalidadeCategoria: Finalidade.Receita });
 
-const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true) => render(<AbaInvestimentos transacoes={transacoes} compras={[]} cartoes={[]} meses={3} dadosCompletos={dadosCompletos} />);
+const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true) => render(<AbaInvestimentos transacoes={transacoes} compras={[]} cartoes={[]} periodo={{ de: "2026-09", ate: "2027-03" }} dadosCompletos={dadosCompletos} />);
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
 const investe = () => screen.getByRole("heading", { level: 2, name: "No que você investe" }).closest("section")!;
 
@@ -37,26 +37,26 @@ describe("AbaInvestimentos", () => {
     expect(texto(investe())).toContain("MXRF11 R$ 500");
   });
 
-  it("sem proventos nem mês fechado, mostra a projeção sem os botões", () => {
+  it("sem proventos nem mês fechado, mostra a projeção sem os botões e soma a compra deste mês", () => {
     abrir([aporte("2026-12-07", 300)]);
     expect(screen.getByRole("slider", { name: "Mês da projeção" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Projeção" })).not.toBeInTheDocument();
-    expect(investe()).toHaveTextContent("Nenhum investimento no período.");
+    expect(texto(investe())).toContain("R$ 300em dez/26");
   });
 
   it("mostra em que a pessoa investe, com o total, os ativos e a fatia apontada", () => {
     abrir([aporte("2026-09-07", 300), aporte("2026-11-07", 600), aporte("2026-11-08", 100, "Tesouro Selic", "Renda fixa")]);
 
-    expect(texto(investe())).toContain("R$ 1.000em 3 meses");
+    expect(texto(investe())).toContain("R$ 1.000de set/26 a dez/26");
     expect(texto(investe())).toContain("Ações e fundos90%Renda fixa10%");
     expect(texto(investe())).toContain("MXRF11 R$ 900");
     fireEvent.pointerEnter(within(investe()).getAllByTestId("fatia")[1]);
     expect(texto(investe())).toContain("10%é Renda fixa");
   });
 
-  it("com um mês só, diz o nome dele", () => {
-    abrir([aporte("2026-11-07", 600)]);
-    expect(texto(investe())).toContain("R$ 600em novembro");
+  it("num período só no futuro, diz que não há investimento", () => {
+    render(<AbaInvestimentos transacoes={[aporte("2026-11-07", 600)]} compras={[]} cartoes={[]} periodo={{ de: "2027-02", ate: "2027-08" }} dadosCompletos />);
+    expect(investe()).toHaveTextContent("Nenhum investimento no período.");
   });
 
   it("com o olhinho fechado, não mostra nenhum valor da conta", () => {

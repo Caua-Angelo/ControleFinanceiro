@@ -22,6 +22,10 @@ interface MonthPickerProps {
   permiteTodos?: boolean;
   /** Id do elemento que dá nome ao seletor. */
   ariaLabelledby?: string;
+  /** Por que o mês ("YYYY-MM") não pode ser escolhido. Sem resposta, vale "Nenhum lançamento neste mês ainda". */
+  dicaDoMes?: (chave: string) => string | undefined;
+  /** Abre o painel centralizado no botão, em vez de alinhado à direita. */
+  centralizado?: boolean;
 }
 
 function capitalizar(texto: string) {
@@ -47,6 +51,8 @@ export function MonthPicker({
   className,
   permiteTodos = true,
   ariaLabelledby,
+  dicaDoMes,
+  centralizado = false,
 }: MonthPickerProps) {
   const [aberto, setAberto] = useState(false);
 
@@ -91,6 +97,8 @@ export function MonthPicker({
     setAberto(false);
   }
 
+  const dicaDe = (chave: string) => dicaDoMes?.(chave) ?? MENSAGEM_MES_SEM_LANCAMENTO;
+
   const proximoAnoHabilitado = permiteAnoSeguinte(anoExibido);
 
   // Setas ‹ › para trocar rapidamente o mês; com "Todos os meses" ficam desabilitadas.
@@ -100,7 +108,7 @@ export function MonthPicker({
   // No Período o passado sempre pode; no "Até" do gráfico expandido não pode ficar antes do "De".
   const anteriorHabilitado = mesAnterior !== null && isMesDisponivel(mesAnterior);
   const proximoHabilitado = proximoMes !== null && isMesDisponivel(proximoMes);
-  const dicaProximo = proximoMes !== null && !proximoHabilitado ? MENSAGEM_MES_SEM_LANCAMENTO : undefined;
+  const dicaProximo = proximoMes !== null && !proximoHabilitado ? dicaDe(proximoMes) : undefined;
   const classeSeta =
     "botao-contorno alvo-toque flex h-9 w-8 shrink-0 items-center justify-center rounded-lg border border-borda bg-superficie text-base font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-superficie";
 
@@ -141,7 +149,7 @@ export function MonthPicker({
             id={painelId}
             role="dialog"
             aria-label="Escolher mês e ano"
-            className="absolute right-0 z-20 mt-1 w-64 rounded-xl border border-borda bg-superficie p-3 shadow-lg"
+            className={`absolute z-20 mt-1 w-64 rounded-xl border border-borda bg-superficie p-3 shadow-lg ${centralizado ? "left-1/2 -translate-x-1/2" : "right-0"}`}
           >
             <div className="mb-2 flex items-center justify-between">
               <button
@@ -215,7 +223,7 @@ export function MonthPicker({
                         role="tooltip"
                         className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-marcado px-2 py-1 text-[10px] font-medium text-white shadow-sm"
                       >
-                        {MENSAGEM_MES_SEM_LANCAMENTO}
+                        {dicaDe(chave)}
                       </span>
                     )}
                   </span>

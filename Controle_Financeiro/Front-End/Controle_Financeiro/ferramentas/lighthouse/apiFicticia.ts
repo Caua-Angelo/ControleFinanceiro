@@ -62,7 +62,7 @@ function transacoes(hoje: Date) {
   );
 }
 
-/** Gastos e investimentos de 12 meses, do mais antigo ao último, com valores zerados, pequenos e vizinhos parecidos. */
+/** Gastos e investimentos de 12 meses, do mais antigo ao último e repetidos no ano antes deles, com valores zerados, pequenos e vizinhos parecidos. */
 const MESES_APERTADOS = [
   [310, 700], [290, 0], [420, 150], [300, 960], [350, 300], [410, 640],
   [290, 960], [280, 150], [224, 530], [520, 0], [2100, 5600], [2273, 5704],
@@ -80,11 +80,11 @@ export function dadosComMesesApertados(hoje: Date): Record<string, unknown> {
       categoriaDescricao: descricao, finalidadeCategoria: finalidade, data: `${anoMes}-05T00:00:00`, cartaoId: null, recorrenciaId: null,
     };
   };
-  const lancamentos = MESES_APERTADOS.flatMap(([gastos, investimentos], i) => {
-    const anoMes = mes(hoje, i - MESES_APERTADOS.length);
+  const lancamentos = [...MESES_APERTADOS, ...MESES_APERTADOS].flatMap(([gastos, investimentos], i) => {
+    const anoMes = mes(hoje, i - 2 * MESES_APERTADOS.length);
     return [lancamento(2 * i + 1, anoMes, gastos, 3), ...(investimentos ? [lancamento(2 * i + 2, anoMes, investimentos, 30)] : [])];
   });
-  const proventos = PROVENTOS_APERTADOS.flatMap((valor, i) => (valor ? [lancamento(100 + i, mes(hoje, i - 12), valor, 21)] : []));
+  const proventos = PROVENTOS_APERTADOS.flatMap((valor, i) => (valor ? [lancamento(1000 + i, mes(hoje, i - 12), valor, 21)] : []));
   return { ...dadosFicticios(hoje), "/transacoes": [...lancamentos, ...proventos], "/CompraParcelada": [] };
 }
 

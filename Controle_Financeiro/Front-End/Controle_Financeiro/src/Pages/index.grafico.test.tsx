@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React, { cloneElement, type ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -132,6 +132,25 @@ describe("gráfico Fatura total por mês", () => {
     const alturas = [...grafico.querySelectorAll(".recharts-bar-rectangle path")].map((barra) => Number(barra.getAttribute("height")));
     expect(alturas[0]).toBeGreaterThan(0);
     expect(alturas[0]).toBe(alturas[1]);
+  }, 20000);
+
+  it("tem o próprio período, que não muda o da linha dos gastos", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?aba=cartoes"]}>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+    const meses = () => within(screen.getByTestId("meses-fatura")).getAllByRole("button");
+    await screen.findByTestId("grafico-fatura");
+    expect(meses()).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole("button", { name: "Período do gráfico de faturas: jul/26 a dez/26" }));
+    fireEvent.click(screen.getByRole("button", { name: "24m" }));
+    expect(meses()).toHaveLength(24);
+    expect(meses()[0]).toHaveTextContent("Ver janeiro de 2025");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Visão geral" }));
+    expect(await screen.findByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
   }, 20000);
 
   it("ao passar o mouse num mês, mostra a dica sem marcar a coluna inteira", async () => {

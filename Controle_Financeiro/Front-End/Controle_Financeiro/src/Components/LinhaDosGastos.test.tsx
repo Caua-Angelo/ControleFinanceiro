@@ -18,6 +18,23 @@ function linhaDosGastos() {
   return linha;
 }
 
+class LarguraDe300 {
+  constructor(private avisar: (entradas: { contentRect: { width: number } }[]) => void) {}
+  observe() {
+    this.avisar([{ contentRect: { width: 300 } }]);
+  }
+  disconnect() {}
+}
+
+const periodo = {
+  id: "gastos",
+  periodo: { de: "2026-06", ate: "2026-11" },
+  onPeriodo: vi.fn(),
+  atalhos: [{ nome: "12m", periodo: { de: "2025-12", ate: "2026-11" } }],
+  mesDisponivel: () => true,
+  permiteAnoSeguinte: () => false,
+};
+
 describe("LinhaDosGastos", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -30,7 +47,7 @@ describe("LinhaDosGastos", () => {
   const valores = () => [...screen.getByTestId("valores-da-linha").children].map((valor) => valor.textContent);
 
   it("mostra o valor de cada mês em cima da linha, com o escolhido em destaque", () => {
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
 
     expect(screen.getByRole("heading", { name: "Gastos por mês" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "Gastos de novembro de 2026" })).toHaveAttribute("aria-valuetext", expect.stringMatching(/2\.900,00/));
@@ -41,7 +58,7 @@ describe("LinhaDosGastos", () => {
 
   it("passar o mouse marca o mês sem mudar o Período, e tirar volta ao mês escolhido", () => {
     const onEscolher = vi.fn();
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
 
     const linha = linhaDosGastos();
     fireEvent.pointerMove(linha, { pointerType: "mouse", clientX: 5 });
@@ -54,30 +71,21 @@ describe("LinhaDosGastos", () => {
   });
 
   it("em todos os meses, nenhum mês fica em destaque", () => {
-    render(<LinhaDosGastos dados={MESES} selecionado="todos" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="todos" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
     expect(valores()).toEqual(["2.000", "2.900"]);
     expect(screen.getByTestId("meses-da-linha").querySelector(".bg-marcado")).toBeNull();
   });
 
   it("sem gastos no período, a linha fica embaixo e os valores são zero", () => {
-    render(<LinhaDosGastos dados={MESES.map((mes) => ({ ...mes, despesa: 0 }))} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES.map((mes) => ({ ...mes, despesa: 0 }))} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
     expect(valores()).toEqual(["0", "0"]);
     expect(document.querySelector("path")?.getAttribute("d")).not.toMatch(/NaN|Infinity/);
   });
 
   it("quando os valores não cabem, mostra um sim, um não, e sempre o do mês escolhido", () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private avisar: (entradas: { contentRect: { width: number } }[]) => void) {}
-        observe() {
-          this.avisar([{ contentRect: { width: 300 } }]);
-        }
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal("ResizeObserver", LarguraDe300);
     const dados = Array.from({ length: 12 }, (_, i) => ({ chave: dayjs("2026-11-01").subtract(11 - i, "month").format("YYYY-MM"), despesa: 2000 + i }));
-    render(<LinhaDosGastos dados={dados} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={dados} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
     vi.unstubAllGlobals();
 
     expect(valores()).toEqual(["", "2.001", "", "2.003", "", "2.005", "", "2.007", "", "2.009", "", "2.011"]);
@@ -85,7 +93,7 @@ describe("LinhaDosGastos", () => {
 
   it("soltar o clique ou o dedo escolhe o mês", () => {
     const onEscolher = vi.fn();
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
 
     const linha = linhaDosGastos();
     fireEvent.pointerDown(linha, { button: 0, isPrimary: true, clientX: 5 });
@@ -96,7 +104,7 @@ describe("LinhaDosGastos", () => {
 
   it("as setas do teclado escolhem o mês", async () => {
     const onEscolher = vi.fn();
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={onEscolher} mesDisponivel={semJaneiro} />);
 
     screen.getByRole("slider").focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -105,19 +113,22 @@ describe("LinhaDosGastos", () => {
     expect(onEscolher).toHaveBeenCalledExactlyOnceWith("2026-10");
   });
 
-  it("vai até o mês atual, ou até o mês futuro que estiver escolhido", () => {
-    const card = (selecionado: string) => <LinhaDosGastos dados={MESES} selecionado={selecionado} periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />;
-    const { rerender } = render(card("2026-11"));
-    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "1");
+  it("com mais de 16 meses, mostra só os nomes que cabem, com o ano, e a bolinha do mês escolhido", () => {
+    vi.stubGlobal("ResizeObserver", LarguraDe300);
+    const dados = Array.from({ length: 36 }, (_, i) => ({ chave: dayjs("2026-11-01").subtract(35 - i, "month").format("YYYY-MM"), despesa: 2000 }));
+    render(<LinhaDosGastos dados={dados} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+    vi.unstubAllGlobals();
 
-    rerender(card("2027-01"));
-    expect(screen.getByRole("slider", { name: "Gastos de janeiro de 2027" })).toHaveAttribute("aria-valuemax", "2");
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "35");
+    const nomes = [...screen.getByTestId("meses-da-linha").children].map((mes) => mes.textContent).filter(Boolean);
+    expect(nomes).toEqual(["mai/24", "nov/24", "mai/25", "nov/25", "mai/26", "nov/26"]);
+    expect(document.querySelectorAll(".bg-barra-despesa")).toHaveLength(1);
   });
 
   it.each([6, 12, 16])("mostra o nome de todos os meses do gráfico, com o marcado em destaque (%i meses)", (quantidade) => {
     const chaves = Array.from({ length: quantidade }, (_, i) => dayjs("2026-11-01").subtract(quantidade - 1 - i, "month").format("YYYY-MM"));
     render(
-      <LinhaDosGastos dados={chaves.map((chave) => ({ ...MESES[0], chave }))} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />,
+      <LinhaDosGastos dados={chaves.map((chave) => ({ ...MESES[0], chave }))} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />,
     );
 
     const nomes = [...screen.getByTestId("meses-da-linha").children].map((mes) => mes.firstElementChild!);
@@ -126,20 +137,20 @@ describe("LinhaDosGastos", () => {
     expect(nomes.filter((nome) => nome.classList.contains("bg-marcado")).map((nome) => nome.textContent)).toEqual(["nov"]);
   });
 
-  it("troca entre 3, 6 e 12 meses", async () => {
+  it("troca o período pelo botão com o intervalo atual", async () => {
     const onPeriodo = vi.fn();
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={onPeriodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={{ ...periodo, onPeriodo }} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
 
-    expect(screen.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Período da linha dos gastos: jun/26 a nov/26" }));
     await userEvent.click(screen.getByRole("button", { name: "12m" }));
-    expect(onPeriodo).toHaveBeenCalledWith(12);
+    expect(onPeriodo).toHaveBeenCalledWith({ de: "2025-12", ate: "2026-11" });
   });
 });
 
 describe("LinhaDosGastos: gráfico expandido", () => {
   it("tem o botão de expandir com área de toque de 40px, que avisa o Resumo", async () => {
     const onExpandir = vi.fn();
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} onExpandir={onExpandir} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} onExpandir={onExpandir} />);
 
     const botao = screen.getByRole("button", { name: "Expandir gráfico de evolução" });
     expect(botao).toHaveClass("alvo-toque");

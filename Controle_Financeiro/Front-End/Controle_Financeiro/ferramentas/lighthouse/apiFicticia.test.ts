@@ -37,13 +37,14 @@ describe("dadosFicticios", () => {
   });
 });
 
-it("os meses apertados são os 12 fechados antes de hoje, com um sem investimento", () => {
+it("os meses apertados são os 24 fechados antes de hoje, com um por ano sem investimento", () => {
   const lancamentos = dadosComMesesApertados(HOJE)["/transacoes"] as Lancamento[];
   const meses = (tipo: number) => lancamentos.filter((lancamento) => lancamento.tipo === tipo).map(({ data }) => data.slice(0, 7));
 
-  expect(meses(2)).toHaveLength(12);
-  expect([meses(2)[0], meses(2)[11]]).toEqual(["2025-01", "2025-12"]);
+  expect(meses(2)).toHaveLength(24);
+  expect([meses(2)[0], meses(2)[23]]).toEqual(["2024-01", "2025-12"]);
   expect(meses(3)).not.toContain("2025-10");
+  expect(meses(3)).not.toContain("2024-10");
 });
 
 it("os proventos apertados vão de 12 meses atrás a 12 meses à frente", () => {
