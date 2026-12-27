@@ -42,6 +42,12 @@ export async function pedirTrocaDeEmail(novoEmail: string, senha: string): Promi
   await api.post("/usuarios/me/email", { novoEmail, senha });
 }
 
-export async function deletarConta() {
-  await api.delete("/usuarios/me");
+/** Encerra todas as sessões da conta, inclusive esta. */
+export async function trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+  await api.put("/usuarios/me/senha", { senhaAtual, novaSenha });
+}
+
+/** Apaga a conta e tudo que é dela. Não dá para desfazer. */
+export async function excluirConta(senha: string): Promise<void> {
+  await api.delete("/usuarios/me", { data: { senha } });
 }

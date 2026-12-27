@@ -14,6 +14,10 @@ it("o AGENTS.md traz as notas mínimas cobradas no CI", () => {
   expect(regras).toContain(`| Lighthouse, acessibilidade, boas práticas e SEO | ${outras[0]} |`);
 });
 
+it("o AGENTS.md manda atualizar a política de privacidade", () => {
+  expect(regras).toContain("src/Pages/PrivacidadePage.tsx");
+});
+
 it("os arquivos e pastas citados no AGENTS.md existem", () => {
   const citados = [...regras.matchAll(/`((?:Controle_Financeiro|\.github)\/[^`\s]+|README\.md)`/g)].map(([, caminho]) => caminho);
 

@@ -6,7 +6,9 @@ import toast from "react-hot-toast";
 import { CampoSenha } from "../Components/CampoSenha";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
-import { IconeEnvelope, IconeFatura, IconePessoa } from "../Components/IconesSecao";
+import { IconeCadeado, IconeEnvelope, IconeFatura, IconeLixeira, IconePessoa } from "../Components/IconesSecao";
+import { FormTrocarSenha } from "../Components/FormTrocarSenha";
+import { ModalExcluirConta } from "../Components/ModalExcluirConta";
 import { Pagina } from "../Components/Pagina";
 import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
@@ -20,7 +22,7 @@ const FORMULARIO = "grid grid-cols-1 items-end gap-4 sm:grid-cols-2";
 const BOTAO =
   "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Dados da própria conta: nome, data de nascimento e troca de e-mail. */
+/** Dados da própria conta: nome, data de nascimento, e-mail, senha e exclusão. */
 export function Perfil() {
   useTitulo("Perfil");
   const [carregado, setCarregado] = useState(false);
@@ -32,6 +34,8 @@ export function Perfil() {
 
   const [proximaFatura, setProximaFatura] = useState(false);
   const [salvandoProxima, setSalvandoProxima] = useState(false);
+
+  const [excluirAberto, setExcluirAberto] = useState(false);
 
   const [novoEmail, setNovoEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -199,7 +203,7 @@ export function Perfil() {
               }
               icone={<IconeEnvelope />}
             >
-              <form onSubmit={aoPedirTroca} className={FORMULARIO}>
+              <form aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
                 <div>
                   <label htmlFor="perfil-novo-email" className={ROTULO}>
                     Novo e-mail
@@ -246,6 +250,25 @@ export function Perfil() {
               </form>
             </CardSecao>
           </Entrada>
+
+          <Entrada>
+            <CardSecao titulo="Senha" descricao="Depois da troca, todos os aparelhos saem da conta e você entra com a senha nova." icone={<IconeCadeado />}>
+              <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
+            </CardSecao>
+          </Entrada>
+
+          <Entrada>
+            <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que você lançou. Não dá para desfazer." icone={<IconeLixeira />}>
+              <button
+                type="button"
+                onClick={() => setExcluirAberto(true)}
+                className="botao-contorno alvo-toque self-start justify-self-start rounded-lg border border-despesa px-5 py-2 font-semibold text-despesa transition hover:bg-despesa/10"
+              >
+                Excluir conta
+              </button>
+            </CardSecao>
+          </Entrada>
+          {excluirAberto && <ModalExcluirConta classeCampo={CAMPO} classeRotulo={ROTULO} onFechar={() => setExcluirAberto(false)} />}
         </div>
       </div>
     </Pagina>

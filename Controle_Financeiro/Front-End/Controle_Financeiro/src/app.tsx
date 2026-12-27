@@ -17,6 +17,7 @@ const RedefinirSenhaPage = lazy(async () => ({ default: (await import("./Pages/R
 const ConfirmarEmailPage = lazy(async () => ({ default: (await import("./Pages/ConfirmarEmailPage.tsx")).ConfirmarEmailPage }));
 const ImpostoDeRenda = lazy(async () => ({ default: (await import("./Pages/ImpostoDeRenda.tsx")).ImpostoDeRenda }));
 const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx")).Perfil }));
+const PrivacidadePage = lazy(async () => ({ default: (await import("./Pages/PrivacidadePage.tsx")).PrivacidadePage }));
 const VersaoPage = lazy(async () => ({ default: (await import("./Pages/VersaoPage.tsx")).VersaoPage }));
 
 // Espaço do topo até logo abaixo do cabeçalho no celular.
@@ -33,6 +34,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+        <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
 
         <Route

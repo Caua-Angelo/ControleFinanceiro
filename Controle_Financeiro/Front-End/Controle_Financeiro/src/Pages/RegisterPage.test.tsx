@@ -104,4 +104,14 @@ describe("RegisterPage", () => {
     expect(document.body.textContent).not.toMatch(/Controle Financeiro/i);
     expect(screen.getByRole("img", { name: "Octapod" }).closest(".min-h-screen")).toHaveClass("bg-oceano");
   });
+
+  it("leva à política de privacidade", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+  });
 });

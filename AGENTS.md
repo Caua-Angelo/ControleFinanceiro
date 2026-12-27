@@ -55,6 +55,9 @@ O Spec Kit (`.specify/`, `specs/` e as skills `speckit-*`) foi usado antes do Op
 - Nunca faça commit de prints de conferência.
 - Um serviço externo novo no site precisa entrar em `Controle_Financeiro/Front-End/Controle_Financeiro/ferramentas/politicaDeConteudo.ts`. Sem isso, o navegador bloqueia a chamada.
 
+- Mudou o que o site guarda, ou entrou uma empresa nova que recebe dados? Atualize também o texto e a data de `Controle_Financeiro/Front-End/Controle_Financeiro/src/Pages/PrivacidadePage.tsx`.
+- Tabela nova com dados da conta precisa sair na exclusão da conta. O teste `ExcluirContaTests` cobre as que têm a coluna `UsuarioId`.
+
 ## Banco de produção
 
 - A API não aplica migrations sozinha. O Cauã roda o script no Supabase, e isso vem antes do merge quando a API nova depende da mudança.

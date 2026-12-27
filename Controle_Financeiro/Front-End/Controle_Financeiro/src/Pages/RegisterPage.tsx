@@ -1,6 +1,6 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
@@ -139,6 +139,11 @@ export function RegisterPage() {
             <button type="button" onClick={() => navigate("/login")} className="alvo-toque font-semibold text-tinta hover:underline">
               Entrar
             </button>
+          </p>
+          <p className="text-center text-sm">
+            <Link to="/privacidade" className="alvo-toque font-semibold text-tinta hover:underline">
+              Política de privacidade
+            </Link>
           </p>
         </form>
       </div>

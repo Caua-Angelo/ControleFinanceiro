@@ -105,17 +105,26 @@ public class UsuarioControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task DeleteMe_DeveRetornar204()
+    public async Task DeleteMe_SoExcluiComASenhaCerta()
     {
-        // Arrange
         await AutorizarClienteAsync();
 
-        // Act
-        var response = await _client.DeleteAsync("/api/usuarios/me");
+        (await _client.DeleteAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        foreach (var senha in new[] { "", "errada123" })
+        {
+            var recusa = await ExcluirAsync(senha);
+            recusa.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await recusa.Content.ReadAsStringAsync()).Should().Contain("Senha incorreta.");
+        }
+        (await _client.GetAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ExcluirAsync("senha123")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await _client.GetAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    private Task<HttpResponseMessage> ExcluirAsync(string senha) =>
+        _client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/usuarios/me") { Content = JsonContent.Create(new { Senha = senha }) });
 
     [Fact]
     public async Task Register_CriarUsuario_DeveRetornar201()

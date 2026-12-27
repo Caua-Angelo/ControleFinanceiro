@@ -1,0 +1,93 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Marca } from "../Components/Marca";
+import { TelaCentral } from "../Components/TelaCentral";
+import { useTitulo } from "../Utils/useTitulo";
+
+const CONTATO = "octapod.app@gmail.com";
+const LINK = "font-semibold text-tinta underline";
+
+function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="titulo-degrade mb-2 text-lg font-bold">{titulo}</h2>
+      <div className="space-y-2">{children}</div>
+    </section>
+  );
+}
+
+/** Mudou o que o site guarda ou entrou uma empresa nova? Atualize o texto e a data. */
+export function PrivacidadePage() {
+  useTitulo("Política de privacidade");
+  return (
+    <TelaCentral larga>
+      <article className="space-y-6 rounded-2xl bg-superficie p-6 leading-relaxed text-texto shadow-xl sm:p-10">
+        <header>
+          <Marca className="mb-6" />
+          <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
+          <p className="mt-1 text-sm text-texto-suave">Última atualização: 27 de dezembro de 2026.</p>
+        </header>
+
+        <Parte titulo="O que o Octapod guarda">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Da sua conta: nome, data de nascimento, e-mail e preferências, como o modo escuro.</li>
+            <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
+            <li>O que você lança: transações, cartões (nome e dias de fechamento e vencimento), compras parceladas, limites e metas.</li>
+          </ul>
+          <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
+        </Parte>
+
+        <Parte titulo="Para que serve">
+          <p>
+            Só para o site funcionar: mostrar as suas finanças, deixar você entrar e enviar os e-mails de confirmação e de recuperação da conta. O Octapod não vende os seus
+            dados, não mostra anúncios e não usa ferramentas que acompanham a sua navegação.
+          </p>
+        </Parte>
+
+        <Parte titulo="Quais empresas participam">
+          <p>O site usa serviços de outras empresas, que podem guardar os dados fora do Brasil:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Vercel: entrega as páginas do site.</li>
+            <li>Render: roda o sistema que recebe e devolve os seus dados.</li>
+            <li>Supabase: guarda o banco de dados.</li>
+            <li>Brevo: envia os e-mails e recebe o seu nome e o seu e-mail para isso.</li>
+            <li>GitHub: guarda as cópias de segurança, criptografadas.</li>
+          </ul>
+          <p>
+            Como em qualquer site, elas podem registrar os acessos, com o endereço de internet (IP). O Octapod usa o IP para barrar muitas tentativas seguidas de login. Quando
+            algo dá errado, o registro do erro pode incluir o que foi enviado, sem a senha e sem o e-mail.
+          </p>
+        </Parte>
+
+        <Parte titulo="O que fica no seu navegador">
+          <p>
+            O seu login e uma cópia dos últimos dados, para o site abrir mais rápido. Os dois são apagados quando você clica em Sair. Escolhas como o modo escuro e os filtros
+            continuam no navegador.
+          </p>
+        </Parte>
+
+        <Parte titulo="Como ver, corrigir ou apagar os seus dados">
+          <p>
+            Você corrige os dados da conta no Perfil e baixa os lançamentos em Excel ou PDF na Visão geral. Também no Perfil, “Excluir conta” apaga a conta e tudo que é dela
+            na hora.
+          </p>
+          <p>As cópias de segurança feitas antes da exclusão são apagadas aos poucos, em até 12 meses. Elas só servem para recuperar o site depois de um problema.</p>
+        </Parte>
+
+        <Parte titulo="Contato">
+          <p>
+            Dúvidas ou pedidos sobre os seus dados:{" "}
+            <a href={`mailto:${CONTATO}`} className={LINK}>
+              {CONTATO}
+            </a>
+            .
+          </p>
+        </Parte>
+
+        <Link to="/" className={`inline-block ${LINK}`}>
+          Ir para o Octapod
+        </Link>
+      </article>
+    </TelaCentral>
+  );
+}
