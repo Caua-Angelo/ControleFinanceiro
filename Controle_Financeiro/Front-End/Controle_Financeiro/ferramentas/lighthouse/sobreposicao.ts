@@ -43,10 +43,20 @@ const lerCaixas = (pagina: Page): Promise<Caixa[]> =>
       ...todos("numero", "[data-testid=ponto-destaque] [data-testid=numero]"),
       ...todos("ponto", "[data-testid=ponto-destaque] [data-testid=bolinha]"),
       ...todos("mes", "[data-testid=mes-da-curva]"),
+      ...todos("numero", "[role=slider] [data-testid=numero]").filter(({ esquerda, direita }) => direita > esquerda),
+      ...todos("mes", "[data-testid=mes-da-barra]"),
     ];
   })()`) as Promise<Caixa[]>;
 
-/** Confere o gráfico no celular e no computador, nos três períodos. Devolve os problemas encontrados. */
+const botao = (pagina: Page, texto: string) => pagina.locator(`::-p-xpath(//button[normalize-space()="${texto}"])`);
+
+/** Os dois gráficos do painel do topo: o seletor de cada mês e quantos meses há no período. */
+const GRAFICOS = [
+  { nome: "Gastos e investimentos", mes: "[data-testid=mes-da-curva]", quantos: (periodo: number) => periodo },
+  { nome: "Proventos", mes: "[role=slider] [data-testid=mes]", quantos: (periodo: number) => periodo * 2 + 1 },
+];
+
+/** Confere os gráficos no celular e no computador, nos três períodos. Devolve os problemas encontrados. */
 export async function conferirSobreposicoes(url: string): Promise<string[]> {
   const navegador = await puppeteer.launch({ executablePath: getChromePath(), args: ["--no-sandbox"] });
   const problemas: string[] = [];
@@ -55,15 +65,20 @@ export async function conferirSobreposicoes(url: string): Promise<string[]> {
       const pagina = await navegador.newPage();
       await pagina.setViewport(viewport);
       await pagina.goto(url);
-      for (const periodo of PERIODOS) {
-        await pagina.locator(`::-p-xpath(//button[normalize-space()="${periodo}"])`).click();
-        const meses = parseInt(periodo);
-        await pagina.waitForFunction(`document.querySelectorAll("[data-testid=mes-da-curva]").length === ${meses}`);
-        await pagina.evaluate("document.fonts.ready.then(() => true)");
+      for (const { nome, mes, quantos } of GRAFICOS) {
+        await botao(pagina, nome).click();
+        for (const periodo of PERIODOS) {
+          await botao(pagina, periodo).click();
+          await pagina.waitForFunction(`document.querySelectorAll("${mes}").length === ${quantos(parseInt(periodo))}`);
+          await pagina.evaluate("document.fonts.ready.then(() => true)");
+          // Com 12 meses, as barras só mostram o número do mês apontado.
+          if (nome === "Proventos") await pagina.hover(`${mes}:last-child`);
 
-        const caixas = await lerCaixas(pagina);
-        if (!caixas.some(({ tipo }) => tipo === "numero")) problemas.push(`${aparelho}, ${periodo}: nenhum número no gráfico`);
-        problemas.push(...sobreposicoes(caixas).map((problema) => `${aparelho}, ${periodo}: ${problema}`));
+          const caixas = await lerCaixas(pagina);
+          const onde = `${nome}, ${aparelho}, ${periodo}`;
+          if (!caixas.some(({ tipo }) => tipo === "numero")) problemas.push(`${onde}: nenhum número no gráfico`);
+          problemas.push(...sobreposicoes(caixas).map((problema) => `${onde}: ${problema}`));
+        }
       }
       await pagina.close();
     }

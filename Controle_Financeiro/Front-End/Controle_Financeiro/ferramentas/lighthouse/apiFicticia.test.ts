@@ -46,6 +46,13 @@ it("os meses apertados são os 12 fechados antes de hoje, com um sem investiment
   expect(meses(3)).not.toContain("2025-10");
 });
 
+it("os proventos apertados vão de 12 meses atrás a 12 meses à frente", () => {
+  const proventos = (dadosComMesesApertados(HOJE)["/transacoes"] as Lancamento[]).filter(({ tipo }) => tipo === 1);
+
+  expect(proventos[0].data.slice(0, 7)).toBe("2025-01");
+  expect(proventos[proventos.length - 1].data.slice(0, 7)).toBe("2027-01");
+});
+
 it("o login fictício não tem assinatura", () => {
   const [cabecalho] = TOKEN_FICTICIO.split(".");
   expect(JSON.parse(Buffer.from(cabecalho, "base64url").toString())).toEqual({ alg: "none" });

@@ -13,6 +13,7 @@ const CATEGORIAS = [
   { id: 4, descricao: "Moradia", finalidade: DESPESA },
   { id: 5, descricao: "Transporte", finalidade: DESPESA },
   { id: 20, descricao: "Salário", finalidade: RECEITA },
+  { id: 21, descricao: "Rendimentos", finalidade: RECEITA },
   { id: 30, descricao: "Renda fixa", finalidade: INVESTIMENTO },
 ];
 
@@ -28,6 +29,7 @@ const LANCAMENTOS_DO_MES = [
   { dia: 10, descricao: "Almoço no centro", valor: 38.9, categoriaId: 1, cartaoId: 1 },
   { dia: 12, descricao: "Supermercado", valor: 415.9, categoriaId: 3, cartaoId: 1 },
   { dia: 14, descricao: "Combustível", valor: 210, categoriaId: 5, cartaoId: 2 },
+  { dia: 15, descricao: "MXRF11", valor: 42.7, categoriaId: 21 },
   { dia: 18, descricao: "Pizza", valor: 74.5, categoriaId: 1, cartaoId: 2 },
   { dia: 19, descricao: "Cinema", valor: 58, categoriaId: 2, cartaoId: 2 },
 ];
@@ -64,6 +66,9 @@ const MESES_APERTADOS = [
   [290, 960], [280, 150], [224, 530], [520, 0], [2100, 5600], [2273, 5704],
 ];
 
+/** Proventos de 25 meses, com o atual no meio: valores altos, vizinhos parecidos, zerados e de poucos reais. */
+const PROVENTOS_APERTADOS = [900, 950, 0, 940, 2, 960, 955, 0.4, 0, 899, 950, 940, 900, 960, 955, 2, 2, 0, 940, 950, 960, 0, 2, 900, 950];
+
 /** Os mesmos dados, com lançamentos que deixam os números do gráfico da Análise perto do zero e uns dos outros. */
 export function dadosComMesesApertados(hoje: Date): Record<string, unknown> {
   const lancamento = (id: number, anoMes: string, valor: number, categoriaId: number) => {
@@ -77,7 +82,8 @@ export function dadosComMesesApertados(hoje: Date): Record<string, unknown> {
     const anoMes = mes(hoje, i - MESES_APERTADOS.length);
     return [lancamento(2 * i + 1, anoMes, gastos, 3), ...(investimentos ? [lancamento(2 * i + 2, anoMes, investimentos, 30)] : [])];
   });
-  return { ...dadosFicticios(hoje), "/transacoes": lancamentos, "/CompraParcelada": [] };
+  const proventos = PROVENTOS_APERTADOS.flatMap((valor, i) => (valor ? [lancamento(100 + i, mes(hoje, i - 12), valor, 21)] : []));
+  return { ...dadosFicticios(hoje), "/transacoes": [...lancamentos, ...proventos], "/CompraParcelada": [] };
 }
 
 function compraParcelada(hoje: Date, id: number, descricao: string, quantidadeParcelas: number, valorDaParcela: number, pagas: number, cartaoId: number) {

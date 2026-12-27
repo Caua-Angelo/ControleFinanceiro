@@ -9,6 +9,7 @@ import { analisar, type CategoriaNaAnalise, type MesesDaAnalise } from "../Utils
 import { formatarPercentual } from "../Utils/formatarValor";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
+import { analisarProventos } from "../Utils/proventos";
 import { valorSemCentavos } from "../Utils/resumo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { CurvasDaAnalise } from "./CurvasDaAnalise";
@@ -16,6 +17,7 @@ import { Entrada } from "./Entrada";
 import { IconeCartao } from "./IconeCartao";
 import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
+import { ProventosPorMes } from "./ProventosPorMes";
 import { Rosca } from "./Rosca";
 import { ValorAnimado } from "./ValorAnimado";
 
@@ -108,8 +110,10 @@ interface AnaliseGastosProps {
 export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarOutras, setMostrarOutras] = useState(false);
+  const [verProventos, setVerProventos] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
   const analise = useMemo(() => analisar(transacoes, compras, cartoes, meses, dayjs()), [transacoes, compras, cartoes, meses]);
+  const proventos = useMemo(() => analisarProventos(transacoes, meses, dayjs()), [transacoes, meses]);
 
   if (!dadosCompletos || !analise) {
     return (
@@ -132,6 +136,30 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
   const ultimo = analise.meses[quantidade - 1].chave;
   const intervalo = quantidade === 1 ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;
   const noPeriodo = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses`;
+
+  const noPainel =
+    verProventos && proventos
+      ? proventos.futuros.length > 0
+        ? {
+            titulo: "Você ainda vai receber",
+            valor: proventos.aReceber,
+            detalhe: `em proventos até ${nomeDoMes(proventos.futuros[proventos.futuros.length - 1].data.slice(0, 7), "MMM/YY")}`,
+            outros: [
+              { rotulo: `Recebeu desde ${nomeDoMes(proventos.meses[0].chave, "MMM/YY")}`, valor: proventos.recebido },
+              { rotulo: `Recebe em ${nomeDoMes(proventos.meses[meses + 1].chave, "MMMM")}`, valor: proventos.noProximoMes },
+            ],
+          }
+        : { titulo: "Você recebeu", valor: proventos.recebido, detalhe: `em proventos desde ${nomeDoMes(proventos.meses[0].chave, "MMM/YY")}`, outros: [] }
+      : {
+          titulo: "Você gasta em média por mês",
+          valor: medias.despesas,
+          detalhe: noPeriodo,
+          outros: [
+            { rotulo: "Ganha", valor: medias.receitas },
+            { rotulo: "Investe", valor: medias.investimentos },
+            { rotulo: medias.saldo < 0 ? "Falta" : "Sobra", valor: Math.abs(medias.saldo) },
+          ],
+        };
 
   // "Outras" só quando junta pelo menos duas: sozinha, a categoria aparece com o nome dela.
   const juntar = analise.categorias.length > FATIAS;
@@ -169,27 +197,42 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       <Entrada>
         <section className="grid items-center gap-8 rounded-2xl bg-abismo p-5 text-white shadow-lg shadow-abismo/25 sm:p-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
           <div>
-            <h2 className="titulo-degrade degrade-claro text-base">Você gasta em média por mês</h2>
+            <h2 className="titulo-degrade degrade-claro text-base">{noPainel.titulo}</h2>
             <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
-              <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
+              <ValorAnimado valor={noPainel.valor} oculto={oculto} semCentavos />
             </div>
-            <p className="mt-1 text-sm text-white">{noPeriodo}</p>
-            <dl className="mt-7 grid grid-cols-3 gap-4">
-              {[
-                { rotulo: "Ganha", valor: medias.receitas },
-                { rotulo: "Investe", valor: medias.investimentos },
-                { rotulo: medias.saldo < 0 ? "Falta" : "Sobra", valor: Math.abs(medias.saldo) },
-              ].map(({ rotulo, valor }) => (
-                <div key={rotulo}>
-                  <dt className="text-sm text-white">{rotulo}</dt>
-                  <dd className="whitespace-nowrap text-lg font-semibold tabular-nums text-white">
-                    <ValorAnimado valor={valor} oculto={oculto} semCentavos />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <p className="mt-1 text-sm text-white">{noPainel.detalhe}</p>
+            {noPainel.outros.length > 0 && (
+              <dl className={`mt-7 grid gap-4 ${noPainel.outros.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+                {noPainel.outros.map(({ rotulo, valor }) => (
+                  <div key={rotulo} className="flex flex-col justify-end">
+                    <dt className="text-sm text-white">{rotulo}</dt>
+                    <dd className="whitespace-nowrap text-lg font-semibold tabular-nums text-white">
+                      <ValorAnimado valor={valor} oculto={oculto} semCentavos />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
-          <CurvasDaAnalise meses={analise.meses} oculto={oculto} />
+          <div className="min-w-0">
+            {proventos && (
+              <div role="group" aria-label="O que o painel mostra" className="mb-5 flex w-fit rounded-xl border border-white/20 p-1 text-sm font-semibold text-white">
+                {[false, true].map((opcao) => (
+                  <button
+                    key={String(opcao)}
+                    type="button"
+                    aria-pressed={verProventos === opcao}
+                    onClick={() => setVerProventos(opcao)}
+                    className={`alvo-toque rounded-lg px-3 py-1.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ${verProventos === opcao ? "bg-tinta" : "hover:bg-white/10"}`}
+                  >
+                    {opcao ? "Proventos" : "Gastos e investimentos"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {verProventos && proventos ? <ProventosPorMes proventos={proventos} oculto={oculto} /> : <CurvasDaAnalise meses={analise.meses} oculto={oculto} />}
+          </div>
         </section>
       </Entrada>
 
