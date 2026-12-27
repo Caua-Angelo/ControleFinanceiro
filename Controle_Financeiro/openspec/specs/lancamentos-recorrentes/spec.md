@@ -84,3 +84,10 @@ Um cartão usado por uma recorrência MUST NOT ser excluído, e a API SHALL expl
 #### Scenario: Excluir cartão usado
 - **WHEN** a pessoa tenta excluir o cartão de uma recorrência que ainda não lançou nada
 - **THEN** a API recusa dizendo que há lançamentos recorrentes com ele
+
+### Requirement: Valor da recorrência com ponto de milhar
+Ao cadastrar ou editar um lançamento recorrente, o site SHALL ler o valor com as mesmas regras da transação.
+
+#### Scenario: Editar para um valor com milhar
+- **WHEN** a pessoa edita uma recorrência, digita "1.200" e salva
+- **THEN** a recorrência fica com R$ 1.200,00 por mês
