@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Mail;
+using System.Text;
+using System.Text.RegularExpressions;
 using ControleFinanceiro.Infra.Data.Services;
 using ControleFinanceiro.Test.Support;
 using FluentAssertions;
@@ -38,30 +42,88 @@ public class EmailSenderTests
         logger.Tudo.Should().Contain("abcd");
     }
 
-    [Fact]
-    public void MontarMensagem_TemRemetenteAssuntoELinkComAvisos()
+    private static SmtpEmailSender Sender(string? respostaPara = null) => new(Config(new()
     {
-        var sender = new SmtpEmailSender(Config(new()
-        {
-            ["Email:From"] = "remetente@exemplo.com",
-            ["Email:FromName"] = "Octapod",
-        }));
+        ["Email:From"] = "remetente@exemplo.com",
+        ["Email:FromName"] = "Octapod",
+        ["Email:ReplyTo"] = respostaPara,
+        ["Frontend:BaseUrl"] = "https://site.test/",
+    }));
 
-        using var mensagem = sender.MontarMensagem(
-            "fulano@exemplo.com", EmailRecuperacaoSenha.Assunto, EmailRecuperacaoSenha.Corpo("Fulano", Link));
+    private static string LerHtml(MailMessage mensagem)
+    {
+        var parte = mensagem.AlternateViews.Single();
+        parte.ContentType.MediaType.Should().Be("text/html");
+        using var leitor = new StreamReader(parte.ContentStream, Encoding.UTF8);
+        return WebUtility.HtmlDecode(leitor.ReadToEnd());
+    }
+
+    public static TheoryData<string, string, string, string> EmailsComLink => new()
+    {
+        { "senha", "Recuperação de senha – Octapod", "Criar nova senha", "30 minutos" },
+        { "confirmacao", "Confirme seu e-mail – Octapod", "Confirmar e-mail", "24 horas" },
+        { "troca", "Confirme seu novo e-mail – Octapod", "Confirmar e-mail", "24 horas" },
+    };
+
+    private static ConteudoEmail Montar(string tipo, string nome = "Fulano") => tipo switch
+    {
+        "senha" => EmailRecuperacaoSenha.Montar(nome, Link),
+        "confirmacao" => EmailConfirmacao.Montar(nome, Link),
+        "troca" => EmailTroca.Montar(nome, Link),
+        _ => EmailTroca.MontarAviso(nome),
+    };
+
+    [Theory]
+    [MemberData(nameof(EmailsComLink))]
+    public void MontarMensagem_ComLink_TemTextoEHtmlComOMesmoConteudo(string tipo, string assunto, string botao, string validade)
+    {
+        using var mensagem = Sender().MontarMensagem("fulano@exemplo.com", Montar(tipo));
 
         mensagem.From!.Address.Should().Be("remetente@exemplo.com");
         mensagem.To.Single().Address.Should().Be("fulano@exemplo.com");
-        mensagem.Subject.Should().Be("Recuperação de senha – Octapod");
-        mensagem.Body.Should().Contain(Link).And.Contain("30 minutos").And.Contain("pode ignorar");
+        mensagem.Subject.Should().Be(assunto);
+        mensagem.IsBodyHtml.Should().BeFalse();
+        mensagem.Body.Should().Contain("Olá, Fulano!").And.Contain(Link).And.Contain(validade)
+            .And.Contain("pode ignorar").And.NotContain("<");
+
+        var html = LerHtml(mensagem);
+        var semMarcas = Regex.Replace(html, "<[^>]+>", "");
+        semMarcas.Should().Contain("Olá, Fulano!").And.Contain(botao).And.Contain(validade)
+            .And.Contain("pode ignorar").And.Contain("Octapod").And.Contain(Link);
+        // O botão e o endereço por extenso levam ao mesmo lugar.
+        Regex.Count(html, Regex.Escape($"href=\"{Link}\"")).Should().Be(2);
+        html.Should().Contain("src=\"https://site.test/emails/polvo.png\"");
     }
 
     [Fact]
-    public void EmailConfirmacao_TemLinkValidadeEAvisoParaIgnorar()
+    public void MontarMensagem_AvisoDeTroca_NaoTemBotao()
     {
-        EmailConfirmacao.Assunto.Should().Be("Confirme seu e-mail – Octapod");
-        EmailConfirmacao.Corpo("Fulano", Link).Should()
-            .Contain("Fulano").And.Contain(Link).And.Contain("24 horas").And.Contain("pode ignorar");
+        using var mensagem = Sender().MontarMensagem("fulano@exemplo.com", Montar("aviso"));
+
+        mensagem.Body.Should().Contain("foi trocado").And.Contain("Se não foi você").And.NotContain("http");
+        LerHtml(mensagem).Should().Contain("foi trocado").And.NotContain("class=\"botao\"").And.NotContain("Se o botão");
+    }
+
+    [Theory]
+    [InlineData("senha")]
+    [InlineData("confirmacao")]
+    [InlineData("troca")]
+    [InlineData("aviso")]
+    public void Html_NomeComCodigo_ApareceComoTexto(string tipo)
+    {
+        var html = Montar(tipo, "<a href=\"https://golpe.test\">Clique</a>").Html("https://site.test");
+
+        html.Should().NotContain("<a href=\"https://golpe.test").And.Contain("&lt;a href=&quot;https://golpe.test&quot;&gt;");
+    }
+
+    [Fact]
+    public void MontarMensagem_ReplyTo_SoComAConfiguracao()
+    {
+        using var sem = Sender().MontarMensagem("fulano@exemplo.com", Montar("aviso"));
+        using var com = Sender("contato@exemplo.com").MontarMensagem("fulano@exemplo.com", Montar("aviso"));
+
+        sem.ReplyToList.Should().BeEmpty();
+        com.ReplyToList.Single().Address.Should().Be("contato@exemplo.com");
     }
 
     [Fact]
@@ -76,10 +138,8 @@ public class EmailSenderTests
     }
 
     [Fact]
-    public async Task EmailTroca_TemLinkEValidade_EOLogNaoRegistraDadosInteiros()
+    public async Task LogEmailSender_Troca_NaoRegistraDadosInteiros()
     {
-        EmailTroca.Corpo("Fulano", Link).Should().Contain(Link).And.Contain("24 horas").And.Contain("pode ignorar");
-        EmailTroca.CorpoAviso("Fulano").Should().Contain("foi trocado").And.Contain("Se não foi você");
         var logger = new ListaLogger<LogEmailSender>();
 
         await new LogEmailSender(logger).EnviarLinkTrocaEmailAsync("fulano@exemplo.com", "Fulano", Link);
@@ -103,6 +163,8 @@ public class EmailSenderTests
 
         var arquivos = Directory.GetFiles(pasta, "*.eml");
         arquivos.Should().HaveCount(1);
+        File.ReadAllText(arquivos[0]).Should()
+            .Contain("multipart/alternative").And.Contain("text/plain").And.Contain("text/html");
         Directory.Delete(pasta, true);
     }
 }

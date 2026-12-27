@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
 using ControleFinanceiro.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -10,17 +12,13 @@ namespace ControleFinanceiro.Infra.Data.Services
     {
         public const string Assunto = "Recuperação de senha – Octapod";
 
-        public static string Corpo(string nome, string link) =>
-            $"""
-            Olá, {nome}!
-
-            Recebemos um pedido para criar uma nova senha na sua conta do Octapod.
-            Para criar a nova senha, abra o link abaixo. Ele vale por 30 minutos e só pode ser usado uma vez:
-
-            {link}
-
-            Se não foi você que pediu, pode ignorar este e-mail: a sua senha continua a mesma.
-            """;
+        public static ConteudoEmail Montar(string nome, string link) => new(
+            Assunto,
+            nome,
+            "Crie uma nova senha",
+            "Recebemos um pedido para criar uma nova senha na sua conta do Octapod.",
+            new BotaoEmail("Criar nova senha", link, "O link vale por 30 minutos e só pode ser usado uma vez."),
+            "Se não foi você que pediu, pode ignorar este e-mail: a sua senha continua a mesma.");
 
         public static string MascararEmail(string email)
         {
@@ -43,17 +41,13 @@ namespace ControleFinanceiro.Infra.Data.Services
     {
         public const string Assunto = "Confirme seu e-mail – Octapod";
 
-        public static string Corpo(string nome, string link) =>
-            $"""
-            Olá, {nome}!
-
-            Falta só confirmar o seu e-mail para usar o Octapod.
-            Abra o link abaixo e clique em "Confirmar e-mail". Ele vale por 24 horas e só pode ser usado uma vez:
-
-            {link}
-
-            Se não foi você que criou essa conta, pode ignorar este e-mail.
-            """;
+        public static ConteudoEmail Montar(string nome, string link) => new(
+            Assunto,
+            nome,
+            "Falta só confirmar seu e-mail",
+            "Confirme o seu e-mail para começar a usar o Octapod.",
+            new BotaoEmail("Confirmar e-mail", link, "O link vale por 24 horas e só pode ser usado uma vez."),
+            "Se não foi você que criou essa conta, pode ignorar este e-mail.");
     }
 
     public static class EmailTroca
@@ -61,26 +55,21 @@ namespace ControleFinanceiro.Infra.Data.Services
         public const string Assunto = "Confirme seu novo e-mail – Octapod";
         public const string AssuntoAviso = "O e-mail da sua conta foi trocado – Octapod";
 
-        public static string Corpo(string nome, string link) =>
-            $"""
-            Olá, {nome}!
+        public static ConteudoEmail Montar(string nome, string link) => new(
+            Assunto,
+            nome,
+            "Confirme seu novo e-mail",
+            "Recebemos um pedido para usar este e-mail na sua conta do Octapod.",
+            new BotaoEmail("Confirmar e-mail", link, "O link vale por 24 horas e só pode ser usado uma vez."),
+            "Se não foi você que pediu, pode ignorar este e-mail: nada muda.");
 
-            Recebemos um pedido para usar este e-mail na sua conta do Octapod.
-            Para concluir a troca, abra o link abaixo e clique em "Confirmar e-mail". Ele vale por 24 horas e só pode ser usado uma vez:
-
-            {link}
-
-            Se não foi você que pediu, pode ignorar este e-mail: nada muda.
-            """;
-
-        public static string CorpoAviso(string nome) =>
-            $"""
-            Olá, {nome}!
-
-            O e-mail da sua conta do Octapod foi trocado. A partir de agora, entre com o e-mail novo e a mesma senha.
-
-            Se não foi você, responda a este e-mail.
-            """;
+        public static ConteudoEmail MontarAviso(string nome) => new(
+            AssuntoAviso,
+            nome,
+            "O e-mail da sua conta foi trocado",
+            "O e-mail da sua conta do Octapod foi trocado. A partir de agora, entre com o e-mail novo e a mesma senha.",
+            Botao: null,
+            "Se não foi você, responda a este e-mail.");
     }
 
     /// <summary>
@@ -96,7 +85,7 @@ namespace ControleFinanceiro.Infra.Data.Services
             _config = config;
         }
 
-        public MailMessage MontarMensagem(string destinatario, string assunto, string corpo)
+        public MailMessage MontarMensagem(string destinatario, ConteudoEmail conteudo)
         {
             var remetente = _config["Email:From"]
                 ?? throw new InvalidOperationException("Email:From não configurado.");
@@ -105,31 +94,39 @@ namespace ControleFinanceiro.Infra.Data.Services
             var mensagem = new MailMessage
             {
                 From = new MailAddress(remetente, nomeRemetente),
-                Subject = assunto,
-                Body = corpo,
+                Subject = conteudo.Assunto,
+                Body = conteudo.Texto(),
                 IsBodyHtml = false,
-                BodyEncoding = System.Text.Encoding.UTF8,
-                SubjectEncoding = System.Text.Encoding.UTF8,
+                BodyEncoding = Encoding.UTF8,
+                SubjectEncoding = Encoding.UTF8,
             };
             mensagem.To.Add(destinatario);
+
+            var respostaPara = _config["Email:ReplyTo"];
+            if (!string.IsNullOrWhiteSpace(respostaPara))
+                mensagem.ReplyToList.Add(respostaPara);
+
+            // O texto vai primeiro e o HTML depois: o programa de e-mail mostra a última versão que entende.
+            var html = conteudo.Html(_config["Frontend:BaseUrl"] ?? "http://localhost:5173");
+            mensagem.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
             return mensagem;
         }
 
         public Task EnviarLinkRecuperacaoSenhaAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
-            EnviarAsync(destinatario, EmailRecuperacaoSenha.Assunto, EmailRecuperacaoSenha.Corpo(nome, link), cancellationToken);
+            EnviarAsync(destinatario, EmailRecuperacaoSenha.Montar(nome, link), cancellationToken);
 
         public Task EnviarLinkConfirmacaoEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
-            EnviarAsync(destinatario, EmailConfirmacao.Assunto, EmailConfirmacao.Corpo(nome, link), cancellationToken);
+            EnviarAsync(destinatario, EmailConfirmacao.Montar(nome, link), cancellationToken);
 
         public Task EnviarLinkTrocaEmailAsync(string destinatario, string nome, string link, CancellationToken cancellationToken = default) =>
-            EnviarAsync(destinatario, EmailTroca.Assunto, EmailTroca.Corpo(nome, link), cancellationToken);
+            EnviarAsync(destinatario, EmailTroca.Montar(nome, link), cancellationToken);
 
         public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default) =>
-            EnviarAsync(destinatario, EmailTroca.AssuntoAviso, EmailTroca.CorpoAviso(nome), cancellationToken);
+            EnviarAsync(destinatario, EmailTroca.MontarAviso(nome), cancellationToken);
 
-        private async Task EnviarAsync(string destinatario, string assunto, string corpo, CancellationToken cancellationToken)
+        private async Task EnviarAsync(string destinatario, ConteudoEmail conteudo, CancellationToken cancellationToken)
         {
-            using var mensagem = MontarMensagem(destinatario, assunto, corpo);
+            using var mensagem = MontarMensagem(destinatario, conteudo);
             using var cliente = new SmtpClient();
 
             var pasta = _config["Email:PickupDirectory"];

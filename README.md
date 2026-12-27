@@ -134,7 +134,7 @@ Edite `appsettings.Development.json` e informe `ConnectionStrings:DefaultConnect
 
 O cadastro pede a confirmação do e-mail. Para testar sem SMTP, apague a seção `Email` do arquivo e escolha uma opção:
 
-- `"Email": { "From": "teste@exemplo.com", "PickupDirectory": "emails" }` grava cada e-mail como arquivo `.eml` na pasta, com o link dentro;
+- `"Email": { "From": "teste@exemplo.com", "PickupDirectory": "emails" }` grava cada e-mail como arquivo `.eml` na pasta, com o link dentro. Um programa de e-mail abre o arquivo com o visual que a pessoa recebe;
 - `"ConfirmacaoEmail": { "Obrigatoria": false }` desliga a confirmação.
 
 A partir da pasta `Controle_Financeiro/Back-End`, aplique as migrations e inicie a API:
@@ -193,6 +193,8 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - `appsettings.Example.json` é um modelo de configuração. Crie localmente `appsettings.Development.json` com valores próprios.
 - O frontend guarda o token JWT no `localStorage` e envia-o no cabeçalho `Authorization: Bearer` nas chamadas autenticadas.
 - `ConfirmacaoEmail:Obrigatoria` (padrão `true`) exige o e-mail confirmado. Com `false`, ninguém é bloqueado; use em produção só se o envio de e-mails parar.
+- `Email:ReplyTo` (opcional) define para onde vão as respostas dos e-mails. Preencha quando o remetente não tiver caixa de entrada.
+- Os e-mails usam a imagem `public/emails/polvo.png`, buscada no endereço de `Frontend:BaseUrl`.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias` e `LimitesUso__Metas`.
