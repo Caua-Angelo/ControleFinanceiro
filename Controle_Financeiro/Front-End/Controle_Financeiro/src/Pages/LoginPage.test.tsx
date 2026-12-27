@@ -40,7 +40,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    for (const nome of ["Email", "Senha"]) {
+    for (const nome of ["E-mail", "Senha"]) {
       await userEvent.click(screen.getByText(nome));
       expect(screen.getByLabelText(nome)).toHaveFocus();
     }
@@ -62,7 +62,7 @@ describe("LoginPage", () => {
 
   it.each([
     [429, "Muitas tentativas. Tente de novo em alguns minutos.", "Muitas tentativas. Tente de novo em alguns minutos."],
-    [401, "Credenciais inválidas.", "Credenciais inválidas"],
+    [401, "E-mail ou senha incorretos..", "E-mail ou senha incorretos."],
     [500, "Erro interno no servidor.", "O Octapod não respondeu. Tente de novo em alguns minutos."],
   ])("erro %i mostra o aviso certo", async (status, mensagem, aviso) => {
     const erro = vi.spyOn(toast, "error");
@@ -73,7 +73,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByPlaceholderText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByPlaceholderText("E-mail"), "ana@teste.com");
     await userEvent.type(screen.getByPlaceholderText("••••••••"), "senha1234");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
@@ -89,7 +89,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByLabelText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@teste.com");
     await userEvent.type(screen.getByLabelText("Senha"), "senha1234");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
@@ -103,7 +103,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "username");
     expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "current-password");
   });
 
@@ -118,7 +118,7 @@ describe("LoginPage", () => {
     expect(opcao).not.toBeChecked();
 
     if (marcar) await userEvent.click(opcao);
-    await userEvent.type(screen.getByPlaceholderText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByPlaceholderText("E-mail"), "ana@teste.com");
     await userEvent.type(screen.getByPlaceholderText("••••••••"), "senha1234");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
@@ -185,7 +185,7 @@ describe("LoginPage", () => {
 });
 
 describe("LoginPage: volta para a tela de antes", () => {
-  const AVISO = "Seu login terminou. Entre de novo para continuar.";
+  const AVISO = "Por segurança, seu acesso expirou. Entre de novo para continuar.";
 
   function Destino() {
     const { pathname, search } = useLocation();
@@ -194,7 +194,7 @@ describe("LoginPage: volta para a tela de antes", () => {
 
   async function entrar() {
     vi.mocked(login).mockResolvedValueOnce("jwt");
-    await userEvent.type(screen.getByLabelText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@teste.com");
     await userEvent.type(screen.getByLabelText("Senha"), "senha1234{Enter}");
   }
 

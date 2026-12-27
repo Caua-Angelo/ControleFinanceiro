@@ -37,9 +37,9 @@ export async function lerExtrato(arquivo: Blob): Promise<Extrato> {
   const texto = decodificar(await arquivo.arrayBuffer());
   const extrato = /<OFX>/i.test(texto) ? lerOfx(texto) : lerCsv(texto);
 
-  if (extrato.linhas.length === 0) throw new ErroExtrato("O arquivo não tem nenhum lançamento.");
+  if (extrato.linhas.length === 0) throw new ErroExtrato("O arquivo não tem nenhuma transação.");
   if (extrato.linhas.length > LINHAS_MAXIMAS) {
-    throw new ErroExtrato(`O arquivo tem mais de ${LINHAS_MAXIMAS} lançamentos. Baixe um período menor.`);
+    throw new ErroExtrato(`O arquivo tem mais de ${LINHAS_MAXIMAS} transações. Baixe um período menor.`);
   }
   return extrato;
 }

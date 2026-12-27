@@ -138,7 +138,7 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
         var resposta = await ImportarAsync(conta.Client, Linha(1, conta.CategoriaId), Linha(2, conta.CategoriaId, "Loja*SP"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LimiteUsoHelper.MensagemAsync(resposta)).Should().Be("Linha \"Loja*SP\": A descrição contém caracteres inválidos.");
+        (await LimiteUsoHelper.MensagemAsync(resposta)).Should().Be("Linha \"Loja*SP\": Na descrição, use só letras, números e os sinais . , ( ) + -");
         (await ListarAsync(conta.Client)).Should().BeEmpty();
     }
 
@@ -195,7 +195,7 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
 
         recusada.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await LimiteUsoHelper.MensagemAsync(recusada)).Should()
-            .Be("A importação passa do limite de 5 transações. Espaço livre na conta: 1.");
+            .Be("Sua conta guarda até 5 transações e só tem espaço para mais 1. Escolha menos linhas.");
         (await ListarAsync(conta.Client)).Should().HaveCount(4);
 
         await DeveImportarAsync(await ImportarAsync(conta.Client, linhas[..5]), 1, 4);

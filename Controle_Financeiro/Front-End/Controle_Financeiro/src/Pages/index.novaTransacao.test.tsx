@@ -87,7 +87,7 @@ async function preencherDespesa(user: ReturnType<typeof userEvent.setup>, descri
   await user.click(botaoNova()!);
   const modal = within(screen.getByRole("dialog", { name: "Nova transação" }));
   await user.type(modal.getByLabelText("Descrição"), descricao);
-  await user.type(modal.getByLabelText("Valor total"), valor);
+  await user.type(modal.getByLabelText("Valor"), valor);
   await user.clear(modal.getByLabelText(/Data/));
   await user.type(modal.getByLabelText(/Data/), "2026-12-19");
   await user.selectOptions(modal.getByLabelText("Tipo"), "despesa");
@@ -126,7 +126,7 @@ describe("Nova transação pela Visão geral", () => {
     });
     const modal = await preencherDespesa(user, "Farmácia", "100");
     await user.click(modal.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
-    await user.click(modal.getByRole("button", { name: "Criar Transação" }));
+    await user.click(modal.getByRole("button", { name: "Salvar transação" }));
 
     expect(await within(screen.getByTestId("calendario")).findByText("Farmácia")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -148,14 +148,14 @@ describe("Nova transação pela Visão geral", () => {
     await user.click(modal.getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(modal.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
     await user.selectOptions(modal.getByLabelText("Parcelas"), "2");
-    await user.click(modal.getByRole("button", { name: "Criar Compra Parcelada" }));
+    await user.click(modal.getByRole("button", { name: "Salvar compra parcelada" }));
 
     await vi.waitFor(() => expect(texto(screen.getByRole("tab", { name: /^Cartões/ }))).toBe("Cartões · R$ 1.610"));
     expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Geladeira", quantidadeParcelas: 2, cartaoId: 10 }));
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("o botão fica no calendário, fora da barra, e aparece mesmo num mês sem lançamentos", async () => {
+  it("o botão fica no calendário, fora da barra, e aparece mesmo num mês sem transações", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([]);
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     await renderizar();
@@ -241,29 +241,29 @@ describe("Primeiros passos", () => {
     expect(within(passos()!).getAllByRole("button").map((botao) => botao.textContent)).toEqual([
       expect.stringMatching(/^Cadastre um cartão/),
       expect.stringMatching(/^Importe um extrato/),
-      expect.stringMatching(/^Lance a primeira transação/),
+      expect.stringMatching(/^Adicione a primeira transação/),
       expect.stringMatching(/^Defina limites de gasto/),
       "Importar extrato",
     ]);
-    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
     expect(within(passos()!).getByRole("button", { name: /Cadastre um cartão/ })).toHaveTextContent("Feito");
 
     await user.click(within(passos()!).getByRole("button", { name: "Importar extrato" }));
     expect(screen.getByRole("dialog", { name: /Importar/ })).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
-    await user.click(within(passos()!).getByRole("button", { name: /Lance a primeira transação/ }));
-    await user.click(within(passos()!).getByRole("button", { name: "Lançar transação" }));
+    await user.click(within(passos()!).getByRole("button", { name: /Adicione a primeira transação/ }));
+    await user.click(within(passos()!).getByRole("button", { name: "Adicionar transação" }));
     vi.mocked(criarTransacao).mockImplementation(async () => {
       vi.mocked(listarTransacoes).mockResolvedValue([transacoes[0]]);
       return undefined as never;
     });
     await user.type(screen.getByLabelText("Descrição"), "Mercado");
-    await user.type(screen.getByLabelText("Valor total"), "62");
+    await user.type(screen.getByLabelText("Valor"), "62");
     await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
     await user.click(screen.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
     await user.selectOptions(screen.getByLabelText("Categoria"), await screen.findByRole("option", { name: "Categoria" }));
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
     await vi.waitFor(() => expect(passos()).not.toBeInTheDocument());
   });
 
@@ -273,7 +273,7 @@ describe("Primeiros passos", () => {
     const user = await renderizar();
     await user.click(screen.getByRole("button", { name: "Dispensar" }));
     expect(passos()).not.toBeInTheDocument();
-    expect(screen.getByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma transação para os filtros escolhidos.")).toBeInTheDocument();
 
     cleanup();
     limparSessao();
@@ -291,7 +291,7 @@ describe("Primeiros passos", () => {
   it("não aparece num mês vazio de uma conta em uso", async () => {
     await renderizar("/?mes=2026-10");
     expect(passos()).not.toBeInTheDocument();
-    expect(screen.getByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma transação para os filtros escolhidos.")).toBeInTheDocument();
   });
 
   it("não aparece quando uma busca falhou", async () => {

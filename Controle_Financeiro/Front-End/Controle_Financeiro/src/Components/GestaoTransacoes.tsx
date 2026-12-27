@@ -79,11 +79,11 @@ function contarLancamentos(transacoes: number, parceladas: number) {
     transacoes > 0 && `${transacoes} ${transacoes === 1 ? "transação" : "transações"}`,
     parceladas > 0 && `${parceladas} ${parceladas === 1 ? "parcelada" : "parceladas"}`,
   ].filter(Boolean);
-  return partes.join(" e ") || "Nenhum lançamento";
+  return partes.join(" e ") || "Nenhuma transação";
 }
 
 function EtiquetaRecorrente() {
-  return <span className="ml-2 inline-block rounded-full align-middle bg-tinta/10 px-2.5 py-0.5 text-xs font-semibold text-tinta">Recorrente</span>;
+  return <span className="ml-2 inline-block rounded-full align-middle bg-tinta/10 px-2.5 py-0.5 text-xs font-semibold text-tinta">Todo mês</span>;
 }
 
 /** Tela única de transações (aba Transações do Resumo): lista do mês com filtros, cadastro em modal, edição, exclusão e parcelas. */
@@ -160,12 +160,12 @@ export function GestaoTransacoes({
 
       await onAlterou();
 
-      toast.success("Transação excluída com sucesso!");
+      toast.success("Transação excluída.");
 
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Erro ao excluir transação."));
+      toast.error(mensagemErroApi(error, "Não foi possível excluir a transação. Tente de novo."));
     } finally {
       setDeletingId(null);
     }
@@ -179,12 +179,12 @@ export function GestaoTransacoes({
 
       await onAlterou();
 
-      toast.success("Compra parcelada excluída com sucesso!");
+      toast.success("Compra parcelada excluída.");
 
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Erro ao excluir compra parcelada."));
+      toast.error(mensagemErroApi(error, "Não foi possível excluir a compra parcelada. Tente de novo."));
     } finally {
       setDeletingCompraId(null);
     }
@@ -202,12 +202,12 @@ export function GestaoTransacoes({
 
       await onAlterou();
 
-      toast.success(paga ? "Parcela reaberta com sucesso!" : "Parcela marcada como paga!");
+      toast.success(paga ? "Pagamento desfeito." : "Parcela marcada como paga.");
 
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Não foi possível atualizar a parcela."));
+      toast.error(mensagemErroApi(error, "Não foi possível atualizar a parcela. Tente de novo."));
     } finally {
       setParcelasProcessando((prev) => prev.filter((id) => id !== parcelaId));
     }
@@ -319,7 +319,7 @@ export function GestaoTransacoes({
         sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
         icone={<IconeLista />}
-        descricao={<span className="inline-block first-letter:uppercase">{verRecorrentes ? "Repetem todo mês, em qualquer período" : nomeDoMes}</span>}
+        descricao={<span className="inline-block first-letter:uppercase">{verRecorrentes ? "Estas transações entram sozinhas todo mês" : nomeDoMes}</span>}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
             {!verRecorrentes && (
@@ -352,11 +352,11 @@ export function GestaoTransacoes({
           {[
             { value: "todos", label: "Todas" },
 
-            { value: "normais", label: "À vista / Normais" },
+            { value: "normais", label: "À vista" },
 
             { value: "parceladas", label: "Parceladas" },
 
-            { value: "recorrentes", label: "Recorrentes" },
+            { value: "recorrentes", label: "Todo mês" },
           ].map((aba) => (
             <button
               key={aba.value}
@@ -393,7 +393,7 @@ export function GestaoTransacoes({
                   className={classeCampo}
                   value={filtroDescricao}
                   onChange={(e) => setFiltroDescricao(e.target.value)}
-                  placeholder="Descrição, ativo ou valor"
+                  placeholder="Ex.: mercado, PETR4 ou 50,00"
                 />
               </div>
 
@@ -437,7 +437,7 @@ export function GestaoTransacoes({
                   setFiltroCategoriaId("");
                 }}
               >
-                Limpar filtros
+                Limpar busca e categoria
               </button>
             </div>
 
@@ -571,15 +571,15 @@ export function GestaoTransacoes({
               <span className="text-xl">⌕</span>
             </div>
 
-            <p className="font-semibold text-texto-suave">Nenhum lançamento encontrado</p>
+            <p className="font-semibold text-texto-suave">Nenhuma transação encontrada</p>
 
-            <p className="mt-1 text-sm text-texto-suave">Tente ajustar os filtros ou cadastre uma nova transação.</p>
+            <p className="mt-1 text-sm text-texto-suave">Mude a busca e os filtros, ou adicione uma transação.</p>
           </div>
         )}
 
         {comprasParceladas.length > 0 && tipoLancamento !== "normais" && !verRecorrentes && (
           <p className="mt-4 text-sm text-texto-suave">
-            Progresso geral das parcelas: {totalParcelasPagas} de {totalParcelas} pagas.
+            Você já pagou {totalParcelasPagas} de {totalParcelas} parcelas.
           </p>
         )}
       </CardSecao>

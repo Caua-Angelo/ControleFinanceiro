@@ -65,7 +65,7 @@ export default function Layout() {
               <BotaoTema />
 
               {/* Botão mobile */}
-              <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label="Abrir menu">
+              <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen}>
                 ☰
               </button>
             </div>

@@ -173,7 +173,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
           />
           <ul data-testid="legenda-evolucao" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-medium">
             <li className="flex items-center gap-1.5 text-receita"><span className="h-2.5 w-2.5 rounded-sm bg-barra-receita" />Receitas</li>
-            <li className="flex items-center gap-1.5 text-despesa"><span className="h-2.5 w-2.5 rounded-sm bg-barra-despesa" />Despesas (parte da receita gasta)</li>
+            <li className="flex items-center gap-1.5 text-despesa"><span className="h-2.5 w-2.5 rounded-sm bg-barra-despesa" />Despesas (quanto da receita foi gasto)</li>
             <li className="flex items-center gap-1.5 text-investimento"><span className="h-2.5 w-2.5 rounded-sm bg-barra-investimento" />Investimentos</li>
           </ul>
         </CardSecao>

@@ -69,11 +69,11 @@ describe("ModalExportar", () => {
     expect(screen.getByLabelText("Qual mês")).toHaveValue("2027-01");
   });
 
-  it("sem lançamentos, ou com dados incompletos, explica e não oferece baixar", () => {
+  it("sem transações, ou com dados incompletos, explica e não oferece baixar", () => {
     renderizar({ transacoes: [], compras: [] });
-    expect(screen.getByText("Ainda não há lançamentos para exportar.")).toBeInTheDocument();
+    expect(screen.getByText("Ainda não há transações para baixar.")).toBeInTheDocument();
     renderizar({ dadosCompletos: false });
-    expect(screen.getByText(/Não foi possível carregar todos os lançamentos/)).toBeInTheDocument();
+    expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Baixar" })).not.toBeInTheDocument();
   });
 

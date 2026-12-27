@@ -66,7 +66,7 @@ public class ExceptionMiddlewareTests
         var resposta = await ResponderAsync("/api/transacao", "{}", erro);
 
         resposta.Status.Should().Be(500);
-        resposta.Corpo.Should().Contain("Erro interno no servidor.").And.NotContain("Detalhe tecnico");
+        resposta.Corpo.Should().Contain("Algo deu errado do nosso lado. Tente de novo em alguns minutos.").And.NotContain("Detalhe tecnico");
         resposta.Log.Should().Contain("Detalhe tecnico");
     }
 
@@ -75,9 +75,9 @@ public class ExceptionMiddlewareTests
     {
         var log = await RodarAsync("/api/auth/login",
             """{"email":"fulano@exemplo.com","senha":"MinhaSenhaSecreta"}""",
-            new NaoAutorizadoException("Credenciais inválidas."));
+            new NaoAutorizadoException("E-mail ou senha incorretos."));
 
-        log.Should().Contain("/api/auth/login").And.Contain("Credenciais inválidas.");
+        log.Should().Contain("/api/auth/login").And.Contain("E-mail ou senha incorretos.");
         log.Should().NotContain("MinhaSenhaSecreta").And.NotContain("fulano@exemplo.com");
     }
 
@@ -86,9 +86,9 @@ public class ExceptionMiddlewareTests
     {
         var log = await RodarAsync("/api/auth/redefinir-senha",
             """{"Token":"TokenMuitoSecreto123","NovaSenha":"NovaSenhaSecreta"}""",
-            new DomainExceptionValidation("Link inválido ou expirado. Peça um novo."));
+            new DomainExceptionValidation("Este link não vale mais: ele venceu ou já foi usado. Peça um novo."));
 
-        log.Should().Contain("Link inválido ou expirado.");
+        log.Should().Contain("Este link não vale mais");
         log.Should().NotContain("TokenMuitoSecreto123").And.NotContain("NovaSenhaSecreta");
     }
 

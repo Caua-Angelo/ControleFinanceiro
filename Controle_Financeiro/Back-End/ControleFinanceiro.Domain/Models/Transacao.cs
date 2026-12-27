@@ -83,7 +83,7 @@ namespace ControleFinanceiro.Domain.Models
 
             DomainExceptionValidation.When(
                 !Regex.IsMatch(descricao, @"^[\p{L}\p{N}\s.,()+\-]+$"),
-                "A descrição contém caracteres inválidos.");
+                "Na descrição, use só letras, números e os sinais . , ( ) + -");
 
             DomainExceptionValidation.When(
                 valor <= 0,
@@ -91,7 +91,7 @@ namespace ControleFinanceiro.Domain.Models
 
             DomainExceptionValidation.When(
                 !Enum.IsDefined(typeof(TipoTransacao), tipo),
-                "Tipo de transação inválido.");
+                "Escolha se é receita, despesa ou investimento.");
 
             DomainExceptionValidation.When(
                 categoria is null,
@@ -107,15 +107,15 @@ namespace ControleFinanceiro.Domain.Models
                 TipoTransacao.Despesa => FinalidadeCategoria.Despesa,
                 TipoTransacao.Receita => FinalidadeCategoria.Receita,
                 TipoTransacao.Investimento => FinalidadeCategoria.Investimento,
-                _ => throw new DomainExceptionValidation("Tipo de transação inválido.")
+                _ => throw new DomainExceptionValidation("Escolha se é receita, despesa ou investimento.")
             };
 
             var mensagemCategoriaIncompativel = tipo switch
             {
-                TipoTransacao.Despesa => "Categoria incompatível com uma despesa.",
-                TipoTransacao.Receita => "Categoria incompatível com uma receita.",
-                TipoTransacao.Investimento => "Categoria incompatível com um investimento.",
-                _ => "Categoria incompatível com o tipo da transação."
+                TipoTransacao.Despesa => "Essa categoria não é de despesa. Escolha outra.",
+                TipoTransacao.Receita => "Essa categoria não é de receita. Escolha outra.",
+                TipoTransacao.Investimento => "Essa categoria não é de investimento. Escolha outra.",
+                _ => "Essa categoria não combina com o tipo da transação. Escolha outra."
             };
 
             DomainExceptionValidation.When(
@@ -125,11 +125,11 @@ namespace ControleFinanceiro.Domain.Models
             // Cartões são permitidos somente em despesas.
             DomainExceptionValidation.When(
                 cartao != null && tipo != TipoTransacao.Despesa,
-                "Cartão só pode ser associado a uma despesa.");
+                "Só despesas podem ser pagas com cartão de crédito.");
 
             DomainExceptionValidation.When(
                 cartao != null && cartao.UsuarioId != usuario.Id,
-                "O cartão deve pertencer ao usuário da transação.");
+                "Este cartão não existe mais. Atualize a página.");
 
             return descricao;
         }

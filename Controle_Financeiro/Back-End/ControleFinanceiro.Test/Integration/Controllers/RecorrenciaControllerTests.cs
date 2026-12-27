@@ -52,7 +52,7 @@ public class RecorrenciaControllerTests : IClassFixture<RecorrenciasFactory>, IC
         var resposta = await client.PostAsJsonAsync("/api/recorrencias", RecorrenciaHelper.Aluguel(categoria, new DateOnly(2025, 6, 22)));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await LimiteUsoHelper.MensagemAsync(resposta)).Should().Be("O primeiro lançamento pode ser de até 12 meses atrás.");
+        (await LimiteUsoHelper.MensagemAsync(resposta)).Should().Be("A primeira data pode ser de, no máximo, 12 meses atrás.");
         (await RecorrenciaHelper.RecorrenciasAsync(client)).Should().BeEmpty();
     }
 
@@ -130,7 +130,7 @@ public class RecorrenciaControllerTests : IClassFixture<RecorrenciasFactory>, IC
         var excluirCartao = await client.DeleteAsync($"/api/Cartao/{cartao}");
 
         excluirCartao.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await LimiteUsoHelper.MensagemAsync(excluirCartao)).Should().StartWith("Há lançamentos recorrentes com este cartão.");
+        (await LimiteUsoHelper.MensagemAsync(excluirCartao)).Should().StartWith("Este cartão é usado em transações que se repetem todo mês.");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class RecorrenciaControllerTests : IClassFixture<RecorrenciasFactory>, IC
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await LimiteUsoHelper.MensagemAsync(resposta))
-            .Should().Be("Você chegou ao limite de 2 lançamentos recorrentes. Exclua algum para criar outro.");
+            .Should().Be("Você chegou ao limite de 2 transações que se repetem. Exclua alguma para criar outra.");
     }
 
     [Fact]

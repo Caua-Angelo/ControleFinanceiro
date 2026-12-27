@@ -56,7 +56,7 @@ describe("montarLinhas", () => {
     const transacoes = [transacao({ descricao: "Energia", valor: 11, identificadorImportacao: luz.identificador })];
 
     expect(await montar(linhas, { transacoes })).toMatchObject([
-      { bloqueada: true, escolhida: false, aviso: "Já importado" },
+      { bloqueada: true, escolhida: false, aviso: "Já importada" },
       { bloqueada: true, escolhida: false, aviso: "Data futura" },
     ]);
   });
@@ -65,7 +65,7 @@ describe("montarLinhas", () => {
     const aviso = async (mudancas: Partial<TransacaoComCartao>) =>
       (await montar([linha("Farmácia", -89.9)], { transacoes: [transacao({ descricao: "Remédio", valor: 89.9, ...mudancas })] }))[0];
 
-    expect(await aviso({ data: "2026-12-06T00:00:00" })).toMatchObject({ escolhida: false, bloqueada: false, aviso: "Pode já estar lançado: Remédio, 06/12" });
+    expect(await aviso({ data: "2026-12-06T00:00:00" })).toMatchObject({ escolhida: false, bloqueada: false, aviso: "Pode já estar no Octapod: Remédio, 06/12" });
     expect((await aviso({ data: "2026-12-05T00:00:00" })).aviso).toBeNull();
     expect((await aviso({ data: "2026-12-09T00:00:00", valor: 89.91 })).aviso).toBeNull();
     expect((await aviso({ data: "2026-12-09T00:00:00", tipo: TipoTransacao.Receita })).aviso).toBeNull();
@@ -84,7 +84,7 @@ describe("montarLinhas", () => {
     const linhas = await montar([...primeira, linha("Ônibus", -5)], {
       transacoes: [transacao({ descricao: "Ônibus", valor: 5, data: "2026-12-09T00:00:00", identificadorImportacao: importada.identificador })],
     });
-    expect(linhas.map((l) => l.aviso)).toEqual(["Já importado", null]);
+    expect(linhas.map((l) => l.aviso)).toEqual(["Já importada", null]);
   });
 
   it("no cartão, compara com a fatura inteira, inclusive as parcelas", async () => {
@@ -98,8 +98,8 @@ describe("montarLinhas", () => {
     const linhas = [linha("Steam", -30, "2026-12-05"), linha("Loja de móveis", -100, "2026-12-01"), linha("Steam", -30, "2026-12-15")];
 
     expect((await montar(linhas, { transacoes, compras }, NUBANK)).map((l) => l.aviso)).toEqual([
-      "Pode já estar lançado: Jogo, 11/11",
-      "Pode já estar lançado: Mesa (1 de 2), 17/12",
+      "Pode já estar no Octapod: Jogo, 11/11",
+      "Pode já estar no Octapod: Mesa (1 de 2), 17/12",
       null, // Depois do fechamento: é a fatura de janeiro.
     ]);
     expect((await montar(linhas, { transacoes, compras })).every((l) => l.aviso === null)).toBe(true);
@@ -110,7 +110,7 @@ describe("montarLinhas", () => {
       linha("Pagamento de fatura", -900), linha("PAGTO CARTÃO CRÉDITO", -901), linha("SALDO DO DIA", 100), linha("Pagamento de boleto", -80), linha("Compra no débito 1/2", -7),
     ]);
     expect(linhas.map((l) => l.aviso)).toEqual([
-      "As compras já contam no cartão", "As compras já contam no cartão", "Parece um saldo, não um lançamento", null, null,
+      "É o pagamento da fatura. As compras já aparecem no cartão", "É o pagamento da fatura. As compras já aparecem no cartão", "Parece um saldo, não uma transação", null, null,
     ]);
   });
 
@@ -121,7 +121,7 @@ describe("montarLinhas", () => {
       NUBANK,
     );
     expect(linhas.map((l) => l.aviso)).toEqual([
-      "Parcela: cadastre como compra parcelada", "Parcela: cadastre como compra parcelada", "Estorno ou crédito no cartão", "Pagamento da fatura, não é uma receita", null,
+      'É uma parcela. Cadastre a compra inteira em "Nova transação"', 'É uma parcela. Cadastre a compra inteira em "Nova transação"', "Dinheiro devolvido no cartão (estorno)", "Pagamento da fatura, não é uma receita", null,
     ]);
   });
 
@@ -165,8 +165,8 @@ describe("limparDescricao", () => {
   it.each([
     ["PAG*LOJA/SP", "PAG LOJA SP"],
     ["  Açaí   (centro) - R$ 5,00 + 1 ", "Açaí (centro) - R 5,00 + 1"],
-    ["A1", "Lançamento A1"],
-    ["***", "Lançamento"],
+    ["A1", "Transação A1"],
+    ["***", "Transação"],
     ["x".repeat(150), "x".repeat(100)],
   ])("%s vira %s", (texto, limpa) => expect(limparDescricao(texto)).toBe(limpa));
 });

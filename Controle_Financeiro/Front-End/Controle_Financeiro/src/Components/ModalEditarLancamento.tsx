@@ -11,7 +11,8 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
-import { lerValor } from "../Utils/lerValor";
+import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
+import { camposQueFaltam } from "../Utils/camposQueFaltam";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 
@@ -102,7 +103,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     if (salvando) return;
 
     if (!descricao.trim() || valor === "" || !data) {
-      toast.error("Preencha todos os campos obrigatórios.");
+      toast.error(camposQueFaltam([["descrição", !descricao.trim()], ["valor", valor === ""], ["data", !data]]));
 
       return;
     }
@@ -110,14 +111,14 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     const valorNumerico = lerValor(valor);
 
     if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
+      toast.error(VALOR_INVALIDO);
 
       return;
     }
 
     if (compra) {
       if (data > dayjs().format("YYYY-MM-DD")) {
-        toast.error("A data da compra parcelada não pode ser futura.");
+        toast.error("Numa compra parcelada, a data não pode ser depois de hoje.");
         return;
       }
 
@@ -158,12 +159,12 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
         await onAlterou();
 
-        toast.success("Compra parcelada atualizada com sucesso!");
+        toast.success("Compra parcelada salva.");
         onFechar();
       } catch (error) {
         console.error(error);
 
-        toast.error(mensagemErroApi(error, "Erro ao atualizar compra parcelada."));
+        toast.error(mensagemErroApi(error, "Não foi possível salvar a compra parcelada. Tente de novo."));
       } finally {
         setSalvando(false);
       }
@@ -172,13 +173,13 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     }
 
     if (tipo === "" || categoriaId === "") {
-      toast.error("Preencha o tipo e a categoria.");
+      toast.error(camposQueFaltam([["tipo", tipo === ""], ["categoria", categoriaId === ""]]));
 
       return;
     }
 
     if (Number(tipo) === 2 && formaPagamento === "") {
-      toast.error("Selecione a forma de pagamento da despesa.");
+      toast.error("Escolha como você pagou.");
 
       return;
     }
@@ -190,7 +191,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     }
 
     if (Number(tipo) !== 2 && cartaoId !== "") {
-      toast.error("Cartão de crédito só pode ser associado a despesas.");
+      toast.error("Só despesas podem ser pagas com cartão de crédito.");
 
       return;
     }
@@ -225,7 +226,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
         await onAlterou();
 
-        toast.success("Transação convertida em compra parcelada!");
+        toast.success("A transação virou uma compra parcelada.");
         onFechar();
 
         return;
@@ -249,12 +250,12 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
       await onAlterou();
 
-      toast.success("Transação atualizada com sucesso!");
+      toast.success("Transação salva.");
       onFechar();
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Erro ao atualizar transação."));
+      toast.error(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
     } finally {
       setSalvando(false);
     }
@@ -373,7 +374,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
             {temParcelaPaga && (
               <p id="motivo-travado" className="mb-4 text-sm text-texto-suave">
-                Esta compra já tem parcela paga, então só a descrição e a categoria podem mudar. Para mudar o resto, reabra as parcelas pagas.
+                Esta compra já tem parcela paga, então só dá para mudar a descrição e a categoria. Para mudar o resto, desfaça antes o pagamento das parcelas.
               </p>
             )}
           </>

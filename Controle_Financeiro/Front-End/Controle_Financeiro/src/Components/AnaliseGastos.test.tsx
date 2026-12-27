@@ -45,13 +45,13 @@ describe("AnaliseGastos", () => {
     abrir(TRES_MESES);
 
     const topo = texto(await painel());
-    expect(topo).toContain("Você gasta em média por mêsR$ 1.200nos últimos 3 meses");
-    expect(topo).toContain("GanhaR$ 2.400InvesteR$ 200SobraR$ 1.000");
+    expect(topo).toContain("Você gasta em média por mêsR$ 1.200nos últimos 3 meses completos");
+    expect(topo).toContain("RecebeR$ 2.400InvesteR$ 200SobraR$ 1.000");
   });
 
   it("conta só os meses usados na média", async () => {
     abrir([gasto("2026-10", 900), gasto("2026-11", 1500)]);
-    expect(texto(await painel())).toContain("nos últimos 2 meses");
+    expect(texto(await painel())).toContain("nos últimos 2 meses completos");
   });
 
   it("com um mês só, diz o nome dele e que faltou dinheiro", async () => {
@@ -65,9 +65,9 @@ describe("AnaliseGastos", () => {
   it("fala em média só onde o número é média", async () => {
     abrir(TRES_MESES);
 
-    expect(await card("No que você gasta")).toHaveTextContent("Média por mês nos últimos 3 meses");
-    expect(await card("O que mudou em novembro")).toHaveTextContent("Comparado com a sua média");
-    expect(await card("Gastos que se repetem")).toHaveTextContent("Média de cada um");
+    expect(await card("No que você gasta")).toHaveTextContent("Média por mês nos últimos 3 meses completos");
+    expect(await card("O que mudou em novembro")).toHaveTextContent("Comparado com a média dos meses anteriores");
+    expect(await card("Gastos que se repetem")).toHaveTextContent("Quanto cada um custa, em média, por mês");
     expect(await card("Como você paga")).not.toHaveTextContent(/média/i);
   });
 
@@ -147,10 +147,10 @@ describe("AnaliseGastos", () => {
   it("mostra no centro a categoria da fatia sob o mouse", async () => {
     abrir([gasto("2026-11", 600, 1), gasto("2026-11", 400, 2)]);
     const gastos = await card("No que você gasta");
-    expect(gastos).toHaveTextContent("60%é Mercado");
+    expect(gastos).toHaveTextContent("60%dos gastos são em Mercado");
 
     fireEvent.pointerEnter(within(gastos).getAllByTestId("fatia")[1]);
-    expect(gastos).toHaveTextContent("40%é Lazer");
+    expect(gastos).toHaveTextContent("40%dos gastos são em Lazer");
   });
 
   it("com 6 categorias, mostra todas pelo nome", async () => {
@@ -174,13 +174,13 @@ describe("AnaliseGastos", () => {
   it("explica quando ainda não há mês completo", () => {
     abrir([gasto("2026-12", 50)]);
 
-    expect(screen.getByText("A análise aparece depois do seu primeiro mês completo com lançamentos.")).toBeInTheDocument();
+    expect(screen.getByText("A análise aparece quando terminar o primeiro mês com transações.")).toBeInTheDocument();
   });
 
   it("não mostra médias quando faltou carregar algum dado", () => {
     abrir(TRES_MESES, false);
 
-    expect(screen.getByText(/Não foi possível carregar todos os lançamentos/)).toBeInTheDocument();
+    expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
     expect(screen.queryByText("Você gasta em média por mês")).not.toBeInTheDocument();
   });
 });

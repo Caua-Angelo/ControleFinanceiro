@@ -74,7 +74,7 @@ export function ModalConfirmarEmail() {
         setAviso({ tipo: "erro", texto: "Seu e-mail ainda não foi confirmado. Abra o link e clique em “Confirmar e-mail”." });
       }
     } catch (erro) {
-      setAviso({ tipo: "erro", texto: mensagemErroApi(erro, "Não foi possível conferir agora. Tente de novo.") });
+      setAviso({ tipo: "erro", texto: mensagemErroApi(erro, "Não conseguimos ver agora se o e-mail foi confirmado. Tente de novo.") });
     } finally {
       setOcupado(null);
     }
@@ -124,7 +124,7 @@ export function ModalConfirmarEmail() {
             disabled={ocupado !== null}
             className="botao-cheio w-full rounded-lg bg-tinta py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {ocupado === "enviando" ? "Enviando..." : "Enviar link"}
+            {ocupado === "enviando" ? "Enviando..." : "Enviar outro link"}
           </button>
           <button
             type="button"

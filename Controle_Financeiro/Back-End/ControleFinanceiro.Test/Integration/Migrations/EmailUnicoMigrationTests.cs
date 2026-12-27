@@ -69,7 +69,7 @@ public sealed class EmailUnicoMigrationTests
         await primeiro.SaveAsync();
         var gravarSegundo = () => segundo.SaveAsync();
 
-        await gravarSegundo.Should().ThrowAsync<InvalidOperationException>().WithMessage("E-mail já cadastrado.");
+        await gravarSegundo.Should().ThrowAsync<InvalidOperationException>().WithMessage("Já existe uma conta com este e-mail. Entre nela ou use outro.");
         (await ContarAsync(context, "SELECT COUNT(*) FROM public.\"Usuario\"")).Should().Be(1);
     }
 

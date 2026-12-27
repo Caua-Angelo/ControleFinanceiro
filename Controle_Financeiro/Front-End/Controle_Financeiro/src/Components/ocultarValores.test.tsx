@@ -46,7 +46,7 @@ describe("valores escondidos nas telas de consulta", () => {
     const { container } = render(<FaixaTotais {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
     semValoresNaTela(container);
     expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
-    expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Você quer gastar até ••% da receita \(R\$ ••••\)\.$/);
+    expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é ••% da receita \(R\$ ••••\)\.$/);
   });
 
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {

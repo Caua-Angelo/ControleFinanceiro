@@ -58,7 +58,7 @@ namespace ControleFinanceiro.Application.Services
         public async Task<ResultadoEnvioConfirmacao> EnviarAsync(int usuarioId, CancellationToken cancellationToken = default)
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(usuarioId)
-                ?? throw new NaoEncontradoException("Usuário não encontrado.");
+                ?? throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
             if (usuario.EmailConfirmadoEm is not null)
                 return ResultadoEnvioConfirmacao.JaConfirmado;
 
@@ -69,7 +69,7 @@ namespace ControleFinanceiro.Application.Services
             int usuarioId, string novoEmail, string senha, CancellationToken cancellationToken = default)
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(usuarioId)
-                ?? throw new NaoEncontradoException("Usuário não encontrado.");
+                ?? throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             DomainExceptionValidation.When(
                 string.IsNullOrEmpty(senha) || !BCrypt.Net.BCrypt.Verify(senha, usuario.HashSenha),

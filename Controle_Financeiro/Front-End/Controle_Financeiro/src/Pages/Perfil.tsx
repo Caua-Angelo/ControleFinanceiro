@@ -65,7 +65,7 @@ export function Perfil() {
       .catch((erro: unknown) => {
         // No 401 o app já leva para o login.
         if (cancelado || (axios.isAxiosError(erro) && erro.response?.status === 401)) return;
-        toast.error(mensagemErroCarregar(erro, "Erro ao carregar o seu perfil"));
+        toast.error(mensagemErroCarregar(erro, "Não foi possível carregar o seu perfil. Atualize a página."));
       });
     return () => {
       cancelado = true;
@@ -195,9 +195,9 @@ export function Perfil() {
             resumo: "O mês que abre primeiro",
             icone: <IconeFatura />,
             conteudo: (
-              <CardSecao titulo="Cartões" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
+              <CardSecao titulo="Mês que abre primeiro" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
                 <label className="flex cursor-pointer items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-texto">Mostrar a próxima fatura depois do vencimento</span>
+                  <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
                   <input
                     type="checkbox"
                     role="switch"
@@ -265,7 +265,7 @@ export function Perfil() {
                     />
                   </div>
                   <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
-                    {enviando ? "Enviando..." : "Enviar link"}
+                    {enviando ? "Enviando..." : "Enviar link de confirmação"}
                   </button>
 
                   {enviadoPara && (
@@ -289,7 +289,7 @@ export function Perfil() {
             resumo: "Troque a senha da conta",
             icone: <IconeCadeado />,
             conteudo: (
-              <CardSecao titulo="Senha" descricao="Depois da troca, todos os aparelhos saem da conta e você entra com a senha nova." icone={<IconeCadeado />}>
+              <CardSecao titulo="Senha" descricao="Depois da troca, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova." icone={<IconeCadeado />}>
                 <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
               </CardSecao>
             ),
@@ -298,10 +298,10 @@ export function Perfil() {
             id: "excluir",
             titulo: "Excluir a conta",
             curto: "Excluir",
-            resumo: "Apaga a conta e os lançamentos",
+            resumo: "Apaga a conta e as transações",
             icone: <IconeLixeira />,
             conteudo: (
-              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que você lançou. Não dá para desfazer." icone={<IconeLixeira />}>
+              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer." icone={<IconeLixeira />}>
                 <button
                   type="button"
                   onClick={() => setExcluirAberto(true)}

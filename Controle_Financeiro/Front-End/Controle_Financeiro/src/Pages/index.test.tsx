@@ -110,7 +110,7 @@ async function renderizarTela(aba: Aba = "visao-geral") {
   await esperarCarregar();
 
   if (aba === "evolucao") {
-    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
   }
 
@@ -134,7 +134,7 @@ function brl(valor: number) {
   return normalizar(valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 }
 
-const ID_DO_INDICADOR = { Receitas: "receitas", Despesas: "despesas", Investimentos: "investimentos", "Saldo final": "saldo" } as const;
+const ID_DO_INDICADOR = { Receitas: "receitas", Despesas: "despesas", Investimentos: "investimentos", Sobrou: "saldo" } as const;
 
 function elementoDoValor(nome: keyof typeof ID_DO_INDICADOR) {
   return screen.getByTestId(`valor-${ID_DO_INDICADOR[nome]}`);
@@ -145,7 +145,7 @@ function valorIndicador(nome: keyof typeof ID_DO_INDICADOR) {
 }
 
 function totalFatura() {
-  const rotulo = screen.getByText("Total gasto em todos os cartões neste mês");
+  const rotulo = screen.getByText(/^Total das faturas de /);
 
   return normalizar(rotulo.nextElementSibling?.textContent);
 }
@@ -211,7 +211,7 @@ describe("Resumo financeiro: caracterização dos totais", () => {
     // 300 (Mercado) + 200 (cartão de novembro após o fechamento) + 150 (parcela).
     expect(valorIndicador("Despesas")).toBe(brl(650));
     expect(valorIndicador("Investimentos")).toBe(brl(1000));
-    expect(valorIndicador("Saldo final")).toBe(brl(3350));
+    expect(valorIndicador("Sobrou")).toBe(brl(3350));
 
     await abrirAba(user, /^Cartões/);
     await esperarGraficos();
@@ -250,11 +250,11 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
 
     expect(seletorPeriodo()).toHaveTextContent("Março de 2024");
 
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
     expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
-    expect(screen.getByRole("button", { name: "Limpar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeDisabled();
   });
 });
 
@@ -269,13 +269,13 @@ describe("Resumo financeiro: carregamento", () => {
     );
 
     expect(screen.getByTestId("lugar-da-barra")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Exportar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Baixar Excel ou PDF" })).toBeDisabled();
 
     responder(transacoesPadrao);
 
     expect(await screen.findByTestId("barra-receita")).toBeInTheDocument();
     expect(screen.queryByTestId("lugar-da-barra")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Exportar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Baixar Excel ou PDF" })).toBeEnabled();
   });
 });
 
@@ -294,7 +294,8 @@ describe("Resumo financeiro: filtro de investimentos", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(valorIndicador("Despesas")).toBe(brl(0));
     expect(valorIndicador("Investimentos")).toBe(brl(500));
-    expect(valorIndicador("Saldo final")).toBe(brl(-500));
+    expect(valorIndicador("Sobrou")).toBe(brl(500));
+    expect(screen.getByText("Faltou")).toBeInTheDocument();
     expect(document.querySelector('[data-data="2026-12-12"]')).toHaveTextContent("Tesouro IPCA+");
     expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
 
@@ -309,7 +310,7 @@ describe("Resumo financeiro: filtro de investimentos", () => {
     const user = await renderizarTela();
 
     await escolherTipo(user, "Investimentos");
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
     expect(valorIndicador("Despesas")).toBe(brl(650));
@@ -344,7 +345,7 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
     expect(within(painel).getByRole("button", { name: "Próximo ano" })).toBeDisabled();
   });
 
-  it("mês de ano anterior pode ser escolhido e mostra R$ 0,00 sem lançamentos", async () => {
+  it("mês de ano anterior pode ser escolhido e mostra R$ 0,00 sem transações", async () => {
     const user = await renderizarTela();
 
     await escolherMes(user, 2023, "maio");
@@ -353,7 +354,7 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(valorIndicador("Despesas")).toBe(brl(0));
     expect(valorIndicador("Investimentos")).toBe(brl(0));
-    expect(valorIndicador("Saldo final")).toBe(brl(0));
+    expect(valorIndicador("Sobrou")).toBe(brl(0));
   });
 
   it("Todos os meses soma lançamentos de qualquer mês", async () => {
@@ -451,14 +452,14 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
   it("mostra saldo positivo em verde", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Saldo final")).toHaveClass("text-receita");
+    expect(elementoDoValor("Sobrou")).toHaveClass("text-receita");
   });
 
   it("mostra saldo negativo em vermelho", async () => {
     mockarDados({ transacoes: [transacao({ id: 1, descricao: "Aluguel", valor: 900, data: "2026-12-05T00:00:00" })], compras: [] });
     await renderizarTela();
 
-    expect(elementoDoValor("Saldo final")).toHaveClass("text-despesa");
+    expect(elementoDoValor("Sobrou")).toHaveClass("text-despesa");
   });
 
   it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
@@ -523,7 +524,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   it("mostra os totais com o valor sem quebra", async () => {
     await renderizarTela();
 
-    for (const nome of ["Receitas", "Despesas", "Investimentos", "Saldo final"] as const) {
+    for (const nome of ["Receitas", "Despesas", "Investimentos", "Sobrou"] as const) {
       expect(elementoDoValor(nome)).toHaveClass("whitespace-nowrap");
       expect(elementoDoValor(nome)).not.toHaveClass("wrap-break-word");
     }
@@ -560,7 +561,7 @@ describe("Resumo financeiro: layout dos cards", () => {
 
     const legenda = screen.getByTestId("legenda-evolucao");
     expect(within(legenda).getByText("Receitas")).toBeInTheDocument();
-    expect(within(legenda).getByText("Despesas (parte da receita gasta)")).toBeInTheDocument();
+    expect(within(legenda).getByText("Despesas (quanto da receita foi gasto)")).toBeInTheDocument();
     expect(within(legenda).getByText("Investimentos")).toBeInTheDocument();
     expect(within(legenda).queryByText("Saldo acumulado")).not.toBeInTheDocument();
     expect(screen.getByTestId("rolagem-evolucao")).not.toContainElement(legenda);

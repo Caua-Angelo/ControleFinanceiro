@@ -129,16 +129,16 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
 
   return (
     <p data-testid="limite-total" className="mt-4 self-end text-sm text-texto-suave lg:mt-3">
-      Você quer gastar até <strong className="text-texto">{daReceita || emReais}</strong>
+      Seu limite de gastos é <strong className="text-texto">{daReceita || emReais}</strong>
       {daReceita && emReais && ` (${emReais})`}.
-      {limite === null && " O valor aparece quando houver receita lançada."}
+      {limite === null && " O valor em reais aparece quando você adicionar uma receita."}
       {limite !== null && !oculto && (
         <strong className={COR_DO_LIMITE[situacao]}>
           {" "}
-          {situacao === "passou" ? `Passou ${formatarValor(gasto - limite)}.` : `Ainda restam ${formatarValor(limite - gasto)}.`}
+          {situacao === "passou" ? `Você passou ${formatarValor(gasto - limite)} do limite.` : `Ainda dá para gastar ${formatarValor(limite - gasto)}.`}
         </strong>
       )}
-      {daReceita && receita.doMesAnterior && ` A conta usa a receita de ${nomeCurto(receita.mes)}, que ainda é maior.`}
+      {daReceita && receita.doMesAnterior && ` Por enquanto a conta usa a receita de ${nomeCurto(receita.mes)}, porque a deste mês ainda é menor.`}
     </p>
   );
 }
@@ -147,9 +147,9 @@ const ESTILO: Record<IdTotal, { rotulo: string; texto: string; marca: string }> 
   receitas: { rotulo: "Receitas", texto: "text-texto", marca: "bg-texto" },
   despesas: { rotulo: "Despesas", texto: "text-despesa", marca: "bg-barra-despesa" },
   investimentos: { rotulo: "Investimentos", texto: "text-investimento", marca: "bg-barra-investimento" },
-  saldo: { rotulo: "Saldo final", texto: "text-receita", marca: "bg-barra-receita" },
+  saldo: { rotulo: "Sobrou", texto: "text-receita", marca: "bg-barra-receita" },
 };
-const SALDO_NEGATIVO = { ...ESTILO.saldo, texto: "text-despesa", marca: "bg-barra-despesa" };
+const SALDO_NEGATIVO = { ...ESTILO.saldo, rotulo: "Faltou", texto: "text-despesa", marca: "bg-barra-despesa" };
 
 function Total({ id, valor }: { id: IdTotal; valor: number }) {
   const { oculto } = useValoresVisiveis();
@@ -162,7 +162,7 @@ function Total({ id, valor }: { id: IdTotal; valor: number }) {
         {estilo.rotulo}
       </p>
       <div data-testid={`valor-${id}`} className={`whitespace-nowrap text-base font-bold tabular-nums ${estilo.texto}`}>
-        <ValorAnimado valor={valor} oculto={oculto} />
+        <ValorAnimado valor={id === "saldo" ? Math.abs(valor) : valor} oculto={oculto} />
       </div>
     </div>
   );
@@ -189,17 +189,17 @@ export function FaixaTotais({
   const comBarra = !carregando && receitas > 0 && !filtrado;
   const passou = Math.round(-saldo * 100) / 100;
   const esperandoApi = carregando || atualizando;
-  const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "lançamento" : "lançamentos"}`;
+  const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "transação" : "transações"}`;
 
   return (
     <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)] lg:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr]">
         <div>
           <h2 className="titulo-degrade text-lg font-bold tracking-tight">
             Resumo de {mes === "todos" ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM")}
           </h2>
           <p data-testid="resumo-lancamentos" className="mt-0.5 text-sm text-texto-suave">
-            {comBarra ? `${lancamentos}. Para onde foi o que entrou:` : lancamentos}
+            {comBarra ? `${lancamentos}. Para onde foi o dinheiro que entrou:` : lancamentos}
           </p>
           <div data-testid="grade-totais" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:flex-wrap xl:gap-x-10">
             <Total id="receitas" valor={receitas} />
@@ -213,7 +213,7 @@ export function FaixaTotais({
           {(esperandoApi || onDefinirLimites || onExportar || onImposto) && (
             <div className="flex flex-wrap gap-2 lg:justify-end">
               {(esperandoApi || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
-              {(esperandoApi || onExportar) && <Button label="Exportar" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
+              {(esperandoApi || onExportar) && <Button label="Baixar Excel ou PDF" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
               {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
             </div>
           )}
@@ -228,7 +228,7 @@ export function FaixaTotais({
       {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
       {comBarra && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
-          As saídas passaram {formatarValor(passou, { oculto })} do que entrou.
+          Você gastou e investiu {formatarValor(passou, { oculto })} a mais do que recebeu.
         </p>
       )}
     </section>

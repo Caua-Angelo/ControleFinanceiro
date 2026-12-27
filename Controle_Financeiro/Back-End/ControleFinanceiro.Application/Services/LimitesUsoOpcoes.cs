@@ -24,7 +24,7 @@ namespace ControleFinanceiro.Application.Services
         public void ConferirTransacoes(int atuais) => Conferir(atuais, Transacoes, "transações", "alguma", "outra");
         public void ConferirComprasParceladas(int atuais) => Conferir(atuais, ComprasParceladas, "compras parceladas", "alguma", "outra");
         public void ConferirCartoes(int atuais) => Conferir(atuais, Cartoes, "cartões", "algum", "outro");
-        public void ConferirRecorrencias(int atuais) => Conferir(atuais, Recorrencias, "lançamentos recorrentes", "algum", "outro");
+        public void ConferirRecorrencias(int atuais) => Conferir(atuais, Recorrencias, "transações que se repetem", "alguma", "outra");
         public void ConferirMetas(int atuais) => Conferir(atuais, Metas, "metas", "alguma", "outra");
 
         /// <summary>A importação entra inteira ou não entra, então a soma é conferida antes.</summary>
@@ -33,9 +33,9 @@ namespace ControleFinanceiro.Application.Services
             if (atuais + novas <= Transacoes)
                 return;
 
-            var cabem = Math.Max(0, Transacoes - atuais);
+            ConferirTransacoes(atuais);
             throw new OperacaoInvalidaException(
-                $"A importação passa do limite de {Numero(Transacoes)} transações. Espaço livre na conta: {Numero(cabem)}.");
+                $"Sua conta guarda até {Numero(Transacoes)} transações e só tem espaço para mais {Numero(Transacoes - atuais)}. Escolha menos linhas.");
         }
 
         private static void Conferir(int atuais, int limite, string itens, string algum, string outro)

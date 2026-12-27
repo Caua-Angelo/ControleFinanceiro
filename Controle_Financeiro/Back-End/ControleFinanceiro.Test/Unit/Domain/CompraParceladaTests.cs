@@ -240,7 +240,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             act.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O cartão informado não pertence ao usuário.");
+                .WithMessage("Este cartão não existe mais. Atualize a página.");
         }
 
         [Fact]

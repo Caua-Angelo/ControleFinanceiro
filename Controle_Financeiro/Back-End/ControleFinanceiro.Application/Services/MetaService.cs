@@ -72,7 +72,7 @@ namespace ControleFinanceiro.Application.Services
         private async Task SalvarAsync()
         {
             if (!await _metas.SalvarAsync())
-                throw new OperacaoInvalidaException("As metas acabaram de mudar. Atualize a página e tente de novo.");
+                throw new OperacaoInvalidaException("As metas mudaram em outra aba ou aparelho. Atualize a página e tente de novo.");
         }
 
         private static MetaDTO ParaDTO(Meta meta) => new()

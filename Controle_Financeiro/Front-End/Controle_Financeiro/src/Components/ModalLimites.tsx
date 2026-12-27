@@ -54,7 +54,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       const emPercentual = unidade === "%";
       const numero = emPercentual ? lerPercentual(texto) : lerValor(texto);
       if (numero === null) {
-        toast.error(`Informe ${emPercentual ? "uma % de até 100" : "um valor válido"} para "${descricao}" ou deixe vazio.`);
+        toast.error(`Em "${descricao}", escreva ${emPercentual ? "uma porcentagem de até 100" : "um valor como 1.200,00"} ou deixe vazio.`);
         return;
       }
       novos.push({ categoriaId: id === TOTAL ? null : id, valor: emPercentual ? null : numero, percentual: emPercentual ? numero : null });
@@ -63,11 +63,11 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
     try {
       setSalvando(true);
       const salvos = await definirOrcamentos(novos);
-      toast.success("Limites salvos com sucesso!");
+      toast.success("Limites salvos.");
       onSalvou(salvos);
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Erro ao salvar os limites."));
+      toast.error(mensagemErroApi(error, "Não foi possível salvar os limites. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -89,7 +89,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Limites por mês"
+      aria-label="Limites de gasto"
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form
@@ -111,11 +111,11 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
           </svg>
         </button>
 
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Limites por mês</h2>
+        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Limites de gasto</h2>
         <p className="mb-4 mt-1 text-sm text-texto-suave">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</p>
 
         {deDespesa.length === 0 ? (
-          <p className="py-6 text-center text-sm text-texto-suave">Crie primeiro uma categoria de despesa, na tela Categorias.</p>
+          <p className="py-6 text-center text-sm text-texto-suave">Não foi possível carregar as categorias. Atualize a página.</p>
         ) : (
           <>
             <div className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">

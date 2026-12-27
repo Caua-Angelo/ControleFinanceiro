@@ -126,7 +126,7 @@ export function CardFatura({
             onClick={onParceladas}
             className="alvo-toque inline-flex items-center justify-center rounded-lg bg-superficie px-3 py-2 text-xs font-bold text-texto shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
           >
-            Parceladas
+            Ver compras parceladas
             <span className="ml-1.5">→</span>
           </button>
           <button
@@ -144,7 +144,7 @@ export function CardFatura({
         {/* Total de todos os cartões */}
         <div className="flex flex-col gap-1 rounded-xl bg-espuma px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-texto">Total gasto em todos os cartões neste mês</p>
+            <p className="text-xs font-medium text-texto">Total das faturas de {mesFatura}</p>
 
             <div data-testid="total-fatura" className="whitespace-nowrap tabular-nums text-2xl font-bold tracking-tight text-despesa">
               {loadingFaturas ? "Carregando..." : <ValorAnimado valor={totalFaturaAtual} oculto={oculto} />}
@@ -160,15 +160,14 @@ export function CardFatura({
           <p className="shrink-0 text-xs text-texto/70 sm:text-right">
             {loadingFaturas
               ? "Buscando faturas..."
-              : `${quantidadeItensFatura} ${quantidadeItensFatura === 1 ? "lançamento" : "lançamentos"} neste mês`}
+              : `${quantidadeItensFatura} ${quantidadeItensFatura === 1 ? "compra" : "compras"}`}
           </p>
         </div>
 
-        {/* Planejamento */}
+        {/* Gráfico por mês */}
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h3 className="text-sm font-bold text-texto">Fatura total por mês</h3>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-texto-suave">Planejamento</p>
+            <h3 className="text-sm font-bold text-texto">Total das faturas por mês</h3>
           </div>
           <div className="w-full overflow-x-auto">
           <div data-testid="grafico-fatura" className="h-44 w-full sm:h-40 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: historicoFaturas.length * LARGURA_MINIMA_MES_FATURA }}>
@@ -202,7 +201,7 @@ export function CardFatura({
           </div>
           <MesesDoGrafico
             testId="meses-fatura"
-            rotulo="Escolher mês no gráfico Fatura total por mês"
+            rotulo="Escolher mês no gráfico Total das faturas por mês"
             meses={historicoFaturas.map((item) => ({ chave: item.chave }))}
             selecionado={mesFaturaSelecionado}
             onEscolher={setMesFaturaSelecionado}
@@ -213,7 +212,7 @@ export function CardFatura({
         <div className="border-t border-borda pt-4">
           <div className="mb-2">
             <h3 className="text-sm font-bold text-texto">Seus cartões</h3>
-            <p className="text-xs text-texto-suave">Selecione um cartão para consultar os lançamentos da fatura.</p>
+            <p className="text-xs text-texto-suave">Selecione um cartão para ver as compras da fatura.</p>
           </div>
 
           {cartoes.length > 0 ? (
@@ -319,7 +318,7 @@ export function CardFatura({
                         {!loadingFaturas && fatura && (
                           <p data-testid="pagamento-fatura" className="mt-1 text-sm text-texto-suave">
                             {/* O app não sabe se a fatura inteira foi paga, por isso só diz que o prazo passou. */}
-                            <span className="font-semibold text-texto">{hoje > fatura.pagamento ? "O prazo foi até" : "Pagar até"} {dataComDiaDaSemana(fatura.pagamento)}</span>
+                            <span className="font-semibold text-texto">{hoje > fatura.pagamento ? "O prazo para pagar foi até" : "Pagar até"} {dataComDiaDaSemana(fatura.pagamento)}</span>
                             {motivo && <span className="block text-xs">{motivo}</span>}
                           </p>
                         )}
@@ -328,7 +327,7 @@ export function CardFatura({
                       <div className="my-4 border-t-2 border-dashed border-borda" />
 
                       {loadingFaturas ? (
-                        <div className="space-y-4" role="status" aria-label="Atualizando lançamentos">
+                        <div className="space-y-4" role="status" aria-label="Atualizando compras">
                           {[...Array(3)].map((_, index) => (
                             <div key={index} className="flex animate-pulse justify-between gap-6">
                               <div className="h-4 w-1/2 rounded bg-borda/50" />

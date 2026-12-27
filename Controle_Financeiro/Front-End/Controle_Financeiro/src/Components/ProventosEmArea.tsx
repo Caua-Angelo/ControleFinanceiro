@@ -55,6 +55,7 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
             ? `Em proventos até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}. Desde ${desde}, você já recebeu ${dinheiro(proventos.recebido)}.`
             : `Em proventos desde ${desde}.`}
         </p>
+        <p className="mx-auto mt-2 max-w-lg text-sm text-tinta-clara">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</p>
       </div>
 
       <ul className="sr-only text-white">

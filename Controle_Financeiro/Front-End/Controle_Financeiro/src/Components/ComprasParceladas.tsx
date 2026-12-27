@@ -157,7 +157,7 @@ export function ComprasParceladas({
 
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
               {[
-                ["em aberto", moeda(valorEmAberto(escolhida))],
+                ["falta pagar", moeda(valorEmAberto(escolhida))],
                 ["valor total", moeda(escolhida.valorTotal)],
                 ["pagas", `${pagas} de ${parcelas.length}`],
               ].map(([rotulo, valor]) => (
@@ -176,7 +176,7 @@ export function ComprasParceladas({
             const classes = FOLHAS[estado];
             const vencimento = parcela.dataVencimento.slice(0, 10);
             const pagamento = proximoDiaUtil(vencimento);
-            const nome = `${parcela.paga ? "Pago, reabrir" : "Pagar"} parcela ${parcela.numero} de ${parcelas.length}`;
+            const nome = `${parcela.paga ? "Desfazer o pagamento da" : "Pagar"} parcela ${parcela.numero} de ${parcelas.length}`;
 
             return (
               <li
@@ -214,7 +214,7 @@ export function ComprasParceladas({
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-lg font-semibold text-texto">Compras parceladas</h3>
         <p data-testid="resumo-parceladas" className="text-sm text-texto-suave">
-          {quantidade} {quantidade === 1 ? "compra" : "compras"}, {moeda(totalEmAberto)} em aberto
+          {quantidade} {quantidade === 1 ? "compra" : "compras"}, falta pagar {moeda(totalEmAberto)}
         </p>
       </div>
 
@@ -245,7 +245,7 @@ export function ComprasParceladas({
                       {compra.descricao}
                     </span>
                     <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-texto">
-                      {pagas === parcelas.length ? "Quitada" : moeda(emAberto)}
+                      {pagas === parcelas.length ? "Toda paga" : moeda(emAberto)}
                     </span>
                   </span>
                   <span className="mt-0.5 flex items-baseline justify-between gap-3 text-sm text-texto-suave">

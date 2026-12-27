@@ -33,7 +33,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             action.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O nome do usuário precisa ser preenchido.");
+                .WithMessage("Informe o seu nome.");
         }
 
         [Fact]
@@ -49,7 +49,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             action.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O nome do usuário contém caracteres inválidos.");
+                .WithMessage("No nome, use só letras, espaço, hífen e apóstrofo.");
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             action.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O nome do usuário deve ter entre 3 e 60 caracteres.");
+                .WithMessage("O nome precisa ter de 3 a 60 letras.");
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             action.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O nome do usuário deve ter entre 3 e 60 caracteres.");
+                .WithMessage("O nome precisa ter de 3 a 60 letras.");
         }
 
         [Fact]
@@ -172,7 +172,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             act.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("O nome do usuário precisa ser preenchido.");
+                .WithMessage("Informe o seu nome.");
         }
 
         [Fact]

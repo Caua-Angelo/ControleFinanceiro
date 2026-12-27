@@ -109,8 +109,8 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
           {onExpandir && (
             <button
               type="button"
-              aria-label="Expandir gráfico de evolução"
-              title="Expandir gráfico de evolução"
+              aria-label="Ver o gráfico maior"
+              title="Ver o gráfico maior"
               onClick={onExpandir}
               className="alvo-toque flex h-7 w-7 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >

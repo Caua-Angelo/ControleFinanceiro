@@ -63,16 +63,16 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
       </div>
 
       <div className="border-t border-borda pt-2 flex items-center justify-between gap-4">
-        <span className="text-sm text-texto">% da receita gasto</span>
+        <span className="text-sm text-texto">Quanto da receita foi gasto</span>
         <span data-testid="percentual-gasto" className={`text-sm font-bold ${passouDaReceita ? "text-despesa" : "text-texto"}`}>
           {percentualGasto === null ? "—" : formatarPercentual(percentualGasto, { oculto })}
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <span className="text-sm text-texto">Sobrou no mês</span>
+        <span className="text-sm text-texto">{faltou ? "Faltou" : "Sobrou"} no mês</span>
         <span data-testid="sobrou-no-mes" className={`text-sm font-bold ${faltou ? "text-despesa" : "text-texto"}`}>
-          {formatarValor(sobrou, { oculto })}
+          {formatarValor(Math.abs(sobrou), { oculto })}
         </span>
       </div>
     </div>

@@ -71,7 +71,7 @@ describe("ConfirmarEmailPage", () => {
   });
 
   it("link recusado mostra a mensagem da API e oferece entrar", async () => {
-    const mensagem = "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro.";
+    const mensagem = "Este link não vale mais: ele venceu ou já foi usado. Entre na sua conta para pedir outro.";
     confirmar.mockRejectedValue(erroDaApi(400, mensagem));
     renderizar("#token=abc123");
     await clicar("Confirmar e-mail");
@@ -93,7 +93,7 @@ describe("ConfirmarEmailPage", () => {
   it("sem token mostra link inválido sem chamar a API", () => {
     renderizar("");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Link inválido, expirado ou já usado.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Este link não vale mais");
     expect(confirmar).not.toHaveBeenCalled();
   });
 });

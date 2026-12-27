@@ -40,7 +40,7 @@ export function NoQueVoceInveste({ analise, oculto }: { analise: Analise | null;
               return (
                 <>
                   <strong className="text-2xl tabular-nums text-texto">{grupo ? formatarParte(grupo.percentual, { oculto }) : dinheiro(totalInvestido)}</strong>
-                  <span className="max-w-28 text-sm text-texto-suave">{grupo ? `é ${grupo.nome}` : noPeriodo}</span>
+                  <span className="max-w-28 text-sm text-texto-suave">{grupo ? `está em ${grupo.nome}` : noPeriodo}</span>
                 </>
               );
             }}

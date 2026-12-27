@@ -1,7 +1,7 @@
 namespace ControleFinanceiro.Domain.Validation;
 
 // Erros que o próprio sistema lança, com mensagem escrita para o usuário. A API só mostra a mensagem destes.
-// Os tipos comuns do .NET também são lançados pelo framework, com texto técnico, e viram "Erro interno no servidor.".
+// Os tipos comuns do .NET também são lançados pelo framework, com texto técnico, e viram "Algo deu errado do nosso lado.".
 
 /// <summary>Recurso que não existe (404).</summary>
 public class NaoEncontradoException(string mensagem) : KeyNotFoundException(mensagem);

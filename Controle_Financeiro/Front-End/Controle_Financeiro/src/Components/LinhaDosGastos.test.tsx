@@ -141,7 +141,7 @@ describe("LinhaDosGastos: gráfico expandido", () => {
     const onExpandir = vi.fn();
     render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} onExpandir={onExpandir} />);
 
-    const botao = screen.getByRole("button", { name: "Expandir gráfico de evolução" });
+    const botao = screen.getByRole("button", { name: "Ver o gráfico maior" });
     expect(botao).toHaveClass("alvo-toque");
     await userEvent.click(botao);
     expect(onExpandir).toHaveBeenCalledTimes(1);

@@ -90,8 +90,8 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       <Card titulo="Análise">
         <Vazio>
           {dadosCompletos
-            ? "A análise aparece depois do seu primeiro mês completo com lançamentos."
-            : "Não foi possível carregar todos os lançamentos. Atualize a página para ver a análise."}
+            ? "A análise aparece quando terminar o primeiro mês com transações."
+            : "Não foi possível carregar todas as transações. Atualize a página para ver a análise."}
         </Vazio>
       </Card>
     );
@@ -105,10 +105,10 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
   const primeiro = analise.meses[0].chave;
   const ultimo = analise.meses[quantidade - 1].chave;
   const intervalo = quantidade === 1 ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;
-  const noPeriodo = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses`;
+  const noPeriodo = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses completos`;
 
   const outrasMedias = [
-    { rotulo: "Ganha", valor: medias.receitas },
+    { rotulo: "Recebe", valor: medias.receitas },
     { rotulo: "Investe", valor: medias.investimentos },
     { rotulo: medias.saldo < 0 ? "Falta" : "Sobra", valor: Math.abs(medias.saldo) },
   ];
@@ -152,7 +152,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
               <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
             </div>
-            <p className="mt-1 text-sm text-white">{noPeriodo}</p>
+            <p className="mt-1 text-sm text-white">{quantidade === 1 ? noPeriodo : `${noPeriodo}, sem contar ${dayjs().locale("pt-br").format("MMMM")}`}</p>
             <dl className="mt-7 grid grid-cols-3 gap-4">
               {outrasMedias.map(({ rotulo, valor }) => (
                 <div key={rotulo} className="flex flex-col justify-end">
@@ -183,7 +183,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
                     <>
                       <IconeCategoria nome={nome} className="size-7 text-texto-suave" />
                       <strong className="text-4xl tabular-nums text-texto">{formatarParte(percentual, { oculto })}</strong>
-                      <span className="max-w-32 text-sm text-texto-suave">é {nome}</span>
+                      <span className="max-w-32 text-sm text-texto-suave">dos gastos são em {nome}</span>
                     </>
                   );
                 }}
@@ -223,8 +223,8 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       </div>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        <Card titulo={`O que mudou em ${nomeDoMes(ultimo, "MMMM")}`} legenda="Comparado com a sua média dos meses antes">
-          {analise.mudancas.length === 0 && <Vazio>Nada mudou ou ainda não há outro mês para comparar.</Vazio>}
+        <Card titulo={`O que mudou em ${nomeDoMes(ultimo, "MMMM")}`} legenda="Comparado com a média dos meses anteriores">
+          {analise.mudancas.length === 0 && <Vazio>Ainda não há dois meses para comparar, ou os gastos ficaram iguais.</Vazio>}
           <ul className="mt-5 grid grid-cols-2 gap-3">
             {analise.mudancas.slice(0, MUDANCAS).map((mudanca) => {
               const sobe = mudanca.diferenca > 0;
@@ -245,8 +245,8 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
           </ul>
         </Card>
 
-        <Card titulo="Gastos que se repetem" legenda="Média de cada um nos meses em que aparece">
-          {analise.repetidos.length === 0 && <Vazio>Nenhum gasto se repetiu o bastante.</Vazio>}
+        <Card titulo="Gastos que se repetem" legenda="Quanto cada um custa, em média, por mês">
+          {analise.repetidos.length === 0 && <Vazio>Aqui aparecem os gastos que se repetem em pelo menos 3 meses. Ainda não há nenhum.</Vazio>}
           <ul className="mt-4 flex flex-wrap gap-2.5">
             {analise.repetidos.slice(0, REPETIDOS).map((repetido) => (
               <li key={repetido.descricao} className="max-w-full rounded-3xl border border-borda px-4 py-2 text-texto wrap-break-word">

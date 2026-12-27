@@ -41,26 +41,26 @@ const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const FILTROS: Array<{ id: FiltroCalendario; rotulo: string }> = [
   { id: "todos", rotulo: "Todos" },
-  { id: "entrada", rotulo: "Entradas" },
-  { id: "saida", rotulo: "Saídas" },
+  { id: "entrada", rotulo: "Receitas" },
+  { id: "saida", rotulo: "Despesas" },
   { id: "investimento", rotulo: "Investimentos" },
   { id: "cartao", rotulo: "Cartão" },
 ];
 
 const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; texto: string; ponto: string }> = {
-  entrada: { rotulo: "Entrada", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-barra-receita" },
-  saida: { rotulo: "Saída", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-barra-despesa" },
+  entrada: { rotulo: "Receita", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-barra-receita" },
+  saida: { rotulo: "Despesa", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-barra-despesa" },
   investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-barra-investimento" },
   cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-barra-tinta" },
 };
 
 function descreverQuantidade(quantidade: number) {
-  return `${quantidade} ${quantidade === 1 ? "lançamento" : "lançamentos"}`;
+  return `${quantidade} ${quantidade === 1 ? "transação" : "transações"}`;
 }
 
-/** "sem lançamentos", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". No dia que já passou, só "1 fatura". */
+/** "sem transações", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". No dia que já passou, só "1 fatura". */
 function descreverDia(lancamentos: number, faturas: number, passou: boolean) {
-  if (faturas === 0) return lancamentos === 0 ? "sem lançamentos" : descreverQuantidade(lancamentos);
+  if (faturas === 0) return lancamentos === 0 ? "sem transações" : descreverQuantidade(lancamentos);
   const texto = `${faturas} ${faturas === 1 ? "fatura" : "faturas"}${passou ? "" : " para pagar"}`;
   return lancamentos === 0 ? texto : `${texto}, ${descreverQuantidade(lancamentos)}`;
 }
@@ -171,7 +171,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       <div className="flex w-full items-end justify-between gap-3 sm:w-auto sm:justify-start sm:gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
-          <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de lançamentos</h2>
+          <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de transações</h2>
         </div>
         {acao}
       </div>
@@ -182,7 +182,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   const explicacaoDoCartao = filtrados.some((item) => item.tipo === "cartao") && (
     <p className="mt-3 flex items-baseline gap-2 text-sm text-texto-suave">
       <span className={`h-2 w-2 shrink-0 rounded-full ${ESTILO_DA_ETIQUETA.cartao.ponto}`} aria-hidden="true" />
-      Compras no cartão aparecem sem sinal porque são pagas na fatura.
+      Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura.
     </p>
   );
 
@@ -192,7 +192,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       <section data-testid="calendario-lista" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25">
         {cabecalho}
         {dias.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-borda px-4 py-6 text-center text-sm text-texto-suave">Nenhum lançamento neste mês.</p>
+          <p className="rounded-lg border border-dashed border-borda px-4 py-6 text-center text-sm text-texto-suave">Nenhuma transação neste mês.</p>
         ) : (
           <ol className="space-y-3">
             {dias.map((data) => (
@@ -288,7 +288,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl border border-borda p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-texto">Lançamentos de {dataExtensa(diaSelecionado)}</h3>
+            <h3 className="text-sm font-bold text-texto">Transações de {dataExtensa(diaSelecionado)}</h3>
             <button
               type="button"
               onClick={() => onNovaNoDia(diaSelecionado)}
@@ -299,7 +299,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           </div>
           {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-aviso">Feriado: {feriadoDoSelecionado}</p>}
           {lancamentosDoSelecionado.length + faturasDoSelecionado.length === 0 ? (
-            <p className="mt-1 text-sm text-texto-suave">Nenhum lançamento neste dia.</p>
+            <p className="mt-1 text-sm text-texto-suave">Nenhuma transação neste dia.</p>
           ) : (
             <ul className="divide-y divide-borda">
               {faturasDoSelecionado.map((pagamento) => (

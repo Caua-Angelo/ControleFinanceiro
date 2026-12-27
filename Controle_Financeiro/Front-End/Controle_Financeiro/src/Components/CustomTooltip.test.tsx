@@ -14,7 +14,7 @@ describe("CustomTooltip", () => {
     expect(screen.getByText("Receitas")).toBeInTheDocument();
     expect(screen.getByText("Despesas")).toBeInTheDocument();
     expect(screen.getByText("Investimentos")).toBeInTheDocument();
-    expect(screen.getByText("% da receita gasto")).toBeInTheDocument();
+    expect(screen.getByText("Quanto da receita foi gasto")).toBeInTheDocument();
     expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("60%");
     expect(screen.getByText("Sobrou no mês")).toBeInTheDocument();
     expect(screen.getByTestId("sobrou-no-mes")).toHaveTextContent("R$ 300,00");
@@ -46,7 +46,8 @@ describe("DadosDoMes", () => {
   it("mostra em vermelho quando despesas e investimentos passam da receita", () => {
     render(<DadosDoMes receita={1000} despesa={700} investimento={500} percentualGasto={70} />);
 
-    expect(screen.getByTestId("sobrou-no-mes")).toHaveTextContent("-R$ 200,00");
+    expect(screen.getByTestId("sobrou-no-mes")).toHaveTextContent(/^R\$\s200,00$/);
+    expect(screen.getByText("Faltou no mês")).toBeInTheDocument();
     expect(screen.getByTestId("sobrou-no-mes")).toHaveClass("text-despesa");
     expect(screen.getByTestId("percentual-gasto")).not.toHaveClass("text-despesa");
   });

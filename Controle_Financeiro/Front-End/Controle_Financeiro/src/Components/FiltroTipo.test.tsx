@@ -8,7 +8,7 @@ it("abre a lista com o tipo atual marcado e escolhe outro pelo teclado", async (
   const onTrocar = vi.fn();
   render(<FiltroTipo valor="todos" onTrocar={onTrocar} />);
 
-  screen.getByRole("combobox", { name: "Tipo de lançamento" }).focus();
+  screen.getByRole("combobox", { name: "Tipo de transação" }).focus();
   await userEvent.keyboard("{Enter}");
   expect(screen.getAllByRole("option").map((opcao) => opcao.textContent)).toEqual(["Todos os tipos", "Receitas", "Despesas", "Investimentos"]);
   expect(screen.getByRole("option", { selected: true })).toHaveTextContent("Todos os tipos");

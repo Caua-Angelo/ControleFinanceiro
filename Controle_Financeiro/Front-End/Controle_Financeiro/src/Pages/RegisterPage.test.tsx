@@ -23,9 +23,9 @@ function cadastrar() {
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "ana@teste.com" } });
+  fireEvent.change(screen.getByPlaceholderText("E-mail"), { target: { value: "ana@teste.com" } });
   fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "senha1234" } });
-  fireEvent.submit(screen.getByRole("button", { name: "Registrar" }).closest("form")!);
+  fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!);
 }
 
 describe("RegisterPage", () => {
@@ -36,7 +36,7 @@ describe("RegisterPage", () => {
       </MemoryRouter>,
     );
 
-    for (const nome of ["Nome", "Email", "Senha"]) {
+    for (const nome of ["Nome", "E-mail", "Senha"]) {
       await userEvent.click(screen.getByText(nome));
       expect(screen.getByLabelText(nome)).toHaveFocus();
     }
@@ -58,7 +58,7 @@ describe("RegisterPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "username");
     expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "new-password");
   });
 
@@ -97,7 +97,7 @@ describe("RegisterPage", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.submit(screen.getByRole("button", { name: "Registrar" }).closest("form")!);
+    fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!);
 
     await waitFor(() => expect(erro).toHaveBeenLastCalledWith("Muitas tentativas. Tente de novo em alguns minutos."));
   });

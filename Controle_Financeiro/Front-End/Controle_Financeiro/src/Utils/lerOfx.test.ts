@@ -97,9 +97,9 @@ describe("lerExtrato", () => {
     expect((await lerExtrato(new Blob([cortado]))).linhas.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("recusa arquivo sem lançamentos, com linhas demais ou grande demais", async () => {
-    await expect(lerExtrato(new Blob([conta("")]))).rejects.toThrow("não tem nenhum lançamento");
-    await expect(lerExtrato(new Blob([conta(linha.repeat(501))]))).rejects.toThrow("mais de 500 lançamentos");
+  it("recusa arquivo sem transações, com linhas demais ou grande demais", async () => {
+    await expect(lerExtrato(new Blob([conta("")]))).rejects.toThrow("não tem nenhuma transação");
+    await expect(lerExtrato(new Blob([conta(linha.repeat(501))]))).rejects.toThrow("mais de 500 transações");
     await expect(lerExtrato(new Blob(["a".repeat(2 * 1024 * 1024 + 1)]))).rejects.toThrow("passa de 2 MB");
   });
 });

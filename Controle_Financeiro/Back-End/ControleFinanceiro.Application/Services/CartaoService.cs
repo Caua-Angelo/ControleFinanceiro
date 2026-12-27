@@ -39,7 +39,7 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao == null)
                 throw new NaoEncontradoException(
-                    $"Cartão com ID {id} não encontrado.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             return cartao.ParaDTO();
         }
@@ -50,7 +50,7 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(usuarioId);
 
             if (usuario == null)
-                throw new NaoEncontradoException("Usuário não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             _limites.ConferirCartoes(await _cartaoRepository.ContarAsync(usuarioId));
 
@@ -75,7 +75,7 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao == null)
                 throw new NaoEncontradoException(
-                    $"Cartão com ID {id} não encontrado.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             cartao.Update(
                 dto.Nome,
@@ -94,10 +94,13 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao == null)
                 throw new NaoEncontradoException(
-                    $"Cartão com ID {id} não encontrado.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             if (await _recorrenciaRepository.UsaCartaoAsync(id))
-                throw new OperacaoInvalidaException("Há lançamentos recorrentes com este cartão. Exclua ou altere eles antes.");
+                throw new OperacaoInvalidaException("Este cartão é usado em transações que se repetem todo mês. Troque o cartão delas ou exclua essas transações antes.");
+
+            if (await _cartaoRepository.TemComprasAsync(id))
+                throw new OperacaoInvalidaException("Este cartão tem compras e não pode ser excluído.");
 
             await _cartaoRepository.DeleteAsync(cartao);
             await _cartaoRepository.SaveAsync();

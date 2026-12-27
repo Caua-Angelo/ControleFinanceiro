@@ -79,7 +79,7 @@ export function proximoDiaUtil(data: string): string {
 
 /**
  * Por que o pagamento mudou de dia, ou null se o vencimento já é dia útil.
- * Ex.: "Vencimento dia 10, sábado. Dia 12 é feriado."
+ * Ex.: "Vence no dia 10, um sábado, e o dia 12 é feriado. Por isso dá para pagar no próximo dia útil."
  */
 export function motivoDoAdiamento(vencimento: string): string | null {
   const pagamento = proximoDiaUtil(vencimento);
@@ -89,7 +89,8 @@ export function motivoDoAdiamento(vencimento: string): string | null {
   const nomear = (data: string) => (mudaDeMes ? dayjs(data).format("DD/MM") : String(Number(data.slice(8))));
 
   const feriado = nomeDoFeriado(vencimento);
-  const inicio = `Vencimento dia ${nomear(vencimento)}, ${feriado ? `feriado (${feriado})` : dayjs(vencimento).locale("pt-br").format("dddd")}.`;
+  const inicio = `Vence no dia ${nomear(vencimento)}, ${feriado ? `feriado (${feriado})` : `um ${dayjs(vencimento).locale("pt-br").format("dddd")}`}`;
+  const fim = ". Por isso dá para pagar no próximo dia útil.";
 
   // Feriados em dia de semana que empurraram a data ainda mais.
   const outros: string[] = [];
@@ -97,8 +98,8 @@ export function motivoDoAdiamento(vencimento: string): string | null {
     const data = dia.format(FORMATO);
     if (!ehFimDeSemana(data) && nomeDoFeriado(data)) outros.push(nomear(data));
   }
-  if (outros.length === 0) return inicio;
-  return `${inicio} ${outros.length === 1 ? `Dia ${outros[0]} é feriado.` : `Dias ${outros.join(" e ")} são feriados.`}`;
+  if (outros.length === 0) return inicio + fim;
+  return `${inicio}, ${outros.length === 1 ? `e o dia ${outros[0]} é feriado` : `e os dias ${outros.join(" e ")} são feriados`}${fim}`;
 }
 
 /** "ter, 13/10" */

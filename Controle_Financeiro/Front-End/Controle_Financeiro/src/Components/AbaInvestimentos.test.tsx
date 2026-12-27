@@ -30,17 +30,17 @@ describe("AbaInvestimentos", () => {
     expect(screen.getByRole("button", { name: "Proventos" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("slider", { name: "Mês dos proventos" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Projeção" }));
+    await userEvent.click(screen.getByRole("button", { name: "Simulação" }));
     expect(screen.queryByRole("slider", { name: "Mês dos proventos" })).not.toBeInTheDocument();
-    expect(screen.getByRole("slider", { name: "Mês da projeção" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Mês da simulação" })).toBeInTheDocument();
     expect(screen.getByLabelText("Já tenho investido")).toHaveValue("500");
     expect(texto(investe())).toContain("MXRF11 R$ 500");
   });
 
   it("sem proventos nem mês fechado, mostra a projeção sem os botões", () => {
     abrir([aporte("2026-12-07", 300)]);
-    expect(screen.getByRole("slider", { name: "Mês da projeção" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Projeção" })).not.toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Mês da simulação" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Simulação" })).not.toBeInTheDocument();
     expect(investe()).toHaveTextContent("Nenhum investimento no período.");
   });
 
@@ -51,7 +51,7 @@ describe("AbaInvestimentos", () => {
     expect(texto(investe())).toContain("Ações e fundos90%Renda fixa10%");
     expect(texto(investe())).toContain("MXRF11 R$ 900");
     fireEvent.pointerEnter(within(investe()).getAllByTestId("fatia")[1]);
-    expect(texto(investe())).toContain("10%é Renda fixa");
+    expect(texto(investe())).toContain("10%está em Renda fixa");
   });
 
   it("com um mês só, diz o nome dele", () => {
@@ -68,7 +68,7 @@ describe("AbaInvestimentos", () => {
 
   it("não mostra totais quando faltou carregar algum dado", () => {
     abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40)], false);
-    expect(screen.getByText(/Não foi possível carregar todos os lançamentos/)).toBeInTheDocument();
+    expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 });

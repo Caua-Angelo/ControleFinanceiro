@@ -25,7 +25,7 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
     if (nova !== confirmacao) {
-      setErro("As senhas não conferem.");
+      setErro("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
       return;
     }
 

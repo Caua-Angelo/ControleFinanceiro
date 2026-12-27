@@ -128,7 +128,7 @@ public class RecorrenciaTests
 
         var antiga = () => Aluguel(new DateOnly(2025, 12, 22));
 
-        antiga.Should().Throw<DomainExceptionValidation>().WithMessage("O primeiro lançamento pode ser de até 12 meses atrás.");
+        antiga.Should().Throw<DomainExceptionValidation>().WithMessage("A primeira data pode ser de, no máximo, 12 meses atrás.");
     }
 
     [Fact]
@@ -136,13 +136,13 @@ public class RecorrenciaTests
     {
         var acao = () => Aluguel(new DateOnly(2026, 12, 10), new DateOnly(2026, 11, 30));
 
-        acao.Should().Throw<DomainExceptionValidation>().WithMessage("O mês final não pode ser antes do primeiro lançamento.");
+        acao.Should().Throw<DomainExceptionValidation>().WithMessage("O mês final não pode ser antes da primeira data.");
     }
 
     [Theory]
     [InlineData("Me", 100, TipoTransacao.Despesa, "A descrição deve ter entre 3 e 100 caracteres.")]
     [InlineData("Aluguel", 0, TipoTransacao.Despesa, "O valor da transação deve ser maior que zero.")]
-    [InlineData("Aluguel", 100, TipoTransacao.Receita, "Categoria incompatível com uma receita.")]
+    [InlineData("Aluguel", 100, TipoTransacao.Receita, "Essa categoria não é de receita. Escolha outra.")]
     public void Criar_SegueAsRegrasDaTransacao(string descricao, decimal valor, TipoTransacao tipo, string mensagem)
     {
         var acao = () => new Recorrencia(descricao, valor, tipo, _moradia, _usuario, Hoje, Hoje);

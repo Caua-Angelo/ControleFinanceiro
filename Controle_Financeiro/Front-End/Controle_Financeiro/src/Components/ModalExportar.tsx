@@ -40,7 +40,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
       setGerando(true);
       const relatorio = montarRelatorio(dados, await consultarCategoria(), por === "mes" ? mes : ano);
       baixarArquivo(await gerar(relatorio, formato), `${relatorio.arquivo}.${formato === "excel" ? "xlsx" : "pdf"}`);
-      toast.success("Arquivo gerado com sucesso!");
+      toast.success("Arquivo gerado.");
       onFechar();
     } catch (error) {
       console.error(error);
@@ -50,9 +50,9 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
   }
 
   const aviso = !dadosCompletos
-    ? "Não foi possível carregar todos os lançamentos. Atualize a página antes de exportar, para o arquivo não sair incompleto."
+    ? "Não foi possível carregar todas as transações. Atualize a página antes de baixar, para o arquivo não sair incompleto."
     : meses.length === 0
-      ? "Ainda não há lançamentos para exportar."
+      ? "Ainda não há transações para baixar."
       : null;
 
   return createPortal(
@@ -61,7 +61,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Exportar lançamentos"
+      aria-label="Baixar Excel ou PDF"
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
@@ -83,7 +83,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
           <p className="mt-3 text-sm text-texto-suave">{aviso}</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-texto-suave">Inclui todos os tipos de lançamento, com os mesmos totais do Resumo.</p>
+            <p className="mt-1 text-sm text-texto-suave">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</p>
             <div className="mt-5 space-y-4">
               <Opcoes
                 rotulo="Período"

@@ -20,7 +20,7 @@ export function lerCsv(texto: string): Extrato {
     const inicio = tabela.slice(0, LINHAS_ATE_O_CABECALHO).findIndex((linha) => colunasDe(linha) !== null);
     if (inicio >= 0) return lerTabela(colunasDe(tabela[inicio])!, tabela[inicio], tabela.slice(inicio + 1));
   }
-  throw new ErroExtrato("Não reconheci as colunas de data, descrição e valor deste arquivo. Se o seu banco tiver a opção OFX, use esse formato.");
+  throw new ErroExtrato("Não encontramos a data, a descrição e o valor neste arquivo. Se o seu banco oferecer OFX, baixe nesse formato.");
 }
 
 function lerTabela(colunas: Record<Coluna, number>, cabecalho: string[], tabela: string[][]): Extrato {

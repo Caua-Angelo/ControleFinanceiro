@@ -10,7 +10,7 @@ import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { limparSessao } from "../Utils/sessao";
 
 export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha.";
-const MENSAGEM_LINK_INVALIDO = "Link inválido ou expirado. Peça um novo.";
+const MENSAGEM_LINK_INVALIDO = "Este link não vale mais: ele venceu ou já foi usado. Peça um novo.";
 
 export function RedefinirSenhaPage() {
   useTitulo("Nova senha");
@@ -34,7 +34,7 @@ export function RedefinirSenhaPage() {
       return;
     }
     if (novaSenha !== confirmacao) {
-      setErro("As senhas não conferem.");
+      setErro("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
       return;
     }
 

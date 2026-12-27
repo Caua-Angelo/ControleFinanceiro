@@ -40,7 +40,7 @@ export default function Cartao() {
       setCartoes(dados);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status !== 401) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível carregar os cartões.");
+        toast.error(error.response?.data?.mensagem || "Não foi possível carregar os cartões. Atualize a página.");
       }
     } finally {
       setCarregando(false);
@@ -120,10 +120,10 @@ export default function Cartao() {
 
       if (cartaoEditando) {
         await alterarCartao(cartaoEditando.id, dados);
-        toast.success("Cartão alterado com sucesso!");
+        toast.success("Cartão salvo.");
       } else {
         await criarCartao(dados);
-        toast.success("Cartão cadastrado com sucesso!");
+        toast.success("Cartão salvo.");
       }
 
       fecharFormulario();
@@ -132,9 +132,9 @@ export default function Cartao() {
       await carregarCartoes();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível salvar o cartão.");
+        toast.error(error.response?.data?.mensagem || "Não foi possível salvar o cartão. Tente de novo.");
       } else {
-        toast.error("Ocorreu um erro ao salvar o cartão.");
+        toast.error("Não foi possível salvar o cartão. Tente de novo.");
       }
     } finally {
       setSalvando(false);
@@ -144,7 +144,7 @@ export default function Cartao() {
   async function confirmarExclusao(cartao: CartaoResponse) {
     try {
       await deletarCartao(cartao.id);
-      toast.success("Cartão excluído com sucesso!");
+      toast.success("Cartão excluído.");
 
       const novaLista = cartoes.filter((outro) => outro.id !== cartao.id);
 
@@ -157,9 +157,9 @@ export default function Cartao() {
       }
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível excluir o cartão.");
+        toast.error(error.response?.data?.mensagem || "Não foi possível excluir o cartão. Tente de novo.");
       } else {
-        toast.error("Ocorreu um erro ao excluir o cartão.");
+        toast.error("Não foi possível excluir o cartão. Tente de novo.");
       }
     }
   }
@@ -368,8 +368,12 @@ export default function Cartao() {
                     onChange={(event) => setDiaFechamento(event.target.value)}
                     required
                     placeholder="Ex.: 20"
+                    aria-describedby="ajuda-fechamento"
                     className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                   />
+                  <p id="ajuda-fechamento" className="mt-1 text-xs text-texto-suave">
+                    O dia em que a fatura fecha. Está na fatura ou no app do banco.
+                  </p>
                 </div>
 
                 <div>
@@ -385,8 +389,12 @@ export default function Cartao() {
                     onChange={(event) => setDiaVencimento(event.target.value)}
                     required
                     placeholder="Ex.: 27"
+                    aria-describedby="ajuda-vencimento"
                     className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
                   />
+                  <p id="ajuda-vencimento" className="mt-1 text-xs text-texto-suave">
+                    O último dia para pagar a fatura.
+                  </p>
                 </div>
               </div>
 
@@ -415,7 +423,7 @@ export default function Cartao() {
 
       {cartaoExcluindo && (
         <ModalExcluir titulo={`Excluir o cartão "${cartaoExcluindo.nome}"?`} onFechar={() => setCartaoExcluindo(null)} onConfirmar={() => void confirmarExclusao(cartaoExcluindo)}>
-          Só o cartão será apagado. Um cartão com lançamentos não pode ser excluído.
+          Só dá para excluir um cartão que não tem nenhuma compra.
         </ModalExcluir>
       )}
     </Fragment>

@@ -15,7 +15,7 @@ describe("gerarExcel", () => {
   it("no mês, grava as duas abas com datas e valores numéricos", async () => {
     const { nomes, resumo, lancamentos } = await abrir("2026-12");
 
-    expect(nomes).toEqual(["Resumo", "Lançamentos"]);
+    expect(nomes).toEqual(["Resumo", "Transações"]);
     expect(resumo).toContainEqual(["Dezembro de 2026", 6200, 560.45, 500, 5139.55]);
     expect(resumo).toContainEqual(["Eletrônicos", 350]);
     expect(lancamentos[0]).toEqual(["Data", "Descrição", "Tipo", "Categoria", "Cartão", "Valor"]);

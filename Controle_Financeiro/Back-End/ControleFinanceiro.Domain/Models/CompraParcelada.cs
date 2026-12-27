@@ -91,7 +91,7 @@ namespace ControleFinanceiro.Domain.Models
             if (cartao.UsuarioId != UsuarioId)
             {
                 throw new OperacaoInvalidaException(
-                    "O cartão informado não pertence ao usuário.");
+                    "Este cartão não existe mais. Atualize a página.");
             }
 
             // Categorias globais (UsuarioId == null) são permitidas.
@@ -100,7 +100,7 @@ namespace ControleFinanceiro.Domain.Models
                 categoria.UsuarioId.Value != UsuarioId)
             {
                 throw new OperacaoInvalidaException(
-                    "A categoria informada não pertence ao usuário.");
+                    "Esta categoria não existe mais. Atualize a página.");
             }
 
             Descricao = descricao.Trim();
@@ -162,7 +162,7 @@ namespace ControleFinanceiro.Domain.Models
                 cartao is not null &&
                 usuario is not null &&
                 cartao.UsuarioId != usuario.Id,
-                "O cartão informado não pertence ao usuário.");
+                "Este cartão não existe mais. Atualize a página.");
 
             // Aceita categorias globais ou pertencentes ao usuário.
             // Rejeita categorias privadas de outros usuários.
@@ -171,7 +171,7 @@ namespace ControleFinanceiro.Domain.Models
                 usuario is not null &&
                 categoria.UsuarioId.HasValue &&
                 categoria.UsuarioId.Value != usuario.Id,
-                "A categoria informada não pertence ao usuário.");
+                "Esta categoria não existe mais. Atualize a página.");
 
             Descricao = descricao;
             ValorTotal = valorTotal;

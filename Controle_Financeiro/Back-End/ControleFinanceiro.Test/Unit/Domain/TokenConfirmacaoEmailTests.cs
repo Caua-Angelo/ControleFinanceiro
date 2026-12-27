@@ -41,7 +41,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             var act = () => token.MarcarComoUsado(Criado.AddMinutes(6));
 
-            act.Should().Throw<DomainExceptionValidation>().WithMessage("Link inválido, expirado ou já usado.");
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("Este link não vale mais: ele venceu ou já foi usado.");
         }
 
         [Fact]

@@ -54,7 +54,7 @@ describe("RedefinirSenhaPage", () => {
 
     await preencher("senhaNova123", "senhaNova124");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("As senhas não conferem.");
+    expect(screen.getByRole("alert")).toHaveTextContent("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
     expect(redefinir).not.toHaveBeenCalled();
   });
 
@@ -70,7 +70,7 @@ describe("RedefinirSenhaPage", () => {
   it("sem token mostra link inválido e leva para pedir um novo", async () => {
     renderizar("");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Link inválido ou expirado. Peça um novo.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Este link não vale mais: ele venceu ou já foi usado. Peça um novo.");
     expect(screen.queryByLabelText("Nova senha")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Pedir um novo link" }));
@@ -93,7 +93,7 @@ describe("RedefinirSenhaPage", () => {
   it("link expirado mostra a mensagem da API e o botão de pedir outro", async () => {
     redefinir.mockRejectedValue(
       new AxiosError("400", "ERR_BAD_REQUEST", undefined, null, {
-        data: { mensagem: "Link inválido ou expirado. Peça um novo." },
+        data: { mensagem: "Este link não vale mais: ele venceu ou já foi usado. Peça um novo." },
         status: 400,
         statusText: "",
         headers: new AxiosHeaders(),
@@ -104,7 +104,7 @@ describe("RedefinirSenhaPage", () => {
 
     await preencher("senhaNova123", "senhaNova123");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Link inválido ou expirado. Peça um novo.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Este link não vale mais: ele venceu ou já foi usado. Peça um novo.");
     expect(screen.getByRole("button", { name: "Pedir um novo link" })).toBeInTheDocument();
   });
 

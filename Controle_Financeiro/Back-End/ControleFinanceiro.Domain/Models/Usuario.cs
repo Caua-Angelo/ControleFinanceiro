@@ -90,13 +90,13 @@ namespace ControleFinanceiro.Domain.Models
             nome = nome?.Trim() ?? string.Empty;
 
             DomainExceptionValidation.When(string.IsNullOrEmpty(nome),
-                "O nome do usuário precisa ser preenchido.");
+                "Informe o seu nome.");
 
             DomainExceptionValidation.When(nome.Length < 3 || nome.Length > 60,
-                "O nome do usuário deve ter entre 3 e 60 caracteres.");
+                "O nome precisa ter de 3 a 60 letras.");
 
             DomainExceptionValidation.When(!Regex.IsMatch(nome, @"^[\p{L}\s'-]+$"),
-                "O nome do usuário contém caracteres inválidos.");
+                "No nome, use só letras, espaço, hífen e apóstrofo.");
 
             DomainExceptionValidation.When(dataNascimento >= DateOnly.FromDateTime(DateTime.Today),
                 "A data de nascimento não pode ser uma data futura.");

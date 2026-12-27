@@ -34,7 +34,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             catch (DbUpdateException ex)
             {
                 // Outra gravação ao mesmo tempo já criou, tirou o limite ou excluiu a categoria.
-                throw new OperacaoInvalidaException("Os limites acabaram de mudar. Atualize a página e tente de novo.", ex);
+                throw new OperacaoInvalidaException("Os limites mudaram em outra aba ou aparelho. Atualize a página e tente de novo.", ex);
             }
         }
     }

@@ -9,7 +9,7 @@ import { horaDosDados } from "../Services/respostasRecentes";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
-import { lerValor } from "../Utils/lerValor";
+import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { contaAberta } from "../Utils/token";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
@@ -93,7 +93,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
       >
         {falhou ? (
           <p className="text-sm text-texto-suave">
-            {estado === "falhou" ? "Não foi possível carregar as metas." : "Não foi possível calcular as metas, porque faltam lançamentos."} Atualize a página
+            {estado === "falhou" ? "Não foi possível carregar as metas." : "Não foi possível calcular as metas, porque faltam transações."} Atualize a página
             para tentar de novo.
           </p>
         ) : (
@@ -137,8 +137,8 @@ function Sobra({ mesPassado, mesAtual }: SobraDoCard) {
         </p>
       )}
       <p>
-        <span className="capitalize">{nomeDoMes(0)}</span> até agora: <strong className="text-texto">{formatarValor(mesAtual)}</strong>,{" "}
-        {mesAtual < 0 ? "desconta" : "entra"} quando o mês fechar
+        {mesAtual < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(0)} até agora: <strong className="text-texto">{formatarValor(Math.abs(mesAtual))}</strong>.{" "}
+        {mesAtual < 0 ? "Sai" : "Entra"} {mesAtual < 0 ? "das" : "nas"} metas quando o mês acabar.
       </p>
     </div>
   );
@@ -198,7 +198,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
           <p className={concluida ? "font-semibold text-receita" : prazoVencido ? "font-semibold text-aviso" : ""}>{situacao}</p>
           {!oculto && meta.previsto !== 0 && (
             <p className={`font-semibold ${meta.previsto > 0 ? "text-receita" : "text-despesa"}`}>
-              {meta.previsto > 0 ? "+" : "−"} {formatarValor(Math.abs(meta.previsto))} previstos em {nomeDoMes(0)}
+              {meta.previsto > 0 ? "+" : "−"} {formatarValor(Math.abs(meta.previsto))} se {nomeDoMes(0)} terminar assim
             </p>
           )}
         </div>
@@ -246,13 +246,13 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
       return;
     }
     if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
+      toast.error(VALOR_INVALIDO);
       return;
     }
     const semGuardado = /^[0.,\s]*$/.test(guardado);
     const guardadoNumerico = semGuardado ? 0 : lerValor(guardado);
     if (guardadoNumerico === null) {
-      toast.error("Informe um valor já guardado válido.");
+      toast.error(VALOR_INVALIDO);
       return;
     }
 
@@ -266,11 +266,11 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
     try {
       setSalvando(true);
       await (meta ? alterarMeta(meta.id, dados) : criarMeta(dados));
-      toast.success(meta ? "Meta atualizada com sucesso!" : "Meta criada com sucesso!");
+      toast.success(meta ? "Meta salva." : "Meta criada.");
       onMudou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Erro ao salvar a meta."));
+      toast.error(mensagemErroApi(error, "Não foi possível salvar a meta. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -283,7 +283,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
       onMudou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Erro ao excluir a meta."));
+      toast.error(mensagemErroApi(error, "Não foi possível excluir a meta. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -332,7 +332,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
         </div>
         <div>
           <label htmlFor="meta-guardado" className={CLASSE_ROTULO}>
-            Já guardado antes (opcional)
+            Quanto você já tem guardado (opcional)
           </label>
           <input
             id="meta-guardado"
@@ -346,7 +346,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
         {ordens.length > 0 && (
           <div>
             <label htmlFor="meta-ordem" className={CLASSE_ROTULO}>
-              Ordem para encher
+              Qual meta recebe a sobra primeiro
             </label>
             <select id="meta-ordem" className={CLASSE_CAMPO} value={lugar} onChange={(e) => setLugar(Number(e.target.value))}>
               {ordens.map((ordem, indice) => (
@@ -358,7 +358,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           </div>
         )}
         <p className="text-xs text-texto-suave">
-          Você não precisa lançar nada aqui: o que sobrar em cada mês entra na meta quando ele fechar. Um mês no vermelho desconta.
+          Você não precisa adicionar nada aqui: o que sobrar em cada mês entra na meta quando ele fechar. Se faltar dinheiro no mês, o valor sai da meta.
         </p>
       </div>
       <div className="mt-6 flex items-center justify-between gap-3">

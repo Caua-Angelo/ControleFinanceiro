@@ -95,11 +95,11 @@ describe("Transações: layout dos cards", () => {
     renderizar();
 
     expect(await screen.findByRole("heading", { level: 2, name: "Transações" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: "Adicionar transação" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Nova transação" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
-    expect(within(modal).getByRole("heading", { level: 2, name: "Adicionar transação" })).toBeInTheDocument();
+    expect(within(modal).getByRole("heading", { level: 2, name: "Nova transação" })).toBeInTheDocument();
   });
 
   it("diferencia o formulário (faixa roxa no topo) da lista, os dois com selo de ícone", async () => {
@@ -107,7 +107,7 @@ describe("Transações: layout dos cards", () => {
 
     const lista = (await screen.findByRole("heading", { level: 2, name: "Transações" })).closest("section");
     await userEvent.click(screen.getByRole("button", { name: "+ Nova transação" }));
-    const adicionar = screen.getByRole("heading", { level: 2, name: "Adicionar transação" }).closest("section");
+    const adicionar = screen.getByRole("heading", { level: 2, name: "Nova transação" }).closest("section");
     expect(adicionar).toHaveAttribute("data-variante", "formulario");
     expect(lista).toHaveAttribute("data-variante", "clara");
     expect(within(adicionar as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();

@@ -9,8 +9,8 @@ import { ItensQueAcendem } from "./ItensQueAcendem";
 /** O que cada passo preenche no Octapod e o nome do botão que o faz. */
 const EXEMPLOS = {
   cartao: { icone: <IconeFatura />, acao: "Cadastrar cartão", parte: "Fatura do mês", Exemplo: ExemploFatura },
-  extrato: { icone: <IconeCalendario />, acao: "Importar extrato", parte: "Calendário de lançamentos", Exemplo: ExemploCalendario },
-  transacao: { icone: <IconeMais />, acao: "Lançar transação", parte: "Resumo do mês", Exemplo: ExemploTotais },
+  extrato: { icone: <IconeCalendario />, acao: "Importar extrato", parte: "Calendário de transações", Exemplo: ExemploCalendario },
+  transacao: { icone: <IconeMais />, acao: "Adicionar transação", parte: "Resumo do mês", Exemplo: ExemploTotais },
   limites: { icone: <IconeAlvo />, acao: "Definir limites", parte: "Limites de gasto", Exemplo: ExemploLimites },
 };
 
@@ -33,7 +33,7 @@ export function PrimeirosPassos({ passos, onDispensar }: { passos: Passo[]; onDi
     <CardSecao
       titulo="Primeiros passos"
       icone={<IconeMais />}
-      descricao="Comece por onde preferir. Este card some depois do primeiro lançamento."
+      descricao="Comece por onde preferir. Este card some depois da primeira transação."
       acoes={
         <button
           type="button"

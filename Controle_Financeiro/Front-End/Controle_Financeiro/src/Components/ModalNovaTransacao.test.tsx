@@ -44,7 +44,7 @@ async function abrir() {
 async function preencherReceita(user: ReturnType<typeof userEvent.setup>) {
   const dentro = within(modal()!);
   await user.type(dentro.getByLabelText("Descrição"), "Freela");
-  await user.type(dentro.getByLabelText("Valor total"), "1500,50");
+  await user.type(dentro.getByLabelText("Valor"), "1500,50");
   await user.clear(dentro.getByLabelText(/Data/));
   await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
   await user.selectOptions(dentro.getByLabelText("Tipo"), "receita");
@@ -94,7 +94,7 @@ describe("ModalNovaTransacao", () => {
   it("cadastra uma transação, fecha, avisa e reabre com o formulário limpo", async () => {
     const user = await abrir();
     await preencherReceita(user);
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
     expect(criarTransacao).toHaveBeenCalledWith({
@@ -109,7 +109,7 @@ describe("ModalNovaTransacao", () => {
 
     await user.click(screen.getByRole("button", { name: "Abrir" }));
     expect(screen.getByLabelText("Descrição")).toHaveValue("");
-    expect(screen.getByLabelText("Valor total")).toHaveValue("");
+    expect(screen.getByLabelText("Valor")).toHaveValue("");
   });
 
   it.each([
@@ -119,9 +119,9 @@ describe("ModalNovaTransacao", () => {
   ])("lê o valor %s como %d", async (digitado, valor) => {
     const user = await abrir();
     await preencherReceita(user);
-    await user.clear(screen.getByLabelText("Valor total"));
-    await user.type(screen.getByLabelText("Valor total"), digitado);
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.clear(screen.getByLabelText("Valor"));
+    await user.type(screen.getByLabelText("Valor"), digitado);
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ valor })));
   });
@@ -130,11 +130,11 @@ describe("ModalNovaTransacao", () => {
     const erro = vi.spyOn(toast, "error");
     const user = await abrir();
     await preencherReceita(user);
-    await user.clear(screen.getByLabelText("Valor total"));
-    await user.type(screen.getByLabelText("Valor total"), "12.00.0");
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.clear(screen.getByLabelText("Valor"));
+    await user.type(screen.getByLabelText("Valor"), "12.00.0");
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
-    expect(erro).toHaveBeenLastCalledWith("Informe um valor válido.");
+    expect(erro).toHaveBeenLastCalledWith("Escreva o valor assim: 1.200,00");
     expect(criarTransacao).not.toHaveBeenCalled();
   });
 
@@ -142,7 +142,7 @@ describe("ModalNovaTransacao", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor total"), "3.200");
+    await user.type(dentro.getByLabelText("Valor"), "3.200");
     await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
@@ -152,7 +152,7 @@ describe("ModalNovaTransacao", () => {
     await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");
     await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
     expect(dentro.getByText(/^R\$\s400,00$/)).toBeInTheDocument();
-    await user.click(dentro.getByRole("button", { name: "Criar Compra Parcelada" }));
+    await user.click(dentro.getByRole("button", { name: "Salvar compra parcelada" }));
 
     await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
     expect(criarCompraParcelada).toHaveBeenCalledWith({
@@ -179,7 +179,7 @@ describe("ModalNovaTransacao", () => {
   it("fecha pelo X sem cadastrar e mantém o que foi digitado ao reabrir", async () => {
     const user = await abrir();
     await user.type(screen.getByLabelText("Descrição"), "Rascunho");
-    await user.click(screen.getByRole("button", { name: "Fechar cadastro" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(modal()).not.toBeInTheDocument();
     expect(criarTransacao).not.toHaveBeenCalled();
 
@@ -192,9 +192,9 @@ describe("ModalNovaTransacao", () => {
     vi.mocked(criarTransacao).mockRejectedValue(new Error("falhou"));
     const user = await abrir();
     await preencherReceita(user);
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Criar Transação" })).toBeEnabled());
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Salvar transação" })).toBeEnabled());
     expect(criarTransacao).toHaveBeenCalled();
     expect(modal()).toBeInTheDocument();
     expect(screen.getByLabelText("Descrição")).toHaveValue("Freela");
@@ -214,13 +214,13 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
   it("cria a recorrência e avisa antes quantos meses serão lançados", async () => {
     const user = await abrir();
     await preencherReceita(user);
-    expect(screen.queryByLabelText("Até (opcional)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Repetir até (opcional)")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("switch", { name: "Repetir todo mês" }));
-    expect(screen.getByText("Entra sozinha todo dia 20. As 2 de 20/11/2026 a 20/12/2026 são lançadas agora.")).toBeInTheDocument();
+    expect(screen.getByText("Entra sozinha todo dia 20. As 2 que já passaram, de 20/11/2026 a 20/12/2026, entram agora.")).toBeInTheDocument();
     expect(screen.getByLabelText("Valor por mês")).toHaveValue("1500,50");
-    await user.selectOptions(screen.getByLabelText("Até (opcional)"), "dezembro de 2027");
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.selectOptions(screen.getByLabelText("Repetir até (opcional)"), "dezembro de 2027");
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
     expect(criarRecorrencia).toHaveBeenCalledWith({
@@ -243,7 +243,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Streaming");
-    await user.type(dentro.getByLabelText("Valor total"), "39,90");
+    await user.type(dentro.getByLabelText("Valor"), "39,90");
     await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2027-01-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
@@ -253,7 +253,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
     await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
     expect(dentro.getByText("Entra sozinha todo dia 20, a partir de 20/01/2027.")).toBeInTheDocument();
-    await user.click(dentro.getByRole("button", { name: "Criar Transação" }));
+    await user.click(dentro.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(criarRecorrencia).toHaveBeenCalledWith(expect.objectContaining({ cartaoId: 10, data: "2027-01-20", mesFinal: null })));
   });
@@ -262,7 +262,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor total"), "3.200");
+    await user.type(dentro.getByLabelText("Valor"), "3.200");
     await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
@@ -274,7 +274,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     await user.selectOptions(dentro.getByLabelText("Parcelas"), "8");
 
     expect(dentro.queryByRole("switch", { name: "Repetir todo mês" })).not.toBeInTheDocument();
-    await user.click(dentro.getByRole("button", { name: "Criar Compra Parcelada" }));
+    await user.click(dentro.getByRole("button", { name: "Salvar compra parcelada" }));
 
     await vi.waitFor(() => expect(criarCompraParcelada).toHaveBeenCalled());
     expect(criarRecorrencia).not.toHaveBeenCalled();
@@ -289,7 +289,7 @@ describe("ModalNovaTransacao: limites da API", () => {
     vi.mocked(criarTransacao).mockRejectedValue(erroDaApi(409, limite));
     const user = await abrir();
     await preencherReceita(user);
-    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(limite));
     expect(modal()).toBeInTheDocument();
@@ -332,7 +332,7 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
     const user = await abrir();
     await preencherReceita(user);
 
-    await user.type(screen.getByLabelText("Valor total"), "{Enter}{Enter}");
+    await user.type(screen.getByLabelText("Valor"), "{Enter}{Enter}");
     expect(criarTransacao).toHaveBeenCalledTimes(1);
   });
 
@@ -340,21 +340,21 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
     const erro = vi.spyOn(toast, "error");
     const user = await abrir();
     await user.type(screen.getByLabelText("Descrição"), "Freela{Enter}");
-    expect(erro).toHaveBeenCalledWith("Preencha todos os campos obrigatórios.");
+    expect(erro).toHaveBeenCalledWith("Falta preencher: valor e tipo.");
     expect(criarTransacao).not.toHaveBeenCalled();
   });
 
   it("aceita uma compra em 48 parcelas, e oferece até 60", async () => {
     const user = await abrir();
     await user.type(screen.getByLabelText("Descrição"), "Moto");
-    await user.type(screen.getByLabelText("Valor total"), "4800");
+    await user.type(screen.getByLabelText("Valor"), "4800");
     await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
     await user.click(screen.getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(screen.getByLabelText(/Cartão/, { selector: "select" }), "10");
     expect(screen.getByRole("option", { name: "60x" })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(/Parcelas/), "48");
     await user.selectOptions(screen.getByLabelText(/Categoria/), "2");
-    await user.click(screen.getByRole("button", { name: "Criar Compra Parcelada" }));
+    await user.click(screen.getByRole("button", { name: "Salvar compra parcelada" }));
 
     expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ quantidadeParcelas: 48 }));
   });

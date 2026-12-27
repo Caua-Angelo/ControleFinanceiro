@@ -15,9 +15,9 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Dia a dia**
 
-- Visão geral do mês, com totais, calendário de lançamentos, evolução, gastos por categoria e limites.
+- Visão geral do mês, com totais, calendário de transações, evolução, gastos por categoria e limites.
 - Cadastro de receitas, despesas e investimentos em 33 categorias prontas.
-- Lançamentos que se repetem todo mês, como salário e aluguel, criados sozinhos.
+- Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
 
@@ -31,9 +31,9 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Limites de gasto em reais ou em % da receita, no total e por categoria.
 - Metas de economia que avançam com a sobra de cada mês.
 - Aba Análise, com médias, hábitos de gasto, e o que mudou no último mês.
-- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma projeção de dividendos em que você escolhe o tempo, as taxas e o reinvestimento.
+- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação de proventos em que você escolhe o tempo, as taxas e o reinvestimento.
 - Resumo anual para ajudar na declaração do imposto de renda.
-- Exportação dos lançamentos em Excel ou PDF.
+- Baixar as transações em Excel ou PDF.
 
 **Conta e uso**
 
@@ -54,7 +54,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 lançamentos recorrentes, 30 cartões e 20 metas.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões e 20 metas.
 
 As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
 
@@ -115,7 +115,7 @@ Controle_Financeiro/
 
 ## 🔌 API
 
-A API cuida das contas e do login, das transações, dos lançamentos recorrentes, dos cartões, das compras parceladas, dos limites e das metas. Os dados financeiros exigem login, e cada conta só acessa os próprios. As rotas estão no Swagger, que só abre em ambiente de desenvolvimento.
+A API cuida das contas e do login, das transações, das transações que se repetem, dos cartões, das compras parceladas, dos limites e das metas. Os dados financeiros exigem login, e cada conta só acessa os próprios. As rotas estão no Swagger, que só abre em ambiente de desenvolvimento.
 
 ## ▶️ Executar localmente
 

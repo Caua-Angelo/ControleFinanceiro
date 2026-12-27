@@ -56,12 +56,12 @@ export function EsqueciSenhaPage() {
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div>
               <label htmlFor="email-recuperacao" className="block text-sm text-texto mb-1">
-                Email
+                E-mail
               </label>
               <input
                 id="email-recuperacao"
                 type="email"
-                placeholder="Email"
+                placeholder="E-mail"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"

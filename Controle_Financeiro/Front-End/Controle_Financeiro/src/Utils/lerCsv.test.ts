@@ -42,8 +42,8 @@ describe("lerCsv", () => {
   });
 
   it("sem as colunas conhecidas, explica e sugere o OFX", () => {
-    expect(() => lerCsv("quando;quanto\n01/12/2026;10,00\n")).toThrow(/Não reconheci as colunas.*OFX/);
-    expect(() => lerCsv("%PDF-1.7 qualquer coisa")).toThrow(/Não reconheci as colunas/);
+    expect(() => lerCsv("quando;quanto\n01/12/2026;10,00\n")).toThrow(/Não encontramos a data, a descrição e o valor.*OFX/);
+    expect(() => lerCsv("%PDF-1.7 qualquer coisa")).toThrow(/Não encontramos a data, a descrição e o valor/);
   });
 });
 

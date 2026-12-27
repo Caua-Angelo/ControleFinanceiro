@@ -39,7 +39,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   let aviso: string | null = null;
   if (carregando || estadoDasCategorias === "carregando") aviso = "Carregando...";
   else if (estadoDasCategorias === "falhou") aviso = "Não foi possível carregar as categorias.";
-  else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto lançado." : "Nenhum gasto neste mês.";
+  else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda." : "Nenhum gasto neste mês.";
 
   return (
     <section data-testid="gastos-por-categoria" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">

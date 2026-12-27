@@ -83,7 +83,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             })
             {
                 // Dois cadastros iguais no mesmo instante passam pela conferência; quem recusa o segundo é o banco.
-                throw new OperacaoInvalidaException("E-mail já cadastrado.", ex);
+                throw new OperacaoInvalidaException("Já existe uma conta com este e-mail. Entre nela ou use outro.", ex);
             }
         }
         public async Task<Usuario?> GetByEmailAsync(string email)

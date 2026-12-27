@@ -24,7 +24,7 @@ export function RegisterPage() {
     try {
       await Register(nome, email, senha);
 
-      toast.success("Cadastro realizado com sucesso!");
+      toast.success("Conta criada.");
       try {
         await login(email, senha);
       } catch {
@@ -35,9 +35,9 @@ export function RegisterPage() {
       navigate("/transacao");
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem ?? "Erro ao realizar o cadastro");
+        toast.error(error.response?.data?.mensagem ?? "Não foi possível criar a conta. Tente de novo.");
       } else {
-        toast.error("Erro ao realizar o cadastro");
+        toast.error("Não foi possível criar a conta. Tente de novo.");
       }
     } finally {
       setIsLoading(false);
@@ -49,8 +49,8 @@ export function RegisterPage() {
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Registrar-se</h1>
-          <p className="text-texto-suave text-sm">Crie sua conta para continuar</p>
+          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Criar conta</h1>
+          <p className="text-texto-suave text-sm">Crie sua conta para começar a organizar o seu dinheiro</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -74,13 +74,13 @@ export function RegisterPage() {
           {/* Email */}
           <div>
             <label htmlFor="email" className="block text-sm text-texto mb-1">
-              Email
+              E-mail
             </label>
             <input
               id="email"
               type="email"
               autoComplete="username"
-              placeholder="Email"
+              placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
@@ -112,11 +112,11 @@ export function RegisterPage() {
               className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isLoading}
             >
-              {isLoading ? "Registrando..." : "Registrar"}
+              {isLoading ? "Criando..." : "Criar conta"}
             </button>
           </div>
           <p className="text-center text-sm text-texto-suave mt-4">
-            Já possui uma conta?{" "}
+            Já tem uma conta?{" "}
             <button type="button" onClick={() => navigate("/login")} className="alvo-toque font-semibold text-tinta hover:underline">
               Entrar
             </button>

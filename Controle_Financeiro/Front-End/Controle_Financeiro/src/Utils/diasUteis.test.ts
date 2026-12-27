@@ -39,11 +39,11 @@ describe("próximo dia útil", () => {
 describe("textos", () => {
   it("explica por que o pagamento mudou de dia", () => {
     expect(motivoDoAdiamento("2026-12-10")).toBeNull();
-    expect(motivoDoAdiamento("2027-01-10")).toBe("Vencimento dia 10, domingo.");
-    expect(motivoDoAdiamento("2026-10-10")).toBe("Vencimento dia 10, sábado. Dia 12 é feriado.");
-    expect(motivoDoAdiamento("2027-02-06")).toBe("Vencimento dia 6, sábado. Dias 8 e 9 são feriados.");
-    expect(motivoDoAdiamento("2026-12-25")).toBe("Vencimento dia 25, feriado (Natal).");
-    expect(motivoDoAdiamento("2027-01-31")).toBe("Vencimento dia 31/01, domingo.");
+    expect(motivoDoAdiamento("2027-01-10")).toBe("Vence no dia 10, um domingo. Por isso dá para pagar no próximo dia útil.");
+    expect(motivoDoAdiamento("2026-10-10")).toBe("Vence no dia 10, um sábado, e o dia 12 é feriado. Por isso dá para pagar no próximo dia útil.");
+    expect(motivoDoAdiamento("2027-02-06")).toBe("Vence no dia 6, um sábado, e os dias 8 e 9 são feriados. Por isso dá para pagar no próximo dia útil.");
+    expect(motivoDoAdiamento("2026-12-25")).toBe("Vence no dia 25, feriado (Natal). Por isso dá para pagar no próximo dia útil.");
+    expect(motivoDoAdiamento("2027-01-31")).toBe("Vence no dia 31/01, um domingo. Por isso dá para pagar no próximo dia útil.");
   });
 
   it("escreve a data com o dia da semana", () => {

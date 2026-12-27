@@ -92,7 +92,7 @@ public class TrocaEmailControllerTests : IClassFixture<ConfirmacaoEmailFactory>
 
         await RecusadoAsync(await PedirAsync(client, "livre@troca.test", "errada123"), HttpStatusCode.BadRequest, "Senha incorreta.");
         await RecusadoAsync(await PedirAsync(client, "livre@troca.test", ""), HttpStatusCode.BadRequest, "Senha incorreta.");
-        await RecusadoAsync(await PedirAsync(client, "OCUPADO@troca.test"), HttpStatusCode.Conflict, "E-mail já cadastrado.");
+        await RecusadoAsync(await PedirAsync(client, "OCUPADO@troca.test"), HttpStatusCode.Conflict, "Já existe uma conta com este e-mail. Entre nela ou use outro.");
         await RecusadoAsync(await PedirAsync(client, "Recusas@troca.test"), HttpStatusCode.BadRequest, ConfirmacaoEmailOpcoes.MensagemMesmoEmail);
         await RecusadoAsync(await PedirAsync(client, "sem-arroba"), HttpStatusCode.BadRequest, ConfirmacaoEmailOpcoes.MensagemEmailInvalido);
         await RecusadoAsync(await PedirAsync(client, new string('a', 250) + "@troca.test"), HttpStatusCode.BadRequest, ConfirmacaoEmailOpcoes.MensagemEmailInvalido);
@@ -111,7 +111,7 @@ public class TrocaEmailControllerTests : IClassFixture<ConfirmacaoEmailFactory>
         var token = await _factory.EsperarTokenAsync(disputado, 0);
         await CriarContaAsync(disputado);
 
-        await RecusadoAsync(await ConfirmarAsync(token, "10.4.0.5"), HttpStatusCode.Conflict, "E-mail já cadastrado.");
+        await RecusadoAsync(await ConfirmarAsync(token, "10.4.0.5"), HttpStatusCode.Conflict, "Já existe uma conta com este e-mail. Entre nela ou use outro.");
 
         (await LoginAsync(email, "10.4.0.5")).Should().Be(HttpStatusCode.OK);
     }

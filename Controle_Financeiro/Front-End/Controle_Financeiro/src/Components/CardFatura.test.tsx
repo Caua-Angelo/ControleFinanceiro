@@ -154,13 +154,13 @@ describe("CardFatura", () => {
   it("mostra o dia adiado e o motivo quando o vencimento cai no fim de semana", () => {
     renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 });
 
-    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("Pagar até seg, 14/12Vencimento dia 12, sábado.");
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("Pagar até seg, 14/12Vence no dia 12, um sábado. Por isso dá para pagar no próximo dia útil.");
   });
 
   it.each([
     ["na véspera", "2026-12-16", "Pagar até qui, 17/12"],
     ["no próprio dia", "2026-12-17", "Pagar até qui, 17/12"],
-    ["no dia seguinte", "2026-12-18", "O prazo foi até qui, 17/12"],
+    ["no dia seguinte", "2026-12-18", "O prazo para pagar foi até qui, 17/12"],
   ])("%s do pagamento mostra o texto certo", (_quando, hoje, texto) => {
     renderizar([MERCADO], NUBANK, hoje);
 
@@ -170,7 +170,7 @@ describe("CardFatura", () => {
   it("no pagamento adiado, o prazo só passa depois do dia útil e o motivo continua", () => {
     renderizar([MERCADO], { ...NUBANK, diaVencimento: 12 }, "2026-12-15");
 
-    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("O prazo foi até seg, 14/12Vencimento dia 12, sábado.");
+    expect(screen.getByTestId("pagamento-fatura").textContent).toBe("O prazo para pagar foi até seg, 14/12Vence no dia 12, um sábado. Por isso dá para pagar no próximo dia útil.");
   });
 });
 

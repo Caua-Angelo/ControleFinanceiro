@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ControleFinanceiro.Application.DTO.Cartao;
+using ControleFinanceiro.Application.DTO.CompraParcelada;
+using ControleFinanceiro.Application.DTO.Transacao;
+using ControleFinanceiro.Domain.Enums;
 using ControleFinanceiro.Domain.Models;
 using ControleFinanceiro.Infraestructure.Data;
 using ControleFinanceiro.Test.Integration.Helpers;
@@ -173,6 +176,44 @@ public class CartaoControllerTests : IClassFixture<CustomWebApplicationFactory>
             $"/api/Cartao/{criado!.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_CartaoComCompra_DeveRetornar409EExplicar(bool parcelada)
+    {
+        var conta = await LimiteUsoHelper.CriarContaAsync(_factory, parcelada ? "203.0.113.151" : "203.0.113.150");
+        var categoria = await LimiteUsoHelper.CriarCategoriaAsync(_factory, "Mercado");
+        var criar = await conta.Client.PostAsJsonAsync("/api/Cartao", CriarCartaoDTO());
+        var cartao = (await criar.Content.ReadFromJsonAsync<CartaoConsultarDTO>())!.Id;
+
+        var compra = parcelada
+            ? await conta.Client.PostAsJsonAsync("/api/CompraParcelada", new CompraParceladaCriarDTO
+            {
+                Descricao = "Notebook",
+                ValorTotal = 300m,
+                QuantidadeParcelas = 3,
+                DataCompra = new DateOnly(2026, 1, 1),
+                CartaoId = cartao,
+                CategoriaId = categoria
+            })
+            : await conta.Client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+            {
+                Descricao = "Feira",
+                Valor = 10m,
+                Tipo = TipoTransacao.Despesa,
+                CategoriaId = categoria,
+                CartaoId = cartao,
+                Data = new DateOnly(2026, 1, 1)
+            });
+        compra.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var response = await conta.Client.DeleteAsync($"/api/Cartao/{cartao}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await LimiteUsoHelper.MensagemAsync(response)).Should().Be("Este cartão tem compras e não pode ser excluído.");
+        (await conta.Client.GetAsync($"/api/Cartao/{cartao}")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
