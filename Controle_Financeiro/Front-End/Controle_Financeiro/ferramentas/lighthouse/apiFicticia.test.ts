@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { dadosFicticios, TOKEN_FICTICIO } from "./apiFicticia";
+import { dadosComMesesApertados, dadosFicticios, TOKEN_FICTICIO } from "./apiFicticia";
 
 const HOJE = new Date(2026, 0, 31);
 const dados = dadosFicticios(HOJE);
@@ -35,6 +35,15 @@ describe("dadosFicticios", () => {
     expect(compra.parcelas[0].paga).toBe(true);
     expect(compra.parcelas.find(({ paga }) => !paga)?.dataVencimento).toBe("2026-01-10T00:00:00");
   });
+});
+
+it("os meses apertados são os 12 fechados antes de hoje, com um sem investimento", () => {
+  const lancamentos = dadosComMesesApertados(HOJE)["/transacoes"] as Lancamento[];
+  const meses = (tipo: number) => lancamentos.filter((lancamento) => lancamento.tipo === tipo).map(({ data }) => data.slice(0, 7));
+
+  expect(meses(2)).toHaveLength(12);
+  expect([meses(2)[0], meses(2)[11]]).toEqual(["2025-01", "2025-12"]);
+  expect(meses(3)).not.toContain("2025-10");
 });
 
 it("o login fictício não tem assinatura", () => {

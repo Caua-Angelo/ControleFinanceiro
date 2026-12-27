@@ -103,6 +103,10 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(["barra-tinta", ...fatias.filter((cor) => cor !== "fatia-azul-clara")] as NomeCor[])("ícone de categoria sobre %s (3:1)", (cor) => {
+    expect(contraste(paleta.superficie, paleta[cor])).toBeGreaterThanOrEqual(3);
+  });
+
   it("as curvas da Análise e as letras brancas aparecem no painel escuro", () => {
     for (const cor of ["despesa-clara", "investimento-claro"] as const) expect(contraste(paleta[cor], paleta.abismo), cor).toBeGreaterThanOrEqual(3);
     expect(contraste(cores.branco, paleta.abismo)).toBeGreaterThanOrEqual(4.5);

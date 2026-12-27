@@ -1,12 +1,14 @@
-// npm run lighthouse: monta o site, mede as telas com o Lighthouse e sai com erro se uma nota ficar abaixo do mínimo.
+// npm run lighthouse: monta o site, procura números sobrepostos no gráfico da Análise e mede as telas com o Lighthouse.
+// Sai com erro se houver sobreposição ou se uma nota ficar abaixo do mínimo.
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { dadosFicticios } from "./apiFicticia.ts";
+import { dadosComMesesApertados, dadosFicticios } from "./apiFicticia.ts";
 import { CATEGORIAS, conferirNotas, descrever, type Aparelho, type Relatorio } from "./notas.ts";
 import { abrirServidor } from "./servidor.ts";
+import { conferirSobreposicoes } from "./sobreposicao.ts";
 
 const PORTA = 4400;
 const ENDERECO = `http://127.0.0.1:${PORTA}`;
@@ -52,6 +54,13 @@ let reprovado = false;
 
 try {
   await node(["node_modules/vite/bin/vite.js", "build", "--outDir", site, "--logLevel", "error"], { VITE_API_URL: `${ENDERECO}/api` });
+
+  const servidorApertado = await abrirServidor(site, dadosComMesesApertados(new Date()), PORTA);
+  const sobrepostos = await conferirSobreposicoes(ENDERECO + TELAS.Análise);
+  await new Promise((fechado) => servidorApertado.close(fechado));
+  reprovado = sobrepostos.length > 0;
+  console.log(reprovado ? `✗ Números sobrepostos na Análise:\n  ${sobrepostos.join("\n  ")}` : "✓ Gráfico da Análise sem números sobrepostos");
+
   const servidor = await abrirServidor(site, dadosFicticios(new Date()), PORTA);
 
   for (const [tela, caminho] of Object.entries(TELAS)) {

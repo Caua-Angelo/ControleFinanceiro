@@ -4,16 +4,17 @@ import "dayjs/locale/pt-br";
 import { formatarValor } from "../Utils/formatarValor";
 import type { TotaisDoMes } from "../Utils/historicoTotais";
 import { valorSemCentavos } from "../Utils/resumo";
+import { posicionarRotulos } from "../Utils/rotulosDasCurvas";
 
 const SERIES = [
   { nome: "Gastos", campo: "despesas", linha: "stroke-despesa-clara", area: "fill-despesa-clara", ponto: "bg-despesa-clara" },
   { nome: "Investimentos", campo: "investimentos", linha: "stroke-investimento-claro", area: "fill-investimento-claro", ponto: "bg-investimento-claro" },
 ] as const;
 
-/** Altura livre acima do maior valor, para o número dele. */
-const RESPIRO = 1.18;
-/** Pontos mais próximos que isto (em % da altura) teriam os números um sobre o outro. */
-const PERTO = 14;
+/** Em px. É fixa porque o lugar dos números depende dela. */
+const ALTURA = 224;
+/** Altura livre acima do maior valor, para até dois números empilhados. */
+const RESPIRO = 1.3;
 
 const nomeDoMes = (chave: string, formato: string) => dayjs(`${chave}-01`).locale("pt-br").format(formato);
 
@@ -39,6 +40,15 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
     return { ...serie, valores, destaques };
   });
 
+  const numero = (valor: number) => valorSemCentavos(valor).replace("R$", "").trim();
+  // Mês a mês, com as duas séries de cada mês juntas.
+  const rotulos = posicionarRotulos(
+    meses.flatMap((_, mes) =>
+      series.map(({ valores, destaques }) => ({ mes, y: (y(valores[mes]) * ALTURA) / 100, texto: numero(valores[mes]), destaque: destaques.has(mes) })),
+    ),
+    meses.length,
+  );
+
   return (
     <div className="min-w-0">
       <ul className="flex gap-5 text-sm text-white">
@@ -59,7 +69,7 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
       </ul>
 
       <div aria-hidden="true">
-        <div className="relative mt-2 h-52 sm:h-60">
+        <div className="relative mt-2" style={{ height: ALTURA }}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
             {meses.length > 1 &&
               series.map((serie) => (
@@ -73,16 +83,14 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
             {meses.map((mes, i) => (
               <div key={mes.chave} className="group relative min-w-0 flex-1">
                 {series.map((serie, s) => {
-                  const altura = y(serie.valores[i]);
-                  const outra = y(series[1 - s].valores[i]);
-                  const embaixo = Math.abs(altura - outra) < PERTO && (altura > outra || (altura === outra && s === 1));
-                  const visivel = serie.destaques.has(i) ? "" : "opacity-0 transition-opacity group-hover:opacity-100";
+                  const { subir, fixo } = rotulos[i * series.length + s];
+                  const visivel = fixo ? "" : "opacity-0 transition-opacity group-hover:opacity-100";
                   return (
-                    <span key={serie.nome} data-testid={serie.destaques.has(i) ? "ponto-destaque" : "ponto"} className={`absolute left-1/2 ${visivel}`} style={{ top: `${altura}%` }}>
-                      <span className={`absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 ring-abismo ${serie.ponto}`} />
+                    <span key={serie.nome} data-testid={fixo ? "ponto-destaque" : "ponto"} className={`absolute left-1/2 ${visivel}`} style={{ top: `${y(serie.valores[i])}%` }}>
+                      <span data-testid="bolinha" className={`absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 ring-abismo ${serie.ponto}`} />
                       {!oculto && (
-                        <span className={`absolute -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-white ${embaixo ? "top-2" : "bottom-2.5"}`}>
-                          {valorSemCentavos(serie.valores[i]).replace("R$", "").trim()}
+                        <span data-testid="numero" className="contorno-abismo absolute -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-white" style={{ bottom: 10 + subir }}>
+                          {numero(serie.valores[i])}
                         </span>
                       )}
                     </span>
@@ -94,7 +102,7 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
         </div>
         <div className="mt-2 flex">
           {meses.map((mes) => (
-            <span key={mes.chave} className="min-w-0 flex-1 text-center text-[11px] text-white sm:text-xs">
+            <span key={mes.chave} data-testid="mes-da-curva" className="min-w-0 flex-1 text-center text-[11px] text-white sm:text-xs">
               {nomeDoMes(mes.chave, "MMM")}
             </span>
           ))}

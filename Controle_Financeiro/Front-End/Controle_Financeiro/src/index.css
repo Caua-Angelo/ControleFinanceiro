@@ -142,6 +142,15 @@ body {
   }
 }
 
+/* Contorno da cor do painel em volta de um número, para uma linha do gráfico não o atravessar. */
+@utility contorno-abismo {
+  text-shadow:
+    0 0 2px var(--color-abismo),
+    0 0 2px var(--color-abismo),
+    0 0 3px var(--color-abismo),
+    0 0 4px var(--color-abismo);
+}
+
 /* Área de toque de pelo menos 40x40px para botões e links pequenos (celular), sem mudar o desenho deles. */
 @utility alvo-toque {
   position: relative;
