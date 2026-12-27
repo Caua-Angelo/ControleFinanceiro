@@ -273,10 +273,11 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
     [InlineData(TipoTransacao.Receita, FinalidadeCategoria.Receita)]
     [InlineData(TipoTransacao.Despesa, FinalidadeCategoria.Despesa)]
     [InlineData(TipoTransacao.Investimento, FinalidadeCategoria.Investimento)]
-    public async Task Post_DataFutura_DeveRetornar400(
+    public async Task DataFutura_AceitaAoCriarEEditar_ERecusaDepoisDe5Anos(
         TipoTransacao tipo,
         FinalidadeCategoria finalidade)
     {
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
         var email = $"data_futura_{Guid.NewGuid():N}@teste.com";
         var token = await CriarUsuarioEObterTokenAsync(email);
         var categoria = await CriarCategoriaAsync("Categoria valida", finalidade);
@@ -290,10 +291,28 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
             Valor = 100,
             Tipo = tipo,
             CategoriaId = categoria.Id,
-            Data = DateOnly.FromDateTime(DateTime.Today.AddDays(1))
+            Data = hoje.AddMonths(1)
         });
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var criada = (await response.Content.ReadFromJsonAsync<TransacaoConsultarDTO>())!;
+        criada.Data.Should().Be(hoje.AddMonths(1));
+
+        Task<HttpResponseMessage> EditarAsync(DateOnly data) =>
+            _client.PutAsJsonAsync($"/api/transacoes/{criada.Id}", new TransacaoAtualizarDTO
+            {
+                Descricao = "Movimentacao futura",
+                Valor = 100,
+                Tipo = tipo,
+                CategoriaId = categoria.Id,
+                Data = data
+            });
+
+        (await EditarAsync(hoje.AddMonths(2))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var recusada = await EditarAsync(hoje.AddYears(180));
+        recusada.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LimiteUsoHelper.MensagemAsync(recusada)).Should().Be("A data da transação pode ser de até 5 anos à frente.");
     }
 
     [Fact]
@@ -369,8 +388,7 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
     [Fact]
     public async Task Get_ListarTransacoes_NaoRetornaTransacoesDeOutroUsuario()
     {
-        // A data da transação não pode ser futura (regra de domínio); o lançamento "futuro"
-        // de cada conta é uma compra no cartão de hoje, cuja fatura pode cair no mês seguinte.
+        // O lançamento "futuro" de cada conta é uma compra no cartão de hoje, cuja fatura pode cair no mês seguinte.
         var emailA = $"isolamento_a_{Guid.NewGuid():N}@teste.com";
         var emailB = $"isolamento_b_{Guid.NewGuid():N}@teste.com";
         var tokenA = await CriarUsuarioEObterTokenAsync(emailA);

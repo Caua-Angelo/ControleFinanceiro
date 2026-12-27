@@ -72,6 +72,15 @@ describe("CardFatura", () => {
     expect(within(linha("Mercado")).queryByText("Paga")).not.toBeInTheDocument();
   });
 
+  it("marca como prevista só a compra à vista depois de hoje, e a soma no total", () => {
+    const futura = { dataCompra: "2026-12-05T00:00:00" };
+    renderizar([MERCADO, item(4, "Presente", 50, { origem: "avista", ...futura }), item(5, "Sofá", 70, futura)]);
+
+    expect(within(linha("Presente")).getByText("Previsto")).toBeInTheDocument();
+    expect(screen.getAllByText("Previsto")).toHaveLength(1);
+    expect(screen.getByTestId("total-cupom")).toHaveTextContent(/R\$\s400,00/);
+  });
+
   it("cada compra, à vista ou parcela, mostra o ícone da categoria com o nome dela", () => {
     renderizar([MERCADO, NOTEBOOK]);
 

@@ -63,6 +63,24 @@ describe("CalendarioMes", () => {
     expect(doze).toHaveAccessibleName(/^12 de novembro: 4 lançamentos\..*Jantar.*Farmácia/);
   });
 
+  it("marca como previsto, na lista do dia, só o que é depois de hoje, e nada na grade", async () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-10" />);
+
+    expect(screen.queryByText("Previsto")).not.toBeInTheDocument();
+
+    await userEvent.click(dia("2026-11-20"));
+
+    expect(within(screen.getByTestId("lista-do-dia")).getByText("Previsto")).toBeInTheDocument();
+    expect(screen.getAllByText("Previsto")).toHaveLength(1);
+  });
+
+  it("na lista do celular, marca os previstos de cada dia", () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-12" modoLista />);
+
+    const previstos = screen.getAllByText("Previsto").map((etiqueta) => etiqueta.closest("[data-tipo]"));
+    expect(previstos).toEqual([screen.getByText("Tesouro Selic").closest("[data-tipo]")]);
+  });
+
   it("filtra pelos chips", async () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
 

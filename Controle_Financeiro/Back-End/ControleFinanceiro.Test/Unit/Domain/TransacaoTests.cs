@@ -347,21 +347,19 @@ namespace ControleFinanceiro.Test.Unit.Domain
         [InlineData(TipoTransacao.Receita)]
         [InlineData(TipoTransacao.Despesa)]
         [InlineData(TipoTransacao.Investimento)]
-        public void InstanciarTransacao_DataFutura_DeveLancarExcecao(TipoTransacao tipo)
+        public void InstanciarTransacao_DataFutura_AceitaAte5Anos(TipoTransacao tipo)
         {
             var categoria = CategoriaParaTipo(tipo);
-            var dataFutura = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+            var limite = DateOnly.FromDateTime(DateTime.Today).AddYears(5);
 
-            Action act = () => new Transacao(
-                "Movimentacao futura",
-                100,
-                tipo,
-                categoria,
-                _usuarioValido,
-                dataFutura
-            );
+            Transacao Criar(DateOnly data) =>
+                new("Movimentacao futura", 100, tipo, categoria, _usuarioValido, data);
 
-            act.Should().Throw<DomainExceptionValidation>();
+            Criar(limite).Data.Should().Be(limite);
+
+            Action alem = () => Criar(limite.AddDays(1));
+            alem.Should().Throw<DomainExceptionValidation>()
+                .WithMessage("A data da transação pode ser de até 5 anos à frente.");
         }
 
         [Theory]

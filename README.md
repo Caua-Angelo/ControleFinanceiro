@@ -44,7 +44,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Os valores de transações e compras parceladas devem ser maiores que zero.
 - Uma transação é **Receita**, **Despesa** ou **Investimento**, e a categoria precisa ser do mesmo tipo.
 - As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
-- A descrição da transação tem de 3 a 100 caracteres, e a data não pode ser futura.
+- A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
 - Só despesas podem ser lançadas em um cartão.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas.
 - Cada conta só vê e altera os próprios dados.
