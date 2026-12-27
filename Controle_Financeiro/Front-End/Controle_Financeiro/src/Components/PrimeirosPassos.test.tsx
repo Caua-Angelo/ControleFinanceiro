@@ -7,8 +7,10 @@ import { PrimeirosPassos } from "./PrimeirosPassos";
 describe("PrimeirosPassos", () => {
   it("abre cada passo, marca o que já foi feito e espera o que ainda não pode abrir", async () => {
     const onAbrir = vi.fn();
+    const onDispensar = vi.fn();
     render(
       <PrimeirosPassos
+        onDispensar={onDispensar}
         passos={[
           { titulo: "Cadastre um cartão", descricao: "Fatura.", feito: true, onAbrir },
           { titulo: "Importe um extrato", descricao: "Banco.", onAbrir },
@@ -24,5 +26,8 @@ describe("PrimeirosPassos", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^Importe/ }));
     expect(onAbrir).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Dispensar" }));
+    expect(onDispensar).toHaveBeenCalledTimes(1);
   });
 });

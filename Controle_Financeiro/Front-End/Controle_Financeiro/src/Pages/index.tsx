@@ -32,6 +32,7 @@ import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
 import { useLancamentos } from "../Utils/useLancamentos";
 import { mesDeAbertura } from "../Utils/mesDeAbertura";
+import { usePrimeirosPassosDispensados } from "../Utils/primeirosPassos";
 import { useProximaFatura } from "../Utils/proximaFatura";
 import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
@@ -405,7 +406,8 @@ export default function RelatorioFinanceiro() {
   };
 
   // Só com tudo carregado: uma busca que falhou não quer dizer conta vazia.
-  const contaSemLancamentos = telaCompleta === true && transacoes.length === 0 && comprasParceladas.length === 0;
+  const [guiaDispensado, dispensarGuia] = usePrimeirosPassosDispensados();
+  const mostrarGuia = !guiaDispensado && telaCompleta === true && transacoes.length === 0 && comprasParceladas.length === 0;
 
   const { oculto } = useValoresVisiveis();
 
@@ -500,9 +502,10 @@ export default function RelatorioFinanceiro() {
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
         {aba === "visao-geral" && (
           <>
-            {contaSemLancamentos && (
+            {mostrarGuia && (
               <Entrada>
                 <PrimeirosPassos
+                  onDispensar={dispensarGuia}
                   passos={[
                     { titulo: "Cadastre um cartão", descricao: "Para acompanhar a fatura e as compras parceladas.", feito: cartoes.length > 0, onAbrir: () => navigate("/cartao") },
                     { titulo: "Importe um extrato", descricao: "Traga os lançamentos do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
@@ -651,7 +654,7 @@ export default function RelatorioFinanceiro() {
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
         {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
-        {!loading && aba === "visao-geral" && !contaSemLancamentos && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
+        {!loading && aba === "visao-geral" && !mostrarGuia && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>

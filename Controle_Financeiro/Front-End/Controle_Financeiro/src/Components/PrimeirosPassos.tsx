@@ -10,9 +10,22 @@ export interface Passo {
 }
 
 /** Por onde começar numa conta que ainda não tem nenhum lançamento. */
-export function PrimeirosPassos({ passos }: { passos: Passo[] }) {
+export function PrimeirosPassos({ passos, onDispensar }: { passos: Passo[]; onDispensar: () => void }) {
   return (
-    <CardSecao titulo="Primeiros passos" icone={<IconeMais />} descricao="Comece por onde preferir. Este card some depois do primeiro lançamento.">
+    <CardSecao
+      titulo="Primeiros passos"
+      icone={<IconeMais />}
+      descricao="Comece por onde preferir. Este card some depois do primeiro lançamento."
+      acoes={
+        <button
+          type="button"
+          onClick={onDispensar}
+          className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 text-sm font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        >
+          Dispensar
+        </button>
+      }
+    >
       <ol data-testid="primeiros-passos" className="grid gap-3 md:grid-cols-2">
         {passos.map(({ titulo, descricao, feito = false, onAbrir }, indice) => (
           <li key={titulo}>

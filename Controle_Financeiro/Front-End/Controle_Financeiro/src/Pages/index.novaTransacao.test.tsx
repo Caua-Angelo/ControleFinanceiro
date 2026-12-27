@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,8 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
+import { limparSessao } from "../Utils/sessao";
+import { entrarNaConta } from "../test/sessao";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -256,6 +258,27 @@ describe("Primeiros passos", () => {
     await user.selectOptions(screen.getByLabelText("Categoria"), await screen.findByRole("option", { name: "Categoria" }));
     await user.click(screen.getByRole("button", { name: "Criar Transação" }));
     await vi.waitFor(() => expect(passos()).not.toBeInTheDocument());
+  });
+
+  it("dispensado, não volta nem depois de sair e entrar, mas aparece para outra conta", async () => {
+    semLancamentos();
+    entrarNaConta("1");
+    const user = await renderizar();
+    await user.click(screen.getByRole("button", { name: "Dispensar" }));
+    expect(passos()).not.toBeInTheDocument();
+    expect(screen.getByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
+
+    cleanup();
+    limparSessao();
+    entrarNaConta("1");
+    await renderizar();
+    expect(passos()).not.toBeInTheDocument();
+
+    cleanup();
+    limparSessao();
+    entrarNaConta("2");
+    await renderizar();
+    expect(passos()).toBeInTheDocument();
   });
 
   it("não aparece num mês vazio de uma conta em uso", async () => {
