@@ -4,7 +4,7 @@ import { VALOR_OCULTO, type OpcoesOcultar } from "./formatarValor";
 
 export type IdAbaResumo = "visao-geral" | "transacoes" | "cartoes" | "analise";
 
-// A antiga aba "evolucao" virou o gráfico expandido do mini card: o link antigo cai na Visão geral.
+// A antiga aba "evolucao" virou o gráfico expandido da linha dos gastos: o link antigo cai na Visão geral.
 const ABAS_VALIDAS: IdAbaResumo[] = ["visao-geral", "transacoes", "cartoes", "analise"];
 
 /** Aba do Resumo lida da URL (?aba=); sem valor ou com valor desconhecido, Visão geral. */

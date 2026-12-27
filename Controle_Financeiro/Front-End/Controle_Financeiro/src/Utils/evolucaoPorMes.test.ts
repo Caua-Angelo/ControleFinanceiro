@@ -65,7 +65,7 @@ describe("evolucaoPorMes", () => {
     expect(meses[35].chave).toBe("2026-12");
   });
 
-  it("tem 3, 6 ou 12 meses mais os 4 seguintes, como o mini card", () => {
+  it("tem 3, 6 ou 12 meses mais os 4 seguintes, como a linha dos gastos", () => {
     for (const [de, quantidade] of [["2026-10", 3], ["2026-07", 6], ["2026-01", 12]] as const) {
       expect(evolucaoPorMes({ transacoes, compras, cartoes, tipo: "todos", de, ate: "2027-04" })).toHaveLength(quantidade + 4);
     }

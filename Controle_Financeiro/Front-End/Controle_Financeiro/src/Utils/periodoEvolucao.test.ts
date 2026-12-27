@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
 
-import { atalhoDoPeriodo, periodoDoAtalho, periodoDoMiniCard, periodoTudo, podeSerAte, podeSerDe } from "./periodoEvolucao";
+import { atalhoDoPeriodo, periodoDoAtalho, periodoDaLinha, periodoTudo, podeSerAte, podeSerDe } from "./periodoEvolucao";
 
 const hoje = dayjs("2026-12-21");
 // Mês futuro só com lançamento: há parcela em março de 2027.
@@ -9,8 +9,8 @@ const comLancamento = new Set(["2023-03", "2025-06", "2026-11", "2026-12", "2027
 const mesDisponivel = (chave: string) => chave <= "2026-12" || comLancamento.has(chave);
 
 describe("periodoEvolucao", () => {
-  it("mini card: N meses até o atual e os 4 seguintes", () => {
-    expect(periodoDoMiniCard(6, hoje)).toEqual({ de: "2026-07", ate: "2027-04" });
+  it("linha dos gastos: N meses até o atual e os 4 seguintes", () => {
+    expect(periodoDaLinha(6, hoje)).toEqual({ de: "2026-07", ate: "2027-04" });
   });
 
   it("atalhos 3m, 6m, 12m e 24m terminam no último mês disponível dos 4 seguintes", () => {

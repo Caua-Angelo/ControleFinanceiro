@@ -29,7 +29,7 @@ import { LARGURA_MAXIMA_BARRA } from "../Utils/barraReceita";
 
 const base = { usuarioId: 1, usuarioNome: "Cauã", categoriaId: 1, categoriaDescricao: "Categoria" };
 
-// A aba Evolução saiu: o gráfico grande abre num modal pelo botão do mini card da Visão geral.
+// A aba Evolução saiu: o gráfico grande abre num modal pelo botão da linha dos gastos da Visão geral.
 async function abrirGraficoExpandido() {
   render(
     <MemoryRouter initialEntries={["/"]}>
@@ -37,7 +37,7 @@ async function abrirGraficoExpandido() {
     </MemoryRouter>,
   );
   await screen.findByRole("tab", { name: /^Cartões · / });
-  fireEvent.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Expandir gráfico de evolução" }));
   await esperarGraficos();
 }
 

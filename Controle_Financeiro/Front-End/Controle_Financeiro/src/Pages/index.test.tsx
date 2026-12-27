@@ -94,7 +94,7 @@ function mockarDados({ transacoes = transacoesPadrao, compras = comprasPadrao } 
   vi.mocked(consultarCartoes).mockResolvedValue(cartoes);
 }
 
-// "evolucao" abre o gráfico de evolução expandido, pelo botão do mini card da Visão geral (a aba Evolução saiu).
+// "evolucao" abre o gráfico de evolução expandido, pelo botão da linha dos gastos da Visão geral (a aba Evolução saiu).
 type Aba = "visao-geral" | "evolucao" | "transacoes" | "cartoes";
 
 async function renderizarTela(aba: Aba = "visao-geral") {
@@ -488,10 +488,10 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(parseInt(screen.getByTestId("area-evolucao").style.maxWidth, 10)).toBeGreaterThan(largura6);
   });
 
-  it("mostra os totais um embaixo do outro no celular e lado a lado no computador", async () => {
+  it("mostra os totais dois por linha no celular e lado a lado no computador", async () => {
     await renderizarTela();
 
-    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-1", "xl:grid-cols-4");
+    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
 
   it("dá selo de ícone aos cards de Evolução, Transações e Fatura, cabeçalho escuro à Fatura e linhas em espuma na lista", async () => {
