@@ -18,6 +18,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { useCores } from "../theme/useCores";
 
 import { Button } from "./Button";
+import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
 import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
@@ -230,6 +231,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   const ordens = lugarAtual < 0 ? [] : opcoesDeOrdem(metas, meta?.id ?? null);
   const [lugar, setLugar] = useState(lugarAtual);
   const [salvando, setSalvando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const meses = mesesFinais(hojeTexto());
   // Um prazo que já passou não está entre os próximos meses.
@@ -274,7 +276,6 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   }
 
   async function excluir(id: number) {
-    if (!window.confirm(`Excluir a meta "${nome.trim() || meta?.nome}"? A sobra que estava nela passa para as outras metas. As suas transações e o saldo não mudam.`)) return;
     try {
       setSalvando(true);
       await excluirMeta(id);
@@ -288,7 +289,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   }
 
   return (
-    <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando} onFechar={onFechar} onEnviar={salvar}>
+    <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando || confirmando} onFechar={onFechar} onEnviar={salvar}>
       <div className="mt-5 space-y-4">
         <div>
           <label htmlFor="meta-nome" className={CLASSE_ROTULO}>
@@ -361,11 +362,16 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
         </p>
       </div>
       <div className="mt-6 flex items-center justify-between gap-3">
-        {meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => excluir(meta.id)} disabled={salvando} />}
+        {meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => setConfirmando(true)} disabled={salvando} />}
         <button type="submit" disabled={salvando} className={`${CLASSE_SALVAR} ${meta ? "" : "w-full"}`}>
           {salvando ? "Salvando..." : meta ? "Salvar" : "Criar meta"}
         </button>
       </div>
+      {meta && confirmando && (
+        <ModalExcluir titulo={`Excluir a meta "${nome.trim() || meta.nome}"?`} onFechar={() => setConfirmando(false)} onConfirmar={() => void excluir(meta.id)}>
+          A sobra que estava nela passa para as outras metas. As suas transações e o saldo não mudam.
+        </ModalExcluir>
+      )}
     </Modal>
   );
 }

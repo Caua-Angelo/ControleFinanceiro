@@ -3,6 +3,7 @@ import type { InternalAxiosRequestConfig } from "axios";
 import { AxiosError, AxiosHeaders } from "axios";
 import { api, ehRotaPublicaDeAuth } from "./ApiService";
 import { reaproveitar, temRespostaRecente } from "./respostasRecentes";
+import { lerTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { lerEmailPendente } from "../Utils/emailPendente";
 import { erroDaApi } from "../test/erroDaApi";
 import { chavesGuardadas, entrarComDadosGuardados, entrarNaConta } from "../test/sessao";
@@ -118,6 +119,28 @@ describe("ApiService: fim da sessão", () => {
 
     expect(adapter).not.toHaveBeenCalled();
     expect(chavesGuardadas()).toEqual([]);
+  });
+});
+
+describe("ApiService: tela para depois do login", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("guarda a tela em que a pessoa estava, mesmo com dois pedidos recusados", async () => {
+    // O jsdom não troca de página e avisa isso no console.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    window.history.replaceState(null, "", "/?aba=cartoes&fatura=2026-11");
+    entrarNaConta("1");
+    const recusar = () => api.get("/transacoes", { adapter: async () => Promise.reject(erroDaApi(401, "Sessão encerrada.")) }).catch(() => {});
+
+    await Promise.all([recusar(), recusar()]);
+    expect(lerTelaDepoisDoLogin()).toEqual({ caminho: "/?aba=cartoes&fatura=2026-11", loginTerminou: true });
+  });
+
+  it("um 401 já no login não guarda nada", async () => {
+    window.history.replaceState(null, "", "/login");
+    entrarNaConta("1");
+    await api.get("/transacoes", { adapter: async () => Promise.reject(erroDaApi(401, "Sessão encerrada.")) }).catch(() => {});
+    expect(lerTelaDepoisDoLogin()).toBeNull();
   });
 });
 

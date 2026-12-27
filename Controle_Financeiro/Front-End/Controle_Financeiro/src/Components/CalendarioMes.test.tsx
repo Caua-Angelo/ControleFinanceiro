@@ -1,11 +1,16 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CalendarioMes } from "./CalendarioMes";
+import { CalendarioMes as Calendario } from "./CalendarioMes";
 import type { LancamentoDoDia, TipoEtiqueta } from "../Utils/calendario";
 import type { PagamentoDeFatura } from "../Utils/fatura";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
+
+const onNovaNoDia = vi.fn();
+const onEditar = vi.fn();
+const CalendarioMes = (props: Omit<ComponentProps<typeof Calendario>, "onNovaNoDia" | "onEditar">) => <Calendario {...props} onNovaNoDia={onNovaNoDia} onEditar={onEditar} />;
 
 let n = 0;
 const item = (data: string, descricao: string, valor: number, tipo: TipoEtiqueta): LancamentoDoDia => ({ chave: `t-${++n}`, data, descricao, valor, tipo });
@@ -252,5 +257,23 @@ describe("Compra no cartão no calendário", () => {
     expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
     rerender(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS.filter((l) => l.tipo !== "cartao")} hoje="2026-12-20" />);
     expect(screen.queryByText(EXPLICACAO)).not.toBeInTheDocument();
+  });
+});
+
+describe("CalendarioMes: criar e editar pelo dia", () => {
+  it("o dia escolhido abre o cadastro com a data dele", async () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+    await userEvent.click(dia("2026-11-10"));
+    await userEvent.click(screen.getByRole("button", { name: "+ Nova transação neste dia" }));
+    expect(onNovaNoDia).toHaveBeenCalledWith("2026-11-10");
+  });
+
+  it.each([false, true])("clicar num lançamento abre a edição, e a fatura não é um botão (lista do celular: %s)", async (modoLista) => {
+    const fatura: PagamentoDeFatura = { chave: "f", cartaoNome: "Nubank", mes: "2026-11", data: "2026-11-09", vencimento: "2026-11-09", total: 80 } as PagamentoDeFatura;
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} pagamentos={[fatura]} hoje="2026-11-09" modoLista={modoLista} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Editar\s*Mercado/ }));
+    expect(onEditar).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Mercado", data: "2026-11-09" }));
+    expect(screen.getByText(/^Fatura Nubank de/).closest("button")).toBeNull();
   });
 });

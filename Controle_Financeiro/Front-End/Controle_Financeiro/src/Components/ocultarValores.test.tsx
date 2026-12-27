@@ -61,6 +61,8 @@ describe("valores escondidos nas telas de consulta", () => {
       <CalendarioMes
         mes="2026-11"
         hoje="2026-11-05"
+        onNovaNoDia={vi.fn()}
+        onEditar={vi.fn()}
         lancamentos={[
           { chave: "a", data: "2026-11-05", descricao: "Salário", valor: 6200, tipo: "entrada" },
           { chave: "b", data: "2026-11-05", descricao: "Mercado", valor: 95.5, tipo: "saida" },

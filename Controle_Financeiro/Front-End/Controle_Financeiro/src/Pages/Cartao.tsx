@@ -8,6 +8,7 @@ import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
 import { IconeFatura } from "../Components/IconesSecao";
 import { IconeCartao } from "../Components/IconeCartao";
+import { ModalExcluir } from "../Components/ModalExcluir";
 import { Pagina } from "../Components/Pagina";
 import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
@@ -140,15 +141,12 @@ export default function Cartao() {
     }
   }
 
-  async function confirmarExclusao() {
-    if (!cartaoExcluindo) return;
-
+  async function confirmarExclusao(cartao: CartaoResponse) {
     try {
-      await deletarCartao(cartaoExcluindo.id);
+      await deletarCartao(cartao.id);
       toast.success("Cartão excluído com sucesso!");
-      setCartaoExcluindo(null);
 
-      const novaLista = cartoes.filter((cartao) => cartao.id !== cartaoExcluindo.id);
+      const novaLista = cartoes.filter((outro) => outro.id !== cartao.id);
 
       setCartoes(novaLista);
 
@@ -416,33 +414,9 @@ export default function Cartao() {
       )}
 
       {cartaoExcluindo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-superficie p-6 shadow-xl">
-            <h2 className="titulo-degrade text-xl font-semibold">Excluir cartão</h2>
-
-            <p className="mt-3 text-texto-suave">
-              Tem certeza de que deseja excluir o cartão <strong>{cartaoExcluindo.nome}</strong>?
-            </p>
-
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setCartaoExcluindo(null)}
-                className="botao-contorno rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma"
-              >
-                Cancelar
-              </button>
-
-              <button
-                type="button"
-                onClick={confirmarExclusao}
-                className="rounded-lg bg-despesa px-5 py-2.5 font-medium text-white transition hover:brightness-90"
-              >
-                Confirmar exclusão
-              </button>
-            </div>
-          </div>
-        </div>
+        <ModalExcluir titulo={`Excluir o cartão "${cartaoExcluindo.nome}"?`} onFechar={() => setCartaoExcluindo(null)} onConfirmar={() => void confirmarExclusao(cartaoExcluindo)}>
+          Só o cartão será apagado. Um cartão com lançamentos não pode ser excluído.
+        </ModalExcluir>
       )}
     </Fragment>
   );

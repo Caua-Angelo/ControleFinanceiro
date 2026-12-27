@@ -122,17 +122,30 @@ describe("ListaRecorrentes", () => {
   });
 
   it("excluir avisa que as transações ficam e só exclui com a confirmação", async () => {
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     const user = userEvent.setup();
     render(<Tela />);
     const excluir = within(await item("Aluguel")).getByRole("button", { name: "Excluir" });
 
     await user.click(excluir);
-    expect(confirmar).toHaveBeenCalledWith('Excluir a recorrência "Aluguel"? As transações já lançadas continuam na lista.');
+    const janela = screen.getByRole("dialog", { name: 'Excluir a recorrência "Aluguel"?' });
+    expect(janela).toHaveTextContent("As transações já lançadas continuam na lista.");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(deletarRecorrencia).not.toHaveBeenCalled();
 
     await user.click(excluir);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
     expect(deletarRecorrencia).toHaveBeenCalledWith(1);
+  });
+
+  it("Enter num campo da edição salva uma vez só", async () => {
+    vi.mocked(atualizarRecorrencia).mockReturnValue(new Promise(() => {}) as never);
+    const user = userEvent.setup();
+    render(<Tela />);
+    await user.click(within(await item("Aluguel")).getByRole("button", { name: "Editar" }));
+
+    await user.type(screen.getByLabelText("Valor por mês"), "{Enter}{Enter}");
+    expect(atualizarRecorrencia).toHaveBeenCalledTimes(1);
   });
 
   it("editar manda os campos e fecha", async () => {

@@ -23,13 +23,15 @@ import { IconeMais } from "./IconesSecao";
 
 interface ModalNovaTransacaoProps {
   aberto: boolean;
+  /** Dia escolhido no calendário ("YYYY-MM-DD"). Sem ele, a data começa em hoje. */
+  dia?: string;
   onFechar: () => void;
   /** Avisado depois de cadastrar uma transação ou compra parcelada. */
   onCriou: () => void;
 }
 
 /** Cadastro de transação ou compra parcelada em modal, usado na Visão geral e na aba Transações. */
-export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTransacaoProps) {
+export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNovaTransacaoProps) {
   const dialogo = useDialogo({ onFechar, aberto });
 
   const [descricao, setDescricao] = useState("");
@@ -40,7 +42,14 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
   const [categoriaId, setCategoriaId] = useState<number | "">("");
 
-  const [data, setData] = useState("");
+  // Nula até a pessoa mexer no campo: até lá vale o dia do calendário ou hoje. Abrir de novo esquece a data digitada.
+  const [dataDigitada, setData] = useState<string | null>(null);
+  const [estavaAberto, setEstavaAberto] = useState(aberto);
+  if (aberto !== estavaAberto) {
+    setEstavaAberto(aberto);
+    setData(null);
+  }
+  const data = dataDigitada ?? dia ?? dayjs().format("YYYY-MM-DD");
 
   const [cartaoId, setCartaoId] = useState<number | "">("");
 
@@ -110,6 +119,8 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
   });
 
   async function CriarTransacao() {
+    if (loadingCriar) return;
+
     if (!descricao.trim() || valor === "" || tipo === "" || !data) {
       toast.error("Preencha todos os campos obrigatórios.");
 
@@ -240,7 +251,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
       setCategoriaId("");
 
-      setData("");
+      setData(null);
 
       setCartaoId("");
 
@@ -290,7 +301,14 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
           descricao="Registre receitas, despesas e compras parceladas."
         >
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form
+            noValidate
+            onSubmit={(evento) => {
+              evento.preventDefault();
+              void CriarTransacao();
+            }}
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          >
             <div>
               <label htmlFor="descricao" className="mb-2 block text-sm font-semibold text-texto-suave">
                 Descrição
@@ -416,7 +434,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
                 <select id="parcelas" className={classeCampo} value={quantidadeParcelas} onChange={(e) => setQuantidadeParcelas(e.target.value)}>
                   <option value="1">À vista</option>
 
-                  {Array.from({ length: 19 }, (_, i) => i + 2).map((qtd) => (
+                  {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
                     <option key={qtd} value={qtd}>
                       {qtd}x
                     </option>
@@ -514,7 +532,7 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
                 </div>
 
                 <p className="text-xs text-texto-suave mt-2">
-                  O valor exato de cada parcela será calculado pelo back-end, com os centavos distribuídos corretamente.
+                  O valor exato de cada parcela é calculado ao salvar, com os centavos distribuídos corretamente.
                 </p>
               </div>
             )}
@@ -565,13 +583,13 @@ export function ModalNovaTransacao({ aberto, onFechar, onCriou }: ModalNovaTrans
 
             <div className="md:col-span-2 border-t border-borda pt-5">
               <Button
-                onClick={CriarTransacao}
+                tipo="submit"
                 label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Criar Compra Parcelada" : "Criar Transação"}
                 variant="primary"
                 disabled={loadingCriar}
               />
             </div>
-          </div>
+          </form>
         </CardSecao>
       </div>
     </div>,

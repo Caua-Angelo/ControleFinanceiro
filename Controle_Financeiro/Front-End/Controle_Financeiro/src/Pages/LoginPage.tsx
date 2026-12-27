@@ -5,6 +5,7 @@ import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { login } from "../Services/AuthService";
+import { lerTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import toast from "react-hot-toast";
 import axios from "axios";
 
@@ -26,6 +27,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const mensagem = (location.state as { mensagem?: string } | null)?.mensagem;
+  const [guardada] = useState(lerTelaDepoisDoLogin);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +35,7 @@ export function LoginPage() {
 
     try {
       await login(email, password, manterConectado);
-      navigate("/transacao");
+      navigate(guardada?.caminho ?? "/transacao");
     } catch (error) {
       toast.error(motivoDaFalha(error));
     } finally {
@@ -66,6 +68,12 @@ export function LoginPage() {
         {mensagem && (
           <p role="status" className="mb-4 rounded-lg bg-receita/10 px-3 py-2 text-sm text-receita">
             {mensagem}
+          </p>
+        )}
+
+        {!mensagem && guardada?.loginTerminou && (
+          <p role="status" className="mb-4 rounded-lg bg-aviso-fundo px-3 py-2 text-sm text-aviso">
+            Seu login terminou. Entre de novo para continuar.
           </p>
         )}
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,12 +22,12 @@ vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
 
 const onCriou = vi.fn();
 
-function Tela() {
+function Tela({ dia }: { dia?: string }) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
       <button onClick={() => setAberto(true)}>Abrir</button>
-      <ModalNovaTransacao aberto={aberto} onFechar={() => setAberto(false)} onCriou={onCriou} />
+      <ModalNovaTransacao aberto={aberto} dia={dia} onFechar={() => setAberto(false)} onCriou={onCriou} />
     </>
   );
 }
@@ -44,6 +45,7 @@ async function preencherReceita(user: ReturnType<typeof userEvent.setup>) {
   const dentro = within(modal()!);
   await user.type(dentro.getByLabelText("Descrição"), "Freela");
   await user.type(dentro.getByLabelText("Valor total"), "1500,50");
+  await user.clear(dentro.getByLabelText(/Data/));
   await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
   await user.selectOptions(dentro.getByLabelText("Tipo"), "receita");
   await dentro.findByRole("option", { name: "Salário" });
@@ -141,6 +143,7 @@ describe("ModalNovaTransacao", () => {
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
     await user.type(dentro.getByLabelText("Valor total"), "3.200");
+    await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
     await user.click(within(dentro.getByRole("group", { name: "Como você pagou?" })).getByRole("button", { name: "Cartão de crédito" }));
@@ -241,6 +244,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Streaming");
     await user.type(dentro.getByLabelText("Valor total"), "39,90");
+    await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2027-01-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
     await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
@@ -259,6 +263,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
     await user.type(dentro.getByLabelText("Valor total"), "3.200");
+    await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
@@ -298,5 +303,59 @@ describe("ModalNovaTransacao: limites da API", () => {
     await abrir();
 
     await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
+  });
+});
+
+describe("ModalNovaTransacao: data, Enter e parcelas", () => {
+  it("abre com a data de hoje, e abrir de novo esquece a data digitada", async () => {
+    const user = await abrir();
+    const hoje = dayjs().format("YYYY-MM-DD");
+    expect(screen.getByLabelText(/Data/)).toHaveValue(hoje);
+
+    await user.clear(screen.getByLabelText(/Data/));
+    await user.type(screen.getByLabelText(/Data/), "2026-11-20");
+    expect(screen.getByLabelText(/Data/)).toHaveValue("2026-11-20");
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText(/Data/)).toHaveValue(hoje);
+  });
+
+  it("abre com o dia escolhido no calendário", async () => {
+    render(<Tela dia="2026-11-10" />);
+    await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText(/Data/)).toHaveValue("2026-11-10");
+  });
+
+  it("Enter num campo salva uma única vez", async () => {
+    vi.mocked(criarTransacao).mockReturnValue(new Promise(() => {}) as never);
+    const user = await abrir();
+    await preencherReceita(user);
+
+    await user.type(screen.getByLabelText("Valor total"), "{Enter}{Enter}");
+    expect(criarTransacao).toHaveBeenCalledTimes(1);
+  });
+
+  it("Enter com um campo faltando avisa e não salva", async () => {
+    const erro = vi.spyOn(toast, "error");
+    const user = await abrir();
+    await user.type(screen.getByLabelText("Descrição"), "Freela{Enter}");
+    expect(erro).toHaveBeenCalledWith("Preencha todos os campos obrigatórios.");
+    expect(criarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("aceita uma compra em 48 parcelas, e oferece até 60", async () => {
+    const user = await abrir();
+    await user.type(screen.getByLabelText("Descrição"), "Moto");
+    await user.type(screen.getByLabelText("Valor total"), "4800");
+    await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
+    await user.click(screen.getByRole("button", { name: "Cartão de crédito" }));
+    await user.selectOptions(screen.getByLabelText(/Cartão/, { selector: "select" }), "10");
+    expect(screen.getByRole("option", { name: "60x" })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Parcelas/), "48");
+    await user.selectOptions(screen.getByLabelText(/Categoria/), "2");
+    await user.click(screen.getByRole("button", { name: "Criar Compra Parcelada" }));
+
+    expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ quantidadeParcelas: 48 }));
   });
 });

@@ -31,6 +31,10 @@ interface CalendarioMesProps {
   modoLista?: boolean;
   /** Botão mostrado ao lado do título. */
   acao?: ReactNode;
+  /** Cadastro de uma transação no dia escolhido, "YYYY-MM-DD". */
+  onNovaNoDia: (data: string) => void;
+  /** Edição de um lançamento do dia. */
+  onEditar: (item: LancamentoDoDia) => void;
 }
 
 const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -101,28 +105,35 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   );
 }
 
-function LinhaLancamento({ item, hoje }: { item: LancamentoDoDia; hoje: string }) {
+function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje: string; onEditar: (item: LancamentoDoDia) => void }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
-    <li data-tipo={item.tipo} className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="min-w-0">
-        <span className="flex items-center gap-2">
-          <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} aria-hidden="true" />
-          <span className="truncate text-texto">{item.descricao}</span>
-          <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
+    <li data-tipo={item.tipo}>
+      <button
+        type="button"
+        onClick={() => onEditar(item)}
+        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+      >
+        <span className="sr-only">Editar </span>
+        <span className="min-w-0">
+          <span className="flex items-center gap-2">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} aria-hidden="true" />
+            <span className="truncate text-texto">{item.descricao}</span>
+            <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
+          </span>
+          {/* Embaixo da descrição, para não espremê-la no celular. */}
+          <EtiquetaPrevisto data={item.data} hoje={hoje} className="ml-4 mt-1" />
         </span>
-        {/* Embaixo da descrição, para não espremê-la no celular. */}
-        <EtiquetaPrevisto data={item.data} hoje={hoje} className="ml-4 mt-1" />
-      </span>
-      <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
+        <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
+      </button>
     </li>
   );
 }
 
 const SEM_PAGAMENTOS: PagamentoDeFatura[] = [];
 
-export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao }: CalendarioMesProps) {
+export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao, onNovaNoDia, onEditar }: CalendarioMesProps) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
@@ -196,7 +207,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                     <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
                   ))}
                   {porDia.get(data)?.map((item) => (
-                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} />
+                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
                   ))}
                 </ul>
               </li>
@@ -276,7 +287,16 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
 
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl border border-borda p-3">
-          <h3 className="text-sm font-bold text-texto">Lançamentos de {dataExtensa(diaSelecionado)}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-texto">Lançamentos de {dataExtensa(diaSelecionado)}</h3>
+            <button
+              type="button"
+              onClick={() => onNovaNoDia(diaSelecionado)}
+              className="botao-contorno rounded-lg border border-tinta px-3 py-2 text-sm font-semibold text-tinta transition hover:bg-tinta/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+            >
+              + Nova transação neste dia
+            </button>
+          </div>
           {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-aviso">Feriado: {feriadoDoSelecionado}</p>}
           {lancamentosDoSelecionado.length + faturasDoSelecionado.length === 0 ? (
             <p className="mt-1 text-sm text-texto-suave">Nenhum lançamento neste dia.</p>
@@ -286,7 +306,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
               ))}
               {lancamentosDoSelecionado.map((item) => (
-                <LinhaLancamento key={item.chave} item={item} hoje={hoje} />
+                <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
               ))}
             </ul>
           )}

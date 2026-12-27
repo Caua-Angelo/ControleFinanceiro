@@ -1,0 +1,97 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import toast from "react-hot-toast";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ModalEditarLancamento, type LancamentoEmEdicao } from "./ModalEditarLancamento";
+import { atualizarCompraParcelada, criarCompraParcelada } from "../Services/CompraParceladaService";
+import { alterarTransacao, deletarTransacao } from "../Services/TransacaoService";
+import { Finalidade } from "../Types/Finalidade";
+
+vi.mock("../Services/TransacaoService", () => ({ alterarTransacao: vi.fn(), deletarTransacao: vi.fn() }));
+vi.mock("../Services/CompraParceladaService", () => ({ atualizarCompraParcelada: vi.fn(), criarCompraParcelada: vi.fn() }));
+
+const categorias = [{ id: 2, descricao: "Mercado", finalidade: Finalidade.Despesa }];
+const cartoes = [{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }];
+
+const MERCADO: LancamentoEmEdicao = {
+  transacao: {
+    id: 7,
+    descricao: "Supermercado",
+    valor: 1234.5,
+    tipo: 2,
+    data: "2026-11-09T00:00:00",
+    usuarioId: 1,
+    usuarioNome: "Cauã",
+    categoriaId: 2,
+    categoriaDescricao: "Mercado",
+    finalidadeCategoria: Finalidade.Despesa,
+  },
+};
+const NOTEBOOK: LancamentoEmEdicao = {
+  compra: {
+    id: 3,
+    descricao: "Notebook",
+    valorTotal: 300,
+    quantidadeParcelas: 2,
+    dataCompra: "2026-10-05T00:00:00",
+    cartaoId: 10,
+    categoriaId: 2,
+    parcelas: [
+      { id: 1, numero: 1, valor: 150, dataVencimento: "2026-11-10T00:00:00", paga: false },
+      { id: 2, numero: 2, valor: 150, dataVencimento: "2026-12-10T00:00:00", paga: false },
+    ],
+  },
+};
+
+const onFechar = vi.fn();
+const onAlterou = vi.fn().mockResolvedValue(undefined);
+const abrir = (lancamento: LancamentoEmEdicao) =>
+  render(<ModalEditarLancamento lancamento={lancamento} categorias={categorias} cartoes={cartoes} onFechar={onFechar} onAlterou={onAlterou} />);
+
+afterEach(() => vi.clearAllMocks());
+
+describe("ModalEditarLancamento", () => {
+  it("abre com os dados da transação e salva com Enter", async () => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    abrir(MERCADO);
+    const valor = screen.getByLabelText("Valor");
+    expect(valor).toHaveValue("1234,50");
+
+    await userEvent.clear(valor);
+    await userEvent.type(valor, "80{Enter}");
+
+    await vi.waitFor(() => expect(onFechar).toHaveBeenCalledTimes(1));
+    expect(alterarTransacao).toHaveBeenCalledWith(7, { descricao: "Supermercado", valor: 80, tipo: 2, categoriaId: 2, data: "2026-11-09", cartaoId: null });
+    expect(onAlterou).toHaveBeenCalledTimes(1);
+  });
+
+  it("outro Enter enquanto salva não envia de novo", async () => {
+    vi.mocked(atualizarCompraParcelada).mockReturnValue(new Promise(() => {}) as never);
+    abrir(NOTEBOOK);
+    await userEvent.type(screen.getByLabelText("Descrição"), " novo{Enter}{Enter}");
+    expect(atualizarCompraParcelada).toHaveBeenCalledTimes(1);
+    expect(atualizarCompraParcelada).toHaveBeenCalledWith(3, expect.objectContaining({ descricao: "Notebook novo", quantidadeParcelas: 2, cartaoId: 10 }));
+  });
+
+  it("Enter com a categoria faltando avisa e não salva", async () => {
+    const erro = vi.spyOn(toast, "error");
+    abrir(MERCADO);
+    await userEvent.selectOptions(screen.getByLabelText("Categoria"), "");
+    await userEvent.type(screen.getByLabelText("Valor"), "{Enter}");
+    expect(erro).toHaveBeenCalledWith("Preencha o tipo e a categoria.");
+    expect(alterarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("se a API falhar, continua aberta com o que foi digitado", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(alterarTransacao).mockRejectedValue(new Error("sem rede"));
+    abrir(MERCADO);
+    await userEvent.type(screen.getByLabelText("Descrição"), "!{Enter}");
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Supermercado!");
+    expect(onFechar).not.toHaveBeenCalled();
+    expect(criarCompraParcelada).not.toHaveBeenCalled();
+    expect(deletarTransacao).not.toHaveBeenCalled();
+  });
+});

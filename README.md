@@ -18,7 +18,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Visão geral do mês, com totais, calendário de lançamentos, evolução, gastos por categoria e limites.
 - Cadastro de receitas, despesas e investimentos em 33 categorias prontas.
 - Lançamentos que se repetem todo mês, como salário e aluguel, criados sozinhos.
-- Busca por descrição, ativo ou valor.
+- Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
 
 **Cartões**
@@ -37,6 +37,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 **Conta e uso**
 
 - Confirmação de e-mail, recuperação e troca de senha, e login de 2 ou 30 dias.
+- Primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 

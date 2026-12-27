@@ -1,0 +1,514 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import dayjs from "dayjs";
+import toast from "react-hot-toast";
+
+import type { CartaoResponse } from "../Services/CartaoService";
+import { atualizarCompraParcelada, criarCompraParcelada } from "../Services/CompraParceladaService";
+import { alterarTransacao, deletarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
+import type { CategoriaResponse } from "../Types/CategoriaResponse";
+import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { lerValor } from "../Utils/lerValor";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { useDialogo } from "../Utils/useDialogo";
+
+import { Button } from "./Button";
+
+type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
+
+export type LancamentoEmEdicao = { transacao: TransacaoResponse; compra?: undefined } | { compra: CompraParceladaResponse; transacao?: undefined };
+
+interface ModalEditarLancamentoProps {
+  lancamento: LancamentoEmEdicao;
+  categorias: CategoriaResponse[];
+  cartoes: CartaoResponse[];
+  onFechar: () => void;
+  /** Busca os dados de novo; a janela só fecha com a tela já atualizada. */
+  onAlterou: () => Promise<void>;
+}
+
+const formatarParaCampo = (valor: number) => valor.toFixed(2).replace(".", ",");
+
+/** Edição de transação ou compra parcelada em modal, usada na aba Transações e no calendário. Monte só quando for abrir. */
+export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFechar, onAlterou }: ModalEditarLancamentoProps) {
+  const { transacao, compra } = lancamento;
+  const cartaoAtual = compra ? compra.cartaoId : (transacao as TransacaoComCartao).cartaoId;
+
+  const [descricao, setDescricao] = useState(compra ? compra.descricao : transacao.descricao);
+  const [valor, setValor] = useState(formatarParaCampo(compra ? compra.valorTotal : transacao.valor));
+  const [tipo, setTipo] = useState<TipoTransacao | "">(compra ? TipoTransacao.Despesa : transacao.tipo);
+  const [categoriaId, setCategoriaId] = useState<number | "">(compra ? compra.categoriaId : transacao.categoriaId);
+  const [data, setData] = useState((compra ? compra.dataCompra : transacao.data).split("T")[0]);
+  const [cartaoId, setCartaoId] = useState<number | "">(cartaoAtual ?? "");
+  const [quantidadeParcelas, setQuantidadeParcelas] = useState(compra ? String(compra.quantidadeParcelas) : "1");
+  const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">(
+    !compra && transacao.tipo !== TipoTransacao.Despesa ? "" : cartaoAtual ? "cartao" : "dinheiro",
+  );
+  const [salvando, setSalvando] = useState(false);
+
+  const dialogo = useDialogo({ onFechar, ocupado: salvando });
+
+  const classeCampo =
+    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+
+  const categoriasDoTipo = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
+    if (tipo === "") return false;
+
+    if (tipo === TipoTransacao.Receita) {
+      return categoria.finalidade === Finalidade.Receita;
+    }
+
+    if (tipo === TipoTransacao.Despesa) {
+      return categoria.finalidade === Finalidade.Despesa;
+    }
+
+    if (tipo === TipoTransacao.Investimento) {
+      return categoria.finalidade === Finalidade.Investimento;
+    }
+
+    return false;
+  });
+
+  const campoCategoria = (
+    <div className="mb-4">
+      <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+        Categoria
+      </label>
+
+      <select
+        id="categoria-edit"
+        className={classeCampo}
+        value={categoriaId}
+        onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+      >
+        <option value="">Selecione</option>
+
+        {categoriasDoTipo.map((categoria) => (
+          <option key={categoria.id} value={categoria.id}>
+            {categoria.descricao}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  async function salvar() {
+    if (salvando) return;
+
+    if (!descricao.trim() || valor === "" || !data) {
+      toast.error("Preencha todos os campos obrigatórios.");
+
+      return;
+    }
+
+    const valorNumerico = lerValor(valor);
+
+    if (valorNumerico === null) {
+      toast.error("Informe um valor válido.");
+
+      return;
+    }
+
+    if (compra) {
+      if (data > dayjs().format("YYYY-MM-DD")) {
+        toast.error("A data da compra parcelada não pode ser futura.");
+        return;
+      }
+
+      if (categoriaId === "") {
+        toast.error("Selecione uma categoria para a compra parcelada.");
+
+        return;
+      }
+
+      if (cartaoId === "") {
+        toast.error("Selecione um cartão.");
+
+        return;
+      }
+
+      if (Number(quantidadeParcelas) < 2 || Number(quantidadeParcelas) > 60) {
+        toast.error("A quantidade deve estar entre 2 e 60 parcelas.");
+
+        return;
+      }
+
+      if (compra.parcelas.some((parcela) => parcela.paga)) {
+        toast.error("Não é possível editar uma compra com parcelas pagas.");
+
+        return;
+      }
+
+      try {
+        setSalvando(true);
+
+        await atualizarCompraParcelada(compra.id, {
+          descricao: descricao.trim(),
+
+          valorTotal: valorNumerico,
+
+          quantidadeParcelas: Number(quantidadeParcelas),
+
+          dataCompra: dayjs(data).format("YYYY-MM-DD"),
+
+          cartaoId: Number(cartaoId),
+
+          categoriaId: Number(categoriaId),
+        });
+
+        await onAlterou();
+
+        toast.success("Compra parcelada atualizada com sucesso!");
+        onFechar();
+      } catch (error) {
+        console.error(error);
+
+        toast.error(mensagemErroApi(error, "Erro ao atualizar compra parcelada."));
+      } finally {
+        setSalvando(false);
+      }
+
+      return;
+    }
+
+    if (tipo === "" || categoriaId === "") {
+      toast.error("Preencha o tipo e a categoria.");
+
+      return;
+    }
+
+    if (Number(tipo) === 2 && formaPagamento === "") {
+      toast.error("Selecione a forma de pagamento da despesa.");
+
+      return;
+    }
+
+    if (Number(tipo) === 2 && formaPagamento === "cartao" && cartaoId === "") {
+      toast.error("Selecione um cartão.");
+
+      return;
+    }
+
+    if (Number(tipo) !== 2 && cartaoId !== "") {
+      toast.error("Cartão de crédito só pode ser associado a despesas.");
+
+      return;
+    }
+
+    try {
+      setSalvando(true);
+
+      // Converter uma despesa normal em compra parcelada quando selecionado cartão e 2+ parcelas.
+
+      if (Number(tipo) === 2 && formaPagamento === "cartao" && Number(quantidadeParcelas) >= 2) {
+        if (!cartaoId) {
+          toast.error("Selecione um cartão para parcelar a compra.");
+
+          return;
+        }
+
+        await criarCompraParcelada({
+          descricao: descricao.trim(),
+
+          valorTotal: valorNumerico,
+
+          quantidadeParcelas: Number(quantidadeParcelas),
+
+          dataCompra: dayjs(data).format("YYYY-MM-DD"),
+
+          cartaoId: Number(cartaoId),
+
+          categoriaId: Number(categoriaId),
+        });
+
+        await deletarTransacao(transacao.id);
+
+        await onAlterou();
+
+        toast.success("Transação convertida em compra parcelada!");
+        onFechar();
+
+        return;
+      }
+
+      const payload: TransacaoRequest = {
+        descricao: descricao.trim(),
+
+        valor: valorNumerico,
+
+        tipo: tipo as TipoTransacao,
+
+        categoriaId: Number(categoriaId),
+
+        data: dayjs(data).format("YYYY-MM-DD"),
+
+        cartaoId: Number(tipo) === 2 && formaPagamento === "cartao" && cartaoId !== "" ? Number(cartaoId) : null,
+      };
+
+      await alterarTransacao(transacao.id, payload);
+
+      await onAlterou();
+
+      toast.success("Transação atualizada com sucesso!");
+      onFechar();
+    } catch (error) {
+      console.error(error);
+
+      toast.error(mensagemErroApi(error, "Erro ao atualizar transação."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return createPortal(
+    <div
+      data-testid="modal-edicao"
+      ref={dialogo}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={compra ? "Editar compra parcelada" : "Editar transação"}
+      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+    >
+      <form
+        noValidate
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          void salvar();
+        }}
+        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
+      >
+        <button
+          type="button"
+          aria-label="Fechar edição"
+          onClick={onFechar}
+          disabled={salvando}
+          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <h2 className="titulo-degrade mb-2 pr-10 text-2xl font-bold tracking-tight">
+          {compra ? "Editar Compra Parcelada" : "Editar Transação"}
+        </h2>
+
+        <div className="mb-4">
+          <label htmlFor="input-descricao" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+            Descrição
+          </label>
+
+          <input id="input-descricao" className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="input-valor" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+            {compra ? "Valor total" : "Valor"}
+          </label>
+
+          <input
+            id="input-valor"
+            inputMode="decimal"
+            className={classeCampo}
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+          />
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+            {compra ? "Data da compra" : "Data"}
+          </label>
+
+          <input id="input-data" type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+        </div>
+
+        {compra ? (
+          <>
+            {campoCategoria}
+
+            <div className="mb-4">
+              <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                Quantidade de parcelas
+              </label>
+
+              <select
+                id="parcelas-edit"
+                className={classeCampo}
+                value={quantidadeParcelas}
+                onChange={(e) => setQuantidadeParcelas(e.target.value)}
+              >
+                {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
+                  <option key={qtd} value={qtd}>
+                    {qtd}x
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="mb-4">
+              <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                Cartão de crédito
+              </label>
+
+              <select
+                id="cartao-edit"
+                className={classeCampo}
+                value={cartaoId}
+                onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
+              >
+                <option value="">Selecione o cartão</option>
+
+                {cartoes.map((cartao) => (
+                  <option key={cartao.id} value={cartao.id}>
+                    {cartao.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <p className="mb-4 text-xs text-texto-suave">Compras com parcelas pagas não podem ser editadas.</p>
+          </>
+        ) : (
+          <>
+            <div className="mb-4">
+              <label htmlFor="tipo-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                Tipo
+              </label>
+
+              <select
+                id="tipo-edit"
+                className={classeCampo}
+                value={tipo}
+                onChange={(e) => {
+                  const novoTipo = e.target.value === "" ? "" : Number(e.target.value) as TipoTransacao;
+
+                  setTipo(novoTipo);
+
+                  setCategoriaId("");
+
+                  setFormaPagamento("");
+
+                  setCartaoId("");
+                }}
+              >
+                <option value="">Selecione</option>
+
+        <option value={1}>Receita</option>
+
+                <option value={2}>Despesa</option>
+
+                <option value={3}>Investimento</option>
+              </select>
+            </div>
+
+            {campoCategoria}
+
+            {tipo === 2 && (
+              <div className="mb-4">
+                <span id="forma-pagamento-edit" className="mb-2 block text-sm font-semibold text-texto-suave">
+                  Como você pagou?
+                </span>
+
+                <div role="group" aria-labelledby="forma-pagamento-edit" className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormaPagamento("dinheiro");
+
+                      setCartaoId("");
+
+                      setQuantidadeParcelas("1");
+                    }}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                      formaPagamento === "dinheiro"
+                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
+                    }`}
+                  >
+                    Dinheiro / Débito / Pix
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormaPagamento("cartao")}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                      formaPagamento === "cartao"
+                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
+                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
+                    }`}
+                  >
+                    Cartão de crédito
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tipo === 2 && formaPagamento === "cartao" && (
+              <>
+                <div className="mb-4">
+                  <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                    Parcelas
+                  </label>
+
+                  <select
+                    id="parcelas-normal-edit"
+                    className={classeCampo}
+                    value={quantidadeParcelas}
+                    onChange={(e) => setQuantidadeParcelas(e.target.value)}
+                  >
+                    <option value="1">À vista (1x)</option>
+
+                    {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
+                      <option key={qtd} value={qtd}>
+                        {qtd}x
+                      </option>
+                    ))}
+                  </select>
+
+                  <p className="mt-1 text-xs text-texto-suave">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
+                </div>
+
+                <div className="mb-4">
+                  <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                    Cartão de crédito
+                  </label>
+
+                  <select
+                    id="cartao-edit"
+                    className={classeCampo}
+                    value={cartaoId}
+                    onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
+                  >
+                    <option value="">Selecione o cartão</option>
+
+                    {cartoes.map((cartao) => (
+                      <option key={cartao.id} value={cartao.id}>
+                        {cartao.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        <div className="flex justify-center gap-2">
+          <Button tipo="submit" label={salvando ? "Salvando..." : "Salvar"} variant="saveModal" disabled={salvando} />
+
+          <Button
+            onClick={onFechar}
+            label="Cancelar"
+            variant="cancelModal"
+          />
+        </div>
+      </form>
+    </div>,
+    document.body,
+  );
+}

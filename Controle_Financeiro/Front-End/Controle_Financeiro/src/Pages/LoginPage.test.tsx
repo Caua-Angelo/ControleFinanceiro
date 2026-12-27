@@ -2,9 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { login } from "../Services/AuthService";
+import { guardarTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { LoginPage } from "./LoginPage";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
@@ -170,5 +171,54 @@ describe("LoginPage", () => {
     );
 
     expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+  });
+});
+
+describe("LoginPage: volta para a tela de antes", () => {
+  const AVISO = "Seu login terminou. Entre de novo para continuar.";
+
+  function Destino() {
+    const { pathname, search } = useLocation();
+    return <p>abriu {pathname + search}</p>;
+  }
+
+  async function entrar() {
+    vi.mocked(login).mockResolvedValueOnce("jwt");
+    await userEvent.type(screen.getByLabelText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByLabelText("Senha"), "senha1234{Enter}");
+  }
+
+  function renderizar() {
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="*" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("avisa que o login terminou e volta para a aba em que a pessoa estava", async () => {
+    guardarTelaDepoisDoLogin({ caminho: "/?aba=cartoes", loginTerminou: true });
+    renderizar();
+    expect(screen.getByRole("status")).toHaveTextContent(AVISO);
+    await entrar();
+    expect(await screen.findByText("abriu /?aba=cartoes")).toBeInTheDocument();
+  });
+
+  it("o link aberto sem login abre depois, sem o aviso", async () => {
+    guardarTelaDepoisDoLogin({ caminho: "/imposto-de-renda", loginTerminou: false });
+    renderizar();
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+    await entrar();
+    expect(await screen.findByText("abriu /imposto-de-renda")).toBeInTheDocument();
+  });
+
+  it.each(["https://site-falso.test/", "//site-falso.test", "/\\site-falso.test", "javascript:alert(1)", "/login"])("ignora o caminho %s", async (caminho) => {
+    guardarTelaDepoisDoLogin({ caminho, loginTerminou: true });
+    renderizar();
+    await entrar();
+    expect(await screen.findByText("abriu /transacao")).toBeInTheDocument();
   });
 });

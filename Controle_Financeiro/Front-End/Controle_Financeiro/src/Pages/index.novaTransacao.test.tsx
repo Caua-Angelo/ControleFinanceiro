@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
-import { criarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { alterarTransacao, criarTransacao, listarTransacoes } from "../Services/TransacaoService";
 import { criarCompraParcelada, listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
@@ -86,6 +86,7 @@ async function preencherDespesa(user: ReturnType<typeof userEvent.setup>, descri
   const modal = within(screen.getByRole("dialog", { name: "Nova transação" }));
   await user.type(modal.getByLabelText("Descrição"), descricao);
   await user.type(modal.getByLabelText("Valor total"), valor);
+  await user.clear(modal.getByLabelText(/Data/));
   await user.type(modal.getByLabelText(/Data/), "2026-12-19");
   await user.selectOptions(modal.getByLabelText("Tipo"), "despesa");
   await modal.findByRole("option", { name: "Categoria" });
@@ -157,7 +158,7 @@ describe("Nova transação pela Visão geral", () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     await renderizar();
 
-    expect(await screen.findByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
+    expect(await screen.findByTestId("primeiros-passos")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
     expect(screen.getByTestId("calendario")).toContainElement(botaoNova());
   });
@@ -181,5 +182,93 @@ describe("Nova transação pela Visão geral", () => {
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+  });
+});
+
+describe("Criar e editar pelo dia do calendário", () => {
+  const dia = (data: string) => document.querySelector(`[data-data="${data}"]`) as HTMLElement;
+
+  it("abre o cadastro com o dia, e o botão de cima continua abrindo com hoje", async () => {
+    const user = await renderizar();
+    await user.click(dia("2026-12-10"));
+    await user.click(screen.getByRole("button", { name: "+ Nova transação neste dia" }));
+    expect(screen.getByLabelText(/Data/)).toHaveValue("2026-12-10");
+
+    await user.keyboard("{Escape}");
+    await user.click(botaoNova()!);
+    expect(screen.getByLabelText(/Data/)).toHaveValue("2026-12-20");
+  });
+
+  it("edita a transação do dia e continua na Visão geral, com tudo atualizado", async () => {
+    vi.mocked(alterarTransacao).mockImplementation(async () => {
+      vi.mocked(listarTransacoes).mockResolvedValue(transacoes.map((t) => (t.id === 2 ? { ...t, valor: 900 } : t)));
+      return undefined as never;
+    });
+    const user = await renderizar();
+    await user.click(dia("2026-12-09"));
+    await user.click(screen.getByRole("button", { name: /^Editar\s*Mercado/ }));
+    const valor = within(screen.getByRole("dialog", { name: "Editar transação" })).getByLabelText("Valor");
+    await user.clear(valor);
+    await user.type(valor, "900{Enter}");
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(alterarTransacao).toHaveBeenCalledWith(2, expect.objectContaining({ valor: 900, data: "2026-12-09" }));
+    expect(dia("2026-12-09")).toHaveTextContent("−900");
+    expect(texto(screen.getByTestId("valor-despesas"))).toContain("R$ 3.910,15");
+    expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("a compra parcelada do dia abre a edição de compra", async () => {
+    const user = await renderizar();
+    await user.click(dia("2026-12-03"));
+    await user.click(screen.getByRole("button", { name: /^Editar\s*Notebook/ }));
+    expect(screen.getByRole("dialog", { name: "Editar compra parcelada" })).toBeInTheDocument();
+  });
+});
+
+describe("Primeiros passos", () => {
+  const passos = () => screen.queryByTestId("primeiros-passos");
+  const semLancamentos = () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([]);
+    vi.mocked(listarComprasParceladas).mockResolvedValue([]);
+  };
+
+  it("aparece na conta vazia, no lugar do aviso, com o cartão marcado, e some no primeiro lançamento", async () => {
+    semLancamentos();
+    const user = await renderizar();
+    expect(within(passos()!).getAllByRole("button")).toHaveLength(4);
+    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+    expect(within(passos()!).getByRole("button", { name: /Cadastre um cartão/ })).toHaveTextContent("Feito");
+
+    await user.click(within(passos()!).getByRole("button", { name: /Importe um extrato/ }));
+    expect(screen.getByRole("dialog", { name: /Importar/ })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(within(passos()!).getByRole("button", { name: /Lance a primeira transação/ }));
+    vi.mocked(criarTransacao).mockImplementation(async () => {
+      vi.mocked(listarTransacoes).mockResolvedValue([transacoes[0]]);
+      return undefined as never;
+    });
+    await user.type(screen.getByLabelText("Descrição"), "Mercado");
+    await user.type(screen.getByLabelText("Valor total"), "62");
+    await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
+    await user.click(screen.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
+    await user.selectOptions(screen.getByLabelText("Categoria"), await screen.findByRole("option", { name: "Categoria" }));
+    await user.click(screen.getByRole("button", { name: "Criar Transação" }));
+    await vi.waitFor(() => expect(passos()).not.toBeInTheDocument());
+  });
+
+  it("não aparece num mês vazio de uma conta em uso", async () => {
+    await renderizar("/?mes=2026-10");
+    expect(passos()).not.toBeInTheDocument();
+    expect(screen.getByText("Não há lançamentos para os filtros selecionados.")).toBeInTheDocument();
+  });
+
+  it("não aparece quando uma busca falhou", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    semLancamentos();
+    vi.mocked(listarTransacoes).mockRejectedValue(new Error("fora do ar"));
+    await renderizar();
+    expect(passos()).not.toBeInTheDocument();
   });
 });
