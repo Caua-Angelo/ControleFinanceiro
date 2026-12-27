@@ -20,6 +20,15 @@ function semValoresNaTela(container: HTMLElement) {
 beforeEach(() => localStorage.setItem("valores-visiveis", "0"));
 afterEach(() => localStorage.clear());
 
+const periodo = {
+  id: "gastos",
+  periodo: { de: "2026-06", ate: "2026-11" },
+  onPeriodo: vi.fn(),
+  atalhos: [{ nome: "12m", periodo: { de: "2025-12", ate: "2026-11" } }],
+  mesDisponivel: () => true,
+  permiteAnoSeguinte: () => false,
+};
+
 describe("valores escondidos nas telas de consulta", () => {
   const totais = {
     receitas: 6200,
@@ -112,8 +121,7 @@ describe("valores escondidos nos gráficos", () => {
           { chave: "2026-11", despesa: 2900 },
         ]}
         selecionado="2026-11"
-        periodo={3}
-        onPeriodo={vi.fn()}
+        periodo={periodo}
         onEscolher={vi.fn()}
         mesDisponivel={() => true}
       />,

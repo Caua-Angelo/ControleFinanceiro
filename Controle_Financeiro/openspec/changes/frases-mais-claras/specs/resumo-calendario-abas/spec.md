@@ -21,11 +21,11 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 
 #### Scenario: Abrir a análise
 - **WHEN** o usuário abre `/?aba=analise`
-- **THEN** a aba "Análise" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
+- **THEN** a aba "Análise" está selecionada, com o botão de período no lugar do seletor de mês e do filtro de tipo
 
 #### Scenario: Abrir os investimentos
 - **WHEN** o usuário abre `/?aba=investimentos`
-- **THEN** a aba "Investimentos" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
+- **THEN** a aba "Investimentos" está selecionada, com o botão de período no lugar do seletor de mês e do filtro de tipo
 
 #### Scenario: Abas no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px

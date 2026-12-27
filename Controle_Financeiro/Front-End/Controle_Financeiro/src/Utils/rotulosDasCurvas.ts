@@ -37,8 +37,8 @@ const batem = (a: Caixa, b: Caixa) => a.esquerda < b.direita && b.esquerda < a.d
  * Põe cada número em cima do ponto dele. Se ali já houver outro número ou ponto, ele sobe até ficar livre; se
  * precisar subir demais, só aparece ao passar o mouse. O último mês escolhe primeiro e sempre fica escrito.
  */
-export function posicionarRotulos(pontos: PontoDaCurva[], meses: number): RotuloDaCurva[] {
-  const centro = (ponto: PontoDaCurva) => (ponto.mes * LARGURA) / meses;
+export function posicionarRotulos(pontos: PontoDaCurva[], meses: number, largura = LARGURA): RotuloDaCurva[] {
+  const centro = (ponto: PontoDaCurva) => (ponto.mes * largura) / meses;
 
   const bolinha = (ponto: PontoDaCurva): Caixa => ({
     esquerda: centro(ponto) - RAIO_DO_PONTO,

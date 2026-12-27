@@ -12,7 +12,7 @@ export interface Caixa {
   base: number;
 }
 
-const PERIODOS = ["3 meses", "6 meses", "12 meses"];
+const PERIODOS = ["3m", "6m", "12m", "24m"];
 const TELAS = { celular: { width: 390, height: 844 }, computador: { width: 1350, height: 940 } };
 /** As bordas do texto têm um pouco de ar: encostar não é cobrir. */
 const TOLERANCIA = 2;
@@ -74,17 +74,20 @@ export async function conferirSobreposicoes(urls: { analise: string; investiment
       };
 
       await pagina.goto(urls.analise);
+      await pagina.locator('button[aria-label^="Período da análise"]').click();
       for (const periodo of PERIODOS) {
         await botao(pagina, periodo).click();
-        await conferir(`Gastos e investimentos, ${periodo}`, `document.querySelectorAll("[data-testid=mes-da-curva]").length === ${parseInt(periodo)}`, "numero");
+        await conferir(`Gastos e investimentos, ${periodo}`, `document.querySelectorAll("[data-testid=coluna-da-curva]").length === ${parseInt(periodo)}`, "numero");
       }
 
       await pagina.goto(urls.investimentos);
+      await pagina.locator('button[aria-label^="Período dos investimentos"]').click();
       for (const periodo of PERIODOS) {
         await botao(pagina, periodo).click();
         await conferir(`Proventos, ${periodo}`, ultimaMarca(parseInt(periodo) * 2), "mes");
       }
 
+      await pagina.keyboard.press("Escape");
       await botao(pagina, "Projeção").click();
       for (const anos of ANOS) {
         await pagina.locator("aria/Tempo").fill(anos);

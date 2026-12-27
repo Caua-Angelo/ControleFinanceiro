@@ -16,10 +16,19 @@ const ALTURA = 224;
 /** Altura livre acima do maior valor, para até dois números empilhados. */
 const RESPIRO = 1.3;
 
+/** Até aqui cabe o nome de todos os meses no celular. Acima, os nomes ganham o ano e aparecem só alguns. */
+const MESES_COM_TODOS_OS_NOMES = 12;
+const NOMES_QUE_CABEM = 6;
+/** Em px, de cada lado: num período longo, os nomes e os números das pontas são mais largos que o espaço do mês. */
+const FOLGA = 16;
+const LARGURA_NO_CELULAR = 290;
+
 const nomeDoMes = (chave: string, formato: string) => dayjs(`${chave}-01`).locale("pt-br").format(formato);
 
 /** Curvas de gastos e investimentos mês a mês, na mesma escala. O número dos outros meses aparece ao passar o mouse. */
 export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; oculto: boolean }) {
+  const longo = meses.length > MESES_COM_TODOS_OS_NOMES;
+  const cadaQuantos = longo ? Math.ceil(meses.length / NOMES_QUE_CABEM) : 1;
   const topo = Math.max(1, ...meses.flatMap((mes) => [mes.despesas, mes.investimentos])) * RESPIRO;
   const x = (i: number) => ((i + 0.5) / meses.length) * 100;
   const y = (valor: number) => 100 - (valor / topo) * 100;
@@ -47,6 +56,7 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
       series.map(({ valores, destaques }) => ({ mes, y: (y(valores[mes]) * ALTURA) / 100, texto: numero(valores[mes]), destaque: destaques.has(mes) })),
     ),
     meses.length,
+    LARGURA_NO_CELULAR - (longo ? 2 * FOLGA : 0),
   );
 
   return (
@@ -68,7 +78,7 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
         ))}
       </ul>
 
-      <div aria-hidden="true">
+      <div aria-hidden="true" style={{ paddingInline: longo ? FOLGA : 0 }}>
         <div className="relative mt-2" style={{ height: ALTURA }}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
             {meses.length > 1 &&
@@ -81,15 +91,16 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
           </svg>
           <div className="absolute inset-0 flex">
             {meses.map((mes, i) => (
-              <div key={mes.chave} className="group relative min-w-0 flex-1">
+              <div key={mes.chave} data-testid="coluna-da-curva" className="group relative min-w-0 flex-1 hover:z-10">
                 {series.map((serie, s) => {
                   const { subir, fixo } = rotulos[i * series.length + s];
+                  // O número do mouse tem fundo, para ser lido mesmo em cima do número escrito num mês vizinho.
                   const visivel = fixo ? "" : "opacity-0 transition-opacity group-hover:opacity-100";
                   return (
                     <span key={serie.nome} data-testid={fixo ? "ponto-destaque" : "ponto"} className={`absolute left-1/2 ${visivel}`} style={{ top: `${y(serie.valores[i])}%` }}>
                       <span data-testid="bolinha" className={`absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 ring-abismo ${serie.ponto}`} />
                       {!oculto && (
-                        <span data-testid="numero" className="contorno-abismo absolute -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-white" style={{ bottom: 10 + subir }}>
+                        <span data-testid="numero" className={`contorno-abismo absolute -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-white ${fixo ? "" : "rounded bg-abismo px-1"}`} style={{ bottom: 10 + subir }}>
                           {numero(serie.valores[i])}
                         </span>
                       )}
@@ -101,9 +112,9 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
           </div>
         </div>
         <div className="mt-2 flex">
-          {meses.map((mes) => (
-            <span key={mes.chave} data-testid="mes-da-curva" className="min-w-0 flex-1 text-center text-[11px] text-white sm:text-xs">
-              {nomeDoMes(mes.chave, "MMM")}
+          {meses.map((mes, i) => (
+            <span key={mes.chave} className="flex h-4 min-w-0 flex-1 justify-center text-[11px] whitespace-nowrap text-white sm:text-xs">
+              {(meses.length - 1 - i) % cadaQuantos === 0 && <span data-testid="mes-da-curva">{nomeDoMes(mes.chave, longo ? "MMM/YY" : "MMM")}</span>}
             </span>
           ))}
         </div>

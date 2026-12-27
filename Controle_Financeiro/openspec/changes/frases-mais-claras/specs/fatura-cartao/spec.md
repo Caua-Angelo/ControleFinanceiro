@@ -56,3 +56,10 @@ Escolher uma categoria em "Gastos por categoria nesta fatura" SHALL destacar as 
 - **WHEN** a pessoa toca em "Mercado" no celular
 - **THEN** a tela rola até a primeira compra de mercado
 - **AND** em cima das compras aparece "Mercado", com o valor da categoria e o botão "Limpar", que tira o destaque e continua à vista enquanto a lista rola
+
+### Requirement: Período do gráfico de faturas
+O gráfico "Total das faturas por mês" SHALL ter o próprio botão de período, que abre nos últimos 6 meses e nos 4 seguintes que tiverem lançamento. "Até" SHALL aceitar mês futuro só com lançamento. Trocar o período da linha "Gastos por mês" MUST NOT mudar esse gráfico. Com muitos meses, ele SHALL rolar na horizontal.
+
+#### Scenario: Faturas de um ano atrás
+- **WHEN** a pessoa escolhe De "Janeiro de 2025" e Até "Dezembro de 2025"
+- **THEN** o gráfico mostra as 12 faturas de 2025

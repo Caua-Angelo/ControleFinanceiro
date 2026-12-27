@@ -1,8 +1,6 @@
-import dayjs from "dayjs";
-import "dayjs/locale/pt-br";
-
 import type { Analise } from "../Utils/analise";
 import { formatarParte } from "../Utils/formatarValor";
+import { noPeriodo } from "../Utils/periodoEvolucao";
 import { valorSemCentavos } from "../Utils/resumo";
 import { CardDaAnalise, Vazio } from "./CardDaAnalise";
 import { Rosca } from "./Rosca";
@@ -19,13 +17,13 @@ const CORES_DOS_INVESTIMENTOS = [
   { fatia: "stroke-fatia-cinza", ponto: "bg-fatia-cinza" },
 ];
 
-/** Em que categorias e ativos o dinheiro foi posto nos meses fechados do período. Sem mês fechado, `analise` é nula. */
+/** Em que categorias e ativos o dinheiro foi posto no período, até hoje. Sem nenhum mês para somar, `analise` é nula. */
 export function NoQueVoceInveste({ analise, oculto }: { analise: Analise | null; oculto: boolean }) {
   const dinheiro = (valor: number) => valorSemCentavos(valor, { oculto });
   const grupos = analise?.investimentosPorCategoria ?? [];
   const ativos = analise?.ativos ?? [];
   const meses = analise?.meses ?? [];
-  const noPeriodo = meses.length === 1 ? `em ${dayjs(`${meses[0].chave}-01`).locale("pt-br").format("MMMM")}` : `em ${meses.length} meses`;
+  const quando = meses.length === 0 ? "" : noPeriodo({ de: meses[0].chave, ate: meses[meses.length - 1].chave });
   const totalInvestido = grupos.reduce((soma, grupo) => soma + grupo.total, 0);
 
   return (
@@ -40,7 +38,7 @@ export function NoQueVoceInveste({ analise, oculto }: { analise: Analise | null;
               return (
                 <>
                   <strong className="text-2xl tabular-nums text-texto">{grupo ? formatarParte(grupo.percentual, { oculto }) : dinheiro(totalInvestido)}</strong>
-                  <span className="max-w-28 text-sm text-texto-suave">{grupo ? `está em ${grupo.nome}` : noPeriodo}</span>
+                  <span className="max-w-28 text-sm text-texto-suave">{grupo ? `está em ${grupo.nome}` : quando}</span>
                 </>
               );
             }}

@@ -22,6 +22,8 @@ import { useCores } from "../theme/useCores";
 import { animacoesLigadas } from "../Utils/animacoes";
 import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
+import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
+import { rolagemDoMes } from "../Utils/rolagemDoMes";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
@@ -36,6 +38,8 @@ interface CardFaturaProps {
   categorias: CategoriaResponse[];
   faturasPorCartao: FaturaPorCartao[];
   historicoFaturas: Array<{ chave: string; mes: string; total: number }>;
+  /** Período do gráfico "Total das faturas por mês". */
+  periodoDoGrafico: PeriodoEscolhivel;
   mesFaturaSelecionado: string;
   setMesFaturaSelecionado: (mes: string) => void;
   loadingFaturas: boolean;
@@ -53,6 +57,7 @@ export function CardFatura({
   categorias,
   faturasPorCartao,
   historicoFaturas,
+  periodoDoGrafico,
   mesFaturaSelecionado,
   setMesFaturaSelecionado,
   loadingFaturas,
@@ -93,6 +98,14 @@ export function CardFatura({
       ?.scrollIntoView({ block: umaColuna ? "center" : "nearest", behavior: animacoesLigadas() ? "smooth" : "auto" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só a escolha da categoria rola a tela, não virar o celular
   }, [destaque]);
+
+  // Um período longo abre com o mês da fatura à vista ou, se ele estiver fora do período, nos meses mais recentes.
+  const rolagemRef = useRef<HTMLDivElement>(null);
+  const indiceDaFatura = historicoFaturas.findIndex(({ chave }) => chave === mesFaturaSelecionado);
+  useEffect(() => {
+    const rolagem = rolagemRef.current;
+    if (rolagem) rolagem.scrollLeft = rolagemDoMes(indiceDaFatura, historicoFaturas.length, rolagem.scrollWidth, rolagem.clientWidth);
+  }, [indiceDaFatura, historicoFaturas.length]);
 
   function limparDestaque() {
     setDestaque(null);
@@ -166,10 +179,11 @@ export function CardFatura({
 
         {/* Gráfico por mês */}
         <div>
-          <div className="mb-2 flex items-baseline justify-between gap-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-texto">Total das faturas por mês</h3>
+            <SeletorPeriodo rotulo="Período do gráfico de faturas" pequeno {...periodoDoGrafico} />
           </div>
-          <div className="w-full overflow-x-auto">
+          <div ref={rolagemRef} className="w-full overflow-x-auto">
           <div data-testid="grafico-fatura" className="h-44 w-full sm:h-40 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: historicoFaturas.length * LARGURA_MINIMA_MES_FATURA }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart

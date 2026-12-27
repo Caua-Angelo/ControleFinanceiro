@@ -13,7 +13,7 @@ O site usa palavras diferentes para a mesma coisa ("lançamento" e "transação"
 - A API passa a recusar com explicação a exclusão de um cartão que tem compras.
 - O botão da lista de transações passa a "Limpar busca e categoria", para não ficar igual ao "Limpar filtros" da barra de cima.
 
-Fora desta mudança: os períodos de 3, 6 e 12 meses, os e-mails enviados e os endereços do site.
+Fora desta mudança: os e-mails enviados e os endereços do site.
 
 ## Capabilities
 

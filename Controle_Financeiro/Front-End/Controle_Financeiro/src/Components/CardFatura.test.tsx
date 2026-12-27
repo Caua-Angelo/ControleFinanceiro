@@ -32,6 +32,15 @@ const MERCADO = item(1, "Mercado", 280, { origem: "avista" });
 const NOTEBOOK = item(2, "Notebook", 120, { categoriaId: 2 });
 const GELADEIRA = item(3, "Geladeira", 100, { paga: true });
 
+const PERIODO = {
+  id: "faturas",
+  periodo: { de: "2026-07", ate: "2026-12" },
+  onPeriodo: vi.fn(),
+  atalhos: [],
+  mesDisponivel: () => true,
+  permiteAnoSeguinte: () => false,
+};
+
 function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-01", categorias = CATEGORIAS) {
   const faturas = faturasDoMes(compras, [cartao], "2026-12");
   render(
@@ -40,6 +49,7 @@ function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-
       categorias={categorias}
       faturasPorCartao={faturas}
       historicoFaturas={[{ chave: "2026-12", mes: "dez/26", total: faturas[0]?.total ?? 0 }]}
+      periodoDoGrafico={PERIODO}
       mesFaturaSelecionado="2026-12"
       setMesFaturaSelecionado={vi.fn()}
       loadingFaturas={false}
@@ -186,6 +196,7 @@ describe("CardFatura, destaque por categoria", () => {
         categorias={CATEGORIAS}
         faturasPorCartao={faturasDoMes(FATURAS, [NUBANK, VISA], mes)}
         historicoFaturas={[]}
+        periodoDoGrafico={PERIODO}
         mesFaturaSelecionado={mes}
         setMesFaturaSelecionado={vi.fn()}
         loadingFaturas={false}

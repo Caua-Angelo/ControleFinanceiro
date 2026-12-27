@@ -7,8 +7,7 @@ import { TipoTransacao } from "../Types/TipoTransacao";
 import { totaisDoMes, type TotaisDoMes } from "./historicoTotais";
 import { lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 import { despesasDoPeriodo, type Despesa } from "./orcamento";
-
-export type MesesDaAnalise = 3 | 6 | 12;
+import { mesesDoPeriodo, type PeriodoEvolucao } from "./periodoEvolucao";
 
 export interface Medias {
   receitas: number;
@@ -27,7 +26,7 @@ export interface CategoriaNaAnalise {
 
 export interface MudancaDaCategoria {
   categoriaId: number;
-  /** Gasto no último mês fechado. */
+  /** Gasto no último mês do período. */
   ultimo: number;
   /** Média dos outros meses do período. */
   media: number;
@@ -48,7 +47,7 @@ export interface GrupoSomado {
 }
 
 export interface Analise {
-  /** Um item por mês fechado, do mais antigo ao mais novo. */
+  /** Um item por mês, do mais antigo ao mais novo. */
   meses: TotaisDoMes[];
   medias: Medias;
   despesas: Despesa[];
@@ -96,23 +95,20 @@ function somarPorCategoria(despesas: Despesa[]) {
 }
 
 /**
- * Hábitos dos últimos `quantidade` meses fechados: o mês de `hoje` fica fora, porque ainda está incompleto e puxaria a
- * média para baixo. Meses antes do primeiro lançamento não contam. Nulo quando não há mês fechado com lançamento.
+ * Hábitos dos meses do período, até o mês de `hoje`. Meses antes do primeiro lançamento não contam. Nulo quando não
+ * sobra nenhum mês.
  */
 export function analisar(
   transacoes: TransacaoComCartao[],
   compras: CompraParceladaResponse[],
   cartoes: CartaoResponse[],
-  quantidade: MesesDaAnalise,
+  periodo: PeriodoEvolucao,
   hoje: dayjs.Dayjs,
 ): Analise | null {
-  const chaves = transacoes.flatMap((t) => mesCompetenciaTransacao(t, cartoes)?.format("YYYY-MM") ?? []);
-  chaves.push(...mesesComDespesa(transacoes, compras, cartoes));
-  if (chaves.length === 0) return null;
-  const primeiroMes = menorChave(chaves);
-
-  const janela = Array.from({ length: quantidade }, (_, i) => hoje.startOf("month").subtract(quantidade - i, "month").format("YYYY-MM"));
-  const doPeriodo = janela.filter((chave) => chave >= primeiroMes);
+  const primeiroMes = primeiroMesDaConta(transacoes, compras, cartoes);
+  if (primeiroMes === null) return null;
+  const mesAtual = hoje.format("YYYY-MM");
+  const doPeriodo = mesesDoPeriodo(periodo).filter((chave) => chave >= primeiroMes && chave <= mesAtual);
   if (doPeriodo.length === 0) return null;
   const meses = doPeriodo.map((chave) => totaisDoMes(transacoes, compras, cartoes, "todos", chave));
 
@@ -139,9 +135,11 @@ export function analisar(
           .filter((mudanca) => mudanca.diferenca !== 0)
           .sort((a, b) => Math.abs(b.diferenca) - Math.abs(a.diferenca));
 
-  const investimentos = transacoes.filter(
-    (t) => t.finalidadeCategoria === Finalidade.Investimento && doPeriodo.includes(lerData(t.data)?.format("YYYY-MM") ?? ""),
-  );
+  // Investimento previsto para depois de hoje ainda não foi feito.
+  const investimentos = transacoes.filter((t) => {
+    const data = lerData(t.data);
+    return t.finalidadeCategoria === Finalidade.Investimento && data && !data.isAfter(hoje, "day") && doPeriodo.includes(data.format("YYYY-MM"));
+  });
 
   return {
     meses,
@@ -154,6 +152,13 @@ export function analisar(
     investimentosPorCategoria: somarPorNome(investimentos.map((t) => ({ nome: t.categoriaDescricao, valor: t.valor }))),
     ativos: somarPorNome(investimentos.map((t) => ({ nome: t.descricao, valor: t.valor }))),
   };
+}
+
+/** Mês ("YYYY-MM") do primeiro lançamento da conta. Nulo quando não há nenhum. */
+export function primeiroMesDaConta(transacoes: TransacaoComCartao[], compras: CompraParceladaResponse[], cartoes: CartaoResponse[]): string | null {
+  const chaves = transacoes.flatMap((t) => mesCompetenciaTransacao(t, cartoes)?.format("YYYY-MM") ?? []);
+  chaves.push(...mesesComDespesa(transacoes, compras, cartoes));
+  return chaves.length === 0 ? null : menorChave(chaves);
 }
 
 const menorChave = (chaves: string[]) => chaves.reduce((menor, chave) => (chave < menor ? chave : menor));

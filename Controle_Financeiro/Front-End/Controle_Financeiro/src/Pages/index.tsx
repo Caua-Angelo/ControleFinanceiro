@@ -23,9 +23,25 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Pagina } from "../Components/Pagina";
 import { AvisoDeAtualizacao } from "../Components/AvisoDeAtualizacao";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
-import { periodoDoAtalho, periodoDaLinha, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import {
+  ateHoje,
+  ateOLimite,
+  MESES_AO_ABRIR,
+  mesesDoPeriodo,
+  montarAtalhos,
+  periodoAteHoje,
+  periodoDaExpansao,
+  periodoDaLinha,
+  periodoDoAtalho,
+  periodoDosProventos,
+  periodoFechado,
+  periodoTudo,
+  periodoTudoAte,
+  type PeriodoEvolucao,
+} from "../Utils/periodoEvolucao";
 import { ModalEvolucao } from "../Components/ModalEvolucao";
-import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
+import { CamposDoPeriodo } from "../Components/PeriodoEvolucao";
+import { SeletorPeriodo, type PeriodoEscolhivel } from "../Components/SeletorPeriodo";
 import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
 import { chaveDaCompra, chaveDaTransacao, lancamentosDoMes, type LancamentoDoDia } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
@@ -54,7 +70,7 @@ import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { AbaInvestimentos } from "../Components/AbaInvestimentos";
 import { AnaliseGastos } from "../Components/AnaliseGastos";
-import type { MesesDaAnalise } from "../Utils/analise";
+import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 
 dayjs.extend(customParseFormat);
@@ -119,7 +135,11 @@ export default function RelatorioFinanceiro() {
   const limites = useLimites();
   // As categorias valem mesmo se os limites falharem.
   const estadoDasCategorias = limites.categorias.length > 0 ? "pronto" : limites.estado;
-  const [mesesDaAnalise, setMesesDaAnalise] = useState<MesesDaAnalise>(6);
+  // Cada gráfico tem o próprio período. Nulo até a pessoa escolher: vale o de abertura.
+  const [periodoDaAnalise, setPeriodoDaAnalise] = useState<PeriodoEvolucao | null>(null);
+  const [periodoDosInvestimentos, setPeriodoDosInvestimentos] = useState<PeriodoEvolucao | null>(null);
+  const [periodoDosGastos, setPeriodoDosGastos] = useState<PeriodoEvolucao | null>(null);
+  const [periodoDasFaturas, setPeriodoDasFaturas] = useState<PeriodoEvolucao | null>(null);
   const [exportarAberto, setExportarAberto] = useState(false);
 
   // A troca de aba entra no histórico, para o Voltar do navegador abrir a aba anterior.
@@ -210,8 +230,6 @@ export default function RelatorioFinanceiro() {
     const espera = setTimeout(() => void Promise.all([baixarCardFatura(), baixarCardEvolucao()]).catch(() => {}), ESPERA_DOS_GRAFICOS);
     return () => clearTimeout(espera);
   }, [loading]);
-
-  const [period, setPeriod] = useState<3 | 6 | 12>(6);
 
   // No celular a dica do gráfico fica cortada dentro da rolagem; lá os dados do mês tocado aparecem abaixo do gráfico.
   const telaPequena = useTelaPequena();
@@ -349,37 +367,79 @@ export default function RelatorioFinanceiro() {
     if (mesDisponivel(chave)) escolherMes(chave);
   };
 
+  const anoAtual = Number(mesAtual.slice(0, 4));
+  const mesPassado = periodoFechado(1, dayjs(hoje)).ate;
+  const naoComecou = "Este mês ainda não começou";
+  const analiseEscolhivel: PeriodoEscolhivel = {
+    id: "analise",
+    periodo: useMemo(() => periodoDaAnalise ?? periodoFechado(MESES_AO_ABRIR, dayjs(hoje)), [periodoDaAnalise, hoje]),
+    onPeriodo: setPeriodoDaAnalise,
+    atalhos: montarAtalhos((quantidade) => periodoFechado(quantidade, dayjs(hoje)), periodoTudoAte(mesPassado, mesesComLancamentos)),
+    mesDisponivel: (chave) => ateHoje(chave, dayjs(hoje)),
+    dicaIndisponivel: naoComecou,
+    permiteAnoSeguinte: (ano) => ano < anoAtual,
+  };
+  const investimentosEscolhivel: PeriodoEscolhivel = {
+    id: "investimentos",
+    periodo: useMemo(() => periodoDosInvestimentos ?? periodoDosProventos(MESES_AO_ABRIR, dayjs(hoje)), [periodoDosInvestimentos, hoje]),
+    onPeriodo: setPeriodoDosInvestimentos,
+    atalhos: montarAtalhos((quantidade) => periodoDosProventos(quantidade, dayjs(hoje)), periodoTudo(mesesDosInvestimentos(transacoes, dayjs(hoje)), dayjs(hoje))),
+    mesDisponivel: (chave) => ateOLimite(chave, dayjs(hoje)),
+    dicaIndisponivel: "Vai até 5 anos à frente",
+    permiteAnoSeguinte: (ano) => ateOLimite(`${ano + 1}-01`, dayjs(hoje)),
+  };
+  const gastosEscolhivel: PeriodoEscolhivel = {
+    id: "gastos",
+    periodo: useMemo(() => periodoDosGastos ?? periodoAteHoje(MESES_AO_ABRIR, dayjs(hoje)), [periodoDosGastos, hoje]),
+    onPeriodo: setPeriodoDosGastos,
+    atalhos: montarAtalhos((quantidade) => periodoAteHoje(quantidade, dayjs(hoje)), periodoTudoAte(mesAtual, mesesComLancamentos)),
+    mesDisponivel,
+    permiteAnoSeguinte,
+  };
+  const evolucaoLivre = {
+    atalhos: montarAtalhos((quantidade) => periodoDoAtalho(quantidade, dayjs(hoje), mesDisponivel), periodoTudo(mesesComLancamentos, dayjs(hoje))),
+    mesDisponivel,
+    permiteAnoSeguinte,
+  };
+  const faturasEscolhivel: PeriodoEscolhivel = {
+    ...evolucaoLivre,
+    id: "faturas",
+    periodo: useMemo(
+      () => periodoDasFaturas ?? periodoDoAtalho(MESES_AO_ABRIR, dayjs(hoje), (chave) => isMesDisponivel(chave, dayjs(hoje), mesesComLancamentos)),
+      [periodoDasFaturas, hoje, mesesComLancamentos],
+    ),
+    onPeriodo: setPeriodoDasFaturas,
+  };
+
   // Gráfico de evolução expandido (modal aberto pela linha dos gastos): período livre, só dele, que começa com os meses dela.
   const [periodoExpandido, setPeriodoExpandido] = useState<PeriodoEvolucao | null>(null);
-  const abrirEvolucaoExpandida = () => setPeriodoExpandido(periodoDoAtalho(period, dayjs(), mesDisponivel));
+  const abrirEvolucaoExpandida = () => setPeriodoExpandido(periodoDaExpansao(gastosEscolhivel.periodo, dayjs(hoje), mesDisponivel));
 
   const dadosExpandidos = useMemo(
     () => (periodoExpandido ? evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoExpandido }) : []),
     [transacoes, comprasParceladas, cartoes, tipoSelecionado, periodoExpandido],
   );
 
-  const dadosPorMes = useMemo(() => {
-    const { de, ate } = periodoDaLinha(period, dayjs());
-    return evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, de, ate });
-  }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
+  const mesesDaLinha = gastosEscolhivel.periodo;
+  const dadosPorMes = useMemo(
+    () => evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoDaLinha(mesesDaLinha, mesSelecionado, dayjs(hoje)) }),
+    [transacoes, comprasParceladas, cartoes, mesesDaLinha, mesSelecionado, tipoSelecionado, hoje],
+  );
 
   const faturasPorCartao = useMemo(
     () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado),
     [comprasNasFaturas, cartoes, mesFaturaSelecionado],
   );
 
+  const mesesDoGraficoDeFaturas = faturasEscolhivel.periodo;
   const historicoFaturas = useMemo(
     () =>
-      Array.from({ length: period + 4 }, (_, indice) => {
-        const dataMes = dayjs()
-          .subtract(period - 1, "month")
-          .add(indice, "month");
-
-        const chave = dataMes.format("YYYY-MM");
-
-        return { chave, mes: dataMes.format("MMM/YY"), total: somarCompras(comprasNasFaturas.filter((compra) => compra.mes === chave)) };
-      }),
-    [period, comprasNasFaturas],
+      mesesDoPeriodo(mesesDoGraficoDeFaturas).map((chave) => ({
+        chave,
+        mes: dayjs(`${chave}-01`).format("MMM/YY"),
+        total: somarCompras(comprasNasFaturas.filter((compra) => compra.mes === chave)),
+      })),
+    [mesesDoGraficoDeFaturas, comprasNasFaturas],
   );
 
   const totalFaturaAtual = useMemo(() => faturasPorCartao.reduce((total, fatura) => total + fatura.total, 0), [faturasPorCartao]);
@@ -450,19 +510,11 @@ export default function RelatorioFinanceiro() {
         {temPeriodoProprio ? (
           <div className="flex items-center gap-2 xl:justify-end">
             <BotaoOcultarValores />
-            <div role="group" aria-label="Período da análise" className="flex gap-1 rounded-lg border border-borda p-1">
-              {([3, 6, 12] as const).map((quantidade) => (
-                <button
-                  key={quantidade}
-                  type="button"
-                  aria-pressed={mesesDaAnalise === quantidade}
-                  onClick={() => setMesesDaAnalise(quantidade)}
-                  className={`alvo-toque rounded-md px-3 py-1 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${mesesDaAnalise === quantidade ? "bg-tinta text-white" : "text-texto-suave hover:bg-espuma"}`}
-                >
-                  {quantidade} meses
-                </button>
-              ))}
-            </div>
+            {aba === "analise" ? (
+              <SeletorPeriodo rotulo="Período da análise" painel="barra" {...analiseEscolhivel} />
+            ) : (
+              <SeletorPeriodo rotulo="Período dos investimentos" painel="barra" {...investimentosEscolhivel} />
+            )}
           </div>
         ) : aba === "cartoes" ? (
           // O mês da fatura é escolhido no próprio card.
@@ -537,8 +589,7 @@ export default function RelatorioFinanceiro() {
                   <LinhaDosGastos
                     dados={dadosPorMes}
                     selecionado={mesSelecionado}
-                    periodo={period}
-                    onPeriodo={setPeriod}
+                    periodo={gastosEscolhivel}
                     onEscolher={escolherMesDoGrafico}
                     mesDisponivel={mesDisponivel}
                     onExpandir={abrirEvolucaoExpandida}
@@ -631,6 +682,7 @@ export default function RelatorioFinanceiro() {
               categorias={limites.categorias}
               faturasPorCartao={faturasPorCartao}
               historicoFaturas={historicoFaturas}
+              periodoDoGrafico={faturasEscolhivel}
               mesFaturaSelecionado={mesFaturaSelecionado}
               setMesFaturaSelecionado={(fatura) => guardarMeses({ fatura })}
               loadingFaturas={loading}
@@ -650,14 +702,14 @@ export default function RelatorioFinanceiro() {
             transacoes={transacoes}
             compras={comprasParceladas}
             cartoes={cartoes}
-            meses={mesesDaAnalise}
+            periodo={analiseEscolhivel.periodo}
             dadosCompletos={telaCompleta === true}
             categorias={limites.categorias}
             estadoDasCategorias={estadoDasCategorias}
           />
         )}
         {aba === "investimentos" && !loading && (
-          <AbaInvestimentos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} meses={mesesDaAnalise} dadosCompletos={telaCompleta === true} />
+          <AbaInvestimentos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} periodo={investimentosEscolhivel.periodo} dadosCompletos={telaCompleta === true} />
         )}
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
@@ -701,13 +753,7 @@ export default function RelatorioFinanceiro() {
           <CardEvolucao
             dadosPorMes={dadosExpandidos}
             controles={
-              <PeriodoEvolucaoControles
-                periodo={periodoExpandido}
-                onPeriodo={setPeriodoExpandido}
-                mesDisponivel={mesDisponivel}
-                permiteAnoSeguinte={permiteAnoSeguinte}
-                mesesComLancamento={mesesComLancamentos}
-              />
+              <CamposDoPeriodo id="evolucao" periodo={periodoExpandido} onPeriodo={setPeriodoExpandido} {...evolucaoLivre} />
             }
             mesSelecionado={mesSelecionado}
             escolherMesDoGrafico={escolherMesDoGrafico}

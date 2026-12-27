@@ -5,6 +5,7 @@ import "dayjs/locale/pt-br";
 
 import { formatarValor } from "../Utils/formatarValor";
 import { valorSemCentavos } from "../Utils/resumo";
+import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
 import { valoresQueCabem } from "../Utils/valoresQueCabem";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -14,11 +15,18 @@ export interface GastoDoMes {
   despesa: number;
 }
 
+/** Mais meses que isto não cabem com todos os nomes: aparecem os que cabem, com o ano. */
+const MESES_COM_TODOS_OS_NOMES = 16;
+/** Em px, de cada lado: num período longo, os textos das pontas são mais largos que o espaço do mês. */
+const FOLGA = 18;
+/** Mais meses que isto, as bolinhas virariam uma faixa: só o mês em destaque tem a dele. */
+const MESES_COM_BOLINHA = 24;
+
 interface LinhaDosGastosProps {
+  /** Um item por mês do período. */
   dados: GastoDoMes[];
   selecionado: string;
-  periodo: 3 | 6 | 12;
-  onPeriodo: (periodo: 3 | 6 | 12) => void;
+  periodo: PeriodoEscolhivel;
   onEscolher: (chave: string) => void;
   mesDisponivel: (chave: string) => boolean;
   /** Abre o gráfico de evolução expandido num modal. */
@@ -46,7 +54,7 @@ function useLargura() {
 }
 
 /** Linha dos gastos por mês do card "Resumo", com o valor de cada mês em cima. Clicar, tocar ou usar as setas escolhe o mês. */
-export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscolher, mesDisponivel, onExpandir }: LinhaDosGastosProps) {
+export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDisponivel, onExpandir }: LinhaDosGastosProps) {
   const { oculto } = useValoresVisiveis();
   const degrade = useId();
   const { ref, largura } = useLargura();
@@ -54,8 +62,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
   const [marcado, setMarcado] = useState<string | null>(null);
 
   const mesAtual = dayjs().format("YYYY-MM");
-  const limite = selecionado > mesAtual ? selecionado : mesAtual;
-  const meses = dados.filter((mes) => mes.chave <= limite && (mes.chave <= mesAtual || mesDisponivel(mes.chave)));
+  const meses = dados.filter((mes) => mes.chave <= mesAtual || mesDisponivel(mes.chave));
 
   const posicao = (chave: string | null) => meses.findIndex((mes) => mes.chave === chave);
   // -1 em "Todos os meses" ou num mês fora do período: nenhum mês fica em destaque.
@@ -68,8 +75,14 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
   const y = (i: number) => ALTURA - MARGEM - (meses[i].despesa / maior) * (ALTURA - 2 * MARGEM);
   const curva = meses.map((_, i) => (i === 0 ? `M${x(0)},${y(0)}` : `C${(x(i - 1) + x(i)) / 2},${y(i - 1)} ${(x(i - 1) + x(i)) / 2},${y(i)} ${x(i)},${y(i)}`)).join(" ");
 
+  const longo = meses.length > MESES_COM_TODOS_OS_NOMES;
+  const larguraDaLinha = longo ? largura - 2 * FOLGA : largura;
+
   const textos = meses.map(({ despesa }) => valorSemCentavos(despesa).replace("R$", "").trim());
-  const cabem = valoresQueCabem(textos, largura, indice);
+  const cabem = valoresQueCabem(textos, larguraDaLinha, indice);
+
+  const nomes = meses.map(({ chave }) => nomeDoMes(chave, longo ? "MMM/YY" : "MMM"));
+  const nomesQueCabem = longo ? valoresQueCabem(nomes, larguraDaLinha, indice) : nomes.map(() => true);
 
   function escolher(chave: string | undefined) {
     if (chave && chave !== selecionado && mesDisponivel(chave)) onEscolher(chave);
@@ -93,19 +106,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium text-texto-suave">Gastos por mês</h3>
         <div className="flex items-center gap-1">
-          <div className="flex gap-1 text-xs font-bold" role="group" aria-label="Período da linha dos gastos">
-            {([3, 6, 12] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={periodo === p}
-                onClick={() => onPeriodo(p)}
-                className={`alvo-toque rounded-md px-1.5 py-1 transition ${periodo === p ? "bg-tinta/10 text-tinta-escura underline" : "text-texto-suave hover:text-texto"}`}
-              >
-                {p}m
-              </button>
-            ))}
-          </div>
+          <SeletorPeriodo rotulo="Período da linha dos gastos" pequeno {...periodo} />
           {onExpandir && (
             <button
               type="button"
@@ -147,6 +148,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
           }}
           onPointerCancel={() => setMarcado(null)}
           onPointerLeave={() => setMarcado(null)}
+          style={{ marginInline: longo ? FOLGA : 0 }}
           className="cursor-pointer touch-pan-y select-none rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta"
         >
           <div aria-hidden="true">
@@ -174,7 +176,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
                   </>
                 )}
               </svg>
-              {meses.map(({ chave }, i) => (
+              {meses.map(({ chave }, i) => (meses.length <= MESES_COM_BOLINHA || i === indice) && (
                 <span
                   key={chave}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-barra-despesa ${i === destaque ? "size-3 ring-2 ring-superficie" : "size-1.5"}`}
@@ -184,10 +186,12 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onPeriodo, onEscol
             </div>
 
             {/* Com meses futuros a lista pode passar de 12: a letra diminui para todos caberem a partir de 360px. */}
-            <div data-testid="meses-da-linha" className={`flex h-5 leading-5 ${meses.length > 12 ? "text-[9px]" : meses.length > 7 ? "text-[11px]" : "text-xs"}`}>
+            <div data-testid="meses-da-linha" className={`flex h-5 leading-5 ${longo ? "text-[11px]" : meses.length > 12 ? "text-[9px]" : meses.length > 7 ? "text-[11px]" : "text-xs"}`}>
               {meses.map(({ chave }, i) => (
                 <span key={chave} className="flex min-w-0 flex-1 justify-center">
-                  <span className={`rounded-md px-0.5 ${i === destaque ? "bg-marcado font-semibold text-white" : "text-texto-suave"}`}>{nomeDoMes(chave, "MMM")}</span>
+                  {nomesQueCabem[i] && (
+                    <span className={`whitespace-nowrap rounded-md px-0.5 ${i === destaque ? "bg-marcado font-semibold text-white" : "text-texto-suave"}`}>{nomes[i]}</span>
+                  )}
                 </span>
               ))}
             </div>

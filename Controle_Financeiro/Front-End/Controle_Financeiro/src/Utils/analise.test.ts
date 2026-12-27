@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
-import { analisar, type MesesDaAnalise } from "./analise";
+import { analisar, primeiroMesDaConta } from "./analise";
 import type { TransacaoComCartao } from "./mesesLancamento";
+import { periodoFechado } from "./periodoEvolucao";
 
 const HOJE = dayjs("2026-12-25");
 const CARTOES = [{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 28, diaVencimento: 5 }];
@@ -37,8 +38,8 @@ const compra = (parcelas: Array<[string, number]>): CompraParceladaResponse => (
   categoriaId: 2,
   parcelas: parcelas.map(([dataVencimento, valor], i) => ({ id: i + 1, numero: i + 1, valor, dataVencimento, paga: false })),
 });
-const analisa = (transacoes: TransacaoComCartao[], meses: MesesDaAnalise = 6, compras: CompraParceladaResponse[] = []) =>
-  analisar(transacoes, compras, CARTOES, meses, HOJE);
+const analisa = (transacoes: TransacaoComCartao[], meses = 6, compras: CompraParceladaResponse[] = []) =>
+  analisar(transacoes, compras, CARTOES, periodoFechado(meses, HOJE), HOJE);
 const chaves = (analise: ReturnType<typeof analisar>) => analise?.meses.map((mes) => mes.chave);
 
 describe("analisar", () => {
@@ -50,9 +51,32 @@ describe("analisar", () => {
   });
 
   it("funciona no dia 31, sem pular mês", () => {
-    const analise = analisar([despesa("2026-01-10", 10)], [], CARTOES, 3, dayjs("2026-12-31"));
+    const analise = analisar([despesa("2026-01-10", 10)], [], CARTOES, periodoFechado(3, dayjs("2026-12-31")), dayjs("2026-12-31"));
 
     expect(chaves(analise)).toEqual(["2026-09", "2026-10", "2026-11"]);
+  });
+
+  it("aceita qualquer período, até o mês atual e sem os meses futuros", () => {
+    const lancamentos = [despesa("2025-01-10", 170), despesa("2026-12-10", 24), despesa("2027-01-10", 999)];
+    const livre = analisar(lancamentos, [], CARTOES, { de: "2025-01", ate: "2026-05" }, HOJE)!;
+    expect(livre.meses).toHaveLength(17);
+    expect(livre.medias.despesas).toBe(10);
+
+    const comOAtual = analisar(lancamentos, [], CARTOES, { de: "2026-11", ate: "2027-02" }, HOJE);
+    expect(chaves(comOAtual)).toEqual(["2026-11", "2026-12"]);
+    expect(comOAtual!.medias.despesas).toBe(12);
+  });
+
+  it("é nulo quando o período termina antes do primeiro lançamento", () => {
+    const lancamentos = [despesa("2026-10-10", 10), despesa("2026-08-10", 10)];
+    expect(analisar(lancamentos, [], CARTOES, { de: "2025-01", ate: "2025-06" }, HOJE)).toBeNull();
+    expect(primeiroMesDaConta(lancamentos, [], CARTOES)).toBe("2026-08");
+    expect(primeiroMesDaConta([], [], CARTOES)).toBeNull();
+  });
+
+  it("soma os investimentos do mês atual só até hoje", () => {
+    const investimentos = [lancar(3, "2026-12-25", 500, { descricao: "MXRF11" }), lancar(3, "2026-12-26", 70, { descricao: "MXRF11" })];
+    expect(analisar(investimentos, [], CARTOES, { de: "2026-06", ate: "2027-06" }, HOJE)!.ativos).toMatchObject([{ nome: "MXRF11", total: 500 }]);
   });
 
   it("não divide pelos meses antes do primeiro lançamento, e um mês vazio depois dele conta como zero", () => {

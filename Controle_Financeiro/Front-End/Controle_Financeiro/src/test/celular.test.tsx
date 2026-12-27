@@ -17,6 +17,15 @@ const MESES = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12",
   despesa: i * 300,
 }));
 
+const periodo = {
+  id: "gastos",
+  periodo: { de: "2026-06", ate: "2026-11" },
+  onPeriodo: vi.fn(),
+  atalhos: [{ nome: "12m", periodo: { de: "2025-12", ate: "2026-11" } }],
+  mesDisponivel: () => true,
+  permiteAnoSeguinte: () => false,
+};
+
 describe("Celular: área de toque", () => {
   it("define a utilidade alvo-toque com pelo menos 40x40px, sem mudar o tamanho visível", () => {
     const css = lerArquivo("src/index.css");
@@ -30,7 +39,7 @@ describe("Celular: área de toque", () => {
     render(
       <>
         <CalendarioMes onNovaNoDia={vi.fn()} onEditar={vi.fn()} mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
-        <LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />
+        <LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />
       </>,
     );
 
@@ -38,9 +47,7 @@ describe("Celular: área de toque", () => {
     expect(chips).toHaveClass("gap-y-3");
     for (const chip of within(chips).getAllByRole("button")) expect(chip).toHaveClass("alvo-toque");
 
-    for (const nome of ["3m", "6m", "12m"]) {
-      expect(screen.getByRole("button", { name: nome })).toHaveClass("alvo-toque");
-    }
+    expect(screen.getByRole("button", { name: /^Período da linha dos gastos/ })).toHaveClass("alvo-toque");
   });
 
   it("usa alvo-toque na paginação e no Entrar do cadastro", () => {
@@ -59,7 +66,7 @@ describe("Celular: área de toque", () => {
 
 describe("Celular: linha dos gastos", () => {
   it("a linha dos gastos ocupa a largura do card e deixa a página rolar com o dedo", () => {
-    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />);
 
     expect(screen.getByTestId("linha-dos-gastos").querySelector(".overflow-x-auto")).toBeNull();
     expect(screen.getByRole("slider").className).toContain("touch-pan-y");

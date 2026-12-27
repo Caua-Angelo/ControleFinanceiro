@@ -136,7 +136,7 @@ afterEach(() => {
 });
 
 describe("Resumo com abas", () => {
-  it("abre a Análise pela URL, com 3, 6 e 12 meses no lugar dos filtros", async () => {
+  it("abre a Análise pela URL, com o botão de período no lugar dos filtros", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([
       ...transacoes,
       { ...base, id: 90, descricao: "Mercado", valor: 300, tipo: 2, finalidadeCategoria: Finalidade.Despesa, data: "2026-06-09T00:00:00" },
@@ -148,15 +148,22 @@ describe("Resumo com abas", () => {
     expect(screen.queryByLabelText("Tipo de transação")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "3 meses" }));
+    await user.click(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" }));
+    await user.click(screen.getByRole("button", { name: "3m" }));
     expect(screen.getByText("nos últimos 3 meses completos, sem contar dezembro")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Tudo" }));
+    expect(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" })).toBeInTheDocument();
+
+    // Escolher dezembro, que ainda não acabou.
+    await user.click(document.getElementById("analise-ate")!);
+    await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: "dezembro de 2026" }));
+    expect(screen.getByTestId("mes-incompleto")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     expect(screen.getByLabelText("Tipo de transação")).toBeInTheDocument();
   });
 
-  it("abre os Investimentos pela URL, com o mesmo período da Análise", async () => {
+  it("abre os Investimentos pela URL, com um período só deles, que vai ao futuro", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([
       ...transacoes,
       { ...base, id: 91, descricao: "PETR4", valor: 12, tipo: 1, categoriaDescricao: "Rendimentos", finalidadeCategoria: Finalidade.Receita, data: "2027-01-04T00:00:00" },
@@ -169,10 +176,13 @@ describe("Resumo com abas", () => {
     expect(mes).toHaveAttribute("aria-valuemax", "12");
     expect(screen.queryByLabelText("Tipo de transação")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "3 meses" }));
+    await user.click(screen.getByRole("button", { name: "Período dos investimentos: jun/26 a jun/27" }));
+    await user.click(screen.getByRole("button", { name: "3m" }));
     expect(screen.getByRole("slider", { name: "Mês dos proventos" })).toHaveAttribute("aria-valuemax", "6");
+    await user.click(screen.getByRole("button", { name: "Tudo" }));
+    expect(screen.getByRole("button", { name: "Período dos investimentos: dez/26 a jan/27" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Análise" }));
-    expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" })).toBeInTheDocument();
   });
 
   it("no celular, usa nomes curtos para as cinco abas caberem numa linha", async () => {
@@ -282,7 +292,7 @@ describe("Resumo com abas", () => {
 
   it("o período do gráfico expandido é livre e não muda a linha dos gastos", async () => {
     const user = await renderizar();
-    expect(screen.getByRole("group", { name: "Período da linha dos gastos" })).toContainElement(screen.getByRole("button", { name: "6m", pressed: true }));
+    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
@@ -313,7 +323,7 @@ describe("Resumo com abas", () => {
     expect(colunas()).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "Fechar gráfico expandido" }));
-    expect(screen.getByRole("group", { name: "Período da linha dos gastos" })).toContainElement(screen.getByRole("button", { name: "6m", pressed: true }));
+    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
   });
 
   it("mostra na Visão geral os totais com o % da receita, o calendário e a coluna lateral", async () => {
@@ -652,6 +662,23 @@ describe("Resumo com abas", () => {
     expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
     expect(dia("2026-11-01")).toBeInTheDocument();
     expect(within(screen.getByTestId("linha-dos-gastos")).getByRole("slider", { name: "Gastos de novembro de 2026" })).toBeInTheDocument();
+  });
+
+  it("a linha dos gastos aceita um período antigo, e o gráfico expandido abre nele", async () => {
+    const user = await renderizar();
+    const linha = () => within(screen.getByTestId("linha-dos-gastos")).getByRole("slider");
+    expect(linha()).toHaveAttribute("aria-valuemax", "5");
+
+    await user.click(screen.getByRole("button", { name: /^Período da linha dos gastos/ }));
+    for (const [campo, mes] of [["de", "janeiro de 2026"], ["ate", "março de 2026"]]) {
+      await user.click(document.getElementById(`gastos-${campo}`)!);
+      await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: mes }));
+    }
+    expect(linha()).toHaveAttribute("aria-valuemax", "2");
+
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
+    await esperarGraficos();
+    expect(within(screen.getByTestId("meses-evolucao")).getAllByRole("button")).toHaveLength(3);
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {
