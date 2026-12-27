@@ -25,7 +25,7 @@ describe("animações em todas as telas", () => {
   });
 
   it("os cards de todas as telas entram com animação", () => {
-    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Pages/Perfil.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/AbaInvestimentos.tsx", "src/Components/CardDaAnalise.tsx", "src/Components/TelaCentral.tsx"];
+    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Components/SecoesEmAbas.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/AbaInvestimentos.tsx", "src/Components/CardDaAnalise.tsx", "src/Components/TelaCentral.tsx"];
     for (const c of paginas) expect(lerArquivo(c), c).toContain("<Entrada");
   });
 
