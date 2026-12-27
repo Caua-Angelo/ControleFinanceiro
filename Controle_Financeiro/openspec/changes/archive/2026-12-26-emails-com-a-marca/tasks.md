@@ -10,4 +10,4 @@
 
 - [x] 2.1 Gerar os quatro e-mails como arquivo e conferir em tela larga, no celular e sem imagens.
 - [x] 2.2 Atualizar o README.
-- [ ] 2.3 Depois de publicar, o Cauã pede uma recuperação de senha e confere o e-mail no celular, no modo claro e no escuro, e se o botão abre a tela certa.
+- [x] 2.3 Depois de publicar, o Cauã recebeu uma recuperação de senha real em 26/12/2026: visual certo no Gmail do computador, com cores escuras, e o botão abriu a tela de nova senha. O celular não foi conferido com um e-mail real.
