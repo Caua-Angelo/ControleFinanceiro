@@ -9,7 +9,7 @@ Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta o
 - **AND** não aparecem os cards "Fatura" e "Últimas transações"
 
 ### Requirement: Linha dos gastos no card Evolução
-O card "Gastos por mês" da Visão geral SHALL mostrar uma linha com o gasto de cada mês, até o mês atual ou o mês escolhido, o que vier depois. Acima da linha SHALL aparecer uma frase com o mês de mais gastos do período e o valor dele; se for o mês escolhido, a frase MUST NOT repetir o valor, que já está no card "Resumo". Sem gastos no período, a frase SHALL dizer isso. O card MUST NOT repetir despesas, receitas, investimentos, % da receita gasto nem a sobra do mês escolhido. Passar o mouse ou arrastar até outro mês SHALL mostrar os gastos e a sobra dele, sem mudar o Período nem a altura do card. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
+O card "Gastos por mês" da Visão geral SHALL mostrar uma linha com o gasto de cada mês, até o mês atual ou o mês escolhido, o que vier depois. Passar o mouse ou arrastar até outro mês SHALL mostrar os gastos e a sobra dele, sem mudar o Período nem a altura do card. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
 
 #### Scenario: Passar o mouse
 - **WHEN** o usuário passa o mouse sobre outubro de 2026 na linha
@@ -27,6 +27,11 @@ O card "Gastos por mês" da Visão geral SHALL mostrar uma linha com o gasto de 
 #### Scenario: Escolher pelo teclado
 - **WHEN** o foco está na linha, em novembro, e o usuário aperta a seta para a esquerda
 - **THEN** o Período muda para outubro
+
+## ADDED Requirements
+
+### Requirement: Card dos gastos sem repetir o Resumo
+Acima da linha do card "Gastos por mês" SHALL aparecer uma frase com o mês de mais gastos do período e o valor dele; se for o mês escolhido, a frase MUST NOT repetir o valor, que já está no card "Resumo". Sem gastos no período, a frase SHALL dizer isso. O card MUST NOT repetir despesas, receitas, investimentos, % da receita gasto nem a sobra do mês escolhido.
 
 #### Scenario: Mês com mais gastos
 - **WHEN** dezembro está escolhido e agosto foi o mês de mais gastos, com R$ 3.745,00
