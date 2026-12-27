@@ -133,4 +133,19 @@ describe("gráfico Fatura total por mês", () => {
     expect(alturas[0]).toBeGreaterThan(0);
     expect(alturas[0]).toBe(alturas[1]);
   }, 20000);
+
+  it("ao passar o mouse num mês, mostra a dica sem marcar a coluna inteira", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?aba=cartoes"]}>
+        <RelatorioFinanceiro />
+      </MemoryRouter>,
+    );
+
+    const grafico = await screen.findByTestId("grafico-fatura");
+    await waitFor(() => expect(grafico.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(2));
+    fireEvent.mouseMove(grafico.querySelector(".recharts-wrapper")!, { clientX: 400, clientY: 100 });
+
+    await waitFor(() => expect(grafico.querySelector(".recharts-tooltip-wrapper")).toHaveTextContent("Fatura total"));
+    expect(grafico.querySelector(".recharts-tooltip-cursor")).toBeNull();
+  }, 20000);
 });

@@ -182,7 +182,7 @@ npm run lint
 npm run lighthouse
 ```
 
-O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, mede cinco telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
+O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há números sobrepostos no gráfico da Análise, mede cinco telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
 
 ## 🤝 Como contribuir
 

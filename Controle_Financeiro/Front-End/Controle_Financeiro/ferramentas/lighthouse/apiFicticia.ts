@@ -58,6 +58,28 @@ function transacoes(hoje: Date) {
   );
 }
 
+/** Gastos e investimentos de 12 meses, do mais antigo ao último, com valores zerados, pequenos e vizinhos parecidos. */
+const MESES_APERTADOS = [
+  [310, 700], [290, 0], [420, 150], [300, 960], [350, 300], [410, 640],
+  [290, 960], [280, 150], [224, 530], [520, 0], [2100, 5600], [2273, 5704],
+];
+
+/** Os mesmos dados, com lançamentos que deixam os números do gráfico da Análise perto do zero e uns dos outros. */
+export function dadosComMesesApertados(hoje: Date): Record<string, unknown> {
+  const lancamento = (id: number, anoMes: string, valor: number, categoriaId: number) => {
+    const { descricao, finalidade } = CATEGORIAS.find((categoria) => categoria.id === categoriaId)!;
+    return {
+      id, descricao, valor, tipo: TIPO[finalidade], usuarioId: 1, usuarioNome: "Ana Teste", categoriaId,
+      categoriaDescricao: descricao, finalidadeCategoria: finalidade, data: `${anoMes}-05T00:00:00`, cartaoId: null, recorrenciaId: null,
+    };
+  };
+  const lancamentos = MESES_APERTADOS.flatMap(([gastos, investimentos], i) => {
+    const anoMes = mes(hoje, i - MESES_APERTADOS.length);
+    return [lancamento(2 * i + 1, anoMes, gastos, 3), ...(investimentos ? [lancamento(2 * i + 2, anoMes, investimentos, 30)] : [])];
+  });
+  return { ...dadosFicticios(hoje), "/transacoes": lancamentos, "/CompraParcelada": [] };
+}
+
 function compraParcelada(hoje: Date, id: number, descricao: string, quantidadeParcelas: number, valorDaParcela: number, pagas: number, cartaoId: number) {
   return {
     id,

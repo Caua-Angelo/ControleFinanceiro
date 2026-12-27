@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { TotaisDoMes } from "../Utils/historicoTotais";
@@ -27,6 +27,18 @@ describe("CurvasDaAnalise", () => {
 
     const itens = [...container.querySelectorAll("ul.sr-only li")].map((item) => item.textContent!.replace(/\s/g, " "));
     expect(itens).toEqual(["junho de 2026: gastos R$ 2.800,00, investimentos R$ 650,00", "julho de 2026: gastos R$ 2.900,00, investimentos R$ 0,00"]);
+  });
+
+  it("escreve o número em cima da bolinha, mesmo perto do zero e da outra curva", () => {
+    abrir([mes(6, 290, 960), mes(7, 280, 150), mes(8, 224, 530), mes(9, 520, 0), mes(10, 1590, 3540), mes(11, 2273, 5704)]);
+
+    const numeros = screen.getAllByTestId("ponto-destaque").map((ponto) => within(ponto).getByTestId("numero"));
+    expect(numeros.map((numero) => [numero.textContent, numero.style.bottom])).toEqual([
+      ["224", "10px"],
+      ["0", "10px"],
+      ["2.273", "10px"],
+      ["5.704", "10px"],
+    ]);
   });
 
   it("com um mês só, mostra um ponto por série, sem linha", () => {

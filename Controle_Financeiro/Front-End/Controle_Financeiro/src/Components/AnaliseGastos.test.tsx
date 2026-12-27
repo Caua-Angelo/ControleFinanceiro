@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -124,6 +124,28 @@ describe("AnaliseGastos", () => {
     await userEvent.click(within(gastos).getByRole("button", { name: /Mercado/ }));
 
     expect(screen.getByRole("dialog", { name: "Mercado" })).toBeInTheDocument();
+  });
+
+  it("pinta o ícone de cada categoria com a cor da fatia dela", async () => {
+    abrir(NOMES.map((nome, i) => gasto("2026-11", 100 + i, i + 1, nome)));
+    const gastos = await card("No que você gasta");
+
+    const fatias = within(gastos).getAllByTestId("fatia").map((fatia) => fatia.getAttribute("class")!.match(/stroke-(\S+)/)![1]);
+    const icones = within(gastos).getAllByRole("button").map((botao) => botao.querySelector("span")!.className.match(/bg-(\S+)/)![1]);
+    expect(icones).toEqual(fatias);
+  });
+
+  it("mostra no centro a categoria da fatia sob o mouse", async () => {
+    abrir([gasto("2026-11", 600, 1), gasto("2026-11", 400, 2), aporte("2026-11", 600)]);
+    const gastos = await card("No que você gasta");
+    const investe = await card("No que você investe");
+    expect(gastos).toHaveTextContent("60%é Mercado");
+
+    fireEvent.pointerEnter(within(gastos).getAllByTestId("fatia")[1]);
+    expect(gastos).toHaveTextContent("40%é Lazer");
+
+    fireEvent.pointerEnter(within(investe).getByTestId("fatia"));
+    expect(investe).toHaveTextContent("100%é Ações e fundos");
   });
 
   it("com 6 categorias, mostra todas pelo nome", async () => {

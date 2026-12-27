@@ -26,12 +26,12 @@ const REPETIDOS = 6;
 
 /** Cores das categorias de gasto, da maior para a menor. A última é a de "Outras". */
 const CORES_DOS_GASTOS = [
-  { fatia: "stroke-barra-tinta", circulo: "bg-barra-tinta/20" },
-  { fatia: "stroke-fatia-verde", circulo: "bg-fatia-verde/20" },
-  { fatia: "stroke-fatia-laranja", circulo: "bg-fatia-laranja/20" },
-  { fatia: "stroke-fatia-rosa", circulo: "bg-fatia-rosa/20" },
-  { fatia: "stroke-fatia-azul", circulo: "bg-fatia-azul/20" },
-  { fatia: "stroke-fatia-cinza", circulo: "bg-fatia-cinza/20" },
+  { fatia: "stroke-barra-tinta", circulo: "bg-barra-tinta" },
+  { fatia: "stroke-fatia-verde", circulo: "bg-fatia-verde" },
+  { fatia: "stroke-fatia-laranja", circulo: "bg-fatia-laranja" },
+  { fatia: "stroke-fatia-rosa", circulo: "bg-fatia-rosa" },
+  { fatia: "stroke-fatia-azul", circulo: "bg-fatia-azul" },
+  { fatia: "stroke-fatia-cinza", circulo: "bg-fatia-cinza" },
 ];
 /** Uma cor para cada uma das 6 categorias de investimento. */
 const CORES_DOS_INVESTIMENTOS = [
@@ -137,14 +137,17 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
   const juntar = analise.categorias.length > FATIAS;
   const maiores = juntar ? analise.categorias.slice(0, FATIAS - 1) : analise.categorias;
   const outras = juntar ? analise.categorias.slice(FATIAS - 1) : [];
-  const somaDasOutras = (campo: "total" | "media") => outras.reduce((soma, c) => soma + c[campo], 0);
-  const fatiasDosGastos = [...maiores.map((c) => c.total), ...(juntar ? [somaDasOutras("total")] : [])].map((valor, i) => ({ valor, cor: CORES_DOS_GASTOS[i].fatia }));
+  const somaDasOutras = (campo: "total" | "media" | "percentual") => outras.reduce((soma, c) => soma + c[campo], 0);
+  const gastosDaRosca = [
+    ...maiores.map((c) => ({ nome: nomeDa(c.categoriaId), total: c.total, percentual: c.percentual })),
+    ...(juntar ? [{ nome: "Outras", total: somaDasOutras("total"), percentual: somaDasOutras("percentual") }] : []),
+  ];
   const categoriaAberta = analise.categorias.find((c) => c.categoriaId === aberta);
   const totalInvestido = analise.investimentosPorCategoria.reduce((soma, grupo) => soma + grupo.total, 0);
 
   const linhaDeGasto = (nome: string, media: number, circulo: string) => (
     <>
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-texto ${circulo}`}>
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-superficie ${circulo}`}>
         <IconeCategoria nome={nome} />
       </span>
       <span className="min-w-0 flex-1 text-texto wrap-break-word">{nome}</span>
@@ -196,10 +199,17 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             <Vazio>Nenhum gasto no período.</Vazio>
           ) : (
             <div className="mt-5 flex flex-col items-center gap-7 sm:flex-row sm:items-start sm:gap-10">
-              <Rosca fatias={fatiasDosGastos} oculto={oculto} className="size-60 xl:size-72">
-                <IconeCategoria nome={nomeDa(maiores[0].categoriaId)} className="size-7 text-texto-suave" />
-                <strong className="text-4xl tabular-nums text-texto">{textoDoPercentual(maiores[0].percentual, oculto)}</strong>
-                <span className="max-w-32 text-sm text-texto-suave">é {nomeDa(maiores[0].categoriaId)}</span>
+              <Rosca fatias={gastosDaRosca.map(({ total }, i) => ({ valor: total, cor: CORES_DOS_GASTOS[i].fatia }))} oculto={oculto} className="size-60 xl:size-72">
+                {(apontada) => {
+                  const { nome, percentual } = gastosDaRosca[apontada ?? 0];
+                  return (
+                    <>
+                      <IconeCategoria nome={nome} className="size-7 text-texto-suave" />
+                      <strong className="text-4xl tabular-nums text-texto">{textoDoPercentual(percentual, oculto)}</strong>
+                      <span className="max-w-32 text-sm text-texto-suave">é {nome}</span>
+                    </>
+                  );
+                }}
               </Rosca>
               <ul className="w-full min-w-0 flex-1">
                 {maiores.map((c, i) => botaoDaCategoria(c, CORES_DOS_GASTOS[i].circulo))}
@@ -242,8 +252,15 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
           ) : (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-9 gap-y-6">
               <Rosca fatias={analise.investimentosPorCategoria.map((grupo, i) => ({ valor: grupo.total, cor: CORES_DOS_INVESTIMENTOS[i % CORES_DOS_INVESTIMENTOS.length].fatia }))} oculto={oculto} className="size-48">
-                <strong className="text-2xl tabular-nums text-texto">{dinheiro(totalInvestido)}</strong>
-                <span className="text-sm text-texto-suave">{quantidade === 1 ? noPeriodo : `em ${quantidade} meses`}</span>
+                {(apontada) => {
+                  const grupo = apontada === null ? null : analise.investimentosPorCategoria[apontada];
+                  return (
+                    <>
+                      <strong className="text-2xl tabular-nums text-texto">{grupo ? textoDoPercentual(grupo.percentual, oculto) : dinheiro(totalInvestido)}</strong>
+                      <span className="max-w-28 text-sm text-texto-suave">{grupo ? `é ${grupo.nome}` : quantidade === 1 ? noPeriodo : `em ${quantidade} meses`}</span>
+                    </>
+                  );
+                }}
               </Rosca>
               <div className="min-w-52 flex-1">
                 <ul className="space-y-4">
