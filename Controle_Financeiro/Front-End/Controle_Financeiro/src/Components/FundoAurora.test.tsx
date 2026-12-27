@@ -20,7 +20,7 @@ describe("FundoAurora", () => {
   });
 
   it.each([
-    ["nas telas logadas", <Layout />],
+    ["nas telas logadas sem placa de vídeo", <Layout />],
     ["no login", <LoginPage />],
   ])("aparece %s, sobre o azul da paleta", (_, tela) => {
     render(<MemoryRouter>{tela}</MemoryRouter>);

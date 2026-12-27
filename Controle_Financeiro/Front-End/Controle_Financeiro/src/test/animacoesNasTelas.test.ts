@@ -17,10 +17,11 @@ describe("animações em todas as telas", () => {
     expect(semDegrade).toEqual([]);
   });
 
-  it("toda tela inteira tem a aurora", () => {
+  it("as telas com menu têm as ondas, e as outras, a aurora", () => {
     const comFundoProprio = telas.filter((c) => /min-h-screen[^"]*bg-oceano/.test(lerArquivo(c)));
     expect(comFundoProprio).toEqual(["src/Components/TelaCentral.tsx", "src/Components/layout.tsx"]);
-    for (const c of comFundoProprio) expect(lerArquivo(c)).toContain("<FundoAurora />");
+    expect(lerArquivo("src/Components/TelaCentral.tsx")).toContain("<FundoAurora />");
+    expect(lerArquivo("src/Components/layout.tsx")).toContain("<FundoOndas />");
   });
 
   it("os cards de todas as telas entram com animação", () => {
