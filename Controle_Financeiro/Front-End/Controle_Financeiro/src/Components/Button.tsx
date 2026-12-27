@@ -10,7 +10,9 @@ export const CLASSE_ACAO_PERIGO =
   "botao-contorno [--contorno:var(--color-despesa)] inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-superficie px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
 interface ButtonProps {
   label: string;
-  onClick: () => void;
+  /** Dispensado no botão que envia o formulário. */
+  onClick?: () => void;
+  tipo?: "button" | "submit";
   className?: string;
   variant?: "primary" | "acao" | "acaoPerigo" | "saveModal" | "cancelModal" | "paginacao";
   icone?: keyof typeof ICONES;
@@ -21,7 +23,7 @@ interface ButtonProps {
   disabled?: boolean;
 }
 
-export function Button({ label, onClick, className = "", variant = "primary", icone, totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
+export function Button({ label, onClick, tipo = "button", className = "", variant = "primary", icone, totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
   const iconeDoBotao: ReactNode = icone ? ICONES[icone] : null;
 
   if (variant === "acao" || variant === "acaoPerigo") {
@@ -63,6 +65,7 @@ export function Button({ label, onClick, className = "", variant = "primary", ic
   //retorno normal para os outros tipos de botão
   return (
     <button
+      type={tipo}
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       className={`flex items-center justify-center gap-1 rounded transition ${variantClass} ${className} ${

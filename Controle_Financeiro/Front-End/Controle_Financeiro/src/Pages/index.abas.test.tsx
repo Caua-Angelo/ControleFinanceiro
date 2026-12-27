@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
@@ -92,7 +92,14 @@ const cartoes: CartaoResponse[] = [{ id: 10, nome: "Nubank", imagem: "nubank.png
 
 function Endereco() {
   const local = useLocation();
-  return <p data-testid="endereco">{local.pathname + local.search}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="endereco">{local.pathname + local.search}</p>
+      <button onClick={() => navigate(-1)}>Voltar do navegador</button>
+      <Link to="/">Logo</Link>
+    </>
+  );
 }
 
 async function renderizar(rota = "/") {
@@ -736,6 +743,7 @@ describe("Aba Transações com os dados da página", () => {
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Farmácia");
     await user.type(within(modal).getByLabelText("Valor total"), "40");
+    await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-12-15");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
     await user.click(within(modal).getByRole("button", { name: /^Dinheiro/ }));
@@ -1020,5 +1028,61 @@ describe("Próxima fatura depois do vencimento", () => {
 
     expect(periodo()).toHaveTextContent("Janeiro de 2027");
     await vi.waitFor(() => expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument(), 3000);
+  });
+});
+
+describe("Histórico do navegador e mês no endereço", () => {
+  const periodo = () => document.getElementById("select-mes");
+  const endereco = () => screen.getByTestId("endereco").textContent;
+  const abaAtiva = () => screen.getByRole("tab", { selected: true });
+
+  it("Voltar abre a aba anterior, com o mesmo mês", async () => {
+    const user = await renderizar();
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    await user.click(screen.getByRole("tab", { name: "Transações" }));
+
+    await user.click(screen.getByRole("button", { name: "Voltar do navegador" }));
+    expect(abaAtiva()).toHaveTextContent("Cartões");
+    // Os dois meses escolhidos não viraram passos do Voltar.
+    await user.click(screen.getByRole("button", { name: "Voltar do navegador" }));
+    expect(abaAtiva()).toHaveTextContent("Visão geral");
+    expect(periodo()).toHaveTextContent("Outubro de 2026");
+  });
+
+  it("guarda o mês no endereço, atualizar mantém, e Limpar e o logo voltam ao mês corrente", async () => {
+    const user = await renderizar();
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    expect(endereco()).toBe("/?mes=2026-11&fatura=2026-11");
+
+    cleanup();
+    const outro = await renderizar("/?mes=2026-11&fatura=2026-11");
+    expect(periodo()).toHaveTextContent("Novembro de 2026");
+    await outro.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+
+    await outro.click(screen.getByRole("button", { name: "Mês anterior" }));
+    await outro.click(screen.getByRole("link", { name: "Logo" }));
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+  });
+
+  it("Parceladas, na aba Cartões, mantém o mês", async () => {
+    const user = await renderizar("/?aba=cartoes&mes=2026-11");
+    await user.click(screen.getByRole("button", { name: /^Parceladas/ }));
+    expect(periodo()).toHaveTextContent("Novembro de 2026");
+  });
+
+  it.each(["2026-99", "2026-1", "ontem", "2031-05", ""])("ignora o mês %s do endereço", async (mes) => {
+    await renderizar(`/?mes=${mes}&fatura=todos`);
+    expect(periodo()).toHaveTextContent("Dezembro de 2026");
+  });
+
+  it("aceita Todos os meses e um mês futuro com parcela", async () => {
+    await renderizar("/?mes=todos");
+    expect(periodo()).toHaveTextContent("Todos os meses");
+    cleanup();
+    await renderizar("/?mes=2027-01");
+    expect(periodo()).toHaveTextContent("Janeiro de 2027");
   });
 });

@@ -245,18 +245,21 @@ describe("CardMetas: criar, editar e excluir", () => {
   });
 
   it("excluir pede confirmação antes", async () => {
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
     vi.mocked(excluirMeta).mockResolvedValue();
     const { user, modal } = await abrir("Viagem", "Editar", "Editar meta");
 
     await user.click(modal.getByRole("button", { name: "Excluir" }));
+    const janela = screen.getByRole("dialog", { name: 'Excluir a meta "Viagem"?' });
+    expect(janela).toHaveTextContent("passa para as outras metas");
+    // O Esc fecha só a confirmação, não a edição que está atrás dela.
+    await user.keyboard("{Escape}");
+    expect(janela).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Editar meta" })).toBeInTheDocument();
     expect(excluirMeta).not.toHaveBeenCalled();
 
-    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining("passa para as outras metas"));
-
-    confirmar.mockReturnValue(true);
     vi.mocked(listarMetas).mockResolvedValue([FONE, RESERVA, CURSO]);
     await user.click(modal.getByRole("button", { name: "Excluir" }));
+    await user.click(within(screen.getByRole("dialog", { name: 'Excluir a meta "Viagem"?' })).getByRole("button", { name: "Excluir" }));
     expect(excluirMeta).toHaveBeenCalledWith(2);
     await vi.waitFor(() => expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TipoLancamento } from "../Types/TipoLancamento";
 import { alterarTransacao, criarTransacao, deletarTransacao, importarTransacoes, listarTransacoes } from "../Services/TransacaoService";
-import { atualizarCompraParcelada, criarCompraParcelada, listarComprasParceladas, marcarParcelaComoPaga, reabrirParcela } from "../Services/CompraParceladaService";
+import { atualizarCompraParcelada, criarCompraParcelada, deletarCompraParcelada, listarComprasParceladas, marcarParcelaComoPaga, reabrirParcela } from "../Services/CompraParceladaService";
 import { listarRecorrencias } from "../Services/RecorrenciaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { consultarCartoes } from "../Services/CartaoService";
@@ -86,7 +86,10 @@ beforeEach(() => {
   vi.mocked(consultarCartoes).mockResolvedValue([{ id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 }]);
 });
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+});
 
 function renderizar({ mes = "2026-11", tipo = "todos" as number | "todos", lista = "todos" as TipoLancamento, onLista = vi.fn(), onAlterou = vi.fn() } = {}) {
   const resultado = render(<GestaoComDados mes={mes} tipo={tipo} lista={lista} onLista={onLista} onAlterou={onAlterou} />);
@@ -138,8 +141,8 @@ describe("GestaoTransacoes: lista do mês", () => {
     renderizar();
 
     const [mercado, pizza] = await screen.findAllByTestId("transacao-celular");
-    expect(within(mercado).getByText("09/11/2026 · Despesa")).toBeInTheDocument();
-    expect(within(pizza).getByText("08/11/2026 · Despesa · Nubank")).toBeInTheDocument();
+    expect(within(mercado).getByText("09/11/2026 · Categoria · Despesa")).toBeInTheDocument();
+    expect(within(pizza).getByText("08/11/2026 · Categoria · Despesa · Nubank")).toBeInTheDocument();
     expect(within(pizza).getByRole("button", { name: "Editar" })).toBeInTheDocument();
   });
 
@@ -277,7 +280,7 @@ describe("GestaoTransacoes: paginação", () => {
     Array.from({ length: quantidade }, (_, i) => transacao(`Compra ${i + 1}`, `2026-11-${String(28 - i).padStart(2, "0")}`, 2, Finalidade.Despesa));
 
   it("volta para a primeira página ao trocar um filtro", async () => {
-    vi.mocked(listarTransacoes).mockResolvedValue(compras(13));
+    vi.mocked(listarTransacoes).mockResolvedValue(compras(23));
     renderizar({ lista: "normais" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
@@ -288,7 +291,7 @@ describe("GestaoTransacoes: paginação", () => {
   });
 
   it("volta para a primeira página ao trocar o mês", async () => {
-    vi.mocked(listarTransacoes).mockResolvedValue(compras(13));
+    vi.mocked(listarTransacoes).mockResolvedValue(compras(23));
     const { rerender } = renderizar({ lista: "normais" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
@@ -298,8 +301,8 @@ describe("GestaoTransacoes: paginação", () => {
   });
 
   it("mostra a última página que existe quando a lista encolhe", async () => {
-    const lista = compras(7);
-    vi.mocked(listarTransacoes).mockResolvedValueOnce(lista).mockResolvedValue(lista.slice(0, 6));
+    const lista = compras(11);
+    vi.mocked(listarTransacoes).mockResolvedValueOnce(lista).mockResolvedValue(lista.slice(0, 10));
     vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
     renderizar({ lista: "normais" });
 
@@ -313,6 +316,109 @@ describe("GestaoTransacoes: paginação", () => {
   });
 });
 
+describe("GestaoTransacoes: ordem e tamanho das listas", () => {
+  const nomes = () => screen.getAllByTestId("transacao-celular").map((linha) => within(linha).getByText(/^Item/).textContent);
+  const itens = () =>
+    Array.from({ length: 30 }, (_, i) => ({ ...transacao(`Item ${i + 1}`, `2026-11-${String(30 - i).padStart(2, "0")}`, 2, Finalidade.Despesa), valor: i === 20 ? 900 : 100 + i }));
+
+  it("ordena por valor e por data, e guarda a escolha", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue(itens());
+    const { unmount } = renderizar({ lista: "normais" });
+    await screen.findAllByTestId("transacao-celular");
+    const ordem = screen.getByRole("combobox", { name: "Ordenar por" });
+
+    expect(nomes()[0]).toBe("Item 1");
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    await userEvent.selectOptions(ordem, "Maior valor");
+    expect(nomes()[0]).toBe("Item 21");
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+    await userEvent.selectOptions(ordem, "Menor valor");
+    expect(nomes()[0]).toBe("Item 1");
+    await userEvent.selectOptions(ordem, "Mais antigas");
+    expect(nomes()[0]).toBe("Item 30");
+
+    unmount();
+    renderizar({ lista: "normais" });
+    await screen.findAllByTestId("transacao-celular");
+    expect(screen.getByRole("combobox", { name: "Ordenar por" })).toHaveDisplayValue("Mais antigas");
+    expect(nomes()[0]).toBe("Item 30");
+  });
+
+  it("mostra 10 por página, ou 25 e 50, e volta para a primeira página", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue(itens());
+    renderizar({ lista: "normais" });
+    expect(await screen.findAllByTestId("transacao-celular")).toHaveLength(10);
+
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Por página" }), "25");
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(nomes()).toHaveLength(25);
+
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(nomes()).toHaveLength(5);
+    expect(screen.getByText("Mostrando 26–30 de 30 transações")).toBeInTheDocument();
+  });
+
+  it("uma preferência guardada que não existe mais vale como a padrão", async () => {
+    localStorage.setItem("transacoes-ordem", "sorteio");
+    localStorage.setItem("transacoes-por-pagina", "7");
+    vi.mocked(listarTransacoes).mockResolvedValue(itens());
+    renderizar({ lista: "normais" });
+    expect(await screen.findAllByTestId("transacao-celular")).toHaveLength(10);
+    expect(nomes()[0]).toBe("Item 1");
+  });
+
+  it("a ordem também vale para as compras parceladas", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValue([
+      { ...NOTEBOOK, id: 1, descricao: "Barata" },
+      { ...NOTEBOOK, id: 2, descricao: "Cara", valorTotal: 9000, dataCompra: "2026-09-01T00:00:00" },
+    ]);
+    renderizar({ lista: "parceladas" });
+    const compras = () => screen.getAllByRole("button", { name: /^(Barata|Cara)/ }).map((botao) => botao.textContent);
+    await screen.findByRole("button", { name: /^Barata/ });
+    expect(compras()[0]).toMatch(/^Barata/);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ordenar por" }), "Maior valor");
+    expect(compras()[0]).toMatch(/^Cara/);
+  });
+});
+
+describe("GestaoTransacoes: categoria", () => {
+  it("mostra os títulos das colunas e a categoria embaixo do nome no computador", async () => {
+    renderizar();
+    expect(await screen.findByTestId("titulos-da-lista")).toHaveTextContent("DescriçãoValorDataTipoCartãoAções");
+    // Só na linha do computador a categoria é um texto separado.
+    expect(screen.getAllByText("Categoria", { selector: "span" })).toHaveLength(2);
+  });
+
+  it("o filtro de categoria também vale para as parceladas", async () => {
+    vi.mocked(listarComprasParceladas).mockResolvedValue([NOTEBOOK, { ...NOTEBOOK, id: 2, descricao: "Curso", categoriaId: 1 }]);
+    renderizar({ lista: "parceladas" });
+    await screen.findByRole("button", { name: /^Curso/ });
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    expect(screen.getByRole("button", { name: /^Notebook/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Curso/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("GestaoTransacoes: excluir compra parcelada", () => {
+  it("só exclui depois da confirmação na janela", async () => {
+    vi.mocked(deletarCompraParcelada).mockResolvedValue(undefined as never);
+    renderizar({ lista: "parceladas" });
+    const excluir = await screen.findByRole("button", { name: /Excluir compra/ });
+
+    await userEvent.click(excluir);
+    const janela = within(screen.getByRole("dialog", { name: 'Excluir a compra "Notebook"?' }));
+    await userEvent.click(janela.getByRole("button", { name: "Cancelar" }));
+    expect(deletarCompraParcelada).not.toHaveBeenCalled();
+
+    await userEvent.click(excluir);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    expect(deletarCompraParcelada).toHaveBeenCalledWith(1);
+  });
+});
+
 describe("GestaoTransacoes: cadastro em modal", () => {
   it("abre o modal, cadastra uma transação normal, fecha e avisa o Resumo", async () => {
     vi.mocked(criarTransacao).mockResolvedValue(undefined as never);
@@ -323,6 +429,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Freela");
     await user.type(within(modal).getByLabelText("Valor total"), "1500");
+    await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "receita");
     await user.selectOptions(await within(modal).findByLabelText(/Categoria/), "1");
@@ -342,6 +449,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Geladeira");
     await user.type(within(modal).getByLabelText("Valor total"), "3200");
+    await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
     await user.click(within(modal).getByRole("button", { name: "Cartão de crédito" }));
@@ -693,17 +801,17 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     expect(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" })).toBeInTheDocument();
   });
 
-  it("mostra 6 compras por página e soma o que falta em todas as páginas", async () => {
+  it("mostra 10 compras por página e soma o que falta em todas as páginas", async () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue(
-      Array.from({ length: 7 }, (_, i) => ({ ...NOTEBOOK, id: i + 1, descricao: `Item ${i + 1}`, dataCompra: `2026-10-${20 - i}T00:00:00` })),
+      Array.from({ length: 11 }, (_, i) => ({ ...NOTEBOOK, id: i + 1, descricao: `Item ${i + 1}`, dataCompra: `2026-10-${20 - i}T00:00:00` })),
     );
     renderizar({ lista: "parceladas" });
 
-    expect(await screen.findByTestId("resumo-parceladas")).toHaveTextContent("7 compras, R$ 2.100,00 em aberto");
-    expect(screen.getByRole("button", { name: /^Item 6/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Item 7/ })).not.toBeInTheDocument();
+    expect(await screen.findByTestId("resumo-parceladas")).toHaveTextContent("11 compras, R$ 3.300,00 em aberto");
+    expect(screen.getByRole("button", { name: /^Item 10/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Item 11/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
-    expect(screen.getByRole("region", { name: "Carnê de Item 7" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Carnê de Item 11" })).toBeInTheDocument();
   });
 });

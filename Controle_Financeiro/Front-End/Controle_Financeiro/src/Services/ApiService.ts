@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { limparSessao } from "../Utils/sessao";
+import { guardarTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { tokenExpirado } from "../Utils/token";
 import { descartarRespostas } from "./respostasRecentes";
 
@@ -13,7 +14,13 @@ let redirecionandoParaLogin = false;
 function redirecionarParaLogin(): void {
   limparSessao();
 
-  if (window.location.pathname !== "/login" && !redirecionandoParaLogin) {
+  const { pathname, search } = window.location;
+  if (pathname === "/login") return;
+
+  // A cada recusa, porque o limparSessao acima também esquece a tela.
+  guardarTelaDepoisDoLogin({ caminho: pathname + search, loginTerminou: true });
+
+  if (!redirecionandoParaLogin) {
     redirecionandoParaLogin = true;
     window.location.href = "/login";
   }

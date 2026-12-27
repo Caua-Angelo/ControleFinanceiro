@@ -24,6 +24,7 @@ import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { Button } from "./Button";
+import { ModalExcluir } from "./ModalExcluir";
 
 const SITUACOES = {
   ativa: { rotulo: "Ativa", classe: "bg-receita/10 text-receita" },
@@ -59,6 +60,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
   const [recorrencias, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [processando, setProcessando] = useState<number | null>(null);
+  const [excluindo, setExcluindo] = useState<RecorrenciaResponse | null>(null);
   const [emEdicao, setEmEdicao] = useState<RecorrenciaResponse | null>(null);
 
   useEffect(() => {
@@ -95,7 +97,6 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
   }
 
   function excluir(recorrencia: RecorrenciaResponse) {
-    if (!window.confirm(`Excluir a recorrência "${recorrencia.descricao}"? As transações já lançadas continuam na lista.`)) return;
     executar(
       recorrencia.id,
       () => deletarRecorrencia(recorrencia.id),
@@ -188,12 +189,18 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
                     }
                   />
                 )}
-                <Button label="Excluir" variant="acaoPerigo" onClick={() => excluir(recorrencia)} disabled={ocupada} />
+                <Button label="Excluir" variant="acaoPerigo" onClick={() => setExcluindo(recorrencia)} disabled={ocupada} />
               </div>
             </li>
           );
         })}
       </ul>
+
+      {excluindo && (
+        <ModalExcluir titulo={`Excluir a recorrência "${excluindo.descricao}"?`} onFechar={() => setExcluindo(null)} onConfirmar={() => excluir(excluindo)}>
+          Ela para de lançar todo mês. As transações já lançadas continuam na lista.
+        </ModalExcluir>
+      )}
 
       {emEdicao && (
         <ModalEditarRecorrencia
@@ -237,6 +244,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   }
 
   async function salvar() {
+    if (salvando) return;
     const valorNumerico = lerValor(valor);
     if (!descricao.trim()) {
       toast.error("Informe a descrição.");
@@ -276,7 +284,14 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       aria-label="Editar recorrência"
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
-      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
+      <form
+        noValidate
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          void salvar();
+        }}
+        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
+      >
         <button
           type="button"
           aria-label="Fechar edição"
@@ -381,15 +396,14 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
             Cancelar
           </button>
           <button
-            type="button"
-            onClick={salvar}
+            type="submit"
             disabled={salvando}
             className="botao-cheio rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
           >
             {salvando ? "Salvando..." : "Salvar"}
           </button>
         </div>
-      </div>
+      </form>
     </div>,
     document.body,
   );

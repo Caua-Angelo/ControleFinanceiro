@@ -1,16 +1,13 @@
 import { Fragment, useState } from "react";
-import { createPortal } from "react-dom";
 
 import toast from "react-hot-toast";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { deletarTransacao, alterarTransacao, type TransacaoRequest } from "../Services/TransacaoService";
+import { deletarTransacao } from "../Services/TransacaoService";
 
 import {
-  criarCompraParcelada,
-  atualizarCompraParcelada,
   deletarCompraParcelada,
   marcarParcelaComoPaga,
   reabrirParcela,
@@ -21,14 +18,11 @@ import type { CartaoResponse } from "../Services/CartaoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
-import { Finalidade } from "../Types/Finalidade";
-import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
-import { lerValor } from "../Utils/lerValor";
 import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
-import { useDialogo } from "../Utils/useDialogo";
+import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
@@ -41,8 +35,11 @@ import { CardSecao } from "./CardSecao";
 import { ComprasParceladas } from "./ComprasParceladas";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { ListaRecorrentes } from "./ListaRecorrentes";
+import { ModalEditarLancamento, type LancamentoEmEdicao } from "./ModalEditarLancamento";
+import { ModalExcluir } from "./ModalExcluir";
 import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
+import { Paginacao } from "./Paginacao";
 import { IconeLista } from "./IconesSecao";
 
 import filtro from "../assets/filtro.png";
@@ -73,6 +70,8 @@ interface GestaoTransacoesProps {
   /** Chamado depois de criar, editar, excluir ou pagar parcela. Busca os dados de novo; a promessa termina com a lista já atualizada. */
   onAlterou: () => Promise<void>;
 }
+
+const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_205px] gap-3";
 
 /** "15 transações e 3 parceladas": as mesmas contas do rodapé de cada lista. */
 function contarLancamentos(transacoes: number, parceladas: number) {
@@ -119,13 +118,14 @@ export function GestaoTransacoes({
 
   const verRecorrentes = tipoLancamento === "recorrentes";
 
+  const [ordem, setOrdem] = usePreferenciaDaLista("ordem");
+  const [porPagina, setPorPagina] = usePreferenciaDaLista("porPagina");
+
   const [paginaTransacoesEscolhida, setPaginaTransacoes] = useState(1);
   const [paginaParceladasEscolhida, setPaginaParceladas] = useState(1);
-  const TRANSACOES_POR_PAGINA = 6;
-  const PARCELADAS_POR_PAGINA = 6;
 
   // Trocar qualquer filtro volta para a primeira página. Ajustar durante a renderização evita um efeito só para isso.
-  const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mesDaLista]);
+  const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mesDaLista, ordem, porPagina]);
   const [filtrosAnteriores, setFiltrosAnteriores] = useState(filtros);
   if (filtros !== filtrosAnteriores) {
     setFiltrosAnteriores(filtros);
@@ -135,33 +135,13 @@ export function GestaoTransacoes({
 
   const [parcelasProcessando, setParcelasProcessando] = useState<number[]>([]);
 
-  const [showModal, setShowModal] = useState(false);
+  const [emEdicao, setEmEdicao] = useState<LancamentoEmEdicao | null>(null);
 
-  const [transacaoSelecionada, setTransacaoSelecionada] = useState<TransacaoResponse | null>(null);
-
-  const [compraParceladaSelecionada, setCompraParceladaSelecionada] = useState<CompraParceladaResponse | null>(null);
-
-  const [descricaoEdit, setDescricaoEdit] = useState("");
-
-  const [valorEdit, setValorEdit] = useState("");
-
-  const [tipoEdit, setTipoEdit] = useState<TipoTransacao | "">("");
-
-  const [categoriaIdEdit, setCategoriaIdEdit] = useState<number | "">("");
-
-  const [dataEdit, setDataEdit] = useState("");
-
-  const [cartaoIdEdit, setCartaoIdEdit] = useState<number | "">("");
-
-  const [quantidadeParcelasEdit, setQuantidadeParcelasEdit] = useState("2");
-
-  const [loadingEditar, setLoadingEditar] = useState(false);
+  const [compraExcluindo, setCompraExcluindo] = useState<CompraParceladaResponse | null>(null);
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
-
-  const [formaPagamentoEdit, setFormaPagamentoEdit] = useState<"" | "dinheiro" | "cartao">("");
 
   // Despesa antiga com categoria de investimento aparece como Investimento, como nos totais do Resumo.
   function obterDescricaoTipo(tipoTransacao: number, finalidadeCategoria?: number) {
@@ -171,47 +151,6 @@ export function GestaoTransacoes({
 
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  const categoriasFiltradasEdit = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
-    if (tipoEdit === "") return false;
-
-    if (tipoEdit === TipoTransacao.Receita) {
-      return categoria.finalidade === Finalidade.Receita;
-    }
-
-    if (tipoEdit === TipoTransacao.Despesa) {
-      return categoria.finalidade === Finalidade.Despesa;
-    }
-
-    if (tipoEdit === TipoTransacao.Investimento) {
-      return categoria.finalidade === Finalidade.Investimento;
-    }
-
-    return false;
-  });
-
-  const campoCategoriaEdit = (
-    <div className="mb-4">
-      <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-        Categoria
-      </label>
-
-      <select
-        id="categoria-edit"
-        className={classeCampo}
-        value={categoriaIdEdit}
-        onChange={(e) => setCategoriaIdEdit(e.target.value === "" ? "" : Number(e.target.value))}
-      >
-        <option value="">Selecione</option>
-
-        {categoriasFiltradasEdit.map((categoria) => (
-          <option key={categoria.id} value={categoria.id}>
-            {categoria.descricao}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
 
   async function DeletarTransacao(id: number) {
     try {
@@ -233,10 +172,6 @@ export function GestaoTransacoes({
   }
 
   async function excluirCompraParcelada(compra: CompraParceladaResponse) {
-    if (!window.confirm(`Deseja excluir a compra "${compra.descricao}" e todas as suas parcelas?`)) {
-      return;
-    }
-
     try {
       setDeletingCompraId(compra.id);
 
@@ -275,251 +210,6 @@ export function GestaoTransacoes({
       toast.error(mensagemErroApi(error, "Não foi possível atualizar a parcela."));
     } finally {
       setParcelasProcessando((prev) => prev.filter((id) => id !== parcelaId));
-    }
-  }
-
-  function abrirModalEditar(transacao: TransacaoResponse) {
-    window.scrollTo({ top: 0, behavior: "instant" });
-    const transacaoComCartao = transacao as TransacaoComCartao;
-
-    setTransacaoSelecionada(transacao);
-
-    setCompraParceladaSelecionada(null);
-
-    setDescricaoEdit(transacao.descricao);
-
-    setValorEdit(transacao.valor.toFixed(2).replace(".", ","));
-
-    setTipoEdit(transacao.tipo);
-
-    setCategoriaIdEdit(transacao.categoriaId);
-
-    setDataEdit(transacao.data.split("T")[0]);
-
-    setCartaoIdEdit(transacaoComCartao.cartaoId ?? "");
-
-    setQuantidadeParcelasEdit("1");
-
-    setFormaPagamentoEdit(transacao.tipo === 2 ? (transacaoComCartao.cartaoId ? "cartao" : "dinheiro") : "");
-
-    setShowModal(true);
-  }
-
-  function abrirModalEditarCompra(compra: CompraParceladaResponse) {
-    window.scrollTo({ top: 0, behavior: "instant" });
-    setTransacaoSelecionada(null);
-
-    setCompraParceladaSelecionada(compra);
-
-    setTipoEdit(TipoTransacao.Despesa);
-
-    setCategoriaIdEdit(compra.categoriaId);
-
-    setDescricaoEdit(compra.descricao);
-
-    setValorEdit(compra.valorTotal.toFixed(2).replace(".", ","));
-
-    setDataEdit(compra.dataCompra.split("T")[0]);
-
-    setCartaoIdEdit(compra.cartaoId);
-
-    setFormaPagamentoEdit("cartao");
-
-    setQuantidadeParcelasEdit(String(compra.quantidadeParcelas));
-
-    setShowModal(true);
-  }
-
-  function fecharModalEditar() {
-    setShowModal(false);
-
-    setTransacaoSelecionada(null);
-
-    setCompraParceladaSelecionada(null);
-  }
-
-  const modalEdicao = useDialogo({ onFechar: fecharModalEditar, ocupado: loadingEditar, aberto: showModal });
-
-  async function editarTransacao() {
-    if (!descricaoEdit.trim() || valorEdit === "" || !dataEdit) {
-      toast.error("Preencha todos os campos obrigatórios.");
-
-      return;
-    }
-
-    const valorNumerico = lerValor(valorEdit);
-
-    if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
-
-      return;
-    }
-
-    if (compraParceladaSelecionada) {
-      if (dataEdit > dayjs().format("YYYY-MM-DD")) {
-        toast.error("A data da compra parcelada não pode ser futura.");
-        return;
-      }
-
-      if (categoriaIdEdit === "") {
-        toast.error("Selecione uma categoria para a compra parcelada.");
-
-        return;
-      }
-
-      if (cartaoIdEdit === "") {
-        toast.error("Selecione um cartão.");
-
-        return;
-      }
-
-      if (Number(quantidadeParcelasEdit) < 2 || Number(quantidadeParcelasEdit) > 60) {
-        toast.error("A quantidade deve estar entre 2 e 60 parcelas.");
-
-        return;
-      }
-
-      if (compraParceladaSelecionada.parcelas.some((parcela) => parcela.paga)) {
-        toast.error("Não é possível editar uma compra com parcelas pagas.");
-
-        return;
-      }
-
-      try {
-        setLoadingEditar(true);
-
-        await atualizarCompraParcelada(compraParceladaSelecionada.id, {
-          descricao: descricaoEdit.trim(),
-
-          valorTotal: valorNumerico,
-
-          quantidadeParcelas: Number(quantidadeParcelasEdit),
-
-          dataCompra: dayjs(dataEdit).format("YYYY-MM-DD"),
-
-          cartaoId: Number(cartaoIdEdit),
-
-          categoriaId: Number(categoriaIdEdit),
-        });
-
-        await onAlterou();
-
-        toast.success("Compra parcelada atualizada com sucesso!");
-
-        setShowModal(false);
-
-        setCompraParceladaSelecionada(null);
-      } catch (error) {
-        console.error(error);
-
-        toast.error(mensagemErroApi(error, "Erro ao atualizar compra parcelada."));
-      } finally {
-        setLoadingEditar(false);
-      }
-
-      return;
-    }
-
-    if (!transacaoSelecionada) {
-      toast.error("Transação não encontrada.");
-
-      return;
-    }
-
-    if (tipoEdit === "" || categoriaIdEdit === "") {
-      toast.error("Preencha o tipo e a categoria.");
-
-      return;
-    }
-
-    if (Number(tipoEdit) === 2 && formaPagamentoEdit === "") {
-      toast.error("Selecione a forma de pagamento da despesa.");
-
-      return;
-    }
-
-    if (Number(tipoEdit) === 2 && formaPagamentoEdit === "cartao" && cartaoIdEdit === "") {
-      toast.error("Selecione um cartão.");
-
-      return;
-    }
-
-    if (Number(tipoEdit) !== 2 && cartaoIdEdit !== "") {
-      toast.error("Cartão de crédito só pode ser associado a despesas.");
-
-      return;
-    }
-
-    try {
-      setLoadingEditar(true);
-
-      // Converter uma despesa normal em compra parcelada quando selecionado cartão e 2+ parcelas.
-
-      if (Number(tipoEdit) === 2 && formaPagamentoEdit === "cartao" && Number(quantidadeParcelasEdit) >= 2) {
-        if (!cartaoIdEdit) {
-          toast.error("Selecione um cartão para parcelar a compra.");
-
-          return;
-        }
-
-        await criarCompraParcelada({
-          descricao: descricaoEdit.trim(),
-
-          valorTotal: valorNumerico,
-
-          quantidadeParcelas: Number(quantidadeParcelasEdit),
-
-          dataCompra: dayjs(dataEdit).format("YYYY-MM-DD"),
-
-          cartaoId: Number(cartaoIdEdit),
-
-          categoriaId: Number(categoriaIdEdit),
-        });
-
-        await deletarTransacao(transacaoSelecionada.id);
-
-        await onAlterou();
-
-        toast.success("Transação convertida em compra parcelada!");
-
-        setShowModal(false);
-
-        setTransacaoSelecionada(null);
-
-        setQuantidadeParcelasEdit("1");
-
-        return;
-      }
-
-      const payload: TransacaoRequest = {
-        descricao: descricaoEdit.trim(),
-
-        valor: valorNumerico,
-
-        tipo: tipoEdit as TipoTransacao,
-
-        categoriaId: Number(categoriaIdEdit),
-
-        data: dayjs(dataEdit).format("YYYY-MM-DD"),
-
-        cartaoId: Number(tipoEdit) === 2 && formaPagamentoEdit === "cartao" && cartaoIdEdit !== "" ? Number(cartaoIdEdit) : null,
-      };
-
-      await alterarTransacao(transacaoSelecionada.id, payload);
-
-      await onAlterou();
-
-      toast.success("Transação atualizada com sucesso!");
-
-      setShowModal(false);
-
-      setTransacaoSelecionada(null);
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroApi(error, "Erro ao atualizar transação."));
-    } finally {
-      setLoadingEditar(false);
     }
   }
 
@@ -584,26 +274,24 @@ export function GestaoTransacoes({
 
     if (filtroTipo !== "" && Number(filtroTipo) !== 2) return false;
 
-    // O DTO atual de compra parcelada não contém CategoriaId.
-
-    // Por isso, não é possível filtrar compras parceladas por categoria ainda.
+    if (filtroCategoriaId !== "" && compra.categoriaId !== filtroCategoriaId) return false;
 
     return true;
   });
 
-  // Ordena pelas datas mais recentes e pagina cada tipo de lançamento separadamente.
-  const transacoesOrdenadas = [...transacoesFiltradas].sort((a, b) => dayjs(b.data).valueOf() - dayjs(a.data).valueOf());
-  const comprasParceladasOrdenadas = [...comprasParceladasFiltradas].sort((a, b) => dayjs(b.dataCompra).valueOf() - dayjs(a.dataCompra).valueOf());
+  // Ordena e pagina cada tipo de lançamento separadamente.
+  const transacoesOrdenadas = ordenarLancamentos(transacoesFiltradas, ordem, (t) => t);
+  const comprasParceladasOrdenadas = ordenarLancamentos(comprasParceladasFiltradas, ordem, (compra) => ({ data: compra.dataCompra, valor: compra.valorTotal }));
 
-  const totalPaginasTransacoes = Math.ceil(transacoesOrdenadas.length / TRANSACOES_POR_PAGINA);
-  const totalPaginasParceladas = Math.ceil(comprasParceladasOrdenadas.length / PARCELADAS_POR_PAGINA);
+  const totalPaginasTransacoes = Math.ceil(transacoesOrdenadas.length / porPagina);
+  const totalPaginasParceladas = Math.ceil(comprasParceladasOrdenadas.length / porPagina);
   // Se a lista encolher (por exemplo, depois de excluir), mostra a última página que ainda existe.
   const paginaTransacoes = Math.min(paginaTransacoesEscolhida, Math.max(1, totalPaginasTransacoes));
   const paginaParceladas = Math.min(paginaParceladasEscolhida, Math.max(1, totalPaginasParceladas));
-  const transacoesPaginadas = transacoesOrdenadas.slice((paginaTransacoes - 1) * TRANSACOES_POR_PAGINA, paginaTransacoes * TRANSACOES_POR_PAGINA);
+  const transacoesPaginadas = transacoesOrdenadas.slice((paginaTransacoes - 1) * porPagina, paginaTransacoes * porPagina);
   const comprasParceladasPaginadas = comprasParceladasOrdenadas.slice(
-    (paginaParceladas - 1) * PARCELADAS_POR_PAGINA,
-    paginaParceladas * PARCELADAS_POR_PAGINA,
+    (paginaParceladas - 1) * porPagina,
+    paginaParceladas * porPagina,
   );
 
   // Soma do que a busca achou. No mês, a compra parcelada entra só com a parcela dele.
@@ -695,7 +383,7 @@ export function GestaoTransacoes({
               Filtros
             </div>
 
-            <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-3">
+            <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
 
@@ -723,6 +411,18 @@ export function GestaoTransacoes({
                   {categorias.map((categoria) => (
                     <option key={categoria.id} value={categoria.id}>
                       {categoria.descricao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
+
+                <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
+                  {ORDENS.map((opcao) => (
+                    <option key={opcao.id} value={opcao.id}>
+                      {opcao.rotulo}
                     </option>
                   ))}
                 </select>
@@ -777,10 +477,18 @@ export function GestaoTransacoes({
 
         {/* TRANSAÇÕES COMUNS */}
 
+        {transacoesPaginadas.length > 0 && (
+          <div data-testid="titulos-da-lista" className={`mb-2 hidden px-4 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
+            {["Descrição", "Valor", "Data", "Tipo", "Cartão", "Ações"].map((coluna) => (
+              <span key={coluna}>{coluna}</span>
+            ))}
+          </div>
+        )}
+
         {transacoesPaginadas.map((t, index) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr_205px] items-center gap-3 rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
+              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
                 index % 2 === 0 ? "bg-superficie" : "bg-espuma"
               } hover:bg-tinta/5`}
             >
@@ -788,6 +496,7 @@ export function GestaoTransacoes({
                 {t.descricao}
                 {t.recorrenciaId != null && <EtiquetaRecorrente />}
                 <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
+                <span className="block text-sm font-normal text-texto-suave">{t.categoriaDescricao}</span>
               </div>
 
               <div className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</div>
@@ -801,7 +510,7 @@ export function GestaoTransacoes({
               </div>
 
               <div className="flex justify-start gap-2">
-                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
+                <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
 
                 <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
@@ -819,11 +528,11 @@ export function GestaoTransacoes({
               </div>
 
               <p className="mt-0.5 text-sm text-texto-suave">
-                {[formatarData(t.data), obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t)].filter(Boolean).join(" · ")}
+                {[formatarData(t.data), t.categoriaDescricao, obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t)].filter(Boolean).join(" · ")}
               </p>
 
               <div className="mt-2.5 flex gap-2">
-                <Button onClick={() => abrirModalEditar(t)} label="Editar" variant="acao" icone="editar" disabled={loadingEditar} />
+                <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
 
                 <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
@@ -831,34 +540,8 @@ export function GestaoTransacoes({
           </Fragment>
         ))}
 
-        {transacoesOrdenadas.length > 0 && tipoLancamento !== "parceladas" && (
-          <div className="mb-8 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 sm:flex-row">
-            <p className="text-sm text-texto-suave">
-              Mostrando {Math.min((paginaTransacoes - 1) * TRANSACOES_POR_PAGINA + 1, transacoesOrdenadas.length)}–
-              {Math.min(paginaTransacoes * TRANSACOES_POR_PAGINA, transacoesOrdenadas.length)} de {transacoesOrdenadas.length} transações
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPaginaTransacoes(paginaTransacoes - 1)}
-                disabled={paginaTransacoes === 1}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
-              >
-                Anterior
-              </button>
-              <span className="min-w-20 text-center text-sm text-texto-suave">
-                Página {paginaTransacoes} de {Math.max(1, totalPaginasTransacoes)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPaginaTransacoes(paginaTransacoes + 1)}
-                disabled={paginaTransacoes >= totalPaginasTransacoes}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
-              >
-                Próxima
-              </button>
-            </div>
-          </div>
+        {transacoesOrdenadas.length > 0 && (
+          <Paginacao id="transacoes" nome="transações" total={transacoesOrdenadas.length} pagina={paginaTransacoes} onPagina={setPaginaTransacoes} porPagina={porPagina} onPorPagina={setPorPagina} />
         )}
 
         {/* COMPRAS PARCELADAS */}
@@ -871,42 +554,15 @@ export function GestaoTransacoes({
             cartoes={cartoes}
             parcelasProcessando={parcelasProcessando}
             excluindoId={deletingCompraId}
-            edicaoBloqueada={loadingEditar}
+            edicaoBloqueada={emEdicao !== null}
             onAlternarPagamento={alternarPagamento}
-            onEditar={abrirModalEditarCompra}
-            onExcluir={excluirCompraParcelada}
+            onEditar={(compra) => setEmEdicao({ compra })}
+            onExcluir={setCompraExcluindo}
           />
         )}
 
-        {comprasParceladasOrdenadas.length > 0 && tipoLancamento !== "normais" && (
-          <div className="mb-4 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 sm:flex-row">
-            <p className="text-sm text-texto-suave">
-              Mostrando {Math.min((paginaParceladas - 1) * PARCELADAS_POR_PAGINA + 1, comprasParceladasOrdenadas.length)}–
-              {Math.min(paginaParceladas * PARCELADAS_POR_PAGINA, comprasParceladasOrdenadas.length)} de {comprasParceladasOrdenadas.length} compras
-              parceladas
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPaginaParceladas(paginaParceladas - 1)}
-                disabled={paginaParceladas === 1}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
-              >
-                Anterior
-              </button>
-              <span className="min-w-20 text-center text-sm text-texto-suave">
-                Página {paginaParceladas} de {Math.max(1, totalPaginasParceladas)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPaginaParceladas(paginaParceladas + 1)}
-                disabled={paginaParceladas >= totalPaginasParceladas}
-                className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-semibold text-texto hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-40 transition"
-              >
-                Próxima
-              </button>
-            </div>
-          </div>
+        {comprasParceladasOrdenadas.length > 0 && (
+          <Paginacao id="parceladas" nome="compras parceladas" total={comprasParceladasOrdenadas.length} pagina={paginaParceladas} onPagina={setPaginaParceladas} porPagina={porPagina} onPorPagina={setPorPagina} />
         )}
 
         {!carregando && !verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
@@ -928,251 +584,18 @@ export function GestaoTransacoes({
         )}
       </CardSecao>
 
-      {/* MODAL DE EDIÇÃO */}
-
-      {showModal &&
-        (transacaoSelecionada || compraParceladaSelecionada) &&
-        createPortal(
-          <div
-            data-testid="modal-edicao"
-            ref={modalEdicao}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label={compraParceladaSelecionada ? "Editar compra parcelada" : "Editar transação"}
-            className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
-          >
-            <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
-              <button
-                type="button"
-                aria-label="Fechar edição"
-                onClick={fecharModalEditar}
-                disabled={loadingEditar}
-                className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-
-              <h2 className="titulo-degrade mb-2 pr-10 text-2xl font-bold tracking-tight">
-                {compraParceladaSelecionada ? "Editar Compra Parcelada" : "Editar Transação"}
-              </h2>
-
-              <div className="mb-4">
-                <label htmlFor="input-descricao" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                  Descrição
-                </label>
-
-                <input id="input-descricao" className={classeCampo} value={descricaoEdit} onChange={(e) => setDescricaoEdit(e.target.value)} />
-              </div>
-
-              <div className="mb-4">
-                <label htmlFor="input-valor" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                  {compraParceladaSelecionada ? "Valor total" : "Valor"}
-                </label>
-
-                <input
-                  id="input-valor"
-                  inputMode="decimal"
-                  className={classeCampo}
-                  value={valorEdit}
-                  onChange={(e) => setValorEdit(e.target.value)}
-                />
-              </div>
-
-              <div className="mb-4">
-                <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                  {compraParceladaSelecionada ? "Data da compra" : "Data"}
-                </label>
-
-                <input id="input-data" type="date" max={compraParceladaSelecionada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={dataEdit} onChange={(e) => setDataEdit(e.target.value)} />
-              </div>
-
-              {compraParceladaSelecionada ? (
-                <>
-                  {campoCategoriaEdit}
-
-                  <div className="mb-4">
-                    <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                      Quantidade de parcelas
-                    </label>
-
-                    <select
-                      id="parcelas-edit"
-                      className={classeCampo}
-                      value={quantidadeParcelasEdit}
-                      onChange={(e) => setQuantidadeParcelasEdit(e.target.value)}
-                    >
-                      {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
-                        <option key={qtd} value={qtd}>
-                          {qtd}x
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="mb-4">
-                    <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                      Cartão de crédito
-                    </label>
-
-                    <select
-                      id="cartao-edit"
-                      className={classeCampo}
-                      value={cartaoIdEdit}
-                      onChange={(e) => setCartaoIdEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                    >
-                      <option value="">Selecione o cartão</option>
-
-                      {cartoes.map((cartao) => (
-                        <option key={cartao.id} value={cartao.id}>
-                          {cartao.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <p className="mb-4 text-xs text-texto-suave">Compras com parcelas pagas não podem ser editadas.</p>
-                </>
-              ) : (
-                <>
-                  <div className="mb-4">
-                    <label htmlFor="tipo-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                      Tipo
-                    </label>
-
-                    <select
-                      id="tipo-edit"
-                      className={classeCampo}
-                      value={tipoEdit}
-                      onChange={(e) => {
-                        const novoTipo = e.target.value === "" ? "" : Number(e.target.value) as TipoTransacao;
-
-                        setTipoEdit(novoTipo);
-
-                        setCategoriaIdEdit("");
-
-                        setFormaPagamentoEdit("");
-
-                        setCartaoIdEdit("");
-                      }}
-                    >
-                      <option value="">Selecione</option>
-
-              <option value={1}>Receita</option>
-
-                      <option value={2}>Despesa</option>
-
-                      <option value={3}>Investimento</option>
-                    </select>
-                  </div>
-
-                  {campoCategoriaEdit}
-
-                  {tipoEdit === 2 && (
-                    <div className="mb-4">
-                      <span id="forma-pagamento-edit" className="mb-2 block text-sm font-semibold text-texto-suave">
-                        Como você pagou?
-                      </span>
-
-                      <div role="group" aria-labelledby="forma-pagamento-edit" className="grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFormaPagamentoEdit("dinheiro");
-
-                            setCartaoIdEdit("");
-
-                            setQuantidadeParcelasEdit("1");
-                          }}
-                          className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                            formaPagamentoEdit === "dinheiro"
-                              ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                              : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                          }`}
-                        >
-                          Dinheiro / Débito / Pix
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setFormaPagamentoEdit("cartao")}
-                          className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                            formaPagamentoEdit === "cartao"
-                              ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                              : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                          }`}
-                        >
-                          Cartão de crédito
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {tipoEdit === 2 && formaPagamentoEdit === "cartao" && (
-                    <>
-                      <div className="mb-4">
-                        <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                          Parcelas
-                        </label>
-
-                        <select
-                          id="parcelas-normal-edit"
-                          className={classeCampo}
-                          value={quantidadeParcelasEdit}
-                          onChange={(e) => setQuantidadeParcelasEdit(e.target.value)}
-                        >
-                          <option value="1">À vista (1x)</option>
-
-                          {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
-                            <option key={qtd} value={qtd}>
-                              {qtd}x
-                            </option>
-                          ))}
-                        </select>
-
-                        <p className="mt-1 text-xs text-texto-suave">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
-                      </div>
-
-                      <div className="mb-4">
-                        <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                          Cartão de crédito
-                        </label>
-
-                        <select
-                          id="cartao-edit"
-                          className={classeCampo}
-                          value={cartaoIdEdit}
-                          onChange={(e) => setCartaoIdEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                        >
-                          <option value="">Selecione o cartão</option>
-
-                          {cartoes.map((cartao) => (
-                            <option key={cartao.id} value={cartao.id}>
-                              {cartao.nome}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-
-              <div className="flex justify-center gap-2">
-                <Button onClick={editarTransacao} label={loadingEditar ? "Salvando..." : "Salvar"} variant="saveModal" disabled={loadingEditar} />
-
-                <Button
-                  onClick={fecharModalEditar}
-                  label="Cancelar"
-                  variant="cancelModal"
-                />
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {emEdicao && (
+        <ModalEditarLancamento lancamento={emEdicao} categorias={categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={onAlterou} />
+      )}
+      {compraExcluindo && (
+        <ModalExcluir
+          titulo={`Excluir a compra "${compraExcluindo.descricao}"?`}
+          onFechar={() => setCompraExcluindo(null)}
+          onConfirmar={() => void excluirCompraParcelada(compraExcluindo)}
+        >
+          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
+        </ModalExcluir>
+      )}
       <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
       {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={onAlterou} />}
     </>

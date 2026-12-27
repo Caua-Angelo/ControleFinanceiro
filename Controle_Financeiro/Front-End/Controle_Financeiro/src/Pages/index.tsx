@@ -27,7 +27,7 @@ import { periodoDoAtalho, periodoDaLinha, type PeriodoEvolucao } from "../Utils/
 import { ModalEvolucao } from "../Components/ModalEvolucao";
 import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
-import { lancamentosDoMes } from "../Utils/calendario";
+import { chaveDaCompra, chaveDaTransacao, lancamentosDoMes, type LancamentoDoDia } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
 import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
 import { useLancamentos } from "../Utils/useLancamentos";
@@ -46,7 +46,10 @@ import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { ModalExportar } from "../Components/ModalExportar";
 import { ModalLimites } from "../Components/ModalLimites";
+import { ModalEditarLancamento, type LancamentoEmEdicao } from "../Components/ModalEditarLancamento";
+import { ModalImportar } from "../Components/ModalImportar";
 import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
+import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { AnaliseGastos } from "../Components/AnaliseGastos";
 import type { MesesDaAnalise } from "../Utils/analise";
@@ -92,15 +95,23 @@ export default function RelatorioFinanceiro() {
       { replace: true },
     );
   };
-  const abrirParceladas = () => setParametros({ aba: "transacoes", lista: "parceladas" });
+  const abrirParceladas = () =>
+    setParametros((atuais) => {
+      const proximos = new URLSearchParams(atuais);
+      proximos.set("aba", "transacoes");
+      proximos.set("lista", "parceladas");
+      return proximos;
+    });
 
   // Uma cópia só dos dados para todas as abas: depois de criar, editar ou excluir, a lista e os totais mudam juntos.
   const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar } = useLancamentos();
   // Só na primeira visita, até a resposta. Depois, a tela abre com os últimos dados e as buscas não escondem o que já está nela.
   const loading = telaCompleta === null;
 
-  // Cadastro aberto pelo "+ Nova transação" da Visão geral.
-  const [cadastroAberto, setCadastroAberto] = useState(false);
+  // Cadastro aberto pelo "+ Nova transação" da Visão geral ou por um dia do calendário.
+  const [cadastro, setCadastro] = useState<{ dia?: string } | null>(null);
+  const [emEdicao, setEmEdicao] = useState<LancamentoEmEdicao | null>(null);
+  const [importacaoAberta, setImportacaoAberta] = useState(false);
   const [limitesAbertos, setLimitesAbertos] = useState(false);
   const limites = useLimites();
   // As categorias valem mesmo se os limites falharem.
@@ -108,16 +119,15 @@ export default function RelatorioFinanceiro() {
   const [mesesDaAnalise, setMesesDaAnalise] = useState<MesesDaAnalise>(6);
   const [exportarAberto, setExportarAberto] = useState(false);
 
+  // A troca de aba entra no histórico, para o Voltar do navegador abrir a aba anterior.
   const trocarAba = (nova: IdAbaResumo) => {
-    setParametros(
-      (atuais) => {
-        const proximos = new URLSearchParams(atuais);
-        if (nova === "visao-geral") proximos.delete("aba");
-        else proximos.set("aba", nova);
-        return proximos;
-      },
-      { replace: true },
-    );
+    if (nova === aba) return;
+    setParametros((atuais) => {
+      const proximos = new URLSearchParams(atuais);
+      if (nova === "visao-geral") proximos.delete("aba");
+      else proximos.set("aba", nova);
+      return proximos;
+    });
   };
 
   useTitulo(TITULO_DA_ABA[aba]);
@@ -160,9 +170,32 @@ export default function RelatorioFinanceiro() {
     [mostrarProximaFatura, comprasNasFaturas, cartoes, mesesComLancamentos, hoje, mesAtual],
   );
 
-  // Nulos até a pessoa escolher um mês. O período escolhido não é guardado; só o tipo de lançamento é restaurado.
-  const [mesEscolhido, setMesEscolhido] = useState<string | null>(null);
-  const [mesFaturaEscolhido, setMesFaturaEscolhido] = useState<string | null>(null);
+  const mesDisponivel = (chave: string) => isMesDisponivel(chave, dayjs(), mesesComLancamentos);
+
+  // Os meses escolhidos ficam em ?mes= e ?fatura=, e continuam depois de atualizar a página. Nulos até a pessoa escolher.
+  // Até os dados chegarem não dá para saber se um mês futuro tem lançamento, então ele vale.
+  const mesDaUrl = (nome: "mes" | "fatura") => {
+    const valor = parametros.get(nome);
+    if (nome === "mes" && valor === TODOS_OS_MESES) return valor;
+    return valor && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) && (loading || mesDisponivel(valor)) ? valor : null;
+  };
+  const mesEscolhido = mesDaUrl("mes");
+  const mesFaturaEscolhido = mesDaUrl("fatura");
+
+  // Escolher um mês não entra no histórico, para o Voltar não passar mês por mês.
+  const guardarMeses = (meses: { mes?: string | null; fatura?: string }) => {
+    setParametros(
+      (atuais) => {
+        const proximos = new URLSearchParams(atuais);
+        for (const [nome, valor] of Object.entries(meses)) {
+          if (valor === null) proximos.delete(nome);
+          else proximos.set(nome, valor);
+        }
+        return proximos;
+      },
+      { replace: true },
+    );
+  };
   const mesSelecionado = mesEscolhido ?? mesInicial;
   const mesFaturaSelecionado = mesFaturaEscolhido ?? mesInicial;
 
@@ -264,7 +297,7 @@ export default function RelatorioFinanceiro() {
   const filtrosAtivos = mesSelecionado !== mesInicial || tipoSelecionado !== "todos";
 
   const limparFiltros = () => {
-    setMesEscolhido(null);
+    guardarMeses({ mes: null });
 
     setTipoSelecionado("todos");
   };
@@ -301,15 +334,11 @@ export default function RelatorioFinanceiro() {
   const limiteDoMes =
     loading || mesSelecionado === TODOS_OS_MESES || tipoSelecionado !== "todos" ? null : limiteDoTotal(limites.limites, despesasDoMes, receitaParaLimites);
 
-  const mesDisponivel = (chave: string) => isMesDisponivel(chave, dayjs(), mesesComLancamentos);
-
   const permiteAnoSeguinte = (ano: number) => ano < dayjs().year() || temLancamentoAposAno(ano, mesesComLancamentos);
 
   const escolherMes = (valor: string) => {
-    setMesEscolhido(valor);
-
     // A fatura acompanha o mês escolhido; "Todos os meses" não mexe nela.
-    if (valor !== TODOS_OS_MESES) setMesFaturaEscolhido(valor);
+    guardarMeses(valor === TODOS_OS_MESES ? { mes: valor } : { mes: valor, fatura: valor });
   };
 
   // Clique numa coluna do gráfico Evolução financeira: escolhe aquele mês no Período (mês futuro sem lançamento não muda nada).
@@ -368,6 +397,16 @@ export default function RelatorioFinanceiro() {
     return pagamentosDoMes(comprasNasFaturas, cartoes, mesSelecionado);
   }, [comprasNasFaturas, cartoes, mesSelecionado, tipoSelecionado]);
 
+  const editarDoCalendario = ({ chave }: LancamentoDoDia) => {
+    const transacao = transacoes.find((t) => chave === chaveDaTransacao(t.id));
+    const compra = comprasParceladas.find((c) => chave === chaveDaCompra(c.id));
+    if (transacao) setEmEdicao({ transacao });
+    else if (compra) setEmEdicao({ compra });
+  };
+
+  // Só com tudo carregado: uma busca que falhou não quer dizer conta vazia.
+  const contaSemLancamentos = telaCompleta === true && transacoes.length === 0 && comprasParceladas.length === 0;
+
   const { oculto } = useValoresVisiveis();
 
   // Explica por que a tela não abriu no mês corrente; some quando a pessoa escolhe um mês. A Análise tem o próprio período.
@@ -386,7 +425,7 @@ export default function RelatorioFinanceiro() {
   const botaoNovaTransacao = (
     <button
       type="button"
-      onClick={() => setCadastroAberto(true)}
+      onClick={() => setCadastro({})}
       className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4"
     >
       + Nova transação
@@ -461,6 +500,23 @@ export default function RelatorioFinanceiro() {
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
         {aba === "visao-geral" && (
           <>
+            {contaSemLancamentos && (
+              <Entrada>
+                <PrimeirosPassos
+                  passos={[
+                    { titulo: "Cadastre um cartão", descricao: "Para acompanhar a fatura e as compras parceladas.", feito: cartoes.length > 0, onAbrir: () => navigate("/cartao") },
+                    { titulo: "Importe um extrato", descricao: "Traga os lançamentos do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
+                    { titulo: "Lance a primeira transação", descricao: "Uma receita, uma despesa ou um investimento.", onAbrir: () => setCadastro({}) },
+                    {
+                      titulo: "Defina limites de gasto",
+                      descricao: "Um valor ou uma parte da receita, no total ou por categoria.",
+                      feito: limites.limites.length > 0,
+                      onAbrir: limites.atualizados ? () => setLimitesAbertos(true) : undefined,
+                    },
+                  ]}
+                />
+              </Entrada>
+            )}
             <Entrada>
               <FaixaTotais
                 receitas={totalGeralReceitas}
@@ -510,6 +566,8 @@ export default function RelatorioFinanceiro() {
                       hoje={hoje}
                       modoLista={telaCelular}
                       acao={botaoNovaTransacao}
+                      onNovaNoDia={(dia) => setCadastro({ dia })}
+                      onEditar={editarDoCalendario}
                     />
                   )}
                 </Entrada>
@@ -566,7 +624,7 @@ export default function RelatorioFinanceiro() {
               faturasPorCartao={faturasPorCartao}
               historicoFaturas={historicoFaturas}
               mesFaturaSelecionado={mesFaturaSelecionado}
-              setMesFaturaSelecionado={setMesFaturaEscolhido}
+              setMesFaturaSelecionado={(fatura) => guardarMeses({ fatura })}
               loadingFaturas={loading}
               totalFaturaAtual={totalFaturaAtual}
               quantidadeItensFatura={quantidadeItensFatura}
@@ -593,13 +651,17 @@ export default function RelatorioFinanceiro() {
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
         {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
-        {!loading && aba === "visao-geral" && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
+        {!loading && aba === "visao-geral" && !contaSemLancamentos && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
             Não há lançamentos para os filtros selecionados.
           </div>
         )}
       </div>
-      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={recarregar} />
+      <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} onFechar={() => setCadastro(null)} onCriou={recarregar} />
+      {emEdicao && (
+        <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
+      )}
+      {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={recarregar} />}
       {limitesAbertos && (
         <ModalLimites
           categorias={limites.categorias}

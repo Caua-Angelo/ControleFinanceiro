@@ -20,6 +20,9 @@ export interface LancamentoDoDia {
   data: string;
 }
 
+export const chaveDaTransacao = (id: number) => `t-${id}`;
+export const chaveDaCompra = (id: number) => `p-${id}`;
+
 interface CompraDoCalendario {
   id: number;
   descricao: string;
@@ -68,7 +71,7 @@ export function lancamentosDoMes(
     const data = lerData(transacao.data);
     if (!data || data.format("YYYY-MM") !== chaveMes) return;
     itens.push({
-      chave: `t-${transacao.id}`,
+      chave: chaveDaTransacao(transacao.id),
       descricao: transacao.descricao,
       valor: Number(transacao.valor) || 0,
       tipo: tipoDaEtiqueta(transacao),
@@ -80,7 +83,7 @@ export function lancamentosDoMes(
     const data = lerData(compra.dataCompra);
     if (!data || data.format("YYYY-MM") !== chaveMes) return;
     itens.push({
-      chave: `p-${compra.id}`,
+      chave: chaveDaCompra(compra.id),
       descricao: compra.quantidadeParcelas > 1 ? `${compra.descricao} (${compra.quantidadeParcelas}x)` : compra.descricao,
       valor: Number(compra.valorTotal) || 0,
       tipo: "cartao",

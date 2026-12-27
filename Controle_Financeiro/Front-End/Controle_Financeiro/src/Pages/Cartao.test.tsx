@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
-import { consultarCartoes } from "../Services/CartaoService";
+import { consultarCartoes, deletarCartao } from "../Services/CartaoService";
 
 vi.mock("../Services/CartaoService", () => ({
   consultarCartoes: vi.fn(),
@@ -101,5 +101,29 @@ describe("Cartões: nome sugerido pela imagem", () => {
     await user.type(nome, "Nubank da Ana");
     await user.selectOptions(imagem, "nubank.png");
     expect(nome).toHaveValue("Nubank da Ana");
+  });
+});
+
+describe("Cartões: excluir", () => {
+  it("só exclui depois da confirmação na janela", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 1, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 }]);
+    vi.mocked(deletarCartao).mockResolvedValue(undefined as never);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Excluir" }));
+    expect(screen.getByRole("dialog", { name: 'Excluir o cartão "Nubank"?' })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(deletarCartao).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Excluir" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    expect(deletarCartao).toHaveBeenCalledWith(1);
+    expect(await screen.findByText("Nenhum cartão cadastrado.")).toBeInTheDocument();
   });
 });

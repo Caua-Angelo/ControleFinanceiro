@@ -39,6 +39,7 @@ HTMLCanvasElement.prototype.getContext = () => null;
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   descartarRespostas();
   delete document.documentElement.dataset.tema;
 });

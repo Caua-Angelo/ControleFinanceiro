@@ -29,7 +29,7 @@ describe("Celular: área de toque", () => {
   it("usa alvo-toque nos botões pequenos da Visão geral, com espaço entre as linhas de chips", () => {
     render(
       <>
-        <CalendarioMes mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
+        <CalendarioMes onNovaNoDia={vi.fn()} onEditar={vi.fn()} mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
         <LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />
       </>,
     );
