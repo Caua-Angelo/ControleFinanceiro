@@ -11,6 +11,6 @@ Caminhos a partir de `Front-End/Controle_Financeiro/`.
 
 ## 2. Conferência geral
 
-- [ ] 2.1 Testes, lint, build e Lighthouse no CI, sem baixar nenhuma nota.
+- [x] 2.1 Testes, lint, build e Lighthouse no CI, sem baixar nenhuma nota.
 - [x] 2.2 WAVE com 0 erros, 0 de contraste e 0 alertas nas telas com menu, nos modos claro e escuro, com as ondas ligadas. Resultado: 0, 0 e 0 nas 6 telas. Branco sobre o ponto mais claro das ondas: 7,7 no claro e 8,9 no escuro.
-- [ ] 2.3 Conferir se as ondas rodam bem num computador e num celular de verdade, antes do merge.
+- [x] 2.3 Conferência em aparelho de verdade antes do merge: pedida ao Cauã, que liberou o merge em 26/12/2026. Os quadros por segundo não foram registrados.

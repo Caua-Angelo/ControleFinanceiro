@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Definir as animações das telas (totais que contam, cards que entram, títulos em degradê e fundo aurora) e quando elas não acontecem.
+Definir as animações das telas (totais que contam, cards que entram, títulos em degradê, fundo aurora e fundo de ondas) e quando elas não acontecem.
 
 ## Requirements
 
@@ -36,14 +36,14 @@ Os títulos de telas, cards e janelas SHALL aparecer em degradê com cores da pa
 - **THEN** "Fatura do mês" aparece em degradê claro sobre o cabeçalho escuro
 
 ### Requirement: Fundo aurora
-As telas logadas e as de login, cadastro, senha, confirmação de e-mail, versão e página não encontrada SHALL ter luzes roxas e azuis atrás do conteúdo. O fundo MUST NOT receber cliques nem ser lido por leitores de tela. Sem suporte do navegador, SHALL ficar o azul da paleta.
+As telas de login, cadastro, senha, confirmação de e-mail, versão e página não encontrada SHALL ter luzes roxas e azuis atrás do conteúdo. O fundo MUST NOT receber cliques nem ser lido por leitores de tela. Sem suporte do navegador, SHALL ficar o azul da paleta.
 
 #### Scenario: Tela de login
 - **WHEN** a pessoa abre o login
 - **THEN** as luzes se movem devagar atrás do formulário
 
 ### Requirement: Movimento reduzido
-Quando a pessoa desligou as animações no aparelho, os totais e os cards SHALL aparecer direto no estado final, e o degradê e a aurora SHALL ficar parados.
+Quando a pessoa desligou as animações no aparelho, os totais e os cards SHALL aparecer direto no estado final, e o degradê, a aurora e as ondas SHALL ficar parados.
 
 #### Scenario: Animações desligadas no Windows
 - **WHEN** "Efeitos de animação" está desligado e a pessoa abre a Análise
@@ -96,3 +96,25 @@ Com o mouse em cima, os botões SHALL mudar de um jeito fácil de notar e igual 
 #### Scenario: Botão desligado
 - **WHEN** a pessoa passa o mouse em "Limpar" sem nenhum filtro escolhido
 - **THEN** nada muda
+
+### Requirement: Fundo de ondas nas telas logadas
+As telas com o menu do site SHALL ter ondas em azul e roxo da paleta atrás do conteúdo, nos modos claro e escuro. O fundo MUST NOT receber cliques nem ser lido por leitores de tela. O texto que fica direto sobre as ondas MUST ter contraste de pelo menos 4,5:1 com o ponto mais claro delas.
+
+#### Scenario: Abrir o Resumo
+- **WHEN** a pessoa entra e abre o Resumo num aparelho com placa de vídeo
+- **THEN** as ondas se movem devagar atrás dos cards
+
+#### Scenario: Clicar num botão
+- **WHEN** a pessoa clica num botão, link ou campo
+- **THEN** o clique funciona e nenhuma onda sobe
+
+### Requirement: Ondas só em aparelhos que aguentam
+Sem placa de vídeo disponível para o navegador, as telas logadas SHALL mostrar a aurora no lugar das ondas. Com placa de vídeo, se a média passar de 40 ms por quadro, as ondas SHALL parar e ficar como imagem fixa.
+
+#### Scenario: Sem placa de vídeo
+- **WHEN** o navegador desenha os gráficos sem placa de vídeo
+- **THEN** as telas logadas mostram a aurora
+
+#### Scenario: Aparelho lento
+- **WHEN** as ondas levam em média mais de 40 ms por quadro
+- **THEN** elas param de se mover e continuam na tela
