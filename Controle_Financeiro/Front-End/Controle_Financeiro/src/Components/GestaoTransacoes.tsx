@@ -38,6 +38,7 @@ import { BotaoSegurar } from "./BotaoSegurar";
 import { Button } from "./Button";
 import { CardSecao } from "./CardSecao";
 import { ComprasParceladas } from "./ComprasParceladas";
+import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { ListaRecorrentes } from "./ListaRecorrentes";
 import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao } from "./ModalNovaTransacao";
@@ -100,6 +101,7 @@ export function GestaoTransacoes({
   onAlterou,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
+  const hoje = dayjs().format("YYYY-MM-DD");
   const [filtroDescricao, setFiltroDescricao] = useState("");
   const [buscaSoNoMes, setBuscaSoNoMes] = useState(false);
   const buscando = filtroDescricao.trim() !== "";
@@ -784,6 +786,7 @@ export function GestaoTransacoes({
               <div className="font-medium text-texto wrap-break-word">
                 {t.descricao}
                 {t.recorrenciaId != null && <EtiquetaRecorrente />}
+                <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
               </div>
 
               <div className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</div>
@@ -808,6 +811,7 @@ export function GestaoTransacoes({
                 <div className="min-w-0 font-semibold text-texto wrap-break-word">
                   {t.descricao}
                   {t.recorrenciaId != null && <EtiquetaRecorrente />}
+                  <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
                 </div>
 
                 <span className={`shrink-0 whitespace-nowrap font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</span>

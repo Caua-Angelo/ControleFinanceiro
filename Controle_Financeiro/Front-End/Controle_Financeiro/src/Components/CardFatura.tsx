@@ -8,6 +8,7 @@ import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 
 import { CardSecao } from "./CardSecao";
 import { ValorAnimado } from "./ValorAnimado";
+import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { IconeCategoria } from "./IconeCategoria";
 import { IconeCartao } from "./IconeCartao";
 import { IconeFatura } from "./IconesSecao";
@@ -320,6 +321,7 @@ export function CardFatura({
                                   <p className="mt-0.5 text-xs text-texto-suave">
                                     {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
                                     {compra.paga && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
+                                    {compra.origem === "avista" && <EtiquetaPrevisto data={compra.dataCompra} hoje={hoje} className="ml-2" />}
                                   </p>
                                 </div>
                               </div>

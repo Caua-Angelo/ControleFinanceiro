@@ -17,6 +17,7 @@ import { motivoDoAdiamento, nomeDoFeriado } from "../Utils/diasUteis";
 import type { PagamentoDeFatura } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 
 interface CalendarioMesProps {
   /** Mês no formato YYYY-MM. */
@@ -100,15 +101,19 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   );
 }
 
-function LinhaLancamento({ item }: { item: LancamentoDoDia }) {
+function LinhaLancamento({ item, hoje }: { item: LancamentoDoDia; hoje: string }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
     <li data-tipo={item.tipo} className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="flex min-w-0 items-center gap-2">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} aria-hidden="true" />
-        <span className="truncate text-texto">{item.descricao}</span>
-        <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-2">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} aria-hidden="true" />
+          <span className="truncate text-texto">{item.descricao}</span>
+          <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
+        </span>
+        {/* Embaixo da descrição, para não espremê-la no celular. */}
+        <EtiquetaPrevisto data={item.data} hoje={hoje} className="ml-4 mt-1" />
       </span>
       <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
     </li>
@@ -191,7 +196,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                     <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
                   ))}
                   {porDia.get(data)?.map((item) => (
-                    <LinhaLancamento key={item.chave} item={item} />
+                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} />
                   ))}
                 </ul>
               </li>
@@ -281,7 +286,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
               ))}
               {lancamentosDoSelecionado.map((item) => (
-                <LinhaLancamento key={item.chave} item={item} />
+                <LinhaLancamento key={item.chave} item={item} hoje={hoje} />
               ))}
             </ul>
           )}

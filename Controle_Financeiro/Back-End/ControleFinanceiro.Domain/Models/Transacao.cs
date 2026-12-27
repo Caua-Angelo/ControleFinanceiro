@@ -7,6 +7,8 @@ namespace ControleFinanceiro.Domain.Models
 {
     public class Transacao
     {
+        private const int AnosAFrente = 5;
+
         public int Id { get; private set; }
 
         public string Descricao { get; private set; } = null!;
@@ -140,10 +142,10 @@ namespace ControleFinanceiro.Domain.Models
                 data == default,
                 "A data da transação é obrigatória.");
 
-            var hoje = DateOnly.FromDateTime(DateTime.Today);
+            // Pega ano digitado errado, como 2206. É o alcance da compra em 60 parcelas.
             DomainExceptionValidation.When(
-                data > hoje,
-                "A data da transação não pode ser futura.");
+                data > DateOnly.FromDateTime(DateTime.Today).AddYears(AnosAFrente),
+                $"A data da transação pode ser de até {AnosAFrente} anos à frente.");
 
             // Atribuições
             Descricao = descricao;

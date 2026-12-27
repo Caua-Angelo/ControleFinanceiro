@@ -142,6 +142,20 @@ public class ImportarTransacoesTests : IClassFixture<ImportarTransacoesTests.Fac
         (await ListarAsync(conta.Client)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task LinhaComDataFutura_RecusaAImportacaoInteira()
+    {
+        var conta = await CriarContaAsync();
+        var futura = Linha(3, conta.CategoriaId, "Padaria");
+        futura.Data = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1));
+
+        var resposta = await ImportarAsync(conta.Client, Linha(1, conta.CategoriaId), Linha(2, conta.CategoriaId), futura);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LimiteUsoHelper.MensagemAsync(resposta)).Should().Be("Linha \"Padaria\": A data da transação não pode ser futura.");
+        (await ListarAsync(conta.Client)).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("123")]

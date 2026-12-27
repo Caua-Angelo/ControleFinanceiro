@@ -16,6 +16,7 @@ namespace ControleFinanceiro.Application.Services
         private readonly ICategoriaRepository _categoriaRepository;
         private readonly ICartaoRepository _cartaoRepository;
         private readonly IRecorrenciaService _recorrencias;
+        private readonly TimeProvider _relogio;
 
         public TransacaoService(
             ITransacaoRepository transacaoRepository,
@@ -23,8 +24,10 @@ namespace ControleFinanceiro.Application.Services
             ICategoriaRepository categoriaRepository,
             ICartaoRepository cartaoRepository,
             IRecorrenciaService recorrencias,
-            LimitesUsoOpcoes limites)
+            LimitesUsoOpcoes limites,
+            TimeProvider relogio)
         {
+            _relogio = relogio;
             _recorrencias = recorrencias;
             _limites = limites;
             _transacaoRepository = transacaoRepository;
@@ -125,11 +128,13 @@ namespace ControleFinanceiro.Application.Services
             foreach (var id in linhas.Select(l => l.CartaoId).OfType<int>().Distinct())
                 cartoes[id] = await ObterCartaoAsync(id, usuario.Id);
 
+            var hoje = _relogio.HojeEmBrasilia();
             var transacoes = new List<Transacao>();
             foreach (var linha in linhas)
             {
                 try
                 {
+                    DomainExceptionValidation.When(linha.Data > hoje, "A data da transação não pode ser futura.");
                     transacoes.Add(Transacao.DoExtrato(
                         linha.Identificador, linha.Descricao, linha.Valor, linha.Tipo, categorias[linha.CategoriaId],
                         usuario, linha.Data, linha.CartaoId is { } cartaoId ? cartoes[cartaoId] : null));

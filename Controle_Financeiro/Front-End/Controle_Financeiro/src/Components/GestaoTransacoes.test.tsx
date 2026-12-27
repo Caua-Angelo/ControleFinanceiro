@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -567,6 +568,21 @@ describe("GestaoTransacoes: uma busca por mudança", () => {
       data: "2026-11-05",
       cartaoId: null,
     });
+  });
+});
+
+describe("GestaoTransacoes: previstas", () => {
+  it("mostra a etiqueta só depois de hoje, no computador e no celular", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([
+      transacao("IPVA", dayjs().add(1, "day").format("YYYY-MM-DD"), 2, Finalidade.Despesa),
+      transacao("Mercado", dayjs().format("YYYY-MM-DD"), 2, Finalidade.Despesa),
+    ]);
+    renderizar({ mes: "todos" });
+
+    await screen.findAllByText("IPVA");
+    const etiquetas = screen.getAllByText("Previsto");
+    expect(etiquetas).toHaveLength(2);
+    etiquetas.forEach((etiqueta) => expect(etiqueta.parentElement).toHaveTextContent("IPVA"));
   });
 });
 
