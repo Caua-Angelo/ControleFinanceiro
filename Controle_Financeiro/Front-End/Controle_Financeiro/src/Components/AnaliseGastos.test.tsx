@@ -40,6 +40,40 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const provento = (data: string, valor: number): TransacaoComCartao => ({ ...receita("2026-11", valor), id: id++, descricao: "PETR4", categoriaId: 21, categoriaDescricao: "Rendimentos", data });
+
+describe("Proventos no painel do topo", () => {
+  it("abre nos gastos e troca só o painel ao clicar em Proventos", async () => {
+    abrir([...TRES_MESES, provento("2026-11-10", 40), provento("2027-01-04", 12), provento("2028-08-16", 30)]);
+
+    const topo = await painel();
+    expect(within(topo).getByRole("button", { name: "Gastos e investimentos" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(topo).getByRole("button", { name: "Proventos" }));
+
+    expect(texto(topo)).toContain("Você ainda vai receberR$ 42em proventos até ago/28");
+    expect(texto(topo)).toContain("Recebeu desde set/26R$ 40Recebe em janeiroR$ 12");
+    expect(within(topo).queryByTestId("curva")).not.toBeInTheDocument();
+    expect(await card("No que você gasta")).toBeInTheDocument();
+
+    await userEvent.click(within(topo).getByRole("button", { name: "Gastos e investimentos" }));
+    expect(texto(topo)).toContain("Você gasta em média por mês");
+  });
+
+  it("sem nada a receber, destaca o que já foi recebido", async () => {
+    abrir([...TRES_MESES, provento("2026-11-10", 40)]);
+
+    const topo = await painel();
+    await userEvent.click(within(topo).getByRole("button", { name: "Proventos" }));
+    expect(texto(topo)).toContain("Você recebeuR$ 40em proventos desde set/26");
+    expect(topo).toHaveTextContent("Nenhum provento previsto.");
+  });
+
+  it("não mostra o botão para quem não tem provento", async () => {
+    abrir(TRES_MESES);
+    expect(within(await painel()).queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
 describe("AnaliseGastos", () => {
   it("mostra no topo as médias e de quantos meses elas são", async () => {
     abrir(TRES_MESES);
