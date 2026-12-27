@@ -16,8 +16,8 @@ export const MESES_A_FRENTE = 4;
 
 const chaveDe = (data: dayjs.Dayjs) => data.format("YYYY-MM");
 
-/** Meses do mini card: os `quantidade` meses até o atual e os 4 seguintes. */
-export function periodoDoMiniCard(quantidade: number, hoje: dayjs.Dayjs): PeriodoEvolucao {
+/** Meses da linha dos gastos: os `quantidade` meses até o atual e os 4 seguintes. */
+export function periodoDaLinha(quantidade: number, hoje: dayjs.Dayjs): PeriodoEvolucao {
   return { de: chaveDe(hoje.subtract(quantidade - 1, "month")), ate: chaveDe(hoje.add(MESES_A_FRENTE, "month")) };
 }
 

@@ -1,4 +1,4 @@
-// Conferência no celular (21/12/2026): áreas de toque de pelo menos 40px, mini gráfico sem rolagem e eixo sem quebrar.
+// Conferência no celular (21/12/2026): áreas de toque de pelo menos 40px, linha dos gastos sem rolagem e eixo sem quebrar.
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { lerArquivo } from "./arquivos";
 import { Button } from "../Components/Button";
 import { CalendarioMes } from "../Components/CalendarioMes";
-import { MiniEvolucao } from "../Components/MiniEvolucao";
+import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { TickEixoMoeda } from "../Components/TickEixoMoeda";
 import { RegisterPage } from "../Pages/RegisterPage";
 
@@ -14,10 +14,7 @@ vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() })
 
 const MESES = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04"].map((chave, i) => ({
   chave,
-  receita: i * 1000,
-  gasto: i * 300,
-  sobra: i * 700,
-  investimento: 0,
+  despesa: i * 300,
 }));
 
 describe("Celular: área de toque", () => {
@@ -33,7 +30,7 @@ describe("Celular: área de toque", () => {
     render(
       <>
         <CalendarioMes mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
-        <MiniEvolucao dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />
+        <LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={6} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />
       </>,
     );
 
@@ -60,11 +57,11 @@ describe("Celular: área de toque", () => {
   });
 });
 
-describe("Celular: mini gráfico de Evolução", () => {
+describe("Celular: linha dos gastos", () => {
   it("a linha dos gastos ocupa a largura do card e deixa a página rolar com o dedo", () => {
-    render(<MiniEvolucao dados={MESES} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+    render(<LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={12} onPeriodo={vi.fn()} onEscolher={vi.fn()} mesDisponivel={() => true} />);
 
-    expect(screen.getByTestId("mini-evolucao").querySelector(".overflow-x-auto")).toBeNull();
+    expect(screen.getByTestId("linha-dos-gastos").querySelector(".overflow-x-auto")).toBeNull();
     expect(screen.getByRole("slider").className).toContain("touch-pan-y");
   });
 });

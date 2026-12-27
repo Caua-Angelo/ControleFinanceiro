@@ -209,10 +209,10 @@ describe("Resumo com abas", () => {
     expect(screen.queryByRole("tab", { name: "Evolução" })).not.toBeInTheDocument();
   });
 
-  it("abre o gráfico expandido pelo mini card: clicar num mês troca o Período e mostra a caixinha com o modal aberto", async () => {
+  it("abre o gráfico expandido pela linha dos gastos: clicar num mês troca o Período e mostra a caixinha com o modal aberto", async () => {
     const user = await renderizar();
 
-    await user.click(within(screen.getByTestId("mini-evolucao")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(within(screen.getByTestId("linha-dos-gastos")).getByRole("button", { name: "Expandir gráfico de evolução" }));
     await esperarGraficos();
     const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
     expect(within(modal).getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
@@ -248,15 +248,15 @@ describe("Resumo com abas", () => {
     expect(screen.queryByRole("dialog", { name: "Evolução financeira" })).not.toBeInTheDocument();
   });
 
-  it("o período do gráfico expandido é livre e não muda o mini card", async () => {
+  it("o período do gráfico expandido é livre e não muda a linha dos gastos", async () => {
     const user = await renderizar();
-    expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Período da linha dos gastos" })).toContainElement(screen.getByRole("button", { name: "6m", pressed: true }));
 
     await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
     await esperarGraficos();
     const modal = () => screen.getByRole("dialog", { name: "Evolução financeira" });
     const colunas = () => within(within(modal()).getByTestId("meses-evolucao")).getAllByRole("button");
-    // Abre com os meses do mini card: julho/2026 até janeiro/2027 (última parcela futura).
+    // Abre com os meses da linha dos gastos: julho/2026 até janeiro/2027 (última parcela futura).
     expect(within(modal()).getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
     expect(colunas()).toHaveLength(7);
 
@@ -281,7 +281,7 @@ describe("Resumo com abas", () => {
     expect(colunas()).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "Fechar gráfico expandido" }));
-    expect(screen.getByRole("heading", { name: "Evolução · 6 meses" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Período da linha dos gastos" })).toContainElement(screen.getByRole("button", { name: "6m", pressed: true }));
   });
 
   it("mostra na Visão geral os totais com o % da receita, o calendário e a coluna lateral", async () => {
@@ -295,10 +295,11 @@ describe("Resumo com abas", () => {
     expect(grade).toContainElement(screen.getByTestId("calendario"));
     expect(grade).toContainElement(screen.getByTestId("coluna-lateral"));
     expect([...screen.getByTestId("coluna-lateral").children].map((entrada) => entrada.firstElementChild?.getAttribute("data-testid"))).toEqual([
-      "mini-evolucao",
       "gastos-por-categoria",
       "card-metas",
     ]);
+    expect(screen.getByTestId("indicadores")).toContainElement(screen.getByTestId("linha-dos-gastos"));
+    expect(screen.queryByRole("heading", { name: /^Evolução/ })).not.toBeInTheDocument();
     // A fatura fica na aba Cartões, e as transações, na aba Transações.
     expect(screen.queryByRole("heading", { name: /^(Fatura|Últimas transações)/ })).not.toBeInTheDocument();
 
@@ -309,26 +310,20 @@ describe("Resumo com abas", () => {
     expect(within(screen.getByTestId("lista-do-dia")).getByText("Investimento")).toBeInTheDocument();
   });
 
-  it("o histórico dos totais termina no mês do Período, com o mesmo valor do total, também com filtro de tipo", async () => {
+  it("a linha dos gastos tem o mesmo valor do total de Despesas e segue o Período", async () => {
     const user = await renderizar();
-    const confere = (mes: string) => {
-      for (const id of ["receitas", "despesas", "investimentos", "saldo"]) {
-        const ultimo = within(screen.getByTestId(`historico-${id}`)).getAllByRole("img").at(-1);
-        expect(ultimo?.getAttribute("aria-label")).toBe(`${mes}: ${screen.getByTestId(`valor-${id}`).textContent}`);
-      }
-    };
-    confere("dez");
+    const confere = (mes: string) =>
+      expect(screen.getByRole("slider", { name: `Gastos de ${mes}` }).getAttribute("aria-valuetext")).toContain(screen.getByTestId("valor-despesas").textContent!);
+    confere("dezembro de 2026");
 
     await escolherTipo(user, "Despesas");
-    confere("dez");
+    confere("dezembro de 2026");
     expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Limpar" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
-    confere("jan");
+    confere("janeiro de 2027");
     expect(screen.getByRole("heading", { name: "Resumo de janeiro" })).toBeInTheDocument();
-    // Dezembro teve 3.710,15 de despesas e janeiro só tem a parcela de 1.000.
-    expect(screen.getByTestId("comparacao-despesas")).toHaveTextContent(/R\$\s2\.710,15 a menos que dez/);
   });
 
   it("o limite do total em % aparece no card, segue o Período e some com filtro de tipo e em todos os meses", async () => {
@@ -619,12 +614,12 @@ describe("Resumo com abas", () => {
   it("escolher um mês na linha dos gastos muda o Período e o calendário", async () => {
     const user = await renderizar();
 
-    within(screen.getByTestId("mini-evolucao")).getByRole("slider").focus();
+    within(screen.getByTestId("linha-dos-gastos")).getByRole("slider").focus();
     await user.keyboard("{ArrowLeft}");
 
     expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
     expect(dia("2026-11-01")).toBeInTheDocument();
-    expect(within(screen.getByTestId("mini-evolucao")).getByRole("slider", { name: "Gastos de novembro de 2026" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("linha-dos-gastos")).getByRole("slider", { name: "Gastos de novembro de 2026" })).toBeInTheDocument();
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {

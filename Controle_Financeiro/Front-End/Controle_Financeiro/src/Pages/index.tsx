@@ -23,7 +23,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Pagina } from "../Components/Pagina";
 import { AvisoDeAtualizacao } from "../Components/AvisoDeAtualizacao";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
-import { periodoDoAtalho, periodoDoMiniCard, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import { periodoDoAtalho, periodoDaLinha, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { ModalEvolucao } from "../Components/ModalEvolucao";
 import { PeriodoEvolucaoControles } from "../Components/PeriodoEvolucao";
 import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
@@ -50,7 +50,7 @@ import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { AnaliseGastos } from "../Components/AnaliseGastos";
 import type { MesesDaAnalise } from "../Utils/analise";
-import { MiniEvolucao } from "../Components/MiniEvolucao";
+import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 
 dayjs.extend(customParseFormat);
 
@@ -285,11 +285,6 @@ export default function RelatorioFinanceiro() {
 
   const saldoGeralFinal = totalGeralReceitas - totalGeralDespesas - totalGeralInvestimentos;
 
-  const historicoDosTotais = useMemo(
-    () => (loading ? [] : historicoTotais(transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado)),
-    [loading, transacoes, comprasParceladas, cartoes, tipoSelecionado, mesSelecionado],
-  );
-
   // As metas usam o saldo final do mês inteiro, mesmo com filtro de tipo.
   const sobraDe = useCallback(
     (mes: string) => totaisDoMes(transacoes, comprasParceladas, cartoes, "todos", mes).saldo,
@@ -322,7 +317,7 @@ export default function RelatorioFinanceiro() {
     if (mesDisponivel(chave)) escolherMes(chave);
   };
 
-  // Gráfico de evolução expandido (modal aberto pelo mini card): período livre, só dele, que começa com os meses do mini card.
+  // Gráfico de evolução expandido (modal aberto pela linha dos gastos): período livre, só dele, que começa com os meses dela.
   const [periodoExpandido, setPeriodoExpandido] = useState<PeriodoEvolucao | null>(null);
   const abrirEvolucaoExpandida = () => setPeriodoExpandido(periodoDoAtalho(period, dayjs(), mesDisponivel));
 
@@ -332,7 +327,7 @@ export default function RelatorioFinanceiro() {
   );
 
   const dadosPorMes = useMemo(() => {
-    const { de, ate } = periodoDoMiniCard(period, dayjs());
+    const { de, ate } = periodoDaLinha(period, dayjs());
     return evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, de, ate });
   }, [transacoes, comprasParceladas, cartoes, period, tipoSelecionado]);
 
@@ -474,7 +469,17 @@ export default function RelatorioFinanceiro() {
                 saldo={saldoGeralFinal}
                 quantidadeLancamentos={transacoesFiltradas.length}
                 mes={mesSelecionado}
-                historico={historicoDosTotais}
+                grafico={
+                  <LinhaDosGastos
+                    dados={dadosPorMes}
+                    selecionado={mesSelecionado}
+                    periodo={period}
+                    onPeriodo={setPeriod}
+                    onEscolher={escolherMesDoGrafico}
+                    mesDisponivel={mesDisponivel}
+                    onExpandir={abrirEvolucaoExpandida}
+                  />
+                }
                 filtrado={tipoSelecionado !== "todos"}
                 carregando={loading || limites.estado === "carregando"}
                 atualizando={atualizando || (limites.estado === "pronto" && !limites.atualizados)}
@@ -523,17 +528,6 @@ export default function RelatorioFinanceiro() {
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
-                <Entrada>
-                  <MiniEvolucao
-                    dados={dadosPorMes}
-                    selecionado={mesSelecionado}
-                    periodo={period}
-                    onPeriodo={setPeriod}
-                    onEscolher={escolherMesDoGrafico}
-                    mesDisponivel={mesDisponivel}
-                    onExpandir={abrirEvolucaoExpandida}
-                  />
-                </Entrada>
                 <Entrada>
                   <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} categorias={limites.categorias} estadoDasCategorias={estadoDasCategorias} />
                 </Entrada>

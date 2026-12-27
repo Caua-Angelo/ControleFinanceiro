@@ -5,7 +5,7 @@ import { CaixaDoMes } from "./CaixaDoMes";
 import { CalendarioMes } from "./CalendarioMes";
 import { CustomTooltip, DadosDoMes } from "./CustomTooltip";
 import { FaixaTotais } from "./FaixaTotais";
-import { MiniEvolucao } from "./MiniEvolucao";
+import { LinhaDosGastos } from "./LinhaDosGastos";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -28,22 +28,16 @@ describe("valores escondidos nas telas de consulta", () => {
     saldo: 2800,
     quantidadeLancamentos: 4,
     mes: "2026-12",
-    historico: [
-      { chave: "2026-11", receitas: 6000, despesas: 2900, investimentos: 500, saldo: 2600 },
-      { chave: "2026-12", receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800 },
-    ],
   };
 
-  it("FaixaTotais esconde totais, diferenças, partes da barra e porcentagens", () => {
+  it("FaixaTotais esconde totais, partes da barra e porcentagens", () => {
     const { container } = render(<FaixaTotais {...totais} />);
     semValoresNaTela(container);
     container.querySelectorAll("[title]").forEach((el) => expect(el.getAttribute("title")).not.toMatch(TEM_REAIS));
     expect(container.textContent).not.toMatch(/\d%/);
     expect(screen.getByTestId("valor-saldo")).toHaveTextContent("R$ ••••");
-    expect(screen.getByTestId("comparacao-receitas")).toHaveTextContent("R$ •••• a mais que nov");
     expect(screen.getByTestId("barra-receita")).toHaveTextContent("••% da receita gasta");
     expect(screen.getByTestId("barra-receita").children).toHaveLength(0);
-    expect(screen.getByTestId("historico-receitas").children).toHaveLength(2);
     container.querySelectorAll("[aria-label]").forEach((el) => expect(el.getAttribute("aria-label")).not.toMatch(TEM_REAIS));
   });
 
@@ -108,12 +102,12 @@ describe("valores escondidos nos gráficos", () => {
     expect(container.querySelector("text")).toHaveTextContent(/^$/);
   });
 
-  it("MiniEvolucao mantém a linha e tira os valores", () => {
+  it("LinhaDosGastos mantém a linha e tira os valores", () => {
     const { container } = render(
-      <MiniEvolucao
+      <LinhaDosGastos
         dados={[
-          { chave: "2026-10", receita: 5000, gasto: 3000, sobra: 2000, investimento: 500 },
-          { chave: "2026-11", receita: 6200, gasto: 2900, sobra: 3300, investimento: 500 },
+          { chave: "2026-10", despesa: 3000 },
+          { chave: "2026-11", despesa: 2900 },
         ]}
         selecionado="2026-11"
         periodo={3}
@@ -124,6 +118,7 @@ describe("valores escondidos nos gráficos", () => {
     );
     semValoresNaTela(container);
     expect(screen.getByRole("slider", { name: "Gastos de novembro de 2026" })).toHaveAttribute("aria-valuetext", expect.stringContaining("R$ ••••"));
-    expect(screen.getByTestId("percentual-gasto")).toHaveTextContent("••%");
+    expect(container.textContent).not.toMatch(/\d\.\d{3}/);
+    expect(container.querySelectorAll("path")[1]).toHaveAttribute("stroke", "currentColor");
   });
 });

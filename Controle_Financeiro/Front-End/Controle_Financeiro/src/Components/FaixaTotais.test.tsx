@@ -1,20 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { TotaisDoMes } from "../Utils/historicoTotais";
 import type { LimiteDoTotal } from "../Utils/orcamento";
 import { FaixaTotais } from "./FaixaTotais";
 
 const texto = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ");
 const dezembro = { receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800, quantidadeLancamentos: 4, mes: "2026-12" };
-const mes = (chave: string, receitas: number, despesas: number, investimentos: number): TotaisDoMes => ({
-  chave,
-  receitas,
-  despesas,
-  investimentos,
-  saldo: receitas - despesas - investimentos,
-});
 
 describe("FaixaTotais", () => {
   it("mostra o mês, os quatro totais e a quantidade de lançamentos", () => {
@@ -28,7 +20,7 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("valor-receitas")).toHaveClass("text-texto");
     expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita");
     expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("4 lançamentos");
-    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-1", "xl:grid-cols-4");
+    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
 
   it("divide a receita entre gasto, investido e o que sobrou", () => {
@@ -67,38 +59,17 @@ describe("FaixaTotais", () => {
     expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
   });
 
-  it("mostra o histórico de cada total e a diferença para o mês anterior", () => {
-    render(<FaixaTotais {...dezembro} despesas={2677.8} saldo={3022.2} historico={[mes("2026-10", 3100, 3500, 0), mes("2026-11", 6200, 2900, 400), mes("2026-12", 6200, 2677.8, 500)]} />);
-
-    expect(texto("comparacao-receitas")).toBe("Igual a nov");
-    expect(texto("comparacao-despesas")).toBe("R$ 222,20 a menos que nov");
-    expect(texto("comparacao-investimentos")).toBe("R$ 100,00 a mais que nov");
-    expect(texto("comparacao-saldo")).toBe("R$ 122,20 a mais que nov");
-
-    const barras = within(screen.getByTestId("historico-receitas")).getAllByRole("listitem");
-    expect(barras.map((barra) => barra.style.height)).toEqual(["50%", "100%", "100%"]);
-    expect(barras[2]).toHaveClass("bg-texto");
-    // Parágrafo grande e em negrito parece título para o WAVE.
-    expect(screen.getByTestId("valor-receitas").tagName).toBe("DIV");
-    const ultima = within(barras[2]).getByRole("img", { name: /^dez: R\$\s6\.200,00$/ });
-    expect(ultima).toHaveAttribute("title", ultima.getAttribute("aria-label"));
-    // Sem texto dentro da barra, para o WAVE não acusar contraste baixo.
-    for (const barra of barras) expect(barra).toHaveTextContent(/^$/);
-    // Mês com saldo negativo fica em vermelho.
-    expect(within(screen.getByTestId("historico-saldo")).getAllByRole("listitem")[0]).toHaveClass("bg-barra-despesa/25");
+  it("põe a linha dos gastos no card, sem barrinhas nem diferença para o mês anterior", () => {
+    render(<FaixaTotais {...dezembro} grafico={<p>linha dos gastos</p>} />);
+    expect(screen.getByTestId("indicadores")).toContainElement(screen.getByText("linha dos gastos"));
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByText(/ que nov/)).not.toBeInTheDocument();
   });
 
-  it("diz quando o mês anterior não tem nada", () => {
-    render(<FaixaTotais {...dezembro} historico={[mes("2026-11", 0, 0, 0), mes("2026-12", 6200, 2900, 500)]} />);
-    expect(texto("comparacao-saldo")).toBe("Nada lançado em nov");
-  });
-
-  it("em todos os meses fica sem histórico e sem diferença", () => {
+  it("em todos os meses mostra os totais e a barra", () => {
     render(<FaixaTotais {...dezembro} mes="todos" />);
     expect(screen.getByRole("heading", { name: "Resumo de todos os meses" })).toBeInTheDocument();
     expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
-    expect(screen.queryByTestId("historico-receitas")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("comparacao-receitas")).not.toBeInTheDocument();
   });
 
   describe("limite do total", () => {
@@ -115,6 +86,8 @@ describe("FaixaTotais", () => {
       expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "60%" });
       expect(screen.getByText("limite 60%")).toBeInTheDocument();
       expect(texto("limite-total")).toBe("Você quer gastar até 60% da receita (R$ 3.720,00). Ainda restam R$ 820,00.");
+      // A frase fica em cima da barra.
+      expect(screen.getByTestId("limite-total").compareDocumentPosition(screen.getByTestId("barra-receita"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it.each([
@@ -170,20 +143,22 @@ describe("FaixaTotais", () => {
   });
 
   it("carregando, guarda o lugar da barra e mostra os botões desligados", () => {
-    const historico = [mes("2026-11", 6200, 2900, 400), mes("2026-12", 6200, 2900, 500)];
-    const { rerender } = render(<FaixaTotais {...dezembro} historico={historico} onImposto={vi.fn()} carregando />);
+    const grafico = <p>linha dos gastos</p>;
+    const { rerender } = render(<FaixaTotais {...dezembro} grafico={grafico} onImposto={vi.fn()} carregando />);
 
     expect(screen.getByTestId("lugar-da-barra")).toHaveClass("h-10");
     expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("historico-receitas")).not.toBeInTheDocument();
+    expect(screen.getByTestId("lugar-da-linha")).toBeInTheDocument();
+    expect(screen.queryByText("linha dos gastos")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Definir limites" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Exportar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Imposto de renda" })).toBeEnabled();
 
-    rerender(<FaixaTotais {...dezembro} historico={historico} onImposto={vi.fn()} onExportar={vi.fn()} />);
+    rerender(<FaixaTotais {...dezembro} grafico={grafico} onImposto={vi.fn()} onExportar={vi.fn()} />);
     expect(screen.queryByTestId("lugar-da-barra")).not.toBeInTheDocument();
     expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
-    expect(screen.getByTestId("historico-receitas")).toBeInTheDocument();
+    expect(screen.queryByTestId("lugar-da-linha")).not.toBeInTheDocument();
+    expect(screen.getByText("linha dos gastos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exportar" })).toBeEnabled();
   });
 
