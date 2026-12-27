@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Faixa de totais
-O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, em cima da barra da receita, e no celular, dois por linha.
+O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, logo abaixo da quantidade de lançamentos e em cima da barra da receita, e no celular, dois por linha.
 
 #### Scenario: Totais do mês
 - **WHEN** dezembro tem R$ 6.200,00 de receita, R$ 2.900,00 de despesas e R$ 500,00 de investimentos

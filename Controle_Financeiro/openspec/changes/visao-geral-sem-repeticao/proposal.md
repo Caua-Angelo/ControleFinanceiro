@@ -4,7 +4,7 @@
 O card "Evolução" repete, para o mês escolhido, cinco números que já estão no card "Resumo": despesas, receitas, investimentos, % da receita gasto e quanto sobrou. As barrinhas ao lado dos totais também repetem a linha dos gastos.
 
 ## What Changes
-- Receitas, Despesas, Investimentos e Saldo final ficam menores, juntos à esquerda, em cima da barra da receita.
+- Receitas, Despesas, Investimentos e Saldo final ficam menores, juntos à esquerda, logo abaixo do título e da contagem de lançamentos, em cima da barra da receita.
 - Saem as barrinhas de 6 meses e as comparações com o mês anterior ("R$ 649,18 a menos que nov").
 - A linha dos gastos por mês entra no card "Resumo", à direita dos totais, com o valor de cada mês em cima do ponto. No celular, fica embaixo dos totais.
 - O card "Evolução" sai da coluna lateral. "Gastos por categoria" e "Metas" sobem.
