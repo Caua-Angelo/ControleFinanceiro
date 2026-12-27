@@ -35,6 +35,9 @@ const formatarParaCampo = (valor: number) => valor.toFixed(2).replace(".", ",");
 /** Edição de transação ou compra parcelada em modal, usada na aba Transações e no calendário. Monte só quando for abrir. */
 export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFechar, onAlterou }: ModalEditarLancamentoProps) {
   const { transacao, compra } = lancamento;
+  // Mudar valor, parcelas, data ou cartão refaz as parcelas, e a API recusa isso depois do primeiro pagamento.
+  const temParcelaPaga = compra?.parcelas.some((parcela) => parcela.paga) ?? false;
+  const travado = { disabled: temParcelaPaga, "aria-describedby": temParcelaPaga ? "motivo-travado" : undefined };
   const cartaoAtual = compra ? compra.cartaoId : (transacao as TransacaoComCartao).cartaoId;
 
   const [descricao, setDescricao] = useState(compra ? compra.descricao : transacao.descricao);
@@ -132,12 +135,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
       if (Number(quantidadeParcelas) < 2 || Number(quantidadeParcelas) > 60) {
         toast.error("A quantidade deve estar entre 2 e 60 parcelas.");
-
-        return;
-      }
-
-      if (compra.parcelas.some((parcela) => parcela.paga)) {
-        toast.error("Não é possível editar uma compra com parcelas pagas.");
 
         return;
       }
@@ -312,6 +309,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
           <input
             id="input-valor"
+            {...travado}
             inputMode="decimal"
             className={classeCampo}
             value={valor}
@@ -324,7 +322,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             {compra ? "Data da compra" : "Data"}
           </label>
 
-          <input id="input-data" type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+          <input id="input-data" {...travado} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
         </div>
 
         {compra ? (
@@ -338,6 +336,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
               <select
                 id="parcelas-edit"
+                {...travado}
                 className={classeCampo}
                 value={quantidadeParcelas}
                 onChange={(e) => setQuantidadeParcelas(e.target.value)}
@@ -357,6 +356,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
               <select
                 id="cartao-edit"
+                {...travado}
                 className={classeCampo}
                 value={cartaoId}
                 onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -371,7 +371,11 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               </select>
             </div>
 
-            <p className="mb-4 text-xs text-texto-suave">Compras com parcelas pagas não podem ser editadas.</p>
+            {temParcelaPaga && (
+              <p id="motivo-travado" className="mb-4 text-sm text-texto-suave">
+                Esta compra já tem parcela paga, então só a descrição e a categoria podem mudar. Para mudar o resto, reabra as parcelas pagas.
+              </p>
+            )}
           </>
         ) : (
           <>

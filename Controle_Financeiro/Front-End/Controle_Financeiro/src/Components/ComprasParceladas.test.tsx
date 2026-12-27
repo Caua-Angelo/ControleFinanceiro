@@ -130,18 +130,18 @@ describe("ComprasParceladas: ações", () => {
     expect(screen.getByRole("button", { name: "Pagar parcela 4 de 4" })).toBeEnabled();
   });
 
-  it("só deixa editar a compra sem parcela paga, e excluir qualquer uma", async () => {
+  it("deixa editar e excluir qualquer compra, também com parcela paga", async () => {
     const props = propriedades();
     render(<ComprasParceladas {...props} />);
 
-    expect(screen.getByRole("button", { name: "Editar compra" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Editar compra" })).toHaveAttribute("title", "Não é possível editar uma compra com parcelas pagas");
+    await userEvent.click(screen.getByRole("button", { name: "Editar compra" }));
+    expect(props.onEditar).toHaveBeenLastCalledWith(NOTEBOOK);
     await userEvent.click(screen.getByRole("button", { name: "Excluir compra" }));
     expect(props.onExcluir).toHaveBeenCalledWith(NOTEBOOK);
 
     await userEvent.click(screen.getByRole("button", { name: /^Geladeira/ }));
     await userEvent.click(screen.getByRole("button", { name: "Editar compra" }));
-    expect(props.onEditar).toHaveBeenCalledWith(GELADEIRA);
+    expect(props.onEditar).toHaveBeenLastCalledWith(GELADEIRA);
   });
 });
 

@@ -11,7 +11,6 @@ import axios from "axios";
 export function RegisterPage() {
   useTitulo("Criar conta");
   const [nome, setNome] = useState("");
-  const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -23,7 +22,7 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await Register(nome, dataNascimento, email, senha);
+      await Register(nome, email, senha);
 
       toast.success("Cadastro realizado com sucesso!");
       try {
@@ -67,24 +66,6 @@ export function RegisterPage() {
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
-            />
-          </div>
-
-          {/* Data de Nascimento */}
-          <div>
-            <label htmlFor="data-nascimento" className="block text-sm text-texto mb-1">
-              Data de Nascimento
-            </label>
-            <input
-              id="data-nascimento"
-              type="date"
-              autoComplete="bday"
-              placeholder="Data de Nascimento"
-              value={dataNascimento}
-              onChange={(e) => setDataNascimento(e.target.value)}
-              max={new Date().toISOString().split("T")[0]}
               className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
               required
             />

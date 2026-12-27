@@ -431,7 +431,7 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("CriadoEm")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<DateOnly>("DataNascimento")
+                b.Property<DateOnly?>("DataNascimento")
                     .HasColumnType("date");
 
                 b.Property<string>("Email")

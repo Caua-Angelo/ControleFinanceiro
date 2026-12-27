@@ -94,4 +94,33 @@ describe("ModalEditarLancamento", () => {
     expect(criarCompraParcelada).not.toHaveBeenCalled();
     expect(deletarTransacao).not.toHaveBeenCalled();
   });
+
+  it("com parcela paga, só a descrição e a categoria mudam, e explica por quê", async () => {
+    vi.mocked(atualizarCompraParcelada).mockResolvedValue(undefined as never);
+    const compra = NOTEBOOK.compra!;
+    abrir({ compra: { ...compra, parcelas: compra.parcelas.map((parcela, i) => ({ ...parcela, paga: i === 0 })) } });
+
+    for (const campo of ["Valor total", "Data da compra", "Quantidade de parcelas", "Cartão de crédito"]) {
+      expect(screen.getByLabelText(campo)).toBeDisabled();
+      expect(screen.getByLabelText(campo)).toHaveAccessibleDescription(/já tem parcela paga/);
+    }
+    await userEvent.clear(screen.getByLabelText("Descrição"));
+    await userEvent.type(screen.getByLabelText("Descrição"), "Notebook do trabalho{Enter}");
+
+    await vi.waitFor(() => expect(onFechar).toHaveBeenCalled());
+    expect(atualizarCompraParcelada).toHaveBeenCalledWith(3, {
+      descricao: "Notebook do trabalho",
+      valorTotal: 300,
+      quantidadeParcelas: 2,
+      dataCompra: "2026-10-05",
+      cartaoId: 10,
+      categoriaId: 2,
+    });
+  });
+
+  it("sem parcela paga, nada fica travado", () => {
+    abrir(NOTEBOOK);
+    expect(screen.getByLabelText("Valor total")).toBeEnabled();
+    expect(screen.queryByText(/já tem parcela paga/)).not.toBeInTheDocument();
+  });
 });

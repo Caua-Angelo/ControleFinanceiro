@@ -21,10 +21,9 @@ export async function login(email: string, senha: string, manterConectado = fals
 
   return token;
 }
-export async function Register(nome: string, dataNascimento: string, email: string, senha: string) {
+export async function Register(nome: string, email: string, senha: string) {
   const response = await api.post("/auth/register", {
     nome,
-    dataNascimento,
     email,
     senha,
   });

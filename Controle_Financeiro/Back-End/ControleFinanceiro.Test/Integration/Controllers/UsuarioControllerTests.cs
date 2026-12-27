@@ -105,6 +105,18 @@ public class UsuarioControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PutMe_SemDataDeNascimento_ApagaAData()
+    {
+        await AutorizarClienteAsync();
+        await _client.PutAsJsonAsync("/api/usuarios/me", new { Nome = "Ana", DataNascimento = "1995-01-01" });
+
+        var resposta = await _client.PutAsJsonAsync("/api/usuarios/me", new { Nome = "Ana", DataNascimento = (string?)null });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _client.GetFromJsonAsync<UsuarioConsultarDTO>("/api/usuarios/me"))!.DataNascimento.Should().BeNull();
+    }
+
+    [Fact]
     public async Task DeleteMe_SoExcluiComASenhaCerta()
     {
         await AutorizarClienteAsync();

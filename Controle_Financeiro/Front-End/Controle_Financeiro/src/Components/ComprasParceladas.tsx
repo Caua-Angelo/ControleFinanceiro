@@ -109,8 +109,8 @@ export function ComprasParceladas({
         <button
           type="button"
           aria-label="Editar compra"
-          title={pagas > 0 ? "Não é possível editar uma compra com parcelas pagas" : "Editar compra"}
-          disabled={edicaoBloqueada || pagas > 0}
+          title="Editar compra"
+          disabled={edicaoBloqueada}
           onClick={() => onEditar(escolhida)}
           className={`${CLASSE_ICONE} ${COR_ICONE[empilhado ? "celular" : "capa"]}`}
         >

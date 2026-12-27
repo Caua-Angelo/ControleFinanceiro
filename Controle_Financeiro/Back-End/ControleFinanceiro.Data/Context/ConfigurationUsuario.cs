@@ -17,9 +17,6 @@ namespace ControleFinanceiro.Infraestructure.Data
                    .IsRequired()
                    .HasMaxLength(100);
 
-            builder.Property(u => u.DataNascimento)
-                   .IsRequired();
-
             builder.Property(u => u.VersaoSessao)
                    .IsRequired();
 

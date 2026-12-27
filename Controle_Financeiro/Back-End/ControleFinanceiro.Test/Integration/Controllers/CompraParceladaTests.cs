@@ -373,6 +373,49 @@ public class CompraParceladaControllerTests
     }
 
     [Fact]
+    public async Task Put_CompraComParcelaPaga_MudaSoDescricaoECategoria()
+    {
+        var (_, cartaoId, categoriaId) =
+            await PrepararUsuarioCartaoECategoriaAsync("compra_paga_editar@teste.com");
+        var (_, _, outraCategoriaId) =
+            await PrepararUsuarioCartaoECategoriaAsync("compra_paga_editar@teste.com");
+        var criada = await (await _client.PostAsJsonAsync("/api/CompraParcelada", CriarDTO(cartaoId, categoriaId)))
+            .Content.ReadFromJsonAsync<CompraParceladaResponseDTO>();
+        (await _client.PatchAsync($"/api/CompraParcelada/parcelas/{criada!.Parcelas[0].Id}/pagar", null))
+            .EnsureSuccessStatusCode();
+        var antes = await _client.GetFromJsonAsync<CompraParceladaResponseDTO>($"/api/CompraParcelada/{criada.Id}");
+
+        // Cada campo travado, um por vez.
+        foreach (var mudar in new Action<CompraParceladaCriarDTO>[]
+        {
+            dto => dto.ValorTotal += 1,
+            dto => dto.QuantidadeParcelas += 1,
+            dto => dto.DataCompra = dto.DataCompra.AddDays(1),
+            dto => dto.CartaoId += 1000,
+        })
+        {
+            var travado = CriarDTO(cartaoId, categoriaId);
+            mudar(travado);
+            var recusa = await _client.PutAsJsonAsync($"/api/CompraParcelada/{criada.Id}", travado);
+            recusa.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await recusa.Content.ReadAsStringAsync()).Should().Contain("Numa compra com parcelas pagas");
+        }
+        (await _client.GetFromJsonAsync<CompraParceladaResponseDTO>($"/api/CompraParcelada/{criada.Id}"))
+            .Should().BeEquivalentTo(antes);
+
+        var novo = CriarDTO(cartaoId, outraCategoriaId);
+        novo.Descricao = "Monitor da sala";
+        (await _client.PutAsJsonAsync($"/api/CompraParcelada/{criada.Id}", novo)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var depois = await _client.GetFromJsonAsync<CompraParceladaResponseDTO>($"/api/CompraParcelada/{criada.Id}");
+        depois!.Descricao.Should().Be("Monitor da sala");
+        depois.CategoriaId.Should().Be(outraCategoriaId);
+        // As mesmas parcelas, com os mesmos ids, e a paga continua paga.
+        depois.Parcelas.Should().BeEquivalentTo(antes!.Parcelas);
+        depois.Parcelas.Count(p => p.Paga).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Delete_CompraExistente_DeveRetornar204()
     {
         var (_, cartaoId, categoriaId) =

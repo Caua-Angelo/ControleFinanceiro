@@ -33,6 +33,7 @@ public sealed class PostgresMigrationFixture
     public const string TemaMigration = "20261226130000_TemaNaConta";
     public const string TabelasProtegidasMigration = "20261226180000_TabelasProtegidas";
     public const string ProximaFaturaMigration = "20261226213000_ProximaFatura";
+    public const string NascimentoOpcionalMigration = "20261227190000_NascimentoOpcional";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 
