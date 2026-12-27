@@ -25,6 +25,13 @@ Todo e-mail SHALL levar uma versão em texto puro com o mesmo conteúdo, o link 
 - **WHEN** a pessoa abre o e-mail em um programa sem HTML
 - **THEN** ela lê a mensagem inteira e consegue copiar o link
 
+### Requirement: Endereço de resposta
+Com um endereço de resposta configurado, todo e-mail SHALL levá-lo, para que as respostas cheguem a uma caixa de entrada. Sem ele, as respostas vão para o remetente.
+
+#### Scenario: Resposta ao aviso de troca
+- **WHEN** há um endereço de resposta configurado e a pessoa responde ao aviso
+- **THEN** a resposta vai para esse endereço
+
 ### Requirement: Nome tratado como texto
 O nome da pessoa MUST aparecer no e-mail como texto, sem ser interpretado como HTML.
 
