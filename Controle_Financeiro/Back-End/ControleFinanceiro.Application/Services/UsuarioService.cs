@@ -10,10 +10,17 @@ namespace ControleFinanceiro.Application.Services
     public class UsuarioService : IUsuarioService
     {
         private readonly IUsuarioRepository _usuarioRepository;
+        private readonly ITokenRecuperacaoSenhaRepository _tokenSenhaRepository;
+        private readonly TimeProvider _relogio;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository)
+        public UsuarioService(
+            IUsuarioRepository usuarioRepository,
+            ITokenRecuperacaoSenhaRepository tokenSenhaRepository,
+            TimeProvider relogio)
         {
             _usuarioRepository = usuarioRepository;
+            _tokenSenhaRepository = tokenSenhaRepository;
+            _relogio = relogio;
         }
 
         public async Task<UsuarioConsultarDTO> GetByIdAsync(int id)
@@ -81,14 +88,35 @@ namespace ControleFinanceiro.Application.Services
             await _usuarioRepository.SaveAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task TrocarSenhaAsync(int id, string senhaAtual, string novaSenha)
         {
-            var usuario = await _usuarioRepository.GetByIdAsync(id);
+            var usuario = await ConferirSenhaAsync(id, senhaAtual);
+
+            DomainExceptionValidation.When(string.IsNullOrEmpty(novaSenha) || novaSenha.Length < 8,
+                RecuperacaoSenhaOpcoes.MensagemSenhaCurta);
+
+            usuario.RedefinirSenha(BCrypt.Net.BCrypt.HashPassword(novaSenha));
+            await _tokenSenhaRepository.InvalidarAbertosAsync(id, _relogio.GetUtcNow().UtcDateTime);
+            // Salva tudo junto.
+            await _usuarioRepository.SaveAsync();
+        }
+
+        public async Task DeleteAsync(int id, string senha)
+        {
+            var usuario = await ConferirSenhaAsync(id, senha);
+            await _usuarioRepository.ExcluirComTudoAsync(usuario);
+        }
+
+        private async Task<Usuario> ConferirSenhaAsync(int id, string senha)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
                 throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
 
-            await _usuarioRepository.DeleteAsync(usuario);
-            await _usuarioRepository.SaveAsync();
+            DomainExceptionValidation.When(
+                string.IsNullOrEmpty(senha) || !BCrypt.Net.BCrypt.Verify(senha, usuario.HashSenha),
+                ConfirmacaoEmailOpcoes.MensagemSenhaIncorreta);
+            return usuario;
         }
     }
 }

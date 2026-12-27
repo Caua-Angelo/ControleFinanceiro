@@ -1,0 +1,21 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { expect, it } from "vitest";
+import { PrivacidadePage } from "./PrivacidadePage";
+
+it("abre sem login e diz o que é guardado, com quem, por quanto tempo e o contato", () => {
+  localStorage.clear();
+  render(
+    <MemoryRouter>
+      <PrivacidadePage />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole("heading", { level: 1, name: "Política de privacidade" })).toBeInTheDocument();
+  expect(document.title).toBe("Política de privacidade · Octapod");
+  const texto = document.body.textContent;
+  for (const trecho of ["data de nascimento", "Vercel", "Render", "Supabase", "Brevo", "GitHub", "Excluir conta", "12 meses", "Última atualização"]) {
+    expect(texto).toContain(trecho);
+  }
+  expect(screen.getByRole("link", { name: "octapod.app@gmail.com" })).toHaveAttribute("href", "mailto:octapod.app@gmail.com");
+});

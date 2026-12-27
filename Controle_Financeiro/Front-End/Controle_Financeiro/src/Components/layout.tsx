@@ -96,7 +96,12 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="h-10 text-white flex items-center justify-center text-sm">{NOME_MARCA}</footer>
+      <footer className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 text-sm text-white">
+        <span>{NOME_MARCA}</span>
+        <Link to="/privacidade" className="alvo-toque underline underline-offset-2">
+          Política de privacidade
+        </Link>
+      </footer>
     </div>
   );
 }

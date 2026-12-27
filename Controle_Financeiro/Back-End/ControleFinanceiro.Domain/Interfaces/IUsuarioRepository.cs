@@ -12,7 +12,8 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task AddAsync(Usuario usuario);
         Task<Usuario?> GetByIdTrackedAsync(int id);
         Task UpdateAsync(Usuario usuario);
-        Task DeleteAsync(Usuario usuario);
+        /// <summary>Apaga e salva a conta com todos os dados dela, tudo ou nada.</summary>
+        Task ExcluirComTudoAsync(Usuario usuario);
 
         Task SaveAsync();
 

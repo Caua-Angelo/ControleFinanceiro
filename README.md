@@ -36,7 +36,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Conta e uso**
 
-- Confirmação de e-mail, recuperação de senha e login de 2 ou 30 dias.
+- Confirmação de e-mail, recuperação e troca de senha, e login de 2 ou 30 dias.
+- Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 
 ## 📋 Regras de negócio

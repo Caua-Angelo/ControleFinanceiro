@@ -1,25 +1,39 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
-import { StrictMode } from "react";
+import { StrictMode, type ReactElement } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarMostrarProximaFatura } from "../Services/UsuarioService";
+import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarMostrarProximaFatura } from "../Services/UsuarioService";
 import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
 import { lerUltimosDados } from "../Utils/ultimosDados";
 import { Perfil } from "./Perfil";
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
 
 const ANA = { id: 1, nome: "Ana Souza", dataNascimento: "1998-05-10", email: "ana@exemplo.test", emailConfirmado: true };
 
 const nome = () => screen.getByLabelText("Nome");
-const senha = () => screen.getByLabelText("Senha atual");
+const senha = () => within(screen.getByRole("form", { name: "Trocar o e-mail" })).getByLabelText("Senha atual");
 const novoEmail = () => screen.getByLabelText("Novo e-mail");
 
+function LoginFalso() {
+  return <p>login: {(useLocation().state as { mensagem?: string } | null)?.mensagem}</p>;
+}
+
+const naRota = (tela: ReactElement) => (
+  <MemoryRouter initialEntries={["/perfil"]}>
+    <Routes>
+      <Route path="/perfil" element={tela} />
+      <Route path="/login" element={<LoginFalso />} />
+    </Routes>
+  </MemoryRouter>
+);
+
 async function renderizar() {
-  render(<Perfil />);
+  render(naRota(<Perfil />));
   await screen.findByDisplayValue("Ana Souza");
 }
 
@@ -70,7 +84,7 @@ describe("Perfil", () => {
     vi.mocked(getUsuarioLogado)
       .mockReturnValueOnce(new Promise((resolve) => (responderAtrasada = resolve)))
       .mockResolvedValueOnce(ANA);
-    render(<Perfil />, { wrapper: StrictMode });
+    render(<StrictMode>{naRota(<Perfil />)}</StrictMode>);
     await screen.findByDisplayValue("Ana Souza");
     await userEvent.clear(nome());
     await userEvent.type(nome(), "Ana Lima");
@@ -141,7 +155,7 @@ describe("Perfil", () => {
 
   it("sem conseguir carregar, avisa e não deixa salvar por cima", async () => {
     vi.mocked(getUsuarioLogado).mockRejectedValue(new Error("rede"));
-    render(<Perfil />);
+    render(naRota(<Perfil />));
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Erro ao carregar o seu perfil"));
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
@@ -195,5 +209,83 @@ describe("Perfil: próxima fatura", () => {
     await act(async () => terminar());
 
     expect(salvarMostrarProximaFatura).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Perfil: trocar a senha", () => {
+  async function trocar(nova: string, confirmacao: string) {
+    const form = within(screen.getByRole("form", { name: "Trocar a senha" }));
+    await userEvent.type(form.getByLabelText("Senha atual"), "senha1234");
+    await userEvent.type(form.getByLabelText("Nova senha"), nova);
+    await userEvent.type(form.getByLabelText("Confirme a nova senha"), confirmacao);
+    await userEvent.click(form.getByRole("button", { name: "Trocar senha" }));
+  }
+
+  it("troca, encerra a sessão e volta para o login", async () => {
+    entrarNaConta("1");
+    vi.mocked(trocarSenha).mockResolvedValue();
+    await renderizar();
+    await trocar("senhaNova123", "senhaNova123");
+
+    expect(await screen.findByText("login: Senha alterada. Entre com a nova senha.")).toBeInTheDocument();
+    expect(trocarSenha).toHaveBeenCalledWith("senha1234", "senhaNova123");
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("confirmação diferente não envia o pedido", async () => {
+    await renderizar();
+    await trocar("senhaNova123", "senhaNova124");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("As senhas não conferem.");
+    expect(trocarSenha).not.toHaveBeenCalled();
+  });
+
+  it("senha errada mostra o motivo e continua na tela", async () => {
+    entrarNaConta("1");
+    vi.mocked(trocarSenha).mockRejectedValue(erroDaApi(400, "Senha incorreta."));
+    await renderizar();
+    await trocar("senhaNova123", "senhaNova123");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Senha incorreta.");
+    expect(localStorage.getItem("token")).not.toBeNull();
+  });
+});
+
+describe("Perfil: excluir a conta", () => {
+  async function abrir() {
+    entrarNaConta("1");
+    await renderizar();
+    await userEvent.click(screen.getByRole("button", { name: "Excluir conta" }));
+    return within(screen.getByRole("dialog", { name: "Excluir a sua conta?" }));
+  }
+
+  it.each(["Cancelar", "Esc"])("desistir com %s não exclui nada", async (como) => {
+    const modal = await abrir();
+    if (como === "Esc") await userEvent.keyboard("{Escape}");
+    else await userEvent.click(modal.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(excluirConta).not.toHaveBeenCalled();
+  });
+
+  it("senha errada mostra o motivo e mantém a sessão", async () => {
+    vi.mocked(excluirConta).mockRejectedValue(erroDaApi(400, "Senha incorreta."));
+    const modal = await abrir();
+    await userEvent.type(modal.getByLabelText("Digite a sua senha para confirmar"), "errada123");
+    await userEvent.click(modal.getByRole("button", { name: "Excluir minha conta" }));
+
+    expect(await modal.findByRole("alert")).toHaveTextContent("Senha incorreta.");
+    expect(localStorage.getItem("token")).not.toBeNull();
+  });
+
+  it("com a senha certa, exclui, limpa o navegador e avisa no login", async () => {
+    vi.mocked(excluirConta).mockResolvedValue();
+    const modal = await abrir();
+    await userEvent.type(modal.getByLabelText("Digite a sua senha para confirmar"), "senha1234");
+    await userEvent.click(modal.getByRole("button", { name: "Excluir minha conta" }));
+
+    expect(await screen.findByText("login: Sua conta e os seus dados foram excluídos.")).toBeInTheDocument();
+    expect(excluirConta).toHaveBeenCalledWith("senha1234");
+    expect(localStorage.getItem("token")).toBeNull();
   });
 });

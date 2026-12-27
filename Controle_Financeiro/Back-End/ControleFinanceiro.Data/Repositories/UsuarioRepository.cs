@@ -48,10 +48,26 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(Usuario usuario)
+        public async Task ExcluirComTudoAsync(Usuario usuario)
         {
+            var id = usuario.Id;
+            // O banco em memória dos testes não tem transação.
+            await using var transacao = _context.Database.IsRelational() ? await _context.Database.BeginTransactionAsync() : null;
+
+            // Cartão e compra não são apagados junto com a conta pelo banco; o EF põe as exclusões na ordem certa.
+            _context.Transacao.RemoveRange(await _context.Transacao.Where(t => t.UsuarioId == id).ToListAsync());
+            _context.CompraParcelada.RemoveRange(await _context.CompraParcelada.Include(c => c.Parcelas).Where(c => c.UsuarioId == id).ToListAsync());
+            _context.Recorrencia.RemoveRange(await _context.Recorrencia.Where(r => r.UsuarioId == id).ToListAsync());
+            _context.Cartao.RemoveRange(await _context.Cartao.Where(c => c.UsuarioId == id).ToListAsync());
             _context.Usuario.Remove(usuario);
-            return Task.CompletedTask;
+            await _context.SaveChangesAsync();
+
+            if (transacao is null)
+                return;
+
+            // Guarda as categorias de antes da lista fixa e não tem ligação com a conta.
+            await _context.Database.ExecuteSqlAsync($"""DELETE FROM public."CategoriaAntiga" WHERE "UsuarioId" = {id}""");
+            await transacao.CommitAsync();
         }
 
         public async Task SaveAsync()

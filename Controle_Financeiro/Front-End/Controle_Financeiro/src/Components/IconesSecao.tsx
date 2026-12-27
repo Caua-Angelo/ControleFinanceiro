@@ -87,3 +87,20 @@ export function IconeEnvelope() {
     </svg>
   );
 }
+
+export function IconeCadeado() {
+  return (
+    <svg {...base}>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+export function IconeLixeira() {
+  return (
+    <svg {...base}>
+      <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6" />
+    </svg>
+  );
+}

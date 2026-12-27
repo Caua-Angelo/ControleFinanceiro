@@ -4,6 +4,7 @@ using ControleFinanceiro.Application.Services;
 using ControleFinanceiro.API.Seguranca;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -104,12 +105,27 @@ namespace ControleFinanceiro.API.Controllers
             return RespostaEnvioLink.De(await _confirmacaoEmailService.SolicitarTrocaAsync(usuarioId, dto.NovoEmail, dto.Senha));
         }
 
+        [HttpPut("me/senha")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
+        [SwaggerOperation(
+         Summary = "Troca a senha da conta",
+         Description = "Confere a senha atual, grava a nova e encerra todas as sessões, inclusive a que fez o pedido.",
+         OperationId = "TrocarSenha")]
+        public async Task<IActionResult> TrocarSenha([FromBody] TrocarSenhaRequestDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            await _usuarioService.TrocarSenhaAsync(usuarioId, dto.SenhaAtual, dto.NovaSenha);
+            return NoContent();
+        }
+
         [HttpDelete("me")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
         [SwaggerOperation(
          Summary = "Exclui a conta do usuário autenticado",
-         Description = "Remove permanentemente o usuário logado e todos os dados associados.",
+         Description = "Confere a senha e remove permanentemente o usuário logado e todos os dados associados.",
          OperationId = "ExcluirUsuarioLogado")]
-        public async Task<IActionResult> DeleteMe()
+        public async Task<IActionResult> DeleteMe([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ExcluirContaRequestDTO? dto)
         {
             var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
 
@@ -118,7 +134,7 @@ namespace ControleFinanceiro.API.Controllers
 
             var userId = int.Parse(userIdClaim.Value);
 
-            await _usuarioService.DeleteAsync(userId);
+            await _usuarioService.DeleteAsync(userId, dto?.Senha ?? string.Empty);
             return NoContent();
         }
     }

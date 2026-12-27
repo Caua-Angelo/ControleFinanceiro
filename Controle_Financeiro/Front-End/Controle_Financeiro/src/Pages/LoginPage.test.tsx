@@ -161,4 +161,14 @@ describe("LoginPage", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Senha alterada. Entre com a nova senha.");
   });
+
+  it("leva à política de privacidade", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+  });
 });

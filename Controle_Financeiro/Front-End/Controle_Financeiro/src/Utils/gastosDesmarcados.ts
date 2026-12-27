@@ -19,3 +19,7 @@ export function guardarDesmarcados(usuarioId: number, desmarcados: ReadonlySet<s
     // Sem localStorage, as marcas valem só enquanto a tela está aberta.
   }
 }
+
+export function esquecerDesmarcados(usuarioId: number) {
+  localStorage.removeItem(chaveDaConta(usuarioId));
+}

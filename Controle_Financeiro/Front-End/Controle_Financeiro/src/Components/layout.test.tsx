@@ -31,6 +31,12 @@ function renderizar(rota = "/perfil") {
 }
 
 describe("Layout", () => {
+  it("o rodapé leva à política de privacidade", () => {
+    renderizar();
+
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+  });
+
   it("abre no tema salvo na conta", async () => {
     vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado: true, tema: "escuro" });
 
