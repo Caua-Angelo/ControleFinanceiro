@@ -22,6 +22,7 @@ Nenhuma.
 ### Modified Capabilities
 
 - `fatura-cartao`: cada compra do extrato mostra o ícone da categoria.
+- `categorias`: a mesma categoria tem o mesmo ícone em todas as telas.
 
 ## Impact
 

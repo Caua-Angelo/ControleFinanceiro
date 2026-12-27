@@ -8,11 +8,13 @@ import { BarChart, XAxis, Bar, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 
 import { CardSecao } from "./CardSecao";
 import { ValorAnimado } from "./ValorAnimado";
+import { IconeCategoria } from "./IconeCategoria";
 import { IconeCartao } from "./IconeCartao";
 import { IconeFatura } from "./IconesSecao";
 import { MesesDoGrafico } from "./MesesDoGrafico";
 import { MonthPicker } from "./MonthPicker";
 import type { CartaoResponse } from "../Services/CartaoService";
+import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { useCores } from "../theme/useCores";
 import { indiceDoClique } from "../Utils/colunaClicada";
@@ -27,6 +29,7 @@ const LARGURA_MINIMA_MES_FATURA = 28;
 
 interface CardFaturaProps {
   cartoes: CartaoResponse[];
+  categorias: CategoriaResponse[];
   faturasPorCartao: FaturaPorCartao[];
   historicoFaturas: Array<{ chave: string; mes: string; total: number }>;
   mesFaturaSelecionado: string;
@@ -43,6 +46,7 @@ interface CardFaturaProps {
 /** Card Fatura do mês: total, gráfico por mês, seus cartões e extrato do cartão escolhido. */
 export function CardFatura({
   cartoes,
+  categorias,
   faturasPorCartao,
   historicoFaturas,
   mesFaturaSelecionado,
@@ -300,19 +304,27 @@ export function CardFatura({
                           tabIndex={0}
                           className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[27rem] lg:overflow-y-auto lg:pr-1"
                         >
-                          {fatura.compras.map((compra) => (
-                            <div key={`${compra.origem}-${compra.id}`} data-testid="compra-cupom" className="py-2">
-                              <div className="flex items-baseline gap-2 text-sm font-semibold">
-                                <p className="wrap-anywhere min-w-0">{compra.descricaoCompra}</p>
-                                <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-borda" />
-                                <p className="shrink-0 tabular-nums">{formatarValor(compra.valor, { oculto })}</p>
+                          {fatura.compras.map((compra) => {
+                            const categoria = categorias.find((item) => item.id === compra.categoriaId)?.descricao;
+                            return (
+                              <div key={`${compra.origem}-${compra.id}`} data-testid="compra-cupom" className="flex items-center gap-3 py-2">
+                                <span {...(categoria && { role: "img", "aria-label": categoria, title: categoria })} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
+                                  <IconeCategoria nome={categoria ?? ""} />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-baseline gap-2 text-sm font-semibold">
+                                    <p className="wrap-anywhere min-w-0">{compra.descricaoCompra}</p>
+                                    <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-borda" />
+                                    <p className="shrink-0 tabular-nums">{formatarValor(compra.valor, { oculto })}</p>
+                                  </div>
+                                  <p className="mt-0.5 text-xs text-texto-suave">
+                                    {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
+                                    {compra.paga && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
+                                  </p>
+                                </div>
                               </div>
-                              <p className="mt-0.5 text-xs text-texto-suave">
-                                {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
-                                {compra.paga && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       ) : (
                         <div className="py-4 text-center">

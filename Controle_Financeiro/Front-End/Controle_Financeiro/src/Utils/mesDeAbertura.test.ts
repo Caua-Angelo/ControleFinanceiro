@@ -13,6 +13,7 @@ const compra = (cartaoId: number, mes: string): CompraDaFatura => ({
   origem: "avista",
   paga: false,
   cartaoId,
+  categoriaId: 1,
 });
 
 const CARTOES = [cartao(1, 10), cartao(2, 15)];

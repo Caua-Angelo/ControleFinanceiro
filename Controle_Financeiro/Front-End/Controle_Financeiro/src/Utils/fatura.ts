@@ -17,6 +17,7 @@ export interface CompraDaFatura {
   /** Só a parcela tem marca de paga; a compra à vista fica sempre `false`. */
   paga: boolean;
   cartaoId: number;
+  categoriaId: number;
 }
 
 export interface FaturaPorCartao {
@@ -70,6 +71,7 @@ export function comprasDasFaturas(
             origem: "parcela",
             paga: parcela.paga,
             cartaoId: compra.cartaoId,
+            categoriaId: compra.categoriaId,
           },
         ];
       }),
@@ -89,6 +91,7 @@ export function comprasDasFaturas(
         origem: "avista",
         paga: false,
         cartaoId,
+        categoriaId: transacao.categoriaId,
       },
     ];
   });

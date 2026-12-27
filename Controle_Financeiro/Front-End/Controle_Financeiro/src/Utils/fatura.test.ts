@@ -48,6 +48,12 @@ describe("compras das faturas", () => {
     expect(compras.find((c) => c.id === 1)).toMatchObject({ origem: "avista", paga: false });
   });
 
+  it("guarda a categoria da compra à vista e a da compra parcelada", () => {
+    const compras = comprasDasFaturas([compra(1, 50, "2026-11-03", { categoriaId: 3 })], [{ ...SOFA, categoriaId: 7 }], [NUBANK]);
+
+    expect(compras.map(({ id, categoriaId }) => [id, categoriaId])).toEqual([[11, 7], [12, 7], [1, 3]]);
+  });
+
   it("marcar uma parcela como paga não muda o total do mês", () => {
     const paga = { ...SOFA, parcelas: SOFA.parcelas.map((p) => ({ ...p, paga: true })) };
 
