@@ -15,6 +15,7 @@ const ENDERECO = `http://127.0.0.1:${PORTA}`;
 
 const TELAS = {
   Login: "/login",
+  Conheça: "/conheca",
   "Visão geral": "/",
   Transações: "/?aba=transacoes",
   Análise: "/?aba=analise",

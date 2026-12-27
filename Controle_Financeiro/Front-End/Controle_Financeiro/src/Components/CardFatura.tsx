@@ -24,15 +24,12 @@ import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
-import { useTelaPequena } from "../Utils/useTelaPequena";
+import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
 
 const LARGURA_MINIMA_MES_FATURA = 28;
-
-// Abaixo do `lg` do Tailwind o extrato fica embaixo da lista de categorias, e não ao lado.
-const UMA_COLUNA = "(max-width: 1023px)";
 
 interface CardFaturaProps {
   cartoes: CartaoResponse[];

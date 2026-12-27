@@ -163,6 +163,16 @@ describe("LoginPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Senha alterada. Entre com a nova senha.");
   });
 
+  it("leva à página que apresenta o Octapod", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: "Conheça o Octapod" })).toHaveAttribute("href", "/conheca");
+  });
+
   it("leva à política de privacidade", () => {
     render(
       <MemoryRouter>

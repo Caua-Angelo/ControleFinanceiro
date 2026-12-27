@@ -54,6 +54,23 @@ describe("App: endereço antigo de categorias", () => {
   });
 });
 
+describe("App: página Conheça", () => {
+  it("/conheca abre sem login", async () => {
+    window.history.pushState({}, "", "/conheca");
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: /Tudo do seu mês/ })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/conheca");
+  });
+
+  it("o início, sem login, continua levando ao login", async () => {
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeInTheDocument();
+  });
+});
+
 describe("App: avisos fora do menu", () => {
   /** Simula a largura da tela e devolve a caixa posicionada do aviso e o próprio aviso. */
   async function mostrarAviso({ celular }: { celular: boolean }) {
