@@ -562,6 +562,7 @@ export default function RelatorioFinanceiro() {
             <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
             <CardFatura
               cartoes={cartoes}
+              categorias={limites.categorias}
               faturasPorCartao={faturasPorCartao}
               historicoFaturas={historicoFaturas}
               mesFaturaSelecionado={mesFaturaSelecionado}

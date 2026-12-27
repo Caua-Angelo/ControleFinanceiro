@@ -7,6 +7,7 @@ import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { AnaliseGastos } from "./AnaliseGastos";
+import { IconeCategoria } from "./IconeCategoria";
 
 const NOMES = ["Mercado", "Lazer", "Saúde", "Transporte", "Pets", "Viagens", "Educação", "Moradia"];
 const base = { usuarioId: 1, usuarioNome: "Teste", categoriaDescricao: "Categoria" };
@@ -133,6 +134,17 @@ describe("AnaliseGastos", () => {
     const fatias = within(gastos).getAllByTestId("fatia").map((fatia) => fatia.getAttribute("class")!.match(/stroke-(\S+)/)![1]);
     const icones = within(gastos).getAllByRole("button").map((botao) => botao.querySelector("span")!.className.match(/bg-(\S+)/)![1]);
     expect(icones).toEqual(fatias);
+  });
+
+  // O extrato do cartão tem a mesma conferência em CardFatura.test.tsx: as duas telas usam o mesmo desenho.
+  it("usa o desenho comum do app para o ícone de cada categoria", async () => {
+    abrir(NOMES.slice(0, 5).map((_, i) => gasto("2026-11", 500 - i, i + 1)));
+
+    const gastos = within(await card("No que você gasta"));
+    for (const nome of NOMES.slice(0, 5)) {
+      const comum = render(<IconeCategoria nome={nome} />).container.querySelector("path")!.getAttribute("d");
+      expect(gastos.getByRole("button", { name: new RegExp(nome) }).querySelector("path")).toHaveAttribute("d", comum);
+    }
   });
 
   it("mostra no centro a categoria da fatia sob o mouse", async () => {

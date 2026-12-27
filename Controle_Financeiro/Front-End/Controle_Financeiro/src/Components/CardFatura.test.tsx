@@ -2,10 +2,17 @@ import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CardFatura } from "./CardFatura";
+import { IconeCategoria } from "./IconeCategoria";
+import { Finalidade } from "../Types/Finalidade";
 import { faturasDoMes, type CompraDaFatura } from "../Utils/fatura";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 };
+
+const CATEGORIAS = [
+  { id: 1, descricao: "Mercado", finalidade: Finalidade.Despesa },
+  { id: 2, descricao: "Casa e eletrônicos", finalidade: Finalidade.Despesa },
+];
 
 const item = (id: number, descricaoCompra: string, valor: number, extras: Partial<CompraDaFatura> = {}): CompraDaFatura => ({
   id,
@@ -16,18 +23,20 @@ const item = (id: number, descricaoCompra: string, valor: number, extras: Partia
   origem: "parcela",
   paga: false,
   cartaoId: 10,
+  categoriaId: 1,
   ...extras,
 });
 
 const MERCADO = item(1, "Mercado", 280, { origem: "avista" });
-const NOTEBOOK = item(2, "Notebook", 120);
+const NOTEBOOK = item(2, "Notebook", 120, { categoriaId: 2 });
 const GELADEIRA = item(3, "Geladeira", 100, { paga: true });
 
-function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-01") {
+function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-01", categorias = CATEGORIAS) {
   const faturas = faturasDoMes(compras, [cartao], "2026-12");
   render(
     <CardFatura
       cartoes={[cartao]}
+      categorias={categorias}
       faturasPorCartao={faturas}
       historicoFaturas={[{ chave: "2026-12", mes: "dez/26", total: faturas[0]?.total ?? 0 }]}
       mesFaturaSelecionado="2026-12"
@@ -44,6 +53,9 @@ function renderizar(compras: CompraDaFatura[], cartao = NUBANK, hoje = "2026-12-
 
 const linha = (descricao: string) => screen.getByText(descricao).closest("[data-testid=compra-cupom]") as HTMLElement;
 
+const desenho = (elemento: HTMLElement) => elemento.querySelector("path")!.getAttribute("d");
+const desenhoDaCategoria = (nome: string) => desenho(render(<IconeCategoria nome={nome} />).container);
+
 afterEach(() => {
   act(() => definirValoresVisiveis(true));
   localStorage.clear();
@@ -58,6 +70,26 @@ describe("CardFatura", () => {
     expect(within(linha("Geladeira")).getByText("Paga")).toBeInTheDocument();
     expect(within(linha("Notebook")).queryByText("Paga")).not.toBeInTheDocument();
     expect(within(linha("Mercado")).queryByText("Paga")).not.toBeInTheDocument();
+  });
+
+  it("cada compra, à vista ou parcela, mostra o ícone da categoria com o nome dela", () => {
+    renderizar([MERCADO, NOTEBOOK]);
+
+    const mercado = within(linha("Mercado")).getByRole("img", { name: "Mercado" });
+    const notebook = within(linha("Notebook")).getByRole("img", { name: "Casa e eletrônicos" });
+    expect(mercado).toHaveAttribute("title", "Mercado");
+    expect(notebook).toHaveAttribute("title", "Casa e eletrônicos");
+    expect(desenho(mercado)).toBe(desenhoDaCategoria("Mercado"));
+    expect(desenho(notebook)).toBe(desenhoDaCategoria("Casa e eletrônicos"));
+  });
+
+  it("sem as categorias carregadas, mostra os três pontinhos e continua com a descrição e o valor", () => {
+    renderizar([NOTEBOOK], NUBANK, "2026-12-01", []);
+
+    const compra = linha("Notebook");
+    expect(within(compra).queryByRole("img")).not.toBeInTheDocument();
+    expect(desenho(compra)).toBe(desenhoDaCategoria("Outros"));
+    expect(compra).toHaveTextContent(/Notebook.*R\$\s120,00/);
   });
 
   it("o cupom traz a data e o tipo de cada compra e o total no pé, fora da lista que rola", () => {
