@@ -11,6 +11,7 @@
 - [x] 2.2 Escrever os scripts de copiar, conferir e limpar, e a rotina diária. Verificação: testes no próprio repositório, com cópia boa, cópia cortada, linhas faltando, frase errada e escolha das cópias a apagar.
 - [x] 2.3 Escrever o passo a passo para restaurar no Windows.
 - [x] 2.4 O Cauã cola o endereço do banco e a frase nos campos secretos.
+- [x] 2.5 Criar os horários de reserva e pular o dia que já tem cópia. Verificação: `testes/testar.sh`, no próprio repositório, com cópia de hoje, só de ontem, nenhuma e a virada do dia em Fortaleza.
 
 ## 3. Conferência geral
 
