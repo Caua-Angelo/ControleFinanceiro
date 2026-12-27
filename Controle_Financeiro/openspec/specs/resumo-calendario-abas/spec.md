@@ -34,7 +34,7 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 - **THEN** "Visão geral", "Transações", "Cartões" e "Análise" aparecem na mesma linha, sem cortar nenhum nome
 
 ### Requirement: Faixa de totais
-A aba "Visão geral" SHALL mostrar, num card com o nome do mês escolhido, Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. No computador os quatro totais SHALL ficar lado a lado e no celular, um embaixo do outro.
+O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, logo abaixo da quantidade de lançamentos e em cima da barra da receita, e no celular, dois por linha.
 
 #### Scenario: Totais do mês
 - **WHEN** dezembro tem R$ 6.200,00 de receita, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
@@ -86,7 +86,7 @@ A aba "Transações" SHALL ser a tela única de transações, descrita em "Tela 
 - **AND** a caixinha fecha com o botão de fechar, com Esc ou clicando fora dela, sem fechar o modal
 
 #### Scenario: Caixinha no mini card da Visão geral
-- **WHEN** o usuário, no celular, escolhe um mês na linha do card "Evolução · 6 meses" da Visão geral
+- **WHEN** o usuário, no celular, escolhe um mês na linha dos gastos do card "Resumo"
 - **THEN** o Período muda para esse mês e nenhuma caixinha abre, porque os números do mês já aparecem no próprio card
 
 #### Scenario: Toque confortável e sem cortes no celular
@@ -141,11 +141,11 @@ O endereço `/transacao` SHALL redirecionar para `/?aba=transacoes`, e o link "P
 - **THEN** a aba "Transações" abre com o seletor em "Parceladas"
 
 ### Requirement: Gráfico de evolução expandido em modal
-O mini card "Evolução · N meses" SHALL ter um botão de ícone com `aria-label` "Expandir gráfico de evolução" e área de toque de pelo menos 40px. O botão SHALL abrir um modal (`role="dialog"`, `aria-modal`) com o gráfico Evolução financeira grande, com eixo em reais e dica ao passar o mouse. O modal MUST fechar pelo X, por Esc e por clique fora, prender o foco e devolvê-lo ao botão ao fechar. No celular ele SHALL ocupar a tela toda.
+A linha "Gastos por mês" do card "Resumo" SHALL ter um botão de ícone com `aria-label` "Expandir gráfico de evolução" e área de toque de pelo menos 40px. O botão SHALL abrir um modal (`role="dialog"`, `aria-modal`) com o gráfico Evolução financeira grande, com eixo em reais e dica ao passar o mouse. O modal MUST fechar pelo X, por Esc e por clique fora, prender o foco e devolvê-lo ao botão ao fechar. No celular ele SHALL ocupar a tela toda.
 
 #### Scenario: Abrir o gráfico expandido
-- **WHEN** o usuário clica em "Expandir gráfico de evolução" no mini card
-- **THEN** abre o modal "Evolução financeira" com o gráfico grande, o eixo de valores em reais e os mesmos meses do mini card
+- **WHEN** o usuário clica em "Expandir gráfico de evolução" no card "Resumo"
+- **THEN** abre o modal "Evolução financeira" com o gráfico grande, o eixo de valores em reais e os mesmos meses da linha
 
 #### Scenario: Fechar o modal
 - **WHEN** o modal está aberto, sem caixinha, e o usuário aperta Esc, clica no X ou clica fora do modal
@@ -160,7 +160,7 @@ O mini card "Evolução · N meses" SHALL ter um botão de ícone com `aria-labe
 - **THEN** o modal ocupa a tela toda e o gráfico rola na horizontal, com o eixo de valores e a legenda visíveis
 
 ### Requirement: Período livre no gráfico expandido
-O modal do gráfico expandido SHALL ter os campos "De" e "Até" (mês e ano) e os atalhos 3m, 6m, 12m, 24m e "Tudo". "De" MUST NOT ficar depois de "Até". "Até" segue a regra do Período: mês futuro só com lançamento. Não há limite para o passado. O período do modal MUST NOT mudar o do mini card. Com muitos meses, o gráfico SHALL rolar na horizontal, aberto nos mais recentes.
+O modal do gráfico expandido SHALL ter os campos "De" e "Até" (mês e ano) e os atalhos 3m, 6m, 12m, 24m e "Tudo". "De" MUST NOT ficar depois de "Até". "Até" segue a regra do Período: mês futuro só com lançamento. Não há limite para o passado. O período do modal MUST NOT mudar o da linha "Gastos por mês". Com muitos meses, o gráfico SHALL rolar na horizontal, aberto nos mais recentes.
 
 #### Scenario: Ver de três anos atrás
 - **WHEN** hoje é dezembro de 2026 e o usuário escolhe De "Janeiro de 2024" e Até "Dezembro de 2026" no modal
@@ -180,8 +180,8 @@ O modal do gráfico expandido SHALL ter os campos "De" e "Até" (mês e ano) e o
 - **THEN** De vira "Março de 2023" e Até vira o último mês com lançamento
 
 #### Scenario: Mini card não muda
-- **WHEN** o mini card está em 6 meses, o usuário escolhe 24m no modal e depois fecha
-- **THEN** o mini card continua "Evolução · 6 meses"
+- **WHEN** a linha está em 6 meses, o usuário escolhe 24m no modal e depois fecha
+- **THEN** a linha continua em 6 meses
 
 ### Requirement: Cadastrar transação pela Visão geral
 A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de lançamentos" o botão "+ Nova transação", que abre o mesmo modal de cadastro da aba Transações. Depois de salvar, a pessoa MUST continuar na Visão geral, com os dados do Resumo atualizados. A barra de abas e filtros MUST NOT mostrar esse botão.
@@ -306,11 +306,11 @@ A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "
 - **THEN** o card avisa que não conseguiu calcular as metas
 
 ### Requirement: Quanto sobrou no mês
-Os dados do mês, no mini card e na dica e na caixinha do gráfico expandido, SHALL mostrar "Sobrou no mês" junto do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
+Os dados do mês, na dica e na caixinha do gráfico expandido, SHALL mostrar "Sobrou no mês" junto do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
 
 #### Scenario: Mês com sobra
 - **WHEN** o mês tem R$ 6.200,00 de receitas, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
-- **THEN** o mini card mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
+- **THEN** a dica do gráfico expandido mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
 
 #### Scenario: Mês em que faltou dinheiro
 - **WHEN** despesas e investimentos somam R$ 200,00 a mais que as receitas
@@ -423,33 +423,6 @@ O card de totais SHALL mostrar uma barra que divide a receita do Período entre 
 - **WHEN** o filtro de tipo está em "Receitas"
 - **THEN** a barra não aparece
 
-### Requirement: Histórico dos totais
-Cada total do card SHALL mostrar um gráfico pequeno dos 6 meses que terminam no mês escolhido e a diferença em reais para o mês anterior. O valor do mês escolhido no gráfico MUST ser igual ao total mostrado, também com filtro de tipo. Em "Todos os meses" o histórico e a diferença MUST NOT aparecer. Cada barra SHALL ter um rótulo com o mês e o valor para o leitor de tela, sem texto escondido dentro dela, e o rótulo MUST seguir o olhinho.
-
-#### Scenario: Diferença para o mês anterior
-- **WHEN** as despesas foram R$ 2.900,00 em novembro e R$ 2.677,80 em dezembro
-- **THEN** Despesas mostra "R$ 222,20 a menos que nov"
-
-#### Scenario: Mesmo valor
-- **WHEN** as receitas de novembro e dezembro são iguais
-- **THEN** Receitas mostra "Igual a nov"
-
-#### Scenario: Mês anterior vazio
-- **WHEN** o mês anterior não tem nenhum valor
-- **THEN** os totais mostram "Nada lançado em nov" no lugar da diferença
-
-#### Scenario: Troca de mês
-- **WHEN** a pessoa escolhe outro mês no Período
-- **THEN** o histórico passa a terminar nele
-
-#### Scenario: Todos os meses
-- **WHEN** o Período está em "Todos os meses"
-- **THEN** o card mostra os totais e a barra, sem histórico e sem diferença
-
-#### Scenario: Leitor de tela no histórico
-- **WHEN** o leitor de tela chega na última barra de Receitas em dezembro
-- **THEN** ele lê "dez" e o valor das receitas de dezembro
-
 ### Requirement: Limite do total no card de totais
 Com um limite para o total de gastos, o card de totais SHALL marcar esse limite na barra da receita e dizer quanto resta ou quanto passou. O card SHALL ter o botão "Definir limites", que abre a mesma janela do Orçamento. Com filtro de tipo ou em "Todos os meses", o limite MUST NOT aparecer.
 
@@ -474,32 +447,12 @@ Com um limite para o total de gastos, o card de totais SHALL marcar esse limite 
 - **THEN** a barra aparece sem o risco e sem a frase
 
 ### Requirement: Cards da coluna lateral
-Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: card "Evolução" com seletor 3m/6m/12m e a linha dos gastos por mês, o card "Gastos por categoria" e o card "Metas". A Visão geral MUST NOT ter cards de fatura do mês nem de últimas transações: a fatura fica na aba "Cartões" e no calendário, e as transações, na aba "Transações".
+Ao lado do calendário (abaixo no celular) a Visão geral SHALL mostrar, nesta ordem: o card "Gastos por categoria" e o card "Metas". A Visão geral MUST NOT ter o card "Evolução" nem cards de fatura do mês nem de últimas transações: a fatura fica na aba "Cartões" e no calendário, e as transações, na aba "Transações".
 
 #### Scenario: Cards da coluna
 - **WHEN** a pessoa abre a Visão geral
-- **THEN** a coluna lateral mostra "Evolução", "Gastos por categoria" e "Metas", nesta ordem
+- **THEN** a coluna lateral mostra "Gastos por categoria" e "Metas", nesta ordem
 - **AND** não aparecem os cards "Fatura" e "Últimas transações"
-
-### Requirement: Linha dos gastos no card Evolução
-O card "Evolução · N meses" da Visão geral SHALL mostrar uma linha com o gasto de cada mês, até o mês atual ou o mês escolhido, o que vier depois. Acima da linha SHALL aparecer o gasto do mês marcado e, abaixo dela, Receitas, Investimentos, % da receita gasto e "Sobrou no mês". Passar o mouse SHALL mostrar os números do mês sem mudar o Período. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
-
-#### Scenario: Passar o mouse
-- **WHEN** o usuário passa o mouse sobre outubro de 2026 na linha
-- **THEN** o card mostra os números de outubro, e o Período continua o mesmo
-- **AND** ao tirar o mouse, o card volta ao mês escolhido
-
-#### Scenario: Nome de todos os meses
-- **WHEN** o usuário vê a linha em 3, 6 ou 12 meses, no computador ou num celular de 360px
-- **THEN** o nome de cada mês do gráfico aparece embaixo do seu ponto, sem um cobrir o outro, com o mês marcado em destaque
-
-#### Scenario: Escolher o mês
-- **WHEN** o usuário arrasta o dedo até novembro de 2026 e solta
-- **THEN** o Período muda para novembro de 2026
-
-#### Scenario: Escolher pelo teclado
-- **WHEN** o foco está na linha, em novembro, e o usuário aperta a seta para a esquerda
-- **THEN** o Período muda para outubro
 
 ### Requirement: Texto da barra livre do marcador do limite
 Quando o marcador do limite corta uma parte da barra da receita, o texto dessa parte SHALL ficar no lado maior, sem ser coberto pelo marcador. Se não couber em nenhum lado, o texto MUST NOT aparecer. A proporção das partes MUST NOT mudar.
@@ -532,11 +485,11 @@ O topo da lista de transações SHALL dizer quantas transações e quantas compr
 - **THEN** "Carregando..." vira a contagem e os botões ficam no mesmo lugar
 
 ### Requirement: Card de totais sem pulo ao carregar
-Enquanto os dados carregam, o card de totais SHALL guardar o lugar da barra da receita, dos botões e do histórico. Os botões que dependem dos dados SHALL aparecer desligados até poderem ser usados.
+Enquanto os dados carregam, o card de totais SHALL guardar o lugar da barra da receita, dos botões e da linha dos gastos. Os botões que dependem dos dados SHALL aparecer desligados até poderem ser usados.
 
 #### Scenario: Abrir a Visão geral no celular
 - **WHEN** a pessoa abre a Visão geral numa tela de 390px e os dados ainda não chegaram
-- **THEN** o card mostra os três botões e blocos claros no lugar da barra e do histórico
+- **THEN** o card mostra os três botões e blocos claros no lugar da barra e da linha dos gastos
 - **AND** quando os dados chegam, os totais ficam praticamente no mesmo lugar
 
 ### Requirement: Transação resumida no celular
@@ -579,3 +532,19 @@ O leitor de tela SHALL anunciar a fatura como "para pagar" só no dia de hoje e 
 #### Scenario: Fatura de ontem
 - **WHEN** hoje é 11/12/2026 e há uma fatura no dia 10/12
 - **THEN** o dia 10 é anunciado com "1 fatura", sem "para pagar"
+
+### Requirement: Linha dos gastos no card Resumo
+O card "Resumo" SHALL mostrar, à direita dos totais (embaixo deles no celular), a linha "Gastos por mês" com seletor 3m/6m/12m, até o mês atual ou o mês escolhido, o que vier depois. O valor de cada mês SHALL aparecer em cima da linha, sem centavos, seguindo o olhinho, com o mês escolhido em destaque. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
+
+#### Scenario: Valores à vista
+- **WHEN** dezembro está escolhido, em 6 meses, e novembro teve R$ 2.273,25 de gastos
+- **THEN** a linha mostra os seis valores, com 2.273 em cima de novembro e dezembro em destaque
+
+#### Scenario: Doze meses no celular
+- **WHEN** a pessoa escolhe 12m num celular de 360px
+- **THEN** o nome dos doze meses aparece e nenhum valor encosta em outro
+- **AND** o valor que não couber some, menos o do mês escolhido
+
+#### Scenario: Escolher o mês
+- **WHEN** a pessoa clica em novembro na linha, ou aperta a seta para a esquerda em dezembro
+- **THEN** o Período muda para novembro de 2026

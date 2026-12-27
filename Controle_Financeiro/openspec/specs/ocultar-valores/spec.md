@@ -86,7 +86,7 @@ O botão de mostrar e esconder valores SHALL ficar imediatamente à esquerda do 
 - **AND** pelo teclado, o foco chega ao botão antes de chegar ao seletor de mês
 
 ### Requirement: Barra e histórico dos totais escondidos
-Com os valores escondidos, a barra da receita SHALL aparecer inteira numa cor neutra, sem as partes, e as diferenças para o mês anterior SHALL mostrar `R$ ••••`. O histórico SHALL continuar desenhado, sem números.
+Com os valores escondidos, a barra da receita SHALL aparecer inteira numa cor neutra, sem as partes. A linha dos gastos SHALL continuar desenhada, sem os números.
 
 #### Scenario: Barra escondida
 - **WHEN** os valores estão escondidos
