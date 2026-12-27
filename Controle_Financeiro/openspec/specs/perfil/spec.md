@@ -7,7 +7,7 @@ Definir como a pessoa vê e altera os dados da própria conta, inclusive o e-mai
 ## Requirements
 
 ### Requirement: Alterar os dados pessoais
-A tela "Perfil" SHALL mostrar o nome, a data de nascimento e o e-mail da conta logada, e SHALL permitir alterar o nome e a data de nascimento. A alteração MUST ser gravada no banco e MUST seguir as mesmas regras do cadastro.
+A tela "Perfil" SHALL mostrar o nome, a data de nascimento e o e-mail da conta logada, e SHALL permitir alterar o nome e a data de nascimento. A data de nascimento SHALL ser opcional e, quando informada, MUST NOT ser futura. A alteração MUST ser gravada no banco, e o nome MUST seguir as mesmas regras do cadastro.
 
 #### Scenario: Trocar o nome
 - **WHEN** a pessoa muda o nome e clica em "Salvar"
@@ -16,6 +16,10 @@ A tela "Perfil" SHALL mostrar o nome, a data de nascimento e o e-mail da conta l
 #### Scenario: Nome inválido
 - **WHEN** a pessoa tenta salvar um nome com menos de 3 letras
 - **THEN** nada é gravado e o app mostra o motivo
+
+#### Scenario: Apagar a data de nascimento
+- **WHEN** a pessoa limpa a data de nascimento e salva
+- **THEN** a conta fica sem a data
 
 ### Requirement: Pedir a troca de e-mail
 A pessoa SHALL poder pedir a troca informando o e-mail novo e a senha atual. O sistema SHALL enviar um link ao e-mail novo, e a conta MUST continuar com o e-mail antigo até o clique. Os limites de envio do link de confirmação SHALL valer também aqui.

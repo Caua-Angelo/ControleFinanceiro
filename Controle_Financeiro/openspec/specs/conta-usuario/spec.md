@@ -195,3 +195,25 @@ Os campos de e-mail e senha do login e do cadastro SHALL informar ao navegador o
 #### Scenario: Login com a senha salva
 - **WHEN** a pessoa tem a senha salva no navegador e abre o login
 - **THEN** o campo de e-mail está marcado como usuário e o de senha como senha atual
+
+### Requirement: Aviso de login terminado
+Quando o login deixa de valer durante o uso, a tela de entrar SHALL mostrar "Seu login terminou. Entre de novo para continuar.". Depois de entrar, o site SHALL abrir a tela em que a pessoa estava. Sair pelo botão "Sair" MUST NOT mostrar o aviso nem guardar a tela.
+
+#### Scenario: Prazo terminou na aba Cartões
+- **WHEN** o login termina com a pessoa na aba Cartões, e ela entra de novo
+- **THEN** a tela de entrar explica o motivo e o site volta para a aba Cartões
+
+#### Scenario: Link aberto sem login
+- **WHEN** a pessoa abre o endereço do Imposto de renda sem estar logada e entra
+- **THEN** o site abre o Imposto de renda, sem o aviso de login terminado
+
+#### Scenario: Endereço de fora
+- **WHEN** o caminho guardado não é uma tela do Octapod
+- **THEN** ele é ignorado, e o site abre a aba Transações, como hoje
+
+### Requirement: Cadastro só com o necessário
+O cadastro SHALL pedir só nome, e-mail e senha.
+
+#### Scenario: Criar a conta
+- **WHEN** a pessoa informa nome, e-mail e senha válidos
+- **THEN** a conta é criada sem data de nascimento
