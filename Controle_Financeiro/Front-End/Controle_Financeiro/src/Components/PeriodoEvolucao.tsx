@@ -1,66 +1,79 @@
-import dayjs from "dayjs";
-
 import { MonthPicker } from "./MonthPicker";
-import { ATALHOS_PERIODO, atalhoDoPeriodo, periodoDoAtalho, periodoTudo, podeSerAte, podeSerDe, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import { atalhoDoPeriodo, podeSerAte, podeSerDe, type Atalho, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 
-interface PeriodoEvolucaoProps {
+export interface CamposDoPeriodoProps {
+  /** Começo dos ids dos campos, para poder haver mais de um na página. */
+  id: string;
   periodo: PeriodoEvolucao;
   onPeriodo: (periodo: PeriodoEvolucao) => void;
-  /** Mês ("YYYY-MM") que pode ser escolhido no Período (mês futuro só com lançamento). */
+  atalhos: Atalho[];
+  /** Mês ("YYYY-MM") que pode ser escolhido em "Até". */
   mesDisponivel: (chave: string) => boolean;
+  /** Dica do mês que `mesDisponivel` recusa. */
+  dicaIndisponivel?: string;
   permiteAnoSeguinte: (ano: number) => boolean;
-  mesesComLancamento: Iterable<string>;
+  /** Um campo embaixo do outro, para caber num painel estreito. */
+  empilhado?: boolean;
 }
 
-const rotuloAtalho = (atalho: (typeof ATALHOS_PERIODO)[number]) => (atalho === "tudo" ? "Tudo" : `${atalho}m`);
-
-/** Período livre do gráfico expandido: "De" e "Até" (mês e ano) e atalhos 3m, 6m, 12m, 24m e Tudo. */
-export function PeriodoEvolucaoControles({ periodo, onPeriodo, mesDisponivel, permiteAnoSeguinte, mesesComLancamento }: PeriodoEvolucaoProps) {
-  const hoje = dayjs();
-  const atalhoAtivo = atalhoDoPeriodo(periodo, hoje, mesDisponivel, mesesComLancamento);
+/** Período livre: "De" e "Até" (mês e ano) e atalhos 3m, 6m, 12m, 24m e Tudo. */
+export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel, dicaIndisponivel, permiteAnoSeguinte, empilhado = false }: CamposDoPeriodoProps) {
+  const atalhoAtivo = atalhoDoPeriodo(periodo, atalhos);
+  const classeDoCampo = empilhado ? "flex flex-col items-center gap-1" : "flex items-center gap-1.5";
+  // No painel estreito, o maior nome ("Novembro de 2026") cabe numa linha só.
+  const classeDoMes = empilhado
+    ? "botao-contorno flex w-42 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+    : undefined;
+  const classeDoRotulo = "text-xs font-bold uppercase tracking-wide text-texto-suave";
 
   return (
-    <div data-testid="periodo-evolucao" className="flex flex-col gap-2 sm:items-end">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex items-center gap-1.5">
-          <span id="rotulo-de-evolucao" className="text-xs font-bold uppercase tracking-wide text-texto-suave">
+    <div data-testid={`periodo-${id}`} className={`flex flex-col gap-2 ${empilhado ? "items-center" : "sm:items-end"}`}>
+      <div className={empilhado ? "flex flex-col gap-3" : "flex flex-wrap items-center gap-x-3 gap-y-2"}>
+        <div className={classeDoCampo}>
+          <span id={`rotulo-de-${id}`} className={classeDoRotulo}>
             De
           </span>
           <MonthPicker
-            id="evolucao-de"
-            ariaLabelledby="rotulo-de-evolucao"
+            id={`${id}-de`}
+            ariaLabelledby={`rotulo-de-${id}`}
             permiteTodos={false}
             value={periodo.de}
             onChange={(de) => podeSerDe(de, periodo) && onPeriodo({ ...periodo, de })}
             isMesDisponivel={(chave) => podeSerDe(chave, periodo)}
+            dicaDoMes={() => "Vem depois do mês final"}
             permiteAnoSeguinte={(ano) => ano < Number(periodo.ate.slice(0, 4))}
+            centralizado={empilhado}
+            className={classeDoMes}
           />
         </div>
-        <div className="flex items-center gap-1.5">
-          <span id="rotulo-ate-evolucao" className="text-xs font-bold uppercase tracking-wide text-texto-suave">
+        <div className={classeDoCampo}>
+          <span id={`rotulo-ate-${id}`} className={classeDoRotulo}>
             Até
           </span>
           <MonthPicker
-            id="evolucao-ate"
-            ariaLabelledby="rotulo-ate-evolucao"
+            id={`${id}-ate`}
+            ariaLabelledby={`rotulo-ate-${id}`}
             permiteTodos={false}
             value={periodo.ate}
             onChange={(ate) => podeSerAte(ate, periodo, mesDisponivel) && onPeriodo({ ...periodo, ate })}
             isMesDisponivel={(chave) => podeSerAte(chave, periodo, mesDisponivel)}
+            dicaDoMes={(chave) => (chave < periodo.de ? "Vem antes do mês inicial" : dicaIndisponivel)}
             permiteAnoSeguinte={permiteAnoSeguinte}
+            centralizado={empilhado}
+            className={classeDoMes}
           />
         </div>
       </div>
       <div className="inline-flex w-fit flex-wrap rounded-lg bg-espuma p-0.5" role="group" aria-label="Atalhos de período">
-        {ATALHOS_PERIODO.map((atalho) => (
+        {atalhos.map(({ nome, periodo: doAtalho }) => (
           <button
-            key={atalho}
+            key={nome}
             type="button"
-            aria-pressed={atalhoAtivo === atalho}
-            onClick={() => onPeriodo(atalho === "tudo" ? periodoTudo(mesesComLancamento, hoje) : periodoDoAtalho(atalho, hoje, mesDisponivel))}
-            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === atalho ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"}`}
+            aria-pressed={atalhoAtivo === nome}
+            onClick={() => onPeriodo(doAtalho)}
+            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === nome ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"}`}
           >
-            {rotuloAtalho(atalho)}
+            {nome}
           </button>
         ))}
       </div>

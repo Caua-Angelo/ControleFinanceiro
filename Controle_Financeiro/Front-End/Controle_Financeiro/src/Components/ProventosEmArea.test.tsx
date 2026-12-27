@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
+import { periodoDosProventos, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { analisarProventos } from "../Utils/proventos";
 import { ProventosEmArea } from "./ProventosEmArea";
 
@@ -30,9 +31,10 @@ const EXEMPLO = [
   provento("2028-08-16", 30, "CXSE3"),
 ];
 
-// Hoje: 27/12/2026. A linha começa no mês atual, na posição 6.
-const abrir = (transacoes = EXEMPLO, { oculto = false, meses = 6 as 3 | 6 | 12 } = {}) =>
-  render(<ProventosEmArea proventos={analisarProventos(transacoes, meses, dayjs("2026-12-27"))!} oculto={oculto} />);
+const HOJE = dayjs("2026-12-27");
+// A linha começa no mês atual, na posição 6.
+const abrir = (transacoes = EXEMPLO, { oculto = false, meses = 6, periodo = periodoDosProventos(meses, HOJE) }: { oculto?: boolean; meses?: number; periodo?: PeriodoEvolucao } = {}) =>
+  render(<ProventosEmArea proventos={analisarProventos(transacoes, periodo, HOJE)!} oculto={oculto} />);
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
 const linha = () => screen.getByRole("slider", { name: "Mês dos proventos" });
 const pagamentos = (nome: string) => within(screen.getByRole("list", { name: nome })).getAllByRole("listitem").map(texto);
@@ -90,6 +92,29 @@ describe("ProventosEmArea", () => {
   it("com 12 meses, dá nome a um mês a cada quatro", () => {
     abrir(EXEMPLO, { meses: 12 });
     expect(screen.getAllByTestId("mes-do-eixo").map((mes) => mes.textContent)).toEqual(["dez/25", "abr/26", "ago/26", "dez/26", "abr/27", "ago/27", "dez/27"]);
+  });
+
+  it("só no passado, começa no último mês, com a área toda cheia, e destaca o que foi recebido", () => {
+    abrir([...EXEMPLO, provento("2026-03-10", 7)], { periodo: { de: "2025-01", ate: "2026-03" } });
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você recebeuR$ 7");
+    expect(screen.getByText("Em proventos de jan/25 a mar/26.")).toBeInTheDocument();
+    expect(linha()).toHaveAttribute("aria-valuenow", "14");
+    expect(texto(screen.getByTestId("ficha"))).toContain("mar/26Há 9 meses");
+    expect(document.querySelector("clipPath[id$=antes] rect")).toHaveAttribute("width", "1200");
+  });
+
+  it("só no futuro, começa no primeiro mês, com a área toda tracejada, e não fala do que já caiu", () => {
+    abrir(EXEMPLO, { periodo: { de: "2027-02", ate: "2027-08" } });
+    expect(screen.getByText("Em proventos até agosto de 2028.")).toBeInTheDocument();
+    expect(linha()).toHaveAttribute("aria-valuenow", "0");
+    expect(texto(screen.getByTestId("ficha"))).toContain("fev/27Daqui a 2 meses");
+    expect(document.querySelector("clipPath[id$=antes] rect")).toHaveAttribute("width", "0");
+  });
+
+  it("com um mês só, desenha a linha sem erro de conta", () => {
+    const { container } = abrir(EXEMPLO, { periodo: { de: "2026-12", ate: "2026-12" } });
+    expect(linha()).toHaveAttribute("aria-valuemax", "0");
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
   });
 
   it("num celular estreito, pula nomes para não encostarem e mantém o mês atual", () => {

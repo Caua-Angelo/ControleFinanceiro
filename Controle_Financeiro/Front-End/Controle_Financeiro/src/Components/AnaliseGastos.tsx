@@ -5,10 +5,11 @@ import "dayjs/locale/pt-br";
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
-import { analisar, type CategoriaNaAnalise, type MesesDaAnalise } from "../Utils/analise";
+import { analisar, primeiroMesDaConta, type CategoriaNaAnalise } from "../Utils/analise";
 import { formatarParte } from "../Utils/formatarValor";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
+import { nomeDoPeriodo, noPeriodo, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { valorSemCentavos } from "../Utils/resumo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { CardDaAnalise as Card, Vazio } from "./CardDaAnalise";
@@ -71,26 +72,33 @@ interface AnaliseGastosProps {
   transacoes: TransacaoComCartao[];
   compras: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
-  meses: MesesDaAnalise;
+  periodo: PeriodoEvolucao;
   /** Falso quando alguma consulta falhou: uma média de dados incompletos sairia errada. */
   dadosCompletos: boolean;
   categorias: CategoriaResponse[];
   estadoDasCategorias: "carregando" | "pronto" | "falhou";
 }
 
-/** Aba "Análise" do Resumo: médias e hábitos dos últimos meses fechados. */
-export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
+/** Aba "Análise" do Resumo: médias e hábitos dos meses do período. */
+export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarOutras, setMostrarOutras] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
-  const analise = useMemo(() => analisar(transacoes, compras, cartoes, meses, dayjs()), [transacoes, compras, cartoes, meses]);
+  const analise = useMemo(() => analisar(transacoes, compras, cartoes, periodo, dayjs()), [transacoes, compras, cartoes, periodo]);
+
+  const mesAtual = dayjs().format("YYYY-MM");
 
   if (!dadosCompletos || !analise) {
+    const primeiroMes = primeiroMesDaConta(transacoes, compras, cartoes);
+    const semLancamento =
+      primeiroMes !== null && primeiroMes < mesAtual
+        ? "Não há lançamentos neste período. Escolha outro para ver a análise."
+        : "A análise aparece depois do seu primeiro mês completo com lançamentos.";
     return (
       <Card titulo="Análise">
         <Vazio>
           {dadosCompletos
-            ? "A análise aparece depois do seu primeiro mês completo com lançamentos."
+            ? semLancamento
             : "Não foi possível carregar todos os lançamentos. Atualize a página para ver a análise."}
         </Vazio>
       </Card>
@@ -104,8 +112,10 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
   const quantidade = analise.meses.length;
   const primeiro = analise.meses[0].chave;
   const ultimo = analise.meses[quantidade - 1].chave;
-  const intervalo = quantidade === 1 ? nomeDoMes(ultimo, "MMM/YY") : `${nomeDoMes(primeiro, "MMM/YY")} a ${nomeDoMes(ultimo, "MMM/YY")}`;
-  const noPeriodo = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses`;
+  const analisado = { de: primeiro, ate: ultimo };
+  const terminaNoMesPassado = ultimo === dayjs().startOf("month").subtract(1, "month").format("YYYY-MM");
+  const quandoRecente = quantidade === 1 ? `em ${nomeDoMes(ultimo, "MMMM")}` : `nos últimos ${quantidade} meses`;
+  const quando = terminaNoMesPassado ? quandoRecente : noPeriodo(analisado);
 
   const outrasMedias = [
     { rotulo: "Ganha", valor: medias.receitas },
@@ -152,7 +162,12 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
             <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
               <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
             </div>
-            <p className="mt-1 text-sm text-white">{noPeriodo}</p>
+            <p className="mt-1 text-sm text-white">{quando}</p>
+            {ultimo === mesAtual && (
+              <p data-testid="mes-incompleto" className="mt-1 text-sm text-white">
+                {nomeDoMes(ultimo, "MMMM").replace(/^./, (letra) => letra.toUpperCase())} ainda não acabou, então as médias podem mudar.
+              </p>
+            )}
             <dl className="mt-7 grid grid-cols-3 gap-4">
               {outrasMedias.map(({ rotulo, valor }) => (
                 <div key={rotulo} className="flex flex-col justify-end">
@@ -171,7 +186,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       </Entrada>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <Card titulo="No que você gasta" legenda={`Média por mês ${noPeriodo}`}>
+        <Card titulo="No que você gasta" legenda={`Média por mês ${quando}`}>
           {maiores.length === 0 ? (
             <Vazio>Nenhum gasto no período.</Vazio>
           ) : (
@@ -223,7 +238,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       </div>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        <Card titulo={`O que mudou em ${nomeDoMes(ultimo, "MMMM")}`} legenda="Comparado com a sua média dos meses antes">
+        <Card titulo={`O que mudou em ${nomeDoMes(ultimo, terminaNoMesPassado || ultimo === mesAtual ? "MMMM" : "MMMM [de] YYYY")}`} legenda="Comparado com a sua média dos meses antes">
           {analise.mudancas.length === 0 && <Vazio>Nada mudou ou ainda não há outro mês para comparar.</Vazio>}
           <ul className="mt-5 grid grid-cols-2 gap-3">
             {analise.mudancas.slice(0, MUDANCAS).map((mudanca) => {
@@ -260,7 +275,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, meses, dadosComple
       {categoriaAberta && (
         <ModalGastosCategoria
           categoria={nomeDa(categoriaAberta.categoriaId)}
-          periodo={intervalo}
+          periodo={nomeDoPeriodo(analisado)}
           total={categoriaAberta.total}
           percentual={formatarParte(categoriaAberta.percentual, { oculto })}
           gastos={analise.despesas.filter((d) => d.categoriaId === categoriaAberta.categoriaId)}

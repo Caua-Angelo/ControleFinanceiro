@@ -27,11 +27,11 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 
 #### Scenario: Abrir a análise
 - **WHEN** o usuário abre `/?aba=analise`
-- **THEN** a aba "Análise" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
+- **THEN** a aba "Análise" está selecionada, com o botão de período no lugar do seletor de mês e do filtro de tipo
 
 #### Scenario: Abrir os investimentos
 - **WHEN** o usuário abre `/?aba=investimentos`
-- **THEN** a aba "Investimentos" está selecionada, com 3, 6 e 12 meses no lugar do seletor de mês e do filtro de tipo
+- **THEN** a aba "Investimentos" está selecionada, com o botão de período no lugar do seletor de mês e do filtro de tipo
 
 #### Scenario: Abas no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
@@ -538,7 +538,7 @@ O leitor de tela SHALL anunciar a fatura como "para pagar" só no dia de hoje e 
 - **THEN** o dia 10 é anunciado com "1 fatura", sem "para pagar"
 
 ### Requirement: Linha dos gastos no card Resumo
-O card "Resumo" SHALL mostrar, à direita dos totais (embaixo deles no celular), a linha "Gastos por mês" com seletor 3m/6m/12m, até o mês atual ou o mês escolhido, o que vier depois. O valor de cada mês SHALL aparecer em cima da linha, sem centavos, seguindo o olhinho, com o mês escolhido em destaque. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
+O card "Resumo" SHALL mostrar, à direita dos totais (embaixo deles no celular), a linha "Gastos por mês" com o botão de período, que aceita qualquer intervalo e abre nos últimos 6 meses. Os atalhos SHALL terminar no mês atual. Quando o período terminar no mês atual e o mês escolhido for futuro, a linha SHALL ir até o escolhido. O valor de cada mês SHALL aparecer em cima da linha, sem centavos, seguindo o olhinho, com o mês escolhido em destaque. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
 
 #### Scenario: Valores à vista
 - **WHEN** dezembro está escolhido, em 6 meses, e novembro teve R$ 2.273,25 de gastos
@@ -552,6 +552,14 @@ O card "Resumo" SHALL mostrar, à direita dos totais (embaixo deles no celular),
 #### Scenario: Escolher o mês
 - **WHEN** a pessoa clica em novembro na linha, ou aperta a seta para a esquerda em dezembro
 - **THEN** o Período muda para novembro de 2026
+
+#### Scenario: Período antigo
+- **WHEN** a pessoa escolhe De "Janeiro de 2025" e Até "Junho de 2025"
+- **THEN** a linha mostra esses 6 meses, sem ir até o mês atual
+
+#### Scenario: Muitos meses
+- **WHEN** o período tem 36 meses
+- **THEN** a linha mostra os 36 pontos e só os nomes de mês e valores que cabem, com o ano nos nomes
 
 ### Requirement: Transação prevista no calendário
 Na lista do dia escolhido e na lista por dia do celular, a transação com data depois de hoje SHALL mostrar a etiqueta "Previsto". A grade do mês MUST NOT mostrar a etiqueta.
@@ -610,3 +618,18 @@ O dia escolhido no calendário SHALL ter o botão "+ Nova transação neste dia"
 #### Scenario: Fatura
 - **WHEN** o dia tem uma fatura para pagar
 - **THEN** a linha da fatura não abre edição
+
+### Requirement: Botão de período
+A Análise, os Investimentos, a linha "Gastos por mês" e o gráfico "Fatura total por mês" SHALL ter um botão com o período atual, como "jun/26 a nov/26". Ele SHALL abrir um painel com "De", "Até" e os atalhos 3m, 6m, 12m, 24m e "Tudo". "De" MUST NOT ficar depois de "Até". Cada lugar SHALL ter o próprio período. O painel SHALL fechar com Esc, devolvendo o foco ao botão, e com clique fora.
+
+#### Scenario: Escolher um intervalo
+- **WHEN** a pessoa abre o painel e escolhe De "Janeiro de 2025"
+- **THEN** o gráfico muda na hora, o painel continua aberto e o botão mostra "jan/25" no começo
+
+#### Scenario: Períodos separados
+- **WHEN** a pessoa escolhe 24m na Análise e abre os Investimentos
+- **THEN** os Investimentos continuam no período deles
+
+#### Scenario: Celular
+- **WHEN** a pessoa abre o painel numa tela de 360px
+- **THEN** ele cabe inteiro na tela, sem rolagem horizontal

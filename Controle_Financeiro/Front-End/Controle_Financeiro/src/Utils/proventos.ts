@@ -1,8 +1,8 @@
-import type dayjs from "dayjs";
+import dayjs from "dayjs";
 
 import { Finalidade } from "../Types/Finalidade";
-import type { MesesDaAnalise } from "./analise";
 import { lerData, type TransacaoComCartao } from "./mesesLancamento";
+import { mesesDoPeriodo, type PeriodoEvolucao } from "./periodoEvolucao";
 
 export interface Provento {
   id: number;
@@ -21,8 +21,10 @@ export interface MesDeProventos {
 }
 
 export interface Proventos {
-  /** Tantos meses para trás e para a frente quanto o período, com o mês atual no meio. */
+  /** Um item por mês do período. */
   meses: MesDeProventos[];
+  /** Posição do mês atual em `meses`: negativa ou depois do último quando ele fica fora do período. */
+  posicaoDeHoje: number;
   /** Total recebido nos meses acima. */
   recebido: number;
   /** Tudo que ainda vai cair, inclusive depois do último mês acima. */
@@ -31,12 +33,23 @@ export interface Proventos {
   futuros: Provento[];
 }
 
+/** Proventos são as Receitas da categoria "Rendimentos", com o nome do ativo na descrição. */
+const ehProvento = (t: TransacaoComCartao) => t.finalidadeCategoria === Finalidade.Receita && t.categoriaDescricao === "Rendimentos";
+
+/** Meses ("YYYY-MM") com provento ou investimento, para o atalho "Tudo". O mês atual entra sempre. */
+export function mesesDosInvestimentos(transacoes: TransacaoComCartao[], hoje: dayjs.Dayjs): string[] {
+  const meses = transacoes
+    .filter((t) => ehProvento(t) || t.finalidadeCategoria === Finalidade.Investimento)
+    .flatMap((t) => lerData(t.data)?.format("YYYY-MM") ?? []);
+  return [...meses, hoje.format("YYYY-MM")];
+}
+
 const somar = (proventos: Provento[]) => proventos.reduce((soma, { valor }) => soma + Math.round(valor * 100), 0) / 100;
 
-/** Proventos são as Receitas da categoria "Rendimentos", com o nome do ativo na descrição. Nulo quando não há nenhum. */
-export function analisarProventos(transacoes: TransacaoComCartao[], quantidade: MesesDaAnalise, hoje: dayjs.Dayjs): Proventos | null {
+/** Recebido e a receber em cada mês do período. Nulo quando a conta não tem nenhum provento. */
+export function analisarProventos(transacoes: TransacaoComCartao[], periodo: PeriodoEvolucao, hoje: dayjs.Dayjs): Proventos | null {
   const proventos = transacoes
-    .filter((t) => t.finalidadeCategoria === Finalidade.Receita && t.categoriaDescricao === "Rendimentos")
+    .filter(ehProvento)
     .flatMap((t) => {
       const data = lerData(t.data)?.format("YYYY-MM-DD");
       return data ? [{ id: t.id, ativo: t.descricao.trim(), valor: t.valor, data }] : [];
@@ -46,8 +59,7 @@ export function analisarProventos(transacoes: TransacaoComCartao[], quantidade: 
 
   const dia = hoje.format("YYYY-MM-DD");
   const jaCaiu = ({ data }: Provento) => data <= dia;
-  const meses = Array.from({ length: quantidade * 2 + 1 }, (_, i) => {
-    const chave = hoje.startOf("month").add(i - quantidade, "month").format("YYYY-MM");
+  const meses = mesesDoPeriodo(periodo).map((chave) => {
     const pagamentos = proventos.filter(({ data }) => data.startsWith(chave));
     return { chave, pagamentos, recebido: somar(pagamentos.filter(jaCaiu)), aReceber: somar(pagamentos.filter((p) => !jaCaiu(p))) };
   });
@@ -55,6 +67,7 @@ export function analisarProventos(transacoes: TransacaoComCartao[], quantidade: 
 
   return {
     meses,
+    posicaoDeHoje: hoje.startOf("month").diff(dayjs(`${periodo.de}-01`), "month"),
     recebido: somar(meses.flatMap(({ pagamentos }) => pagamentos.filter(jaCaiu))),
     aReceber: somar(futuros),
     futuros,

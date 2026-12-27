@@ -32,7 +32,7 @@ interface Props {
   curva: (posicao: number) => number;
   segunda?: (posicao: number) => number;
   maior: number;
-  /** Onde a área deixa de ser cheia. Sem ela, é onde a linha estiver. */
+  /** Onde a área deixa de ser cheia: infinita quando ela é toda cheia ou toda tracejada. Sem ela, é onde a linha estiver. */
   divisa?: number;
   /** A linha para só em marcas inteiras. */
   emMarcas?: boolean;
@@ -70,21 +70,22 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
 
   const mostrada = emMarcas ? marca : Math.round(posicao);
   const util = largura - 2 * MARGEM;
-  const x = (p: number) => MARGEM + (p / ultima) * util;
+  // Com um mês só, ele fica no meio.
+  const x = (p: number) => (ultima === 0 ? largura / 2 : MARGEM + (p / ultima) * util);
   const y = (v: number) => altura - 2 - (v / (maior || 1)) * (altura - TOPO - 2);
   // A curva passa um pouco das pontas, para encostar nas bordas.
   const folga = (MARGEM / util) * ultima;
-  const passos = Math.min(720, ultima * 40);
+  const passos = Math.max(1, Math.min(720, ultima * 40));
   const desenhar = (f: (p: number) => number) =>
     Array.from({ length: passos + 1 }, (_, i) => {
       const p = -folga + (i / passos) * (ultima + 2 * folga);
-      return `${i ? "L" : "M"}${x(p).toFixed(1)} ${y(f(p)).toFixed(1)}`;
+      return `${i ? "L" : "M"}${(ultima === 0 ? i * largura : x(p)).toFixed(1)} ${y(f(p)).toFixed(1)}`;
     }).join("");
   const linha = desenhar(curva);
   const linhaDaSegunda = segunda && desenhar(segunda);
   const area = `${linha}V${altura}H0Z`;
   const px = x(posicao);
-  const corte = divisa === undefined ? px : x(divisa);
+  const corte = divisa === undefined ? px : Number.isFinite(divisa) ? x(divisa) : divisa > 0 ? largura : 0;
 
   // Só as marcas que cabem sem encostar uma na outra, contadas a partir da que está em destaque ou da última.
   const letra = largura < 600 ? 6.5 : 8.5;
@@ -176,7 +177,7 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
             <path d={linha} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
           </g>
           <line x1="0" x2={largura} y1={altura - 0.5} y2={altura - 0.5} stroke="white" strokeOpacity="0.2" />
-          {divisa !== undefined && <circle cx={corte} cy={y(curva(divisa))} r="4" fill="currentColor" />}
+          {divisa !== undefined && Number.isFinite(divisa) && <circle cx={corte} cy={y(curva(divisa))} r="4" fill="currentColor" />}
           <line x1={px} x2={px} y1={BASE_DA_FICHA} y2={altura} stroke="white" strokeOpacity="0.45" />
           {segunda && <circle cx={px} cy={y(segunda(posicao))} r="5" className="fill-tinta-clara stroke-abismo" strokeWidth="2" />}
           <circle cx={px} cy={y(curva(posicao))} r="13" fill="currentColor" fillOpacity="0.22" />

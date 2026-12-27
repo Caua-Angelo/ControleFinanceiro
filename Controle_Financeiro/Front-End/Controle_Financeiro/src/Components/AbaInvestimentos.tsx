@@ -3,8 +3,9 @@ import dayjs from "dayjs";
 
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
-import { analisar, type MesesDaAnalise } from "../Utils/analise";
+import { analisar } from "../Utils/analise";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
+import type { PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { totalInvestido } from "../Utils/projecao";
 import { analisarProventos } from "../Utils/proventos";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -18,17 +19,17 @@ interface AbaInvestimentosProps {
   transacoes: TransacaoComCartao[];
   compras: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
-  meses: MesesDaAnalise;
+  periodo: PeriodoEvolucao;
   /** Falso quando alguma consulta falhou: um total de dados incompletos sairia errado. */
   dadosCompletos: boolean;
 }
 
 /** Aba "Investimentos" do Resumo: proventos, projeção de dividendos e onde o dinheiro foi investido. */
-export function AbaInvestimentos({ transacoes, compras, cartoes, meses, dadosCompletos }: AbaInvestimentosProps) {
+export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosCompletos }: AbaInvestimentosProps) {
   const { oculto } = useValoresVisiveis();
   const [verProjecao, setVerProjecao] = useState(false);
-  const analise = useMemo(() => analisar(transacoes, compras, cartoes, meses, dayjs()), [transacoes, compras, cartoes, meses]);
-  const proventos = useMemo(() => analisarProventos(transacoes, meses, dayjs()), [transacoes, meses]);
+  const analise = useMemo(() => analisar(transacoes, compras, cartoes, periodo, dayjs()), [transacoes, compras, cartoes, periodo]);
+  const proventos = useMemo(() => analisarProventos(transacoes, periodo, dayjs()), [transacoes, periodo]);
   const investido = useMemo(() => totalInvestido(transacoes, dayjs()), [transacoes]);
 
   if (!dadosCompletos) {
@@ -58,7 +59,7 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, meses, dadosCom
               ))}
             </div>
           )}
-          {proventos && !verProjecao ? <ProventosEmArea proventos={proventos} oculto={oculto} /> : <ProjecaoDeDividendos investido={investido} oculto={oculto} />}
+          {proventos && !verProjecao ? <ProventosEmArea key={`${periodo.de}${periodo.ate}`} proventos={proventos} oculto={oculto} /> : <ProjecaoDeDividendos investido={investido} oculto={oculto} />}
         </section>
       </Entrada>
       <NoQueVoceInveste analise={analise} oculto={oculto} />
