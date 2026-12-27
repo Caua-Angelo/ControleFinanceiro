@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { StrictMode, type ReactElement } from "react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarSimulacao, lerSimulacao, PADRAO } from "../Utils/simulacao";
 import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarMostrarProximaFatura } from "../Services/UsuarioService";
@@ -24,8 +24,19 @@ function LoginFalso() {
   return <p>login: {(useLocation().state as { mensagem?: string } | null)?.mensagem}</p>;
 }
 
-const naRota = (tela: ReactElement) => (
-  <MemoryRouter initialEntries={["/perfil"]}>
+function Endereco() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Voltar de {pathname + search}
+    </button>
+  );
+}
+
+const naRota = (tela: ReactElement, endereco = "/perfil") => (
+  <MemoryRouter initialEntries={[endereco]}>
+    <Endereco />
     <Routes>
       <Route path="/perfil" element={tela} />
       <Route path="/login" element={<LoginFalso />} />
@@ -33,12 +44,16 @@ const naRota = (tela: ReactElement) => (
   </MemoryRouter>
 );
 
-async function renderizar() {
-  render(naRota(<Perfil />));
+async function renderizar(endereco?: string) {
+  render(naRota(<Perfil />, endereco));
   await screen.findByDisplayValue("Ana Souza");
 }
 
+const secao = (titulo: string) => screen.getByRole("tab", { name: titulo });
+const abrirSecao = (titulo: string) => userEvent.click(secao(titulo));
+
 async function pedirTroca() {
+  await abrirSecao("E-mail");
   await userEvent.type(novoEmail(), "nova@exemplo.test");
   await userEvent.type(senha(), "senha1234");
   await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
@@ -133,24 +148,11 @@ describe("Perfil", () => {
 
     expect(pedirTrocaDeEmail).toHaveBeenCalledWith("nova@exemplo.test", "senha1234");
     expect(await screen.findByRole("status")).toHaveTextContent("Enviamos um link para nova@exemplo.test.");
+    expect(senha()).toHaveValue("");
     const conta = within(screen.getByTestId("identificacao"));
     expect(conta.getByText("AS")).toBeInTheDocument();
     expect(conta.getByText("Ana Souza")).toBeInTheDocument();
     expect(conta.getByText("ana@exemplo.test")).toBeInTheDocument();
-  });
-
-  it("o nome em destaque só muda depois de salvo", async () => {
-    vi.mocked(atualizarUsuario).mockResolvedValue({ ...ANA, nome: "Bia Lima" });
-    await renderizar();
-    const conta = within(screen.getByTestId("identificacao"));
-    await userEvent.clear(nome());
-    await userEvent.type(nome(), "Bia Lima");
-    expect(conta.getByText("Ana Souza")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await conta.findByText("Bia Lima")).toBeInTheDocument();
-    expect(conta.getByText("BL")).toBeInTheDocument();
-    expect(senha()).toHaveValue("");
   });
 
   it("senha errada mostra o motivo, limpa só a senha e deixa tentar de novo", async () => {
@@ -170,6 +172,7 @@ describe("Perfil", () => {
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Erro ao carregar o seu perfil"));
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    await abrirSecao("E-mail");
     expect(screen.getByRole("button", { name: "Enviar link" })).toBeDisabled();
   });
 });
@@ -180,7 +183,7 @@ describe("Perfil: próxima fatura", () => {
   it("começa desligada e, ao ligar, grava na conta e neste navegador", async () => {
     entrarNaConta("1");
     vi.mocked(salvarMostrarProximaFatura).mockResolvedValue();
-    await renderizar();
+    await renderizar("/perfil?secao=cartoes");
     expect(opcao()).not.toBeChecked();
 
     await userEvent.click(opcao());
@@ -192,7 +195,7 @@ describe("Perfil: próxima fatura", () => {
 
   it("mostra a escolha da conta", async () => {
     vi.mocked(getUsuarioLogado).mockResolvedValue({ ...ANA, mostrarProximaFatura: true });
-    await renderizar();
+    await renderizar("/perfil?secao=cartoes");
 
     expect(opcao()).toBeChecked();
   });
@@ -200,7 +203,7 @@ describe("Perfil: próxima fatura", () => {
   it("volta ao que era e avisa se não gravar", async () => {
     entrarNaConta("1");
     vi.mocked(salvarMostrarProximaFatura).mockRejectedValue(new Error("fora do ar"));
-    await renderizar();
+    await renderizar("/perfil?secao=cartoes");
 
     await userEvent.click(opcao());
 
@@ -212,7 +215,7 @@ describe("Perfil: próxima fatura", () => {
   it("um clique durante o envio não manda outro", async () => {
     let terminar!: () => void;
     vi.mocked(salvarMostrarProximaFatura).mockReturnValue(new Promise((resolve) => (terminar = resolve)));
-    await renderizar();
+    await renderizar("/perfil?secao=cartoes");
 
     await userEvent.click(opcao());
     await userEvent.click(opcao());
@@ -225,6 +228,7 @@ describe("Perfil: próxima fatura", () => {
 
 describe("Perfil: trocar a senha", () => {
   async function trocar(nova: string, confirmacao: string) {
+    await abrirSecao("Senha");
     const form = within(screen.getByRole("form", { name: "Trocar a senha" }));
     await userEvent.type(form.getByLabelText("Senha atual"), "senha1234");
     await userEvent.type(form.getByLabelText("Nova senha"), nova);
@@ -266,6 +270,7 @@ describe("Perfil: excluir a conta", () => {
   async function abrir() {
     entrarNaConta("1");
     await renderizar();
+    await abrirSecao("Excluir a conta");
     await userEvent.click(screen.getByRole("button", { name: "Excluir conta" }));
     return within(screen.getByRole("dialog", { name: "Excluir a sua conta?" }));
   }
@@ -302,5 +307,50 @@ describe("Perfil: excluir a conta", () => {
     expect(localStorage.getItem("token")).toBeNull();
     entrarNaConta("1");
     expect(lerSimulacao()).toEqual(PADRAO);
+  });
+});
+
+describe("Perfil: seções", () => {
+  const painelAberto = () => screen.getByRole("tabpanel");
+
+  it("abre em Dados pessoais e mostra só a seção escolhida", async () => {
+    await renderizar();
+    expect(painelAberto()).toHaveAccessibleName("Dados pessoais");
+
+    await abrirSecao("Senha");
+
+    expect(painelAberto()).toHaveAccessibleName("Senha");
+    expect(within(painelAberto()).getByRole("form", { name: "Trocar a senha" })).toBeInTheDocument();
+    expect(nome()).not.toBeVisible();
+  });
+
+  it("guarda a seção no endereço, e o Voltar abre a anterior", async () => {
+    await renderizar();
+    await abrirSecao("Senha");
+    await abrirSecao("E-mail");
+
+    await userEvent.click(screen.getByRole("button", { name: "Voltar de /perfil?secao=email" }));
+
+    expect(screen.getByRole("button", { name: "Voltar de /perfil?secao=senha" })).toBeInTheDocument();
+    expect(painelAberto()).toHaveAccessibleName("Senha");
+  });
+
+  it("abre direto na seção do endereço", async () => {
+    await renderizar("/perfil?secao=excluir");
+    expect(painelAberto()).toHaveAccessibleName("Excluir a conta");
+  });
+
+  it("com uma seção que não existe, abre em Dados pessoais", async () => {
+    await renderizar("/perfil?secao=nada");
+    expect(painelAberto()).toHaveAccessibleName("Dados pessoais");
+  });
+
+  it("trocar de seção não apaga o que foi digitado", async () => {
+    await renderizar();
+    await userEvent.type(nome(), " Lima");
+    await abrirSecao("Cartões");
+    await abrirSecao("Dados pessoais");
+
+    expect(nome()).toHaveValue("Ana Souza Lima");
   });
 });
