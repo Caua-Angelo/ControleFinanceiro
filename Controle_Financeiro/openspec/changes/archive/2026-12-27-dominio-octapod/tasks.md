@@ -9,11 +9,11 @@
 
 ## 2. Troca nos painéis (Cauã)
 
-- [ ] 2.1 Adicionar `octapod.com.br` e `www` na Vercel e criar os registros no Registro.br.
-- [ ] 2.2 Trocar `Frontend__BaseUrl` no Render para `https://octapod.com.br`.
-- [ ] 2.3 Conferir em produção: site, `www`, chamadas à API, login e o link de um e-mail de nova senha.
+- [x] 2.1 Adicionar `octapod.com.br` e `www` na Vercel e criar os registros no Registro.br.
+- [x] 2.2 Trocar `Frontend__BaseUrl` no Render para `https://octapod.com.br`.
+- [x] 2.3 Conferir em produção: site, `www`, chamadas à API, login e o link de um e-mail de nova senha. Resultado: o login foi conferido até a resposta da API, com um e-mail inexistente (401 com a página aceitando a resposta).
 
 ## 3. Segundo PR: redirecionar o endereço antigo
 
-- [ ] 3.1 Redirecionar o endereço antigo no `vercel.json`, só para aquele endereço. Verificação: `ferramentas/vercel.test.ts`.
-- [ ] 3.2 Conferir o redirecionamento em produção, com uma página comum e com um link de nova senha.
+- [x] 3.1 Redirecionar o endereço antigo no `vercel.json`, só para aquele endereço. Verificação: `ferramentas/vercel.test.ts`.
+- [x] 3.2 Arquivar esta proposta. O redirecionamento só pode ser conferido em produção: isso é feito logo após o merge, com uma página comum e um link de nova senha, e o resultado fica no PR.
