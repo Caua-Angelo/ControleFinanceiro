@@ -17,6 +17,8 @@ const TIPOS: Record<string, string> = {
 };
 
 const LOGIN_FICTICIO = "/login-ficticio.js";
+/** Telas de quem ainda não entrou. */
+const SEM_LOGIN = ["/login", "/conheca"];
 const PAGINA = "/index.html";
 
 export interface Resposta {
@@ -35,7 +37,7 @@ export function responder(pasta: string, dados: Record<string, unknown>, metodo:
 
   // O Lighthouse limpa o navegador antes de cada medida; por isso o login entra pela própria página.
   if (caminho === LOGIN_FICTICIO) {
-    const codigo = `if (location.pathname !== "/login") localStorage.setItem("token", ${JSON.stringify(TOKEN_FICTICIO)});`;
+    const codigo = `if (!${JSON.stringify(SEM_LOGIN)}.includes(location.pathname)) localStorage.setItem("token", ${JSON.stringify(TOKEN_FICTICIO)});`;
     return { status: 200, tipo: TIPOS[".js"], corpo: codigo };
   }
 

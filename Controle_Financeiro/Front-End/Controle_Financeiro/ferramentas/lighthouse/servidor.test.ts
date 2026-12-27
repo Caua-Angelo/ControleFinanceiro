@@ -30,8 +30,8 @@ describe("servidor do Lighthouse", () => {
     expect(abrir("/assets/antigo.js").status).toBe(404);
   });
 
-  it("não entra na conta quando a tela medida é o login", () => {
-    expect(abrir("/login-ficticio.js").corpo).toContain('location.pathname !== "/login"');
+  it("não entra na conta quando a tela medida é o login ou a página Conheça", () => {
+    expect(abrir("/login-ficticio.js").corpo).toContain('if (!["/login","/conheca"].includes(location.pathname))');
   });
 
   it("responde à API só com os dados fictícios", () => {

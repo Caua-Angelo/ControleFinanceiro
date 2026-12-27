@@ -144,6 +144,12 @@ export function LoginPage() {
               {"Registrar-se"}
             </button>
           </div>
+          <Link
+            to="/conheca"
+            className="botao-contorno block w-full rounded-lg border border-borda py-2 text-center font-semibold text-texto transition hover:bg-espuma"
+          >
+            Conheça o Octapod
+          </Link>
           <p className="text-center text-sm">
             <Link to="/privacidade" className="alvo-toque font-semibold text-tinta hover:underline">
               Política de privacidade

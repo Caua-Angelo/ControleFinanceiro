@@ -7,7 +7,8 @@ const telas = listarArquivos("src", (c) => c.endsWith(".tsx") && !c.endsWith(".t
 describe("animações em todas as telas", () => {
   it("todo título de tela, card ou janela usa o degradê", () => {
     // Na página de versão estes dois são rótulos de uma lista, não títulos.
-    const rotulos = ["{nome}", "Última mudança na main"];
+    // O da página Conheça fica direto sobre a aurora, onde o lilás do degradê teria pouco contraste com o roxo.
+    const rotulos = ["{nome}", "Última mudança na main", "Tudo do seu mês, num lugar só."];
     const semDegrade = telas.flatMap((c) =>
       [...lerArquivo(c).matchAll(/<h[12]\b[\s\S]*?<\/h[12]>/g)]
         .map(([titulo]) => titulo)
@@ -19,13 +20,13 @@ describe("animações em todas as telas", () => {
 
   it("as telas com menu têm as ondas, e as outras, a aurora", () => {
     const comFundoProprio = telas.filter((c) => /min-h-screen[^"]*bg-oceano/.test(lerArquivo(c)));
-    expect(comFundoProprio).toEqual(["src/Components/TelaCentral.tsx", "src/Components/layout.tsx"]);
-    expect(lerArquivo("src/Components/TelaCentral.tsx")).toContain("<FundoAurora />");
+    expect(comFundoProprio).toEqual(["src/Components/TelaCentral.tsx", "src/Components/layout.tsx", "src/Pages/ConhecaPage.tsx"]);
+    for (const c of ["src/Components/TelaCentral.tsx", "src/Pages/ConhecaPage.tsx"]) expect(lerArquivo(c), c).toContain("<FundoAurora />");
     expect(lerArquivo("src/Components/layout.tsx")).toContain("<FundoOndas />");
   });
 
   it("os cards de todas as telas entram com animação", () => {
-    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Components/SecoesEmAbas.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/AbaInvestimentos.tsx", "src/Components/CardDaAnalise.tsx", "src/Components/TelaCentral.tsx"];
+    const paginas = ["src/Pages/index.tsx", "src/Pages/Cartao.tsx", "src/Components/SecoesEmAbas.tsx", "src/Pages/ImpostoDeRenda.tsx", "src/Components/AnaliseGastos.tsx", "src/Components/AbaInvestimentos.tsx", "src/Components/CardDaAnalise.tsx", "src/Components/TelaCentral.tsx", "src/Pages/ConhecaPage.tsx"];
     for (const c of paginas) expect(lerArquivo(c), c).toContain("<Entrada");
   });
 

@@ -511,10 +511,11 @@ export default function RelatorioFinanceiro() {
                 <PrimeirosPassos
                   onDispensar={dispensarGuia}
                   passos={[
-                    { titulo: "Cadastre um cartão", descricao: "Para acompanhar a fatura e as compras parceladas.", feito: cartoes.length > 0, onAbrir: () => navigate("/cartao") },
-                    { titulo: "Importe um extrato", descricao: "Traga os lançamentos do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
-                    { titulo: "Lance a primeira transação", descricao: "Uma receita, uma despesa ou um investimento.", onAbrir: () => setCadastro({}) },
+                    { id: "cartao", titulo: "Cadastre um cartão", descricao: "Para acompanhar a fatura e as compras parceladas.", feito: cartoes.length > 0, onAbrir: () => navigate("/cartao") },
+                    { id: "extrato", titulo: "Importe um extrato", descricao: "Traga os lançamentos do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
+                    { id: "transacao", titulo: "Lance a primeira transação", descricao: "Uma receita, uma despesa ou um investimento.", onAbrir: () => setCadastro({}) },
                     {
+                      id: "limites",
                       titulo: "Defina limites de gasto",
                       descricao: "Um valor ou uma parte da receita, no total ou por categoria.",
                       feito: limites.limites.length > 0,

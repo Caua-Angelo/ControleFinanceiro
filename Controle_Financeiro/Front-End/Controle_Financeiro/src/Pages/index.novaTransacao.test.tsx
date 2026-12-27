@@ -238,15 +238,22 @@ describe("Primeiros passos", () => {
   it("aparece na conta vazia, no lugar do aviso, com o cartão marcado, e some no primeiro lançamento", async () => {
     semLancamentos();
     const user = await renderizar();
-    expect(within(passos()!).getAllByRole("button")).toHaveLength(4);
+    expect(within(passos()!).getAllByRole("button").map((botao) => botao.textContent)).toEqual([
+      expect.stringMatching(/^Cadastre um cartão/),
+      expect.stringMatching(/^Importe um extrato/),
+      expect.stringMatching(/^Lance a primeira transação/),
+      expect.stringMatching(/^Defina limites de gasto/),
+      "Importar extrato",
+    ]);
     expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
     expect(within(passos()!).getByRole("button", { name: /Cadastre um cartão/ })).toHaveTextContent("Feito");
 
-    await user.click(within(passos()!).getByRole("button", { name: /Importe um extrato/ }));
+    await user.click(within(passos()!).getByRole("button", { name: "Importar extrato" }));
     expect(screen.getByRole("dialog", { name: /Importar/ })).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
     await user.click(within(passos()!).getByRole("button", { name: /Lance a primeira transação/ }));
+    await user.click(within(passos()!).getByRole("button", { name: "Lançar transação" }));
     vi.mocked(criarTransacao).mockImplementation(async () => {
       vi.mocked(listarTransacoes).mockResolvedValue([transacoes[0]]);
       return undefined as never;

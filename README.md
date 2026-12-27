@@ -38,6 +38,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 **Conta e uso**
 
 - Confirmação de e-mail, recuperação e troca de senha, e login de 2 ou 30 dias.
+- Página aberta que mostra o que o site faz, em [octapod.com.br/conheca](https://octapod.com.br/conheca).
 - Primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
@@ -185,7 +186,7 @@ npm run lint
 npm run lighthouse
 ```
 
-O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede seis telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
+O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede sete telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
 
 ## 🤝 Como contribuir
 
