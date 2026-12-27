@@ -51,7 +51,7 @@ const botao = (pagina: Page, texto: string) => pagina.locator(`::-p-xpath(//butt
 
 const ultimaMarca = (posicao: number) => `document.querySelector("[role=slider]")?.ariaValueMax === "${posicao}"`;
 
-/** Os anos testados na projeção: o menor, o padrão e o maior. */
+/** Os anos testados na simulação: o menor, o padrão e o maior. */
 const ANOS = ["1", "5", "40"];
 
 /** Confere os gráficos no celular e no computador, em todos os períodos. Devolve os problemas encontrados. */
@@ -88,10 +88,10 @@ export async function conferirSobreposicoes(urls: { analise: string; investiment
       }
 
       await pagina.keyboard.press("Escape");
-      await botao(pagina, "Projeção").click();
+      await botao(pagina, "Simulação").click();
       for (const anos of ANOS) {
-        await pagina.locator("aria/Tempo").fill(anos);
-        await conferir(`Projeção, ${anos} anos`, ultimaMarca(Number(anos) * 12), "mes");
+        await pagina.locator("aria/Por quantos anos").fill(anos);
+        await conferir(`Simulação, ${anos} anos`, ultimaMarca(Number(anos) * 12), "mes");
       }
       await pagina.close();
     }
