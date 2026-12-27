@@ -18,4 +18,6 @@ export async function segurar(botao: HTMLElement, aconteceu: () => void) {
 }
 
 /** Os gráficos de barras (aba Cartões e gráfico expandido) são baixados à parte, então demoram um instante para aparecer. */
-export const esperarGraficos = () => waitFor(() => expect(screen.queryByText("Carregando...")).not.toBeInTheDocument());
+export const esperarGraficos = () =>
+  // O primeiro teste do arquivo ainda carrega a biblioteca, o que passa de 1 segundo num computador ocupado.
+  waitFor(() => expect(screen.queryByText("Carregando...")).not.toBeInTheDocument(), { timeout: 4000 });
