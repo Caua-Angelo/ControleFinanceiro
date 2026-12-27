@@ -24,6 +24,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
+import { lerValor } from "../Utils/lerValor";
 import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
@@ -346,9 +347,9 @@ export function GestaoTransacoes({
       return;
     }
 
-    const valorNumerico = Number(valorEdit.replace(",", "."));
+    const valorNumerico = lerValor(valorEdit);
 
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+    if (valorNumerico === null) {
       toast.error("Informe um valor válido.");
 
       return;

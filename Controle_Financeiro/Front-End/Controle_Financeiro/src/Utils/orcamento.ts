@@ -6,6 +6,7 @@ import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import type { TotaisDoMes } from "./historicoTotais";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { lerValor } from "./lerValor";
 
 export interface Despesa {
   /** Única entre transações e parcelas. */
@@ -161,17 +162,9 @@ export function linhasDoOrcamento(
     .sort((a, b) => uso(b) - uso(a) || a.descricao.localeCompare(b.descricao, "pt-BR"));
 }
 
-/** Lê "1.800,50", "1800,50", "1800.50" e "1.800"; `null` quando não é um valor maior que zero. */
-export function lerLimite(texto: string): number | null {
-  const limpo = texto.trim();
-  const comMilhar = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpo);
-  const numero = Number((comMilhar ? limpo.replaceAll(".", "") : limpo).replace(",", "."));
-  return limpo !== "" && Number.isFinite(numero) && numero > 0 ? numero : null;
-}
-
 /** Lê "10", "12,5" e "12,5%"; `null` quando não é uma % maior que zero e até 100. */
 export function lerPercentual(texto: string): number | null {
-  const lido = lerLimite(texto.replace(/%\s*$/, ""));
+  const lido = lerValor(texto.replace(/%\s*$/, ""));
   if (lido === null) return null;
   const numero = Math.round(lido * 100) / 100;
   return numero > 0 && numero <= 100 ? numero : null;

@@ -151,6 +151,11 @@ body {
     0 0 4px var(--color-abismo);
 }
 
+/* O Edge põe um botão próprio de mostrar a senha, que ficaria em dobro com o do site. */
+input::-ms-reveal {
+  display: none;
+}
+
 /* Área de toque de pelo menos 40x40px para botões e links pequenos (celular), sem mudar o desenho deles. */
 @utility alvo-toque {
   position: relative;

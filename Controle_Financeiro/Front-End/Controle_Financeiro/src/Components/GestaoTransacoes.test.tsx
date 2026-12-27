@@ -423,6 +423,25 @@ describe("GestaoTransacoes: fechar o modal de edição", () => {
   });
 });
 
+describe("GestaoTransacoes: valor na edição", () => {
+  it.each([
+    ["1.200", 1200],
+    ["1.200,50", 1200.5],
+    ["1200.50", 1200.5],
+  ])("lê %s como %d", async (digitado, valor) => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    const user = userEvent.setup();
+    renderizar({ tipo: 1 });
+    await user.click((await screen.findAllByRole("button", { name: "Editar" }))[0]);
+    const campo = within(screen.getByRole("dialog")).getByLabelText(/Valor/);
+    await user.clear(campo);
+    await user.type(campo, digitado);
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ valor })));
+  });
+});
+
 describe("GestaoTransacoes: categoria na edição da compra parcelada", () => {
   async function abrirCompra() {
     vi.mocked(consultarCategoria).mockResolvedValue([

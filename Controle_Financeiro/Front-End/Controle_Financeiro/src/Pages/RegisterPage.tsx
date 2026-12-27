@@ -1,6 +1,7 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import toast from "react-hot-toast";
@@ -62,6 +63,7 @@ export function RegisterPage() {
             <input
               id="nome"
               type="text"
+              autoComplete="name"
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
@@ -78,6 +80,7 @@ export function RegisterPage() {
             <input
               id="data-nascimento"
               type="date"
+              autoComplete="bday"
               placeholder="Data de Nascimento"
               value={dataNascimento}
               onChange={(e) => setDataNascimento(e.target.value)}
@@ -95,6 +98,7 @@ export function RegisterPage() {
             <input
               id="email"
               type="email"
+              autoComplete="username"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -108,9 +112,9 @@ export function RegisterPage() {
             <label htmlFor="senha" className="block text-sm text-texto mb-1">
               Senha
             </label>
-            <input
+            <CampoSenha
               id="senha"
-              type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}

@@ -1,11 +1,20 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { login } from "../Services/AuthService";
 import toast from "react-hot-toast";
 import axios from "axios";
+
+function motivoDaFalha(erro: unknown): string {
+  const status = axios.isAxiosError(erro) ? erro.response?.status : undefined;
+  if (status === 429) return "Muitas tentativas. Tente de novo em alguns minutos.";
+  // Sem resposta ou com erro interno, a senha pode estar certa.
+  if (status === undefined || status >= 500) return "O Octapod não respondeu. Tente de novo em alguns minutos.";
+  return "Credenciais inválidas";
+}
 
 export function LoginPage() {
   useTitulo("Entrar");
@@ -26,8 +35,7 @@ export function LoginPage() {
       await login(email, password, manterConectado);
       navigate("/transacao");
     } catch (error) {
-      const passouDoLimite = axios.isAxiosError(error) && error.response?.status === 429;
-      toast.error(passouDoLimite ? "Muitas tentativas. Tente de novo em alguns minutos." : "Credenciais inválidas");
+      toast.error(motivoDaFalha(error));
     } finally {
       setIsLoading(false);
     }
@@ -70,6 +78,7 @@ export function LoginPage() {
             <input
               id="email"
               type="email"
+              autoComplete="username"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -83,9 +92,9 @@ export function LoginPage() {
             <label htmlFor="senha" className="block text-sm text-texto mb-1">
               Senha
             </label>
-            <input
+            <CampoSenha
               id="senha"
-              type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

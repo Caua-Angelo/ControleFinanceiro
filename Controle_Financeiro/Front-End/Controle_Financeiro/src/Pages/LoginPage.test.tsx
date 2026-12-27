@@ -62,6 +62,7 @@ describe("LoginPage", () => {
   it.each([
     [429, "Muitas tentativas. Tente de novo em alguns minutos.", "Muitas tentativas. Tente de novo em alguns minutos."],
     [401, "Credenciais inválidas.", "Credenciais inválidas"],
+    [500, "Erro interno no servidor.", "O Octapod não respondeu. Tente de novo em alguns minutos."],
   ])("erro %i mostra o aviso certo", async (status, mensagem, aviso) => {
     const erro = vi.spyOn(toast, "error");
     vi.mocked(login).mockRejectedValueOnce(erroDaApi(status, mensagem));
@@ -76,6 +77,33 @@ describe("LoginPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => expect(erro).toHaveBeenLastCalledWith(aviso));
+  });
+
+  it("sem resposta da API, não fala em credenciais", async () => {
+    const erro = vi.spyOn(toast, "error");
+    vi.mocked(login).mockRejectedValueOnce(new AxiosError("Network Error", "ERR_NETWORK"));
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Email"), "ana@teste.com");
+    await userEvent.type(screen.getByLabelText("Senha"), "senha1234");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(erro).toHaveBeenLastCalledWith("O Octapod não respondeu. Tente de novo em alguns minutos."));
+  });
+
+  it("diz ao gerenciador de senhas quais são os campos", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("autocomplete", "current-password");
   });
 
   it.each([false, true])("manter conectado começa desmarcado e chega ao login como %s", async (marcar) => {

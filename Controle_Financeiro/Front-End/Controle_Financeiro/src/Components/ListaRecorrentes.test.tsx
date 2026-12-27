@@ -144,7 +144,7 @@ describe("ListaRecorrentes", () => {
     expect(modal.getByLabelText("Valor por mês")).toHaveValue("1800,00");
     expect(modal.queryByRole("option", { name: "Salário" })).not.toBeInTheDocument();
     await user.clear(modal.getByLabelText("Valor por mês"));
-    await user.type(modal.getByLabelText("Valor por mês"), "1950");
+    await user.type(modal.getByLabelText("Valor por mês"), "1.950");
     await user.selectOptions(modal.getByLabelText("Dia do mês"), "15");
     await user.selectOptions(modal.getByLabelText("Até (opcional)"), "");
     await user.selectOptions(modal.getByLabelText("Cartão de crédito"), "10");

@@ -9,7 +9,8 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
-import { lerLimite, lerPercentual, limiteEmReais, type ReceitaDosLimites } from "../Utils/orcamento";
+import { lerValor } from "../Utils/lerValor";
+import { lerPercentual, limiteEmReais, type ReceitaDosLimites } from "../Utils/orcamento";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -51,7 +52,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       const { texto, unidade } = campos[id] ?? VAZIO;
       if (!texto.trim()) continue;
       const emPercentual = unidade === "%";
-      const numero = emPercentual ? lerPercentual(texto) : lerLimite(texto);
+      const numero = emPercentual ? lerPercentual(texto) : lerValor(texto);
       if (numero === null) {
         toast.error(`Informe ${emPercentual ? "uma % de até 100" : "um valor válido"} para "${descricao}" ou deixe vazio.`);
         return;

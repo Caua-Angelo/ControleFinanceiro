@@ -9,7 +9,7 @@ import { horaDosDados } from "../Services/respostasRecentes";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { calcularMetas, opcoesDeOrdem, progressoDaMeta, separarMetas, type MetaCalculada, type SobraDoCard } from "../Utils/metas";
-import { lerLimite } from "../Utils/orcamento";
+import { lerValor } from "../Utils/lerValor";
 import { contaAberta } from "../Utils/token";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
@@ -238,7 +238,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   }
 
   async function salvar() {
-    const valorNumerico = lerLimite(valor);
+    const valorNumerico = lerValor(valor);
     if (!nome.trim()) {
       toast.error("Informe o nome da meta.");
       return;
@@ -248,7 +248,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
       return;
     }
     const semGuardado = /^[0.,\s]*$/.test(guardado);
-    const guardadoNumerico = semGuardado ? 0 : lerLimite(guardado);
+    const guardadoNumerico = semGuardado ? 0 : lerValor(guardado);
     if (guardadoNumerico === null) {
       toast.error("Informe um valor já guardado válido.");
       return;
