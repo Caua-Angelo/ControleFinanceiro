@@ -31,7 +31,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Limites de gasto em reais ou em % da receita, no total e por categoria.
 - Metas de economia que avançam com a sobra de cada mês.
 - Aba Análise, com médias, hábitos de gasto, e o que mudou no último mês.
-- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação do patrimônio ou dos proventos em que você escolhe o valor inicial, o aporte, o tempo, a variação e o reinvestimento.
+- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação do patrimônio ou dos proventos em que você escolhe o valor inicial, o aporte, o tempo, a variação, os dividendos por ano e o reinvestimento.
 - Resumo anual para ajudar na declaração do imposto de renda.
 - Baixar as transações em Excel ou PDF.
 
