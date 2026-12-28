@@ -17,4 +17,4 @@
 ## 3. Conferência
 
 - [x] 3.1 Rodar os testes da API e do site, lint, build e Lighthouse. Como complemento, passar o WAVE no Perfil e na página nova, nos modos claro e escuro.
-- [ ] 3.2 Confirmar que o Cauã rodou o script antes do merge.
+- [x] 3.2 Confirmar que o Cauã rodou o script antes do merge.

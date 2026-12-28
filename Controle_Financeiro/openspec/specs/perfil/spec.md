@@ -137,3 +137,10 @@ A tela "Perfil" SHALL listar as seções Dados pessoais, Cartões, E-mail, Senha
 #### Scenario: Teclado
 - **WHEN** o foco está na lista e a pessoa usa as setas, Home ou End
 - **THEN** a seção e o foco vão para o item correspondente
+
+### Requirement: Ligar e desligar o lembrete
+A seção "Cartões" do Perfil SHALL ter a opção "Avisar por e-mail 3 dias antes de pagar a fatura", salva na conta assim que é mudada.
+
+#### Scenario: Desligar
+- **WHEN** a pessoa desliga a opção
+- **THEN** nenhum lembrete novo é enviado, e a escolha vale em qualquer aparelho
