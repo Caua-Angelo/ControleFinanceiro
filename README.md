@@ -15,7 +15,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Dia a dia**
 
-- Visão geral do mês, com totais, calendário de transações, evolução, gastos por categoria e limites.
+- Visão geral do mês, com totais, calendário de transações, evolução e gastos por categoria com os limites.
 - Cadastro de receitas, despesas e investimentos em 33 categorias prontas.
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
