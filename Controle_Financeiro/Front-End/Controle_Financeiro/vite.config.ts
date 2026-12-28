@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { adiantarFonte } from "./ferramentas/adiantarFonte.ts";
 import { adiantarResumo } from "./ferramentas/adiantarResumo.ts";
 import { conectarNaApi } from "./ferramentas/conectarNaApi.ts";
+import { dividirCodigo } from "./ferramentas/dividirCodigo.ts";
 import { polvoNaPagina } from "./ferramentas/polvoNaPagina.ts";
 import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo.ts";
 import { temaNaPagina } from "./ferramentas/temaNaPagina.ts";
@@ -22,6 +23,7 @@ export default defineConfig({
     conectarNaApi(),
     metaPoliticaDeConteudo(),
   ],
+  build: { rolldownOptions: { output: { codeSplitting: dividirCodigo } } },
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",

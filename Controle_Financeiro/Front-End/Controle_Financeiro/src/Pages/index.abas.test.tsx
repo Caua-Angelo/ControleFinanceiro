@@ -389,7 +389,7 @@ describe("Resumo com abas", () => {
     vi.mocked(definirOrcamentos).mockImplementationOnce(async (novos) => novos);
     const user = await renderizar();
     await user.click(await screen.findByRole("button", { name: "Definir limites" }));
-    const janela = within(screen.getByRole("dialog", { name: "Limites de gasto" }));
+    const janela = within(await screen.findByRole("dialog", { name: "Limites de gasto" }));
     await user.type(janela.getByLabelText("Total de gastos"), "50");
     await user.type(janela.getByLabelText("Categoria"), "10");
     expect(janela.getByText(/R\$\s620,00 pela receita de dez/)).toBeInTheDocument();
@@ -481,7 +481,7 @@ describe("Resumo com abas", () => {
     await escolherTipo(user, "Receitas");
 
     await user.click(screen.getByRole("button", { name: "Baixar Excel ou PDF" }));
-    expect(screen.getByLabelText("Qual mês")).toHaveValue("2026-12");
+    expect(await screen.findByLabelText("Qual mês")).toHaveValue("2026-12");
     await user.click(screen.getByRole("button", { name: "Baixar" }));
 
     await vi.waitFor(() => expect(baixarArquivo).toHaveBeenCalled());
@@ -790,7 +790,7 @@ describe("Aba Transações com os dados da página", () => {
     vi.mocked(criarTransacao).mockResolvedValue(undefined as never);
     const user = await renderizar("/?aba=transacoes");
     await user.click(screen.getByRole("button", { name: "+ Nova transação" }));
-    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+    const modal = await screen.findByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Farmácia");
     await user.type(within(modal).getByLabelText("Valor"), "40");
     await user.clear(within(modal).getByLabelText(/Data/));

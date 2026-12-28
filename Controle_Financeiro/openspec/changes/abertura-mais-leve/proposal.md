@@ -14,6 +14,16 @@ Medidas de um rascunho, com o mesmo limite, dados fictícios e os dados da últi
 | Primeira visita depois de uma publicação | 3,2 s | 2,1 s |
 | Visita comum, com cache | 1,2 s | 1,2 s |
 
+O código final baixa 226 KB em 7 arquivos, contra 269 KB em 13. Medido no fim, com pelo menos duas medidas por situação e o laboratório mais lento que no dia do rascunho:
+
+| Situação | Antes | Depois |
+| --- | --- | --- |
+| Sem cache | 3,7 s | 3,4 s |
+| Primeira visita depois de uma publicação | 3,7 s | 2,7 s |
+| Visita comum, com cache | 1,6 s | 1,6 s |
+
+Depois de uma publicação o ganho é um pouco menor que no rascunho, porque o código foi juntado em poucos arquivos, para não atrasar em servidores antigos.
+
 ## What Changes
 
 - As janelas (nova transação, editar, importar, exportar e limites) e as abas Transações, Análise e Investimentos saem do código da abertura. Elas são baixadas logo depois que a tela aparece, como já acontece com os gráficos.
