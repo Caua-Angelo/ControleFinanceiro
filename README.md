@@ -19,6 +19,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Cadastro de receitas, despesas e investimentos em 33 categorias prontas.
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
+- "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
+- Valores em reais que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
 
 **Cartões**
@@ -39,7 +41,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 - Confirmação de e-mail, recuperação e troca de senha, e login de 2 ou 30 dias.
 - Página aberta que mostra o que o site faz, em [octapod.com.br/conheca](https://octapod.com.br/conheca).
-- Primeiros passos para quem acabou de criar a conta.
+- Visão geral logo depois de entrar, com os primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 

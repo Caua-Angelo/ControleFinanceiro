@@ -428,7 +428,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Freela");
-    await user.type(within(modal).getByLabelText("Valor"), "1500");
+    await user.type(within(modal).getByLabelText("Valor"), "150000");
     await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "receita");
@@ -448,7 +448,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Geladeira");
-    await user.type(within(modal).getByLabelText("Valor"), "3200");
+    await user.type(within(modal).getByLabelText("Valor"), "320000");
     await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
@@ -476,6 +476,28 @@ describe("GestaoTransacoes: cadastro em modal", () => {
   });
 });
 
+describe("GestaoTransacoes: duplicar", () => {
+  it("abre o cadastro preenchido com a transação, sem gravar nada", async () => {
+    const user = userEvent.setup();
+    renderizar({ mes: "2026-11" });
+
+    await user.click((await screen.findAllByRole("button", { name: 'Duplicar "Salário de novembro"' }))[0]);
+    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+
+    expect(within(modal).getByLabelText("Descrição")).toHaveValue("Salário de novembro");
+    expect(within(modal).getByLabelText("Valor")).toHaveValue("R$ 100,00");
+    expect(within(modal).getByLabelText("Tipo")).toHaveValue("receita");
+    expect(within(modal).getByLabelText(/Data/)).toHaveValue(dayjs().format("YYYY-MM-DD"));
+    expect(criarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("não aparece nas compras parceladas", async () => {
+    renderizar({ lista: "parceladas" });
+    await screen.findByRole("button", { name: "Editar compra" });
+    expect(screen.queryByRole("button", { name: /^Duplicar/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("GestaoTransacoes: fechar o modal de edição", () => {
   async function abrirEdicao(lista: TipoLancamento, botao: string) {
     const user = userEvent.setup();
@@ -498,7 +520,11 @@ describe("GestaoTransacoes: fechar o modal de edição", () => {
     await user.click(screen.getAllByRole("button", { name: botao })[0]);
     await user.type(screen.getByLabelText("Descrição"), " alterada");
     await user.click(screen.getByRole("button", { name: "Fechar edição" }));
+    // Com a descrição mudada, pergunta antes de descartar.
+    await user.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.queryByRole("dialog", { name: nome })).not.toBeInTheDocument();
+    // O foco volta para o botão que abriu a janela.
+    expect(screen.getAllByRole("button", { name: botao })[0]).toHaveFocus();
 
     expect(alterarTransacao).not.toHaveBeenCalled();
     expect(atualizarCompraParcelada).not.toHaveBeenCalled();
@@ -533,10 +559,9 @@ describe("GestaoTransacoes: fechar o modal de edição", () => {
 
 describe("GestaoTransacoes: valor na edição", () => {
   it.each([
-    ["1.200", 1200],
-    ["1.200,50", 1200.5],
-    ["1200.50", 1200.5],
-  ])("lê %s como %d", async (digitado, valor) => {
+    ["120000", 1200],
+    ["120050", 1200.5],
+  ])("digitar %s grava %d", async (digitado, valor) => {
     vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
     const user = userEvent.setup();
     renderizar({ tipo: 1 });
@@ -596,7 +621,8 @@ describe("GestaoTransacoes: categoria na edição da compra parcelada", () => {
     await user.selectOptions(categoria, "");
     await user.click(within(modal).getByRole("button", { name: "Salvar" }));
 
-    expect(erro).toHaveBeenCalledWith("Selecione uma categoria para a compra parcelada.");
+    expect(categoria).toHaveAccessibleDescription("Escolha a categoria.");
+    expect(erro).not.toHaveBeenCalled();
     expect(atualizarCompraParcelada).not.toHaveBeenCalled();
   });
 });
@@ -621,12 +647,12 @@ describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
 
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
-    await user.type(within(modal).getByLabelText("Valor"), "3200");
+    await user.type(within(modal).getByLabelText("Valor"), "320000");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
     await user.click(within(modal).getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(within(modal).getByLabelText(/Parcelas/), "8");
 
-    expect(within(modal).getByLabelText("Valor total")).toHaveValue("3200");
+    expect(within(modal).getByLabelText("Valor total")).toHaveValue("R$ 3.200,00");
     const texto = (modal.textContent ?? "").replace(/\s/g, " ");
     expect(texto).toMatch(/R\$ 3\.200,00/);
     expect(texto).toMatch(/R\$ 400,00/);

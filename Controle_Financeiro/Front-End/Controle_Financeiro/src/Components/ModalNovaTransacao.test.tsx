@@ -112,29 +112,44 @@ describe("ModalNovaTransacao", () => {
     expect(screen.getByLabelText("Valor")).toHaveValue("");
   });
 
-  it.each([
-    ["1.200", 1200],
-    ["1.200,50", 1200.5],
-    ["1200.50", 1200.5],
-  ])("lê o valor %s como %d", async (digitado, valor) => {
+  it("digitar 120000 mostra R$ 1.200,00 e grava 1200", async () => {
     const user = await abrir();
     await preencherReceita(user);
     await user.clear(screen.getByLabelText("Valor"));
-    await user.type(screen.getByLabelText("Valor"), digitado);
+    await user.type(screen.getByLabelText("Valor"), "120000");
+    expect(screen.getByLabelText("Valor")).toHaveValue("R$ 1.200,00");
+    await user.click(screen.getByRole("button", { name: "Salvar transação" }));
+
+    await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ valor: 1200 })));
+  });
+
+  it.each([
+    ["1.200,50", 1200.5],
+    ["1200,50", 1200.5],
+    ["1200.50", 1200.5],
+  ])("lê o valor colado %s como %d", async (colado, valor) => {
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.clear(screen.getByLabelText("Valor"));
+    await user.click(screen.getByLabelText("Valor"));
+    await user.paste(colado);
+    expect(screen.getByLabelText("Valor")).toHaveValue("R$ 1.200,50");
     await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ valor })));
   });
 
-  it("recusa um texto que não é valor", async () => {
-    const erro = vi.spyOn(toast, "error");
+  it("ignora letras e, vazio, marca o campo e não salva", async () => {
     const user = await abrir();
     await preencherReceita(user);
     await user.clear(screen.getByLabelText("Valor"));
-    await user.type(screen.getByLabelText("Valor"), "12.00.0");
+    await user.type(screen.getByLabelText("Valor"), "abc");
+    expect(screen.getByLabelText("Valor")).toHaveValue("");
     await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
-    expect(erro).toHaveBeenLastCalledWith("Escreva o valor assim: 1.200,00");
+    expect(screen.getByLabelText("Valor")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Valor")).toHaveAccessibleDescription("Escreva o valor.");
+    expect(screen.getByLabelText("Valor")).toHaveFocus();
     expect(criarTransacao).not.toHaveBeenCalled();
   });
 
@@ -142,7 +157,7 @@ describe("ModalNovaTransacao", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor"), "3.200");
+    await user.type(dentro.getByLabelText("Valor"), "320000");
     await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
@@ -218,7 +233,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
 
     await user.click(screen.getByRole("switch", { name: "Repetir todo mês" }));
     expect(screen.getByText("Entra sozinha todo dia 20. As 2 que já passaram, de 20/11/2026 a 20/12/2026, entram agora.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Valor por mês")).toHaveValue("1500,50");
+    expect(screen.getByLabelText("Valor por mês")).toHaveValue("R$ 1.500,50");
     await user.selectOptions(screen.getByLabelText("Repetir até (opcional)"), "dezembro de 2027");
     await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
@@ -262,7 +277,7 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
     const user = await abrir();
     const dentro = within(modal()!);
     await user.type(dentro.getByLabelText("Descrição"), "Geladeira");
-    await user.type(dentro.getByLabelText("Valor"), "3.200");
+    await user.type(dentro.getByLabelText("Valor"), "320000");
     await user.clear(dentro.getByLabelText(/Data/));
     await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
     await user.click(dentro.getByRole("switch", { name: "Repetir todo mês" }));
@@ -336,18 +351,28 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
     expect(criarTransacao).toHaveBeenCalledTimes(1);
   });
 
-  it("Enter com um campo faltando avisa e não salva", async () => {
+  it("Enter com campos faltando marca cada um, leva o foco ao primeiro e não salva", async () => {
     const erro = vi.spyOn(toast, "error");
     const user = await abrir();
     await user.type(screen.getByLabelText("Descrição"), "Freela{Enter}");
-    expect(erro).toHaveBeenCalledWith("Falta preencher: valor e tipo.");
+
+    expect(screen.getByLabelText("Valor")).toHaveAccessibleDescription("Escreva o valor.");
+    expect(screen.getByLabelText("Tipo")).toHaveAccessibleDescription("Escolha o tipo.");
+    expect(screen.getByLabelText("Descrição")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Valor")).toHaveFocus();
+    expect(erro).not.toHaveBeenCalled();
     expect(criarTransacao).not.toHaveBeenCalled();
+
+    // Corrigir um campo tira só a marca dele.
+    await user.type(screen.getByLabelText("Valor"), "1000");
+    expect(screen.getByLabelText("Valor")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Tipo")).toHaveAttribute("aria-invalid", "true");
   });
 
   it("aceita uma compra em 48 parcelas, e oferece até 60", async () => {
     const user = await abrir();
     await user.type(screen.getByLabelText("Descrição"), "Moto");
-    await user.type(screen.getByLabelText("Valor"), "4800");
+    await user.type(screen.getByLabelText("Valor"), "480000");
     await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
     await user.click(screen.getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(screen.getByLabelText(/Cartão/, { selector: "select" }), "10");
@@ -357,5 +382,86 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
     await user.click(screen.getByRole("button", { name: "Salvar compra parcelada" }));
 
     expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ quantidadeParcelas: 48 }));
+  });
+});
+
+describe("ModalNovaTransacao: salvar e adicionar outra", () => {
+  it("grava e continua aberta com o mesmo tipo, data, pagamento e cartão, e o foco na descrição", async () => {
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.type(dentro.getByLabelText("Descrição"), "Padaria");
+    await user.type(dentro.getByLabelText("Valor"), "1250");
+    await user.clear(dentro.getByLabelText(/Data/));
+    await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await dentro.findByRole("option", { name: "Nubank" });
+    await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    await user.click(dentro.getByRole("button", { name: "Salvar e adicionar outra" }));
+
+    await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Padaria", valor: 12.5, cartaoId: 10 })));
+    expect(onCriou).toHaveBeenCalledTimes(1);
+    expect(modal()).toBeInTheDocument();
+    await vi.waitFor(() => expect(dentro.getByLabelText("Descrição")).toHaveFocus());
+    expect(dentro.getByLabelText("Descrição")).toHaveValue("");
+    expect(dentro.getByLabelText("Valor")).toHaveValue("");
+    expect(dentro.getByLabelText("Categoria")).toHaveValue("");
+    expect(dentro.getByLabelText("Tipo")).toHaveValue("despesa");
+    expect(dentro.getByLabelText(/Data/)).toHaveValue("2026-11-20");
+    expect(dentro.getByRole("button", { name: "Cartão de crédito" })).toHaveClass("border-tinta");
+    expect(dentro.getByLabelText("Cartão de crédito", { selector: "select" })).toHaveValue("10");
+  });
+
+  it("se a API recusa, continua com tudo que foi digitado", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(criarTransacao).mockRejectedValueOnce(erroDaApi(400, "Recusada."));
+    const user = await abrir();
+    await preencherReceita(user);
+    await user.click(screen.getByRole("button", { name: "Salvar e adicionar outra" }));
+
+    await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalled());
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Freela");
+    expect(screen.getByLabelText("Valor")).toHaveValue("R$ 1.500,50");
+  });
+});
+
+describe("ModalNovaTransacao: duplicar", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("abre preenchida com a transação, na data de hoje e sem repetir", async () => {
+    const user = userEvent.setup();
+    function Duplicar() {
+      const [aberto, setAberto] = useState(false);
+      return (
+        <>
+          <button onClick={() => setAberto(true)}>Duplicar</button>
+          <ModalNovaTransacao
+            aberto={aberto}
+            modelo={{ descricao: "Mercado", valor: 230.4, tipo: 2, categoriaId: 2, cartaoId: 10 }}
+            onFechar={() => setAberto(false)}
+            onCriou={onCriou}
+          />
+        </>
+      );
+    }
+    render(<Duplicar />);
+    await user.click(screen.getByRole("button", { name: "Duplicar" }));
+    const dentro = within(modal()!);
+    await dentro.findByRole("option", { name: "Nubank" });
+
+    expect(dentro.getByLabelText("Descrição")).toHaveValue("Mercado");
+    expect(dentro.getByLabelText("Valor")).toHaveValue("R$ 230,40");
+    expect(dentro.getByLabelText("Tipo")).toHaveValue("despesa");
+    expect(dentro.getByLabelText("Categoria")).toHaveValue("2");
+    expect(dentro.getByLabelText("Cartão de crédito", { selector: "select" })).toHaveValue("10");
+    expect(dentro.getByLabelText(/Data/)).toHaveValue("2026-12-28");
+    expect(dentro.getByRole("switch", { name: "Repetir todo mês" })).not.toBeChecked();
+    expect(criarTransacao).not.toHaveBeenCalled();
   });
 });

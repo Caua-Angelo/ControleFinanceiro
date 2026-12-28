@@ -15,7 +15,7 @@ interface ModalExcluirProps {
 
 /** Confirmação antes de excluir cartão, compra parcelada, meta ou recorrência. Abre com o foco em "Cancelar". */
 export function ModalExcluir({ titulo, children, onFechar, onConfirmar }: ModalExcluirProps) {
-  const dialogo = useDialogo({ onFechar });
+  const { dialogo } = useDialogo({ onFechar });
   const cancelar = useRef<HTMLButtonElement>(null);
 
   // Vem depois do useDialogo, que põe o foco na janela.

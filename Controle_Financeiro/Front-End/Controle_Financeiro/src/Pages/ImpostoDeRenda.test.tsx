@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +29,7 @@ const card = (name: string) => screen.getByRole("region", { name });
 const total = (name: string) => within(card(name)).getByTestId("total").textContent?.replace(/\s/g, " ");
 
 async function abrir() {
-  const tela = render(<ImpostoDeRenda />);
+  const tela = render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
   await screen.findByRole("region", { name: "Proventos" });
   return tela;
 }
@@ -172,18 +173,18 @@ describe("ImpostoDeRenda", () => {
   it("se uma consulta falha, não mostra totais nem oferece baixar", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     vi.mocked(consultarCartoes).mockRejectedValue(new Error("fora do ar"));
-    render(<ImpostoDeRenda />);
+    render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível carregar/);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar"]);
   });
 
   it("sem transações, explica e não oferece baixar", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([]);
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
-    render(<ImpostoDeRenda />);
+    render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Ainda não há transações para resumir.")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar"]);
   });
 });

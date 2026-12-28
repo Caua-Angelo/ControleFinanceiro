@@ -45,7 +45,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
   const [linhas, setLinhas] = useState<LinhaExtrato[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"lendo" | "importando" | null>(null);
-  const dialogo = useDialogo({ onFechar, ocupado: ocupado !== null });
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, alterado: linhas.length > 0, ocupado: ocupado !== null });
 
   async function escolherArquivo(escolhido: File) {
     setErro(null);
@@ -156,7 +156,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
         <button
           type="button"
           aria-label="Fechar"
-          onClick={onFechar}
+          onClick={fechar}
           disabled={ocupado !== null}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -256,7 +256,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
-                onClick={onFechar}
+                onClick={fechar}
                 disabled={ocupado !== null}
                 className="botao-contorno rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-texto transition hover:bg-espuma disabled:opacity-50"
               >
@@ -278,6 +278,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
           </div>
         )}
       </div>
+      {confirmacao}
     </div>,
     document.body,
   );

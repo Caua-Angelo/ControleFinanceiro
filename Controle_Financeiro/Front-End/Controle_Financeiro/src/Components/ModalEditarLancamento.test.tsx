@@ -56,10 +56,10 @@ describe("ModalEditarLancamento", () => {
     vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
     abrir(MERCADO);
     const valor = screen.getByLabelText("Valor");
-    expect(valor).toHaveValue("1234,50");
+    expect(valor).toHaveValue("R$ 1.234,50");
 
     await userEvent.clear(valor);
-    await userEvent.type(valor, "80{Enter}");
+    await userEvent.type(valor, "8000{Enter}");
 
     await vi.waitFor(() => expect(onFechar).toHaveBeenCalledTimes(1));
     expect(alterarTransacao).toHaveBeenCalledWith(7, { descricao: "Supermercado", valor: 80, tipo: 2, categoriaId: 2, data: "2026-11-09", cartaoId: null });
@@ -74,13 +74,58 @@ describe("ModalEditarLancamento", () => {
     expect(atualizarCompraParcelada).toHaveBeenCalledWith(3, expect.objectContaining({ descricao: "Notebook novo", quantidadeParcelas: 2, cartaoId: 10 }));
   });
 
-  it("Enter com a categoria faltando avisa e não salva", async () => {
+  it("Enter com a categoria faltando marca o campo, leva o foco a ele e não salva", async () => {
     const erro = vi.spyOn(toast, "error");
     abrir(MERCADO);
     await userEvent.selectOptions(screen.getByLabelText("Categoria"), "");
     await userEvent.type(screen.getByLabelText("Valor"), "{Enter}");
-    expect(erro).toHaveBeenCalledWith("Falta preencher: categoria.");
+    expect(screen.getByLabelText("Categoria")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Categoria")).toHaveAccessibleDescription("Escolha a categoria.");
+    expect(screen.getByLabelText("Categoria")).toHaveFocus();
+    expect(erro).not.toHaveBeenCalled();
     expect(alterarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("sem nada mudado, Esc e clique fora fecham sem perguntar", async () => {
+    const { unmount } = abrir(MERCADO);
+    await userEvent.keyboard("{Escape}");
+    expect(onFechar).toHaveBeenCalledTimes(1);
+    unmount();
+
+    abrir(MERCADO);
+    await userEvent.pointer({ keys: "[MouseLeft]", target: screen.getByRole("dialog", { name: "Editar transação" }) });
+    expect(onFechar).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("com a descrição mudada, pergunta antes de descartar", async () => {
+    abrir(MERCADO);
+    await userEvent.type(screen.getByLabelText("Descrição"), " do mês");
+    await userEvent.keyboard("{Escape}");
+
+    const pergunta = screen.getByRole("alertdialog", { name: "Descartar o que você digitou?" });
+    expect(screen.getByRole("button", { name: "Continuar editando" })).toHaveFocus();
+    expect(onFechar).not.toHaveBeenCalled();
+
+    // O Esc na pergunta só fecha a pergunta.
+    await userEvent.keyboard("{Escape}");
+    expect(pergunta).not.toBeInTheDocument();
+    expect(onFechar).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Supermercado do mês");
+
+    await userEvent.click(screen.getByRole("button", { name: "Fechar edição" }));
+    await userEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(onFechar).toHaveBeenCalledTimes(1);
+    expect(alterarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("o Tab não sai da janela", async () => {
+    abrir(MERCADO);
+    screen.getByRole("button", { name: "Cancelar" }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Fechar edição" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
   });
 
   it("se a API falhar, continua aberta com o que foi digitado", async () => {

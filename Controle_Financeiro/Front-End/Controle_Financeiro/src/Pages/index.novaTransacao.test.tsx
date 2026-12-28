@@ -124,7 +124,7 @@ describe("Nova transação pela Visão geral", () => {
       ]);
       return undefined as never;
     });
-    const modal = await preencherDespesa(user, "Farmácia", "100");
+    const modal = await preencherDespesa(user, "Farmácia", "10000");
     await user.click(modal.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
     await user.click(modal.getByRole("button", { name: "Salvar transação" }));
 
@@ -144,7 +144,7 @@ describe("Nova transação pela Visão geral", () => {
       ]);
       return undefined as never;
     });
-    const modal = await preencherDespesa(user, "Geladeira", "800");
+    const modal = await preencherDespesa(user, "Geladeira", "80000");
     await user.click(modal.getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(modal.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
     await user.selectOptions(modal.getByLabelText("Parcelas"), "2");
@@ -222,7 +222,7 @@ describe("Criar e editar pelo dia do calendário", () => {
     await user.click(screen.getByRole("button", { name: /^Editar\s*Mercado/ }));
     const valor = within(await screen.findByRole("dialog", { name: "Editar transação" })).getByLabelText("Valor");
     await user.clear(valor);
-    await user.type(valor, "900{Enter}");
+    await user.type(valor, "90000{Enter}");
 
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(alterarTransacao).toHaveBeenCalledWith(2, expect.objectContaining({ valor: 900, data: "2026-12-09" }));

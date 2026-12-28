@@ -1,6 +1,6 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { Brilho } from "../Components/Brilho";
-import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
@@ -10,6 +10,9 @@ import { IconeFatura } from "../Components/IconesSecao";
 import { IconeCartao } from "../Components/IconeCartao";
 import { ModalExcluir } from "../Components/ModalExcluir";
 import { Pagina } from "../Components/Pagina";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
+import { useDialogo } from "../Utils/useDialogo";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
 import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
@@ -32,6 +35,10 @@ export default function Cartao() {
   const [cartaoExcluindo, setCartaoExcluindo] = useState<CartaoResponse | null>(null);
 
   const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
+  const [iniciais, setIniciais] = useState(FORMULARIO_VAZIO);
+  const erros = useErrosDosCampos();
+  const formulario = { nome, imagem, diaFechamento, diaVencimento };
+  const alterado = (Object.keys(formulario) as (keyof typeof formulario)[]).some((campo) => formulario[campo] !== iniciais[campo]);
   const [paginaAtual, setPaginaAtual] = useState(1);
 
   async function carregarCartoes() {
@@ -65,6 +72,8 @@ export default function Cartao() {
 
   function abrirCadastro() {
     limparFormulario();
+    setIniciais(FORMULARIO_VAZIO);
+    erros.conferir([]);
     setModalFormularioAberto(true);
   }
 
@@ -74,6 +83,8 @@ export default function Cartao() {
     setImagem(cartao.imagem);
     setDiaFechamento(String(cartao.diaFechamento));
     setDiaVencimento(String(cartao.diaVencimento));
+    setIniciais({ nome: cartao.nome, imagem: cartao.imagem, diaFechamento: String(cartao.diaFechamento), diaVencimento: String(cartao.diaVencimento) });
+    erros.conferir([]);
     setModalFormularioAberto(true);
   }
 
@@ -88,25 +99,14 @@ export default function Cartao() {
     const fechamento = Number(diaFechamento);
     const vencimento = Number(diaVencimento);
 
-    if (!nome.trim()) {
-      toast.error("Informe o nome do cartão.");
-      return;
-    }
-
-    if (!imagem) {
-      toast.error("Selecione a imagem do cartão.");
-      return;
-    }
-
-    if (!Number.isInteger(fechamento) || fechamento < 1 || fechamento > 31) {
-      toast.error("O dia de fechamento deve estar entre 1 e 31.");
-      return;
-    }
-
-    if (!Number.isInteger(vencimento) || vencimento < 1 || vencimento > 31) {
-      toast.error("O dia de vencimento deve estar entre 1 e 31.");
-      return;
-    }
+    const diaInvalido = (texto: string, dia: number) => texto.trim() === "" || !Number.isInteger(dia) || dia < 1 || dia > 31;
+    const comErro = erros.conferir([
+      ["cartao-nome", !nome.trim() && "Escreva o nome do cartão."],
+      ["cartao-imagem", !imagem && "Escolha a imagem do cartão."],
+      ["cartao-fechamento", diaInvalido(diaFechamento, fechamento) && "Escreva um dia de 1 a 31."],
+      ["cartao-vencimento", diaInvalido(diaVencimento, vencimento) && "Escreva um dia de 1 a 31."],
+    ]);
+    if (comErro) return;
 
     const dados: CartaoRequest = {
       nome: nome.trim(),
@@ -172,6 +172,7 @@ export default function Cartao() {
     <Fragment>
       <Pagina>
       <h1 className="sr-only text-white">Gerenciar cartões</h1>
+        <BotaoVoltar seNaoHouver="/?aba=cartoes" />
         <Entrada>
           <CardSecao
             titulo="Cartões"
@@ -279,36 +280,24 @@ export default function Cartao() {
       </Pagina>
 
       {modalFormularioAberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-auto w-full max-w-lg rounded-xl bg-superficie p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between gap-4">
-              <h2 className="titulo-degrade text-2xl font-semibold">{cartaoEditando ? "Editar cartão" : "Novo cartão"}</h2>
-
-              <button
-                type="button"
-                onClick={fecharFormulario}
-                aria-label="Fechar formulário"
-                className="rounded-lg px-3 py-1 text-2xl text-texto-suave hover:bg-espuma"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={salvarCartao} className="space-y-4">
+        <JanelaDoCartao titulo={cartaoEditando ? "Editar cartão" : "Novo cartão"} alterado={alterado} ocupado={salvando} onFechar={fecharFormulario}>
+          {(fechar) => (
+            <form noValidate onSubmit={salvarCartao} onChange={erros.aoMudar} className="space-y-4">
               <div>
                 <label htmlFor="cartao-nome" className="mb-1 block text-sm font-medium text-texto-suave">
                   Nome do cartão
                 </label>
                 <input
                   id="cartao-nome"
+                  {...erros.marcar("cartao-nome")}
                   type="text"
                   value={nome}
                   onChange={(event) => setNome(event.target.value)}
                   maxLength={100}
-                  required
                   placeholder="Ex.: Nubank"
-                  className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
+                  className={CLASSE_CAMPO_DO_CARTAO}
                 />
+                {erros.mensagem("cartao-nome")}
               </div>
 
               <div>
@@ -317,6 +306,7 @@ export default function Cartao() {
                 </label>
                 <select
                   id="cartao-imagem"
+                  {...erros.marcar("cartao-imagem")}
                   value={imagem}
                   onChange={(event) => {
                     setImagem(event.target.value);
@@ -329,8 +319,7 @@ export default function Cartao() {
                       setNome(cartaoSelecionado.nome);
                     }
                   }}
-                  required
-                  className="w-full rounded-lg border border-borda bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
+                  className={CLASSE_CAMPO_DO_CARTAO}
                 >
                   <option value="">Selecione uma imagem</option>
                   {CARTOES_DISPONIVEIS.map((cartao) => (
@@ -339,6 +328,7 @@ export default function Cartao() {
                     </option>
                   ))}
                 </select>
+                {erros.mensagem("cartao-imagem")}
 
                 {imagem && (
                   <div className="mt-3 flex h-28 items-center justify-center rounded-lg bg-espuma p-3">
@@ -366,11 +356,12 @@ export default function Cartao() {
                     max={31}
                     value={diaFechamento}
                     onChange={(event) => setDiaFechamento(event.target.value)}
-                    required
                     placeholder="Ex.: 20"
                     aria-describedby="ajuda-fechamento"
-                    className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
+                    {...erros.marcar("cartao-fechamento", "ajuda-fechamento")}
+                    className={CLASSE_CAMPO_DO_CARTAO}
                   />
+                  {erros.mensagem("cartao-fechamento")}
                   <p id="ajuda-fechamento" className="mt-1 text-xs text-texto-suave">
                     O dia em que a fatura fecha. Está na fatura ou no app do banco.
                   </p>
@@ -387,11 +378,12 @@ export default function Cartao() {
                     max={31}
                     value={diaVencimento}
                     onChange={(event) => setDiaVencimento(event.target.value)}
-                    required
                     placeholder="Ex.: 27"
                     aria-describedby="ajuda-vencimento"
-                    className="w-full rounded-lg border border-borda px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30"
+                    {...erros.marcar("cartao-vencimento", "ajuda-vencimento")}
+                    className={CLASSE_CAMPO_DO_CARTAO}
                   />
+                  {erros.mensagem("cartao-vencimento")}
                   <p id="ajuda-vencimento" className="mt-1 text-xs text-texto-suave">
                     O último dia para pagar a fatura.
                   </p>
@@ -401,7 +393,7 @@ export default function Cartao() {
               <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={fecharFormulario}
+                  onClick={fechar}
                   disabled={salvando}
                   className="botao-contorno rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma disabled:opacity-50"
                 >
@@ -417,8 +409,8 @@ export default function Cartao() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          )}
+        </JanelaDoCartao>
       )}
 
       {cartaoExcluindo && (
@@ -427,5 +419,54 @@ export default function Cartao() {
         </ModalExcluir>
       )}
     </Fragment>
+  );
+}
+
+const FORMULARIO_VAZIO = { nome: "", imagem: "", diaFechamento: "", diaVencimento: "" };
+
+const CLASSE_CAMPO_DO_CARTAO = `w-full rounded-lg border border-borda bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
+
+interface JanelaDoCartaoProps {
+  titulo: string;
+  alterado: boolean;
+  ocupado: boolean;
+  onFechar: () => void;
+  /** O formulário, que recebe o `fechar` para o Cancelar (ele pergunta antes de descartar). */
+  children: (fechar: () => void) => ReactNode;
+}
+
+/** Janela de cadastro e edição de cartão, com o comportamento de toda janela do site. */
+function JanelaDoCartao({ titulo, alterado, ocupado, onFechar, children }: JanelaDoCartaoProps) {
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado, alterado });
+
+  return (
+    <div
+      ref={dialogo}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-cartao"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 outline-none"
+    >
+      <div className="my-auto w-full max-w-lg rounded-xl bg-superficie p-6 shadow-xl">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h2 id="titulo-cartao" className="titulo-degrade text-2xl font-semibold">
+            {titulo}
+          </h2>
+
+          <button
+            type="button"
+            onClick={fechar}
+            disabled={ocupado}
+            aria-label="Fechar formulário"
+            className="alvo-toque rounded-lg px-3 py-1 text-2xl text-texto-suave hover:bg-espuma disabled:opacity-40"
+          >
+            ×
+          </button>
+        </div>
+        {children(fechar)}
+      </div>
+      {confirmacao}
+    </div>
   );
 }

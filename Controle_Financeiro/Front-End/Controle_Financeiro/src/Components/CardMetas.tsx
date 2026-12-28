@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -14,17 +14,19 @@ import { contaAberta } from "../Utils/token";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { useCores } from "../theme/useCores";
 
 import { Button } from "./Button";
+import { CampoValor } from "./CampoValor";
 import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
 import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
 
-const CLASSE_CAMPO =
-  "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15";
+const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 const CLASSE_SALVAR = "botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
 
@@ -218,7 +220,7 @@ interface ModalMetaProps {
   onMudou: () => void;
 }
 
-const emTexto = (valor: number) => valor.toFixed(2).replace(".", ",");
+const emTexto = valorParaCampo;
 
 function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   const [nome, setNome] = useState(meta?.nome ?? "");
@@ -232,6 +234,10 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   const [lugar, setLugar] = useState(lugarAtual);
   const [salvando, setSalvando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const erros = useErrosDosCampos();
+  const campos = { nome, valor, prazo, guardado, lugar };
+  const [iniciais] = useState(campos);
+  const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
 
   const meses = mesesFinais(hojeTexto());
   // Um prazo que já passou não está entre os próximos meses.
@@ -241,20 +247,14 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
 
   async function salvar() {
     const valorNumerico = lerValor(valor);
-    if (!nome.trim()) {
-      toast.error("Informe o nome da meta.");
-      return;
-    }
-    if (valorNumerico === null) {
-      toast.error(VALOR_INVALIDO);
-      return;
-    }
     const semGuardado = /^[0.,\s]*$/.test(guardado);
     const guardadoNumerico = semGuardado ? 0 : lerValor(guardado);
-    if (guardadoNumerico === null) {
-      toast.error(VALOR_INVALIDO);
-      return;
-    }
+    const comErro = erros.conferir([
+      ["meta-nome", !nome.trim() && "Escreva o nome da meta."],
+      ["meta-valor", valor === "" ? "Escreva quanto quer juntar." : valorNumerico === null && VALOR_INVALIDO],
+      ["meta-guardado", guardadoNumerico === null && VALOR_INVALIDO],
+    ]);
+    if (comErro || valorNumerico === null || guardadoNumerico === null) return;
 
     const dados = {
       nome: nome.trim(),
@@ -289,7 +289,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   }
 
   return (
-    <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando || confirmando} onFechar={onFechar} onEnviar={salvar}>
+    <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando || confirmando} alterado={alterado} onFechar={onFechar} onEnviar={salvar} onMudar={erros.aoMudar}>
       <div className="mt-5 space-y-4">
         <div>
           <label htmlFor="meta-nome" className={CLASSE_ROTULO}>
@@ -297,25 +297,21 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           </label>
           <input
             id="meta-nome"
+            {...erros.marcar("meta-nome")}
             className={CLASSE_CAMPO}
             placeholder="Viagem, reserva, notebook..."
             maxLength={60}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
           />
+          {erros.mensagem("meta-nome")}
         </div>
         <div>
           <label htmlFor="meta-valor" className={CLASSE_ROTULO}>
             Quanto quer juntar
           </label>
-          <input
-            id="meta-valor"
-            inputMode="decimal"
-            className={CLASSE_CAMPO}
-            placeholder="2.000,00"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-          />
+          <CampoValor id="meta-valor" {...erros.marcar("meta-valor")} className={CLASSE_CAMPO} placeholder="R$ 2.000,00" valor={valor} onMudar={setValor} />
+          {erros.mensagem("meta-valor")}
         </div>
         <div>
           <label htmlFor="meta-prazo" className={CLASSE_ROTULO}>
@@ -334,14 +330,8 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           <label htmlFor="meta-guardado" className={CLASSE_ROTULO}>
             Quanto você já tem guardado (opcional)
           </label>
-          <input
-            id="meta-guardado"
-            inputMode="decimal"
-            className={CLASSE_CAMPO}
-            placeholder="0,00"
-            value={guardado}
-            onChange={(e) => setGuardado(e.target.value)}
-          />
+          <CampoValor id="meta-guardado" {...erros.marcar("meta-guardado")} className={CLASSE_CAMPO} valor={guardado} onMudar={setGuardado} />
+          {erros.mensagem("meta-guardado")}
         </div>
         {ordens.length > 0 && (
           <div>
@@ -379,13 +369,17 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
 interface ModalProps {
   titulo: string;
   ocupado: boolean;
+  /** Com algo mudado e não salvo, fechar pergunta antes. */
+  alterado: boolean;
   onFechar: () => void;
   onEnviar: () => void;
+  /** Recebe cada mudança dos campos, para limpar o erro do campo. */
+  onMudar: (evento: FormEvent<HTMLElement>) => void;
   children: ReactNode;
 }
 
-function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
-  const dialogo = useDialogo({ onFechar, ocupado });
+function Modal({ titulo, ocupado, alterado, onFechar, onEnviar, onMudar, children }: ModalProps) {
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado, alterado });
 
   return createPortal(
     <div
@@ -397,6 +391,8 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form
+        noValidate
+        onChange={onMudar}
         onSubmit={(evento) => {
           evento.preventDefault();
           // O Enter também envia com o botão desabilitado em alguns navegadores.
@@ -407,7 +403,7 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
         <button
           type="button"
           aria-label="Fechar"
-          onClick={onFechar}
+          onClick={fechar}
           disabled={ocupado}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -418,6 +414,7 @@ function Modal({ titulo, ocupado, onFechar, onEnviar, children }: ModalProps) {
         <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
         {children}
       </form>
+      {confirmacao}
     </div>,
     document.body,
   );

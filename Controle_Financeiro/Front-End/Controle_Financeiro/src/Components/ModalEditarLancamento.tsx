@@ -12,11 +12,13 @@ import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
-import { camposQueFaltam } from "../Utils/camposQueFaltam";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { valorParaCampo } from "../Utils/valorEmReais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 
 import { Button } from "./Button";
+import { CampoValor } from "./CampoValor";
 
 type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -31,8 +33,6 @@ interface ModalEditarLancamentoProps {
   onAlterou: () => Promise<void>;
 }
 
-const formatarParaCampo = (valor: number) => valor.toFixed(2).replace(".", ",");
-
 /** Edição de transação ou compra parcelada em modal, usada na aba Transações e no calendário. Monte só quando for abrir. */
 export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFechar, onAlterou }: ModalEditarLancamentoProps) {
   const { transacao, compra } = lancamento;
@@ -42,7 +42,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
   const cartaoAtual = compra ? compra.cartaoId : (transacao as TransacaoComCartao).cartaoId;
 
   const [descricao, setDescricao] = useState(compra ? compra.descricao : transacao.descricao);
-  const [valor, setValor] = useState(formatarParaCampo(compra ? compra.valorTotal : transacao.valor));
+  const [valor, setValor] = useState(valorParaCampo(compra ? compra.valorTotal : transacao.valor));
   const [tipo, setTipo] = useState<TipoTransacao | "">(compra ? TipoTransacao.Despesa : transacao.tipo);
   const [categoriaId, setCategoriaId] = useState<number | "">(compra ? compra.categoriaId : transacao.categoriaId);
   const [data, setData] = useState((compra ? compra.dataCompra : transacao.data).split("T")[0]);
@@ -53,10 +53,14 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
   );
   const [salvando, setSalvando] = useState(false);
 
-  const dialogo = useDialogo({ onFechar, ocupado: salvando });
+  const erros = useErrosDosCampos();
+  const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento };
+  const [iniciais] = useState(campos);
+  const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado });
 
   const classeCampo =
-    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+    `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave ${CLASSE_CAMPO_COM_ERRO}`;
 
   const categoriasDoTipo = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipo === "") return false;
@@ -84,6 +88,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
       <select
         id="categoria-edit"
+        {...erros.marcar("categoria-edit")}
         className={classeCampo}
         value={categoriaId}
         onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -96,49 +101,30 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
           </option>
         ))}
       </select>
+      {erros.mensagem("categoria-edit")}
     </div>
   );
 
   async function salvar() {
     if (salvando) return;
 
-    if (!descricao.trim() || valor === "" || !data) {
-      toast.error(camposQueFaltam([["descrição", !descricao.trim()], ["valor", valor === ""], ["data", !data]]));
-
-      return;
-    }
-
     const valorNumerico = lerValor(valor);
+    const despesaNoCartao = !compra && tipo === TipoTransacao.Despesa && formaPagamento === "cartao";
 
-    if (valorNumerico === null) {
-      toast.error(VALOR_INVALIDO);
+    const comErro = erros.conferir([
+      ["input-descricao", !descricao.trim() && "Escreva a descrição."],
+      ["input-valor", valor === "" ? "Escreva o valor." : valorNumerico === null && VALOR_INVALIDO],
+      ["input-data", !data ? "Escolha a data." : compra && data > dayjs().format("YYYY-MM-DD") && "Numa compra parcelada, a data não pode ser depois de hoje."],
+      ["tipo-edit", !compra && tipo === "" && "Escolha o tipo."],
+      ["categoria-edit", categoriaId === "" && "Escolha a categoria."],
+      ["parcelas-edit", compra && (Number(quantidadeParcelas) < 2 || Number(quantidadeParcelas) > 60) && "Escolha de 2 a 60 parcelas."],
+      ["forma-pagamento-edit-grupo", !compra && tipo === TipoTransacao.Despesa && formaPagamento === "" && "Escolha como você pagou."],
+      ["cartao-edit", (compra || despesaNoCartao) && cartaoId === "" && "Escolha o cartão."],
+    ]);
 
-      return;
-    }
+    if (comErro || valorNumerico === null) return;
 
     if (compra) {
-      if (data > dayjs().format("YYYY-MM-DD")) {
-        toast.error("Numa compra parcelada, a data não pode ser depois de hoje.");
-        return;
-      }
-
-      if (categoriaId === "") {
-        toast.error("Selecione uma categoria para a compra parcelada.");
-
-        return;
-      }
-
-      if (cartaoId === "") {
-        toast.error("Selecione um cartão.");
-
-        return;
-      }
-
-      if (Number(quantidadeParcelas) < 2 || Number(quantidadeParcelas) > 60) {
-        toast.error("A quantidade deve estar entre 2 e 60 parcelas.");
-
-        return;
-      }
 
       try {
         setSalvando(true);
@@ -168,24 +154,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
       } finally {
         setSalvando(false);
       }
-
-      return;
-    }
-
-    if (tipo === "" || categoriaId === "") {
-      toast.error(camposQueFaltam([["tipo", tipo === ""], ["categoria", categoriaId === ""]]));
-
-      return;
-    }
-
-    if (Number(tipo) === 2 && formaPagamento === "") {
-      toast.error("Escolha como você pagou.");
-
-      return;
-    }
-
-    if (Number(tipo) === 2 && formaPagamento === "cartao" && cartaoId === "") {
-      toast.error("Selecione um cartão.");
 
       return;
     }
@@ -273,6 +241,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     >
       <form
         noValidate
+        onChange={erros.aoMudar}
         onSubmit={(evento) => {
           evento.preventDefault();
           void salvar();
@@ -282,7 +251,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
         <button
           type="button"
           aria-label="Fechar edição"
-          onClick={onFechar}
+          onClick={fechar}
           disabled={salvando}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -300,7 +269,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             Descrição
           </label>
 
-          <input id="input-descricao" className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <input id="input-descricao" {...erros.marcar("input-descricao")} className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          {erros.mensagem("input-descricao")}
         </div>
 
         <div className="mb-4">
@@ -308,14 +278,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             {compra ? "Valor total" : "Valor"}
           </label>
 
-          <input
-            id="input-valor"
-            {...travado}
-            inputMode="decimal"
-            className={classeCampo}
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-          />
+          <CampoValor id="input-valor" {...travado} {...erros.marcar("input-valor")} className={classeCampo} valor={valor} onMudar={setValor} />
+          {erros.mensagem("input-valor")}
         </div>
 
         <div className="mb-4">
@@ -323,7 +287,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             {compra ? "Data da compra" : "Data"}
           </label>
 
-          <input id="input-data" {...travado} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+          <input id="input-data" {...travado} {...erros.marcar("input-data")} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+          {erros.mensagem("input-data")}
         </div>
 
         {compra ? (
@@ -338,6 +303,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               <select
                 id="parcelas-edit"
                 {...travado}
+                {...erros.marcar("parcelas-edit")}
                 className={classeCampo}
                 value={quantidadeParcelas}
                 onChange={(e) => setQuantidadeParcelas(e.target.value)}
@@ -348,6 +314,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                   </option>
                 ))}
               </select>
+              {erros.mensagem("parcelas-edit")}
             </div>
 
             <div className="mb-4">
@@ -358,6 +325,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               <select
                 id="cartao-edit"
                 {...travado}
+                {...erros.marcar("cartao-edit")}
                 className={classeCampo}
                 value={cartaoId}
                 onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -370,6 +338,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                   </option>
                 ))}
               </select>
+              {erros.mensagem("cartao-edit")}
             </div>
 
             {temParcelaPaga && (
@@ -387,6 +356,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
               <select
                 id="tipo-edit"
+                {...erros.marcar("tipo-edit")}
                 className={classeCampo}
                 value={tipo}
                 onChange={(e) => {
@@ -419,10 +389,11 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                   Como você pagou?
                 </span>
 
-                <div role="group" aria-labelledby="forma-pagamento-edit" className="grid grid-cols-2 gap-3">
+                <div id="forma-pagamento-edit-grupo" role="group" aria-labelledby="forma-pagamento-edit" {...erros.marcar("forma-pagamento-edit-grupo")} className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => {
+                      erros.limpar("forma-pagamento-edit-grupo");
                       setFormaPagamento("dinheiro");
 
                       setCartaoId("");
@@ -440,7 +411,10 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
                   <button
                     type="button"
-                    onClick={() => setFormaPagamento("cartao")}
+                    onClick={() => {
+                      erros.limpar("forma-pagamento-edit-grupo");
+                      setFormaPagamento("cartao");
+                    }}
                     className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       formaPagamento === "cartao"
                         ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
@@ -450,6 +424,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                     Cartão de crédito
                   </button>
                 </div>
+                {erros.mensagem("forma-pagamento-edit-grupo")}
               </div>
             )}
 
@@ -485,6 +460,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
                   <select
                     id="cartao-edit"
+                    {...erros.marcar("cartao-edit")}
                     className={classeCampo}
                     value={cartaoId}
                     onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -497,6 +473,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                       </option>
                     ))}
                   </select>
+                  {erros.mensagem("cartao-edit")}
                 </div>
               </>
             )}
@@ -507,12 +484,13 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
           <Button tipo="submit" label={salvando ? "Salvando..." : "Salvar"} variant="saveModal" disabled={salvando} />
 
           <Button
-            onClick={onFechar}
+            onClick={fechar}
             label="Cancelar"
             variant="cancelModal"
           />
         </div>
       </form>
+      {confirmacao}
     </div>,
     document.body,
   );

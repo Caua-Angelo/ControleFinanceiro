@@ -30,7 +30,7 @@ import type { TipoLancamento } from "../Types/TipoLancamento";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
 import { BotaoSegurar } from "./BotaoSegurar";
-import { Button } from "./Button";
+import { Button, CLASSE_ACAO } from "./Button";
 import { CardSecao } from "./CardSecao";
 import { ComprasParceladas } from "./ComprasParceladas";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
@@ -38,7 +38,8 @@ import { ListaRecorrentes } from "./ListaRecorrentes";
 import { ModalEditarLancamento, type LancamentoEmEdicao } from "./ModalEditarLancamento";
 import { ModalExcluir } from "./ModalExcluir";
 import { ModalImportar } from "./ModalImportar";
-import { ModalNovaTransacao } from "./ModalNovaTransacao";
+import { ModalNovaTransacao, type ModeloDeTransacao } from "./ModalNovaTransacao";
+import { ICONES } from "./iconesAcao";
 import { Paginacao } from "./Paginacao";
 import { IconeLista } from "./IconesSecao";
 
@@ -71,7 +72,7 @@ interface GestaoTransacoesProps {
   onAlterou: () => Promise<void>;
 }
 
-const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_205px] gap-3";
+const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_250px] gap-3";
 
 /** "15 transações e 3 parceladas": as mesmas contas do rodapé de cada lista. */
 function contarLancamentos(transacoes: number, parceladas: number) {
@@ -114,6 +115,19 @@ export function GestaoTransacoes({
   const [filtroCategoriaId, setFiltroCategoriaId] = useState<number | "">("");
 
   const [cadastroAberto, setCadastroAberto] = useState(false);
+  // Transação copiada pelo "Duplicar". Nula no "+ Nova transação".
+  const [modelo, setModelo] = useState<ModeloDeTransacao | null>(null);
+
+  const duplicar = (t: TransacaoResponse) => {
+    setModelo({ descricao: t.descricao, valor: t.valor, tipo: t.tipo, categoriaId: t.categoriaId, cartaoId: (t as TransacaoComCartao).cartaoId ?? (t as TransacaoComCartao).cartao?.id });
+    setCadastroAberto(true);
+  };
+
+  const botaoDuplicar = (t: TransacaoResponse) => (
+    <button type="button" onClick={() => duplicar(t)} aria-label={`Duplicar "${t.descricao}"`} title="Duplicar" className={CLASSE_ACAO.replace("px-3", "w-9 shrink-0")}>
+      {ICONES.duplicar}
+    </button>
+  );
   const [importacaoAberta, setImportacaoAberta] = useState(false);
 
   const verRecorrentes = tipoLancamento === "recorrentes";
@@ -339,7 +353,10 @@ export function GestaoTransacoes({
             </button>
             <button
               type="button"
-              onClick={() => setCadastroAberto(true)}
+              onClick={() => {
+                setModelo(null);
+                setCadastroAberto(true);
+              }}
               className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
             >
               + Nova transação
@@ -512,6 +529,8 @@ export function GestaoTransacoes({
               <div className="flex justify-start gap-2">
                 <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
 
+                {botaoDuplicar(t)}
+
                 <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
             </div>
@@ -533,6 +552,8 @@ export function GestaoTransacoes({
 
               <div className="mt-2.5 flex gap-2">
                 <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
+
+                {botaoDuplicar(t)}
 
                 <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
               </div>
@@ -596,7 +617,7 @@ export function GestaoTransacoes({
           A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
         </ModalExcluir>
       )}
-      <ModalNovaTransacao aberto={cadastroAberto} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
+      <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
       {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={onAlterou} />}
     </>
   );

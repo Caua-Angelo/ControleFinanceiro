@@ -23,7 +23,7 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
   const [senha, setSenha] = useState("");
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const dialogo = useDialogo({ onFechar, ocupado: excluindo });
+  const { dialogo } = useDialogo({ onFechar, ocupado: excluindo });
   const navigate = useNavigate();
 
   async function aoExcluir(evento: FormEvent) {

@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { login, Register } from "../Services/AuthService";
 import { RegisterPage } from "./RegisterPage";
+import { entrarNaConta } from "../test/sessao";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
 
@@ -18,7 +19,7 @@ function cadastrar() {
     <MemoryRouter initialEntries={["/register"]}>
       <Routes>
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/transacao" element={<p>dentro do site</p>} />
+        <Route path="/" element={<p>dentro do site</p>} />
         <Route path="/login" element={<LoginFalso />} />
       </Routes>
     </MemoryRouter>,
@@ -123,5 +124,18 @@ describe("RegisterPage", () => {
     );
 
     expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+  });
+
+  it("quem já entrou vai direto para a Visão geral", () => {
+    entrarNaConta("1");
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <Routes>
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/" element={<p>dentro do site</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("dentro do site")).toBeInTheDocument();
   });
 });

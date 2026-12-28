@@ -10,7 +10,7 @@ export function PrivateRoute({ children }: { children: JSX.Element }) {
   const { pathname, search } = useLocation();
 
   // Link aberto sem login: volta para ele depois de entrar. Vale só o que a página achou ao abrir, porque o "Sair" também tira o token.
-  // O endereço do início não conta: quem entra por ele cai na aba Transações.
+  // O endereço do início não conta: quem entra por ele cai na Visão geral.
   const [linkSemLogin] = useState(token || pathname + search === "/" ? null : pathname + search);
   useEffect(() => {
     if (linkSemLogin) guardarTelaDepoisDoLogin({ caminho: linkSemLogin, loginTerminou: false });

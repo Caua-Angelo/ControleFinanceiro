@@ -119,11 +119,12 @@ describe("ModalLimites: limites em % da receita", () => {
     ]);
   });
 
-  it("% acima de 100 avisa e não salva", async () => {
-    const erro = vi.spyOn(toast, "error");
+  it("% acima de 100 marca o campo e não salva", async () => {
     const { user, modal } = await abrirModal();
     await user.type(modal.getByLabelText("Saúde"), "101{Enter}");
-    expect(erro).toHaveBeenCalledWith('Em "Saúde", escreva uma porcentagem de até 100 ou deixe vazio.');
+    expect(modal.getByLabelText("Saúde")).toHaveAttribute("aria-invalid", "true");
+    expect(modal.getByLabelText("Saúde")).toHaveAccessibleDescription("Escreva uma porcentagem de até 100 ou deixe vazio.");
+    expect(modal.getByLabelText("Saúde")).toHaveFocus();
     expect(definirOrcamentos).not.toHaveBeenCalled();
   });
 });
@@ -132,12 +133,12 @@ describe("ModalLimites", () => {
   it("lista só as categorias de despesa, na ordem da API, e salva definindo, trocando e tirando limite", async () => {
     const { user, modal } = await abrirModal();
     expect(modal.getAllByRole("textbox").map((campo) => (campo as HTMLInputElement).labels![0].textContent)).toEqual(["Total de gastos", "Lazer", "Mercado", "Saúde", "Transporte", "Outros"]);
-    expect(modal.getByLabelText("Mercado")).toHaveValue("800,00");
+    expect(modal.getByLabelText("Mercado")).toHaveValue("R$ 800,00");
 
     await user.clear(modal.getByLabelText("Mercado"));
-    await user.type(modal.getByLabelText("Mercado"), "1.000");
+    await user.type(modal.getByLabelText("Mercado"), "100000");
     await user.click(unidade(modal, "Saúde", "R$"));
-    await user.type(modal.getByLabelText("Saúde"), "250,50");
+    await user.type(modal.getByLabelText("Saúde"), "25050");
     await user.clear(modal.getByLabelText("Lazer"));
     await user.click(modal.getByRole("button", { name: "Salvar limites" }));
 
@@ -151,13 +152,14 @@ describe("ModalLimites", () => {
     expect(await linha("Lazer")).not.toHaveTextContent("Limite");
   });
 
-  it("valor inválido avisa qual categoria e não salva", async () => {
-    const erro = vi.spyOn(toast, "error");
+  it("em reais, ignora letras e marca o valor zerado sem salvar", async () => {
     const { user, modal } = await abrirModal();
     await user.click(unidade(modal, "Saúde", "R$"));
-    await user.type(modal.getByLabelText("Saúde"), "abc{Enter}");
+    await user.type(modal.getByLabelText("Saúde"), "abc");
+    expect(modal.getByLabelText("Saúde")).toHaveValue("");
+    await user.type(modal.getByLabelText("Saúde"), "0{Enter}");
 
-    expect(erro).toHaveBeenCalledWith('Em "Saúde", escreva um valor como 1.200,00 ou deixe vazio.');
+    expect(modal.getByLabelText("Saúde")).toHaveAccessibleDescription("Escreva um valor maior que zero ou deixe vazio.");
     expect(definirOrcamentos).not.toHaveBeenCalled();
   });
 
@@ -174,6 +176,8 @@ describe("ModalLimites", () => {
 
     await user.click(modal.getByLabelText("Saúde"));
     await user.keyboard("{Escape}");
+    // Com algo digitado e não salvo, pergunta antes de descartar.
+    await user.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByText("Saúde")).not.toBeInTheDocument();
   });

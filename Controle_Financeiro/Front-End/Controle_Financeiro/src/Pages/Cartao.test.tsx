@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
-import { consultarCartoes, deletarCartao } from "../Services/CartaoService";
+import { consultarCartoes, criarCartao, deletarCartao } from "../Services/CartaoService";
 
 vi.mock("../Services/CartaoService", () => ({
   consultarCartoes: vi.fn(),
@@ -35,6 +35,13 @@ describe("Cartões: layout dos cards", () => {
       </MemoryRouter>,
     );
   }
+
+  it("tem \"← Voltar\" no topo", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([]);
+    renderizar();
+
+    expect(await screen.findByRole("button", { name: "Voltar" })).toBeInTheDocument();
+  });
 
   it("explica o que são os dias de fechamento e de vencimento", async () => {
     vi.mocked(consultarCartoes).mockResolvedValue([]);
@@ -134,5 +141,58 @@ describe("Cartões: excluir", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
     expect(deletarCartao).toHaveBeenCalledWith(1);
     expect(await screen.findByText("Nenhum cartão cadastrado.")).toBeInTheDocument();
+  });
+});
+
+describe("Cartões: janela do formulário", () => {
+  async function abrirNovo() {
+    vi.mocked(consultarCartoes).mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole("button", { name: "+ Novo cartão" }));
+    return user;
+  }
+
+  it("sem nada digitado, Esc fecha e o foco volta para \"+ Novo cartão\"", async () => {
+    const user = await abrirNovo();
+    expect(screen.getByRole("dialog", { name: "Novo cartão" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+ Novo cartão" })).toHaveFocus();
+  });
+
+  it("com algo digitado, pergunta antes de descartar", async () => {
+    const user = await abrirNovo();
+    await user.type(screen.getByLabelText("Nome do cartão"), "Inter");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByRole("alertdialog", { name: "Descartar o que você digitou?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByLabelText("Nome do cartão")).toHaveValue("Inter");
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("marca cada campo com erro, leva o foco ao primeiro e não salva", async () => {
+    const user = await abrirNovo();
+    await user.type(screen.getByLabelText("Dia de fechamento"), "40");
+    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+
+    expect(screen.getByLabelText("Nome do cartão")).toHaveAccessibleDescription("Escreva o nome do cartão.");
+    expect(screen.getByLabelText("Imagem do cartão")).toHaveAccessibleDescription("Escolha a imagem do cartão.");
+    expect(screen.getByLabelText("Dia de fechamento")).toHaveAccessibleDescription("O dia em que a fatura fecha. Está na fatura ou no app do banco. Escreva um dia de 1 a 31.");
+    expect(screen.getByLabelText("Nome do cartão")).toHaveFocus();
+    expect(criarCartao).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Nome do cartão"), "Inter");
+    expect(screen.getByLabelText("Nome do cartão")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Imagem do cartão")).toHaveAttribute("aria-invalid", "true");
   });
 });

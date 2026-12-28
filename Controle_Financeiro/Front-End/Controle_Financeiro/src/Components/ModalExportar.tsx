@@ -33,7 +33,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
   const [ano, setAno] = useState(() => mes.slice(0, 4));
   const [formato, setFormato] = useState<Formato>("excel");
   const [gerando, setGerando] = useState(false);
-  const dialogo = useDialogo({ onFechar, ocupado: gerando });
+  const { dialogo } = useDialogo({ onFechar, ocupado: gerando });
 
   async function baixar() {
     try {

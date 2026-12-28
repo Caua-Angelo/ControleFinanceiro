@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import toast from "react-hot-toast";
 
 import { Entrada } from "../Components/Entrada";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
 import { Pagina } from "../Components/Pagina";
 import { ValorAnimado } from "../Components/ValorAnimado";
 import { consultarCartoes } from "../Services/CartaoService";
@@ -64,6 +65,7 @@ export function ImpostoDeRenda() {
 
   return (
     <Pagina className={conta || falhou ? "" : "min-h-screen"}>
+      <BotaoVoltar seNaoHouver="/" />
       <Entrada>
         <section className={CLASSE_CARD}>
           <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
@@ -133,6 +135,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
 
   return (
     <Pagina>
+      <BotaoVoltar seNaoHouver="/" />
       <Entrada>
         <section className={CLASSE_CARD}>
           <div className="flex flex-wrap items-center justify-between gap-4">

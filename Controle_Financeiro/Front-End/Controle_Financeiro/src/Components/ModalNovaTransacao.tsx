@@ -12,18 +12,37 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
-import { camposQueFaltam } from "../Utils/camposQueFaltam";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { valorParaCampo } from "../Utils/valorEmReais";
 
-import { Button } from "./Button";
+import { Button, CLASSE_ACAO } from "./Button";
+import { CampoValor } from "./CampoValor";
 import { CardSecao } from "./CardSecao";
 import { IconeMais } from "./IconesSecao";
 
+/** Transação usada como modelo pelo "Duplicar": os dados dela, sem a data e sem a repetição. */
+export interface ModeloDeTransacao {
+  descricao: string;
+  valor: number;
+  tipo: TipoTransacao;
+  categoriaId: number;
+  cartaoId?: number | null;
+}
+
+const NOME_DO_TIPO = {
+  [TipoTransacao.Receita]: "receita",
+  [TipoTransacao.Despesa]: "despesa",
+  [TipoTransacao.Investimento]: "investimento",
+} as const;
+
 interface ModalNovaTransacaoProps {
   aberto: boolean;
+  /** Ao abrir, preenche o cadastro com esta transação ("Duplicar"). */
+  modelo?: ModeloDeTransacao | null;
   /** Dia escolhido no calendário ("YYYY-MM-DD"). Sem ele, a data começa em hoje. */
   dia?: string;
   onFechar: () => void;
@@ -32,8 +51,9 @@ interface ModalNovaTransacaoProps {
 }
 
 /** Cadastro de transação ou compra parcelada em modal, usado na Visão geral e na aba Transações. */
-export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNovaTransacaoProps) {
-  const dialogo = useDialogo({ onFechar, aberto });
+export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: ModalNovaTransacaoProps) {
+  const { dialogo } = useDialogo({ onFechar, aberto });
+  const erros = useErrosDosCampos();
 
   const [descricao, setDescricao] = useState("");
 
@@ -45,12 +65,6 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
   // Nula até a pessoa mexer no campo: até lá vale o dia do calendário ou hoje. Abrir de novo esquece a data digitada.
   const [dataDigitada, setData] = useState<string | null>(null);
-  const [estavaAberto, setEstavaAberto] = useState(aberto);
-  if (aberto !== estavaAberto) {
-    setEstavaAberto(aberto);
-    setData(null);
-  }
-  const data = dataDigitada ?? dia ?? dayjs().format("YYYY-MM-DD");
 
   const [cartaoId, setCartaoId] = useState<number | "">("");
 
@@ -66,13 +80,33 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
   const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">("");
 
-  const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
-
-  const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
-
   const [repetir, setRepetir] = useState(false);
 
   const [mesFinal, setMesFinal] = useState("");
+
+  const [estavaAberto, setEstavaAberto] = useState(false);
+  if (aberto !== estavaAberto) {
+    setEstavaAberto(aberto);
+    setData(null);
+    if (aberto && modelo) {
+      const nome = NOME_DO_TIPO[modelo.tipo];
+      setDescricao(modelo.descricao);
+      setValor(valorParaCampo(modelo.valor));
+      setTipo(modelo.tipo);
+      setTipoSelecionado(nome);
+      setFormaPagamento(nome === "despesa" ? (modelo.cartaoId ? "cartao" : "dinheiro") : "");
+      setCategoriaId(modelo.categoriaId);
+      setCartaoId(modelo.cartaoId ?? "");
+      setQuantidadeParcelas("1");
+      setRepetir(false);
+      setMesFinal("");
+    }
+  }
+  const data = dataDigitada ?? dia ?? dayjs().format("YYYY-MM-DD");
+
+  const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
+
+  const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
 
   // Compra parcelada já se repete pelas parcelas.
   const ehRecorrente = repetir && !ehParcelada;
@@ -85,7 +119,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
   const valorLido = lerValor(valor);
 
   const classeCampo =
-    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
+    `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave ${CLASSE_CAMPO_COM_ERRO}`;
 
   // Categorias e cartões são buscados a cada abertura, para não ficarem desatualizados.
   useEffect(() => {
@@ -119,59 +153,24 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
     return false;
   });
 
-  async function CriarTransacao() {
+  /** Com `outra`, grava e deixa a janela aberta para a próxima, com o mesmo tipo, data, pagamento e cartão. */
+  async function CriarTransacao(outra = false) {
     if (loadingCriar) return;
 
-    if (!descricao.trim() || valor === "" || tipo === "" || !data) {
-      toast.error(camposQueFaltam([["descrição", !descricao.trim()], ["valor", valor === ""], ["data", !data], ["tipo", tipo === ""]]));
-
-      return;
-    }
-
-    if (tipoSelecionado === "despesa" && formaPagamento === "") {
-      toast.error("Escolha como você pagou.");
-
-      return;
-    }
-
     const valorNumerico = valorLido;
+    const hoje = dayjs().format("YYYY-MM-DD");
 
-    if (ehParcelada && data > dayjs().format("YYYY-MM-DD")) {
-      toast.error("Numa compra parcelada, a data não pode ser depois de hoje.");
-      return;
-    }
+    const comErro = erros.conferir([
+      ["descricao", !descricao.trim() && "Escreva a descrição."],
+      ["valor", valor === "" ? "Escreva o valor." : valorNumerico === null && VALOR_INVALIDO],
+      ["data", !data ? "Escolha a data." : ehParcelada && data > hoje && "Numa compra parcelada, a data não pode ser depois de hoje."],
+      ["tipo", tipo === "" && "Escolha o tipo."],
+      ["forma-pagamento-grupo", tipoSelecionado === "despesa" && formaPagamento === "" && "Escolha como você pagou."],
+      ["categoria", tipo !== "" && categoriaId === "" && "Escolha a categoria."],
+      ["cartao", usaCartao && cartaoId === "" && "Escolha o cartão."],
+    ]);
 
-    if (valorNumerico === null) {
-      toast.error(VALOR_INVALIDO);
-
-      return;
-    }
-
-    if (Number(tipo) !== 2) {
-      if (ehParcelada) {
-        toast.error("Só despesas podem ser parceladas.");
-
-        return;
-      }
-
-      if (categoriaId === "") {
-        toast.error("Selecione uma categoria.");
-
-        return;
-      }
-    }
-
-    if (Number(tipo) === 2 && usaCartao && cartaoId === "") {
-      toast.error("Selecione um cartão para registrar a despesa.");
-
-      return;
-    }
-
-    if (ehParcelada && categoriaId === "") {
-      toast.error("Selecione uma categoria para a compra parcelada.");
-
-      return;
-    }
+    if (comErro || valorNumerico === null || tipo === "") return;
 
     try {
       setLoadingCriar(true);
@@ -194,16 +193,10 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
         });
 
         toast.success("Compra parcelada salva.");
-        onFechar();
+        if (!outra) onFechar();
 
         onCriou();
       } else {
-        if (categoriaId === "") {
-          toast.error("Selecione uma categoria.");
-
-          return;
-        }
-
         const cartaoDaDespesa = Number(tipo) === 2 && usaCartao && cartaoId !== "" ? Number(cartaoId) : null;
 
         if (ehRecorrente) {
@@ -235,32 +228,29 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
         }
 
         toast.success(ehRecorrente ? "Transação salva. Ela se repete todo mês." : "Transação salva.");
-        onFechar();
+        if (!outra) onFechar();
 
         onCriou();
       }
 
       setDescricao("");
-
       setValor("");
-
-      setTipo("");
-
-      setTipoSelecionado("");
-
-      setFormaPagamento("");
-
       setCategoriaId("");
-
-      setData(null);
-
-      setCartaoId("");
-
       setQuantidadeParcelas("1");
-
       setRepetir(false);
-
       setMesFinal("");
+
+      if (outra) {
+        // A próxima continua no mesmo dia, mesmo que a pessoa não tenha mexido na data.
+        setData(data);
+        document.getElementById("descricao")?.focus();
+      } else {
+        setTipo("");
+        setTipoSelecionado("");
+        setFormaPagamento("");
+        setData(null);
+        setCartaoId("");
+      }
     } catch (error) {
       console.error(error);
 
@@ -303,6 +293,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
           <form
             noValidate
+            onChange={erros.aoMudar}
             onSubmit={(evento) => {
               evento.preventDefault();
               void CriarTransacao();
@@ -314,7 +305,8 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                 Descrição
               </label>
 
-              <input id="descricao" className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+              <input id="descricao" {...erros.marcar("descricao")} className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+              {erros.mensagem("descricao")}
             </div>
 
             <div>
@@ -322,14 +314,8 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                 {ehRecorrente ? "Valor por mês" : ehParcelada ? "Valor total" : "Valor"}
               </label>
 
-              <input
-                id="valor"
-                inputMode="decimal"
-                className={classeCampo}
-                value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                placeholder="Ex.: 1200,00"
-              />
+              <CampoValor id="valor" {...erros.marcar("valor")} className={classeCampo} valor={valor} onMudar={setValor} />
+              {erros.mensagem("valor")}
             </div>
 
             <div>
@@ -337,7 +323,8 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                 Data
               </label>
 
-              <input id="data" type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+              <input id="data" {...erros.marcar("data")} type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+              {erros.mensagem("data")}
             </div>
 
             <div>
@@ -347,6 +334,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
               <select
                 id="tipo"
+                {...erros.marcar("tipo")}
                 className={classeCampo}
                 value={tipoSelecionado}
                 onChange={(e) => {
@@ -383,6 +371,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
                 <option value="investimento">Investimento</option>
               </select>
+              {erros.mensagem("tipo")}
             </div>
 
             {tipoSelecionado === "despesa" && (
@@ -391,10 +380,11 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                   Como você pagou?
                 </span>
 
-                <div role="group" aria-labelledby="forma-pagamento" className="grid grid-cols-2 gap-3">
+                <div id="forma-pagamento-grupo" role="group" aria-labelledby="forma-pagamento" {...erros.marcar("forma-pagamento-grupo")} className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => {
+                      erros.limpar("forma-pagamento-grupo");
                       setFormaPagamento("dinheiro");
 
                       setCartaoId("");
@@ -412,7 +402,10 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
                   <button
                     type="button"
-                    onClick={() => setFormaPagamento("cartao")}
+                    onClick={() => {
+                      erros.limpar("forma-pagamento-grupo");
+                      setFormaPagamento("cartao");
+                    }}
                     className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       formaPagamento === "cartao"
                         ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
@@ -422,6 +415,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                     Cartão de crédito
                   </button>
                 </div>
+                {erros.mensagem("forma-pagamento-grupo")}
               </div>
             )}
 
@@ -451,6 +445,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
                 <select
                   id="categoria"
+                  {...erros.marcar("categoria")}
                   className={classeCampo}
                   value={categoriaId}
                   onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -463,6 +458,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                     </option>
                   ))}
                 </select>
+                {erros.mensagem("categoria")}
               </div>
             )}
 
@@ -475,6 +471,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
                   <select
                     id="categoria"
+                    {...erros.marcar("categoria")}
                     className={classeCampo}
                     value={categoriaId}
                     onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -487,6 +484,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                       </option>
                     ))}
                   </select>
+                  {erros.mensagem("categoria")}
                 </div>
 
                 {usaCartao && (
@@ -497,6 +495,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
                     <select
                       id="cartao"
+                      {...erros.marcar("cartao")}
                       className={classeCampo}
                       value={cartaoId}
                       onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -509,6 +508,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                         </option>
                       ))}
                     </select>
+                    {erros.mensagem("cartao")}
                   </div>
                 )}
               </>
@@ -581,13 +581,16 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
               </div>
             )}
 
-            <div className="md:col-span-2 border-t border-borda pt-5">
+            <div className="md:col-span-2 grid gap-3 border-t border-borda pt-5 sm:grid-cols-2">
               <Button
                 tipo="submit"
                 label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
                 variant="primary"
                 disabled={loadingCriar}
               />
+              <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={`${CLASSE_ACAO} h-11`}>
+                Salvar e adicionar outra
+              </button>
             </div>
           </form>
         </CardSecao>
