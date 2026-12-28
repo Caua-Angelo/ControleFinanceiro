@@ -15,7 +15,7 @@ export function FiltroTipo({ valor, onTrocar }: { valor: TipoSelecionado; onTroc
   const { cores, letras } = useCores();
   return (
     <GlideSelect
-      ariaLabel="Tipo de lançamento"
+      ariaLabel="Tipo de transação"
       options={OPCOES}
       value={String(valor)}
       onChange={(novo) => onTrocar(novo === "todos" ? "todos" : Number(novo))}

@@ -74,7 +74,7 @@ describe("MonthPicker", () => {
     expect(screen.getByRole("button", { name: "março de 2027" })).toBeEnabled();
   });
 
-  it("seta de próximo ano fica desabilitada sem lançamentos em anos seguintes", async () => {
+  it("seta de próximo ano fica desabilitada sem transações em anos seguintes", async () => {
     const { user } = renderizar("2026-12");
 
     await user.click(screen.getByRole("button", { name: /Dezembro de 2026/ }));

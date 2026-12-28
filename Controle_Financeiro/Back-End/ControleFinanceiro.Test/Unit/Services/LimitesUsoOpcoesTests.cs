@@ -43,5 +43,9 @@ public class LimitesUsoOpcoesTests
             .WithMessage("Você chegou ao limite de 10.000 transações. Exclua alguma para criar outra.");
         FluentActions.Invoking(() => limites.ConferirCartoes(30)).Should().Throw<OperacaoInvalidaException>()
             .WithMessage("Você chegou ao limite de 30 cartões. Exclua algum para criar outro.");
+        FluentActions.Invoking(() => limites.ConferirImportacao(9_990, 20)).Should().Throw<OperacaoInvalidaException>()
+            .WithMessage("Sua conta guarda até 10.000 transações e só tem espaço para mais 10. Escolha menos linhas.");
+        FluentActions.Invoking(() => limites.ConferirImportacao(10_000, 1)).Should().Throw<OperacaoInvalidaException>()
+            .WithMessage("Você chegou ao limite de 10.000 transações. Exclua alguma para criar outra.");
     }
 }

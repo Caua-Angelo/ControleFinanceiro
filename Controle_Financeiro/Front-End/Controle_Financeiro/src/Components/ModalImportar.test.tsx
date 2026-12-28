@@ -83,7 +83,7 @@ describe("ModalImportar", () => {
     expect(await screen.findByText("extrato.csv · 4 linhas")).toBeInTheDocument();
     expect(linha("Mercado Central").getByLabelText("Categoria")).toHaveValue("2");
     expect(linha("Pagamento de fatura").getByRole("checkbox")).not.toBeChecked();
-    expect(linha("Pagamento de fatura").getByText("As compras já contam no cartão")).toBeInTheDocument();
+    expect(linha("Pagamento de fatura").getByText("É o pagamento da fatura. As compras já aparecem no cartão")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Falta a categoria em 2 linhas" })).toBeDisabled();
     expect(importarTransacoes).not.toHaveBeenCalled();
 
@@ -94,7 +94,7 @@ describe("ModalImportar", () => {
     await user.selectOptions(linha("Farmácia").getByLabelText("Categoria"), "Saúde");
     const descricao = linha("Farmácia").getByLabelText("Descrição");
     await user.type(descricao, " São João");
-    await user.click(screen.getByRole("button", { name: "Importar 3 lançamentos" }));
+    await user.click(screen.getByRole("button", { name: "Importar 3 transações" }));
 
     await vi.waitFor(() => expect(onFechar).toHaveBeenCalled());
     const comuns = { identificador: expect.stringMatching(/^[0-9a-f]{64}$/), cartaoId: null };
@@ -104,7 +104,7 @@ describe("ModalImportar", () => {
       { ...comuns, data: "2026-11-09", descricao: "Farmácia São João", valor: 89.9, tipo: TipoTransacao.Despesa, categoriaId: 3 },
     ]);
     expect(onImportou).toHaveBeenCalledTimes(1);
-    expect(sucesso).toHaveBeenCalledWith("3 lançamentos importados.");
+    expect(sucesso).toHaveBeenCalledWith("3 transações importadas.");
   });
 
   it("trocar o tipo pede uma categoria do tipo novo", async () => {
@@ -122,14 +122,14 @@ describe("ModalImportar", () => {
   it("na fatura, só mostra as linhas depois de escolher o cartão", async () => {
     const user = renderizar();
     await enviar(user, FATURA);
-    const origem = await screen.findByLabelText("De onde são os lançamentos");
+    const origem = await screen.findByLabelText("De onde são as transações");
     expect(within(origem).getAllByRole("option").map((o) => o.textContent)).toEqual(["Escolha o cartão", "Cartão Nubank", "Cartão Amazon"]);
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
 
     await user.selectOptions(origem, "Cartão Amazon");
     expect(await screen.findAllByRole("listitem")).toHaveLength(2);
     await user.click(linha("Jantar").getByRole("checkbox"));
-    await user.click(screen.getByRole("button", { name: "Importar 1 lançamento" }));
+    await user.click(screen.getByRole("button", { name: "Importar 1 transação" }));
 
     await vi.waitFor(() =>
       expect(importarTransacoes).toHaveBeenCalledWith([expect.objectContaining({ descricao: "Mercado Central", valor: 40, tipo: TipoTransacao.Despesa, cartaoId: 11 })]),
@@ -143,14 +143,14 @@ describe("ModalImportar", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Cadastre o cartão");
 
     await enviar(user, FATURA);
-    expect(await screen.findByLabelText("De onde são os lançamentos")).toHaveValue("10");
+    expect(await screen.findByLabelText("De onde são as transações")).toHaveValue("10");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("arquivo que não dá para ler: explica e deixa escolher outro", async () => {
     const user = renderizar();
     await enviar(user, "isto não é um extrato");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não reconheci as colunas");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não encontramos a data, a descrição e o valor");
 
     await enviar(user, CONTA);
     expect(await screen.findByText("Conferir extrato")).toBeInTheDocument();
@@ -170,11 +170,11 @@ describe("ModalImportar", () => {
     vi.mocked(importarTransacoes).mockRejectedValue(erroDaApi(409, "A importação passa do limite."));
     const user = renderizar();
     await enviar(user, "Data;Descrição;Valor\n08/11/2026;Mercado Central;-10,00\n");
-    await user.click(await screen.findByRole("button", { name: "Importar 1 lançamento" }));
+    await user.click(await screen.findByRole("button", { name: "Importar 1 transação" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A importação passa do limite.");
     expect(linha("Mercado Central").getByLabelText("Categoria")).toHaveValue("2");
-    expect(screen.getByRole("button", { name: "Importar 1 lançamento" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Importar 1 transação" })).toBeEnabled();
     expect(onImportou).not.toHaveBeenCalled();
   });
 
@@ -184,7 +184,7 @@ describe("ModalImportar", () => {
     const sucesso = vi.spyOn(toast, "success");
     const user = renderizar();
     await enviar(user, "Data;Descrição;Valor\n08/11/2026;Mercado Central;-10,00\n");
-    await user.dblClick(await screen.findByRole("button", { name: "Importar 1 lançamento" }));
+    await user.dblClick(await screen.findByRole("button", { name: "Importar 1 transação" }));
 
     expect(await screen.findByRole("button", { name: "Importando..." })).toBeDisabled();
     screen.getByRole("dialog").focus();
@@ -194,6 +194,6 @@ describe("ModalImportar", () => {
     terminar({ importadas: 0, repetidas: 1 });
     await vi.waitFor(() => expect(onFechar).toHaveBeenCalled());
     expect(importarTransacoes).toHaveBeenCalledTimes(1);
-    expect(sucesso).toHaveBeenCalledWith("0 lançamentos importados. 1 já estava importado.");
+    expect(sucesso).toHaveBeenCalledWith("0 transações importadas. 1 já estava importada.");
   });
 });

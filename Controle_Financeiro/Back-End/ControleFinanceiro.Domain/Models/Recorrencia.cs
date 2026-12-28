@@ -46,17 +46,17 @@ namespace ControleFinanceiro.Domain.Models
         {
             descricao = Transacao.ValidarDados(descricao, valor, tipo, categoria, usuario, cartao);
 
-            DomainExceptionValidation.When(primeiraData == default, "A data do primeiro lançamento é obrigatória.");
+            DomainExceptionValidation.When(primeiraData == default, "Informe a primeira data.");
 
             DomainExceptionValidation.When(primeiraData < hoje.AddMonths(-MesesNoPassado),
-                $"O primeiro lançamento pode ser de até {MesesNoPassado} meses atrás.");
+                $"A primeira data pode ser de, no máximo, {MesesNoPassado} meses atrás.");
 
             DomainExceptionValidation.When(primeiraData > hoje.AddYears(5),
-                "O primeiro lançamento está longe demais.");
+                "Escolha uma primeira data mais próxima.");
 
             var fim = PrimeiroDia(mesFinal);
             DomainExceptionValidation.When(fim < PrimeiroDia(primeiraData),
-                "O mês final não pode ser antes do primeiro lançamento.");
+                "O mês final não pode ser antes da primeira data.");
 
             Usuario = usuario;
             UsuarioId = usuario.Id;

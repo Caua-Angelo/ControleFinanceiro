@@ -36,7 +36,7 @@ namespace ControleFinanceiro.Application.Services
             {
                 Categoria? categoria = null;
                 if (limite.CategoriaId is int categoriaId && !categorias.TryGetValue(categoriaId, out categoria))
-                    throw new OperacaoInvalidaException("Categoria não encontrada.");
+                    throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
 
                 if (atuais.Remove(limite.CategoriaId ?? Total, out var atual))
                     atual.Alterar(limite.Valor, limite.Percentual);

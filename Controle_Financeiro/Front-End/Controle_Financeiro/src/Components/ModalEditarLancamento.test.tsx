@@ -79,7 +79,7 @@ describe("ModalEditarLancamento", () => {
     abrir(MERCADO);
     await userEvent.selectOptions(screen.getByLabelText("Categoria"), "");
     await userEvent.type(screen.getByLabelText("Valor"), "{Enter}");
-    expect(erro).toHaveBeenCalledWith("Preencha o tipo e a categoria.");
+    expect(erro).toHaveBeenCalledWith("Falta preencher: categoria.");
     expect(alterarTransacao).not.toHaveBeenCalled();
   });
 

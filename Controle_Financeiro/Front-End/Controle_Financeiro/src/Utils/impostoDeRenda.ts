@@ -158,19 +158,19 @@ const semCentavos = (valor: number) => `R$ ${valor.toLocaleString("pt-BR", { min
 export function avisosDoImposto({ ano, limites, anoDosLimites }: ResumoImposto) {
   const declaracao = anoDosLimites + 1;
   return {
-    geral: "Use para preencher e conferir. Não substitui os informes da empresa, do banco e da corretora, e não inclui o que você tinha em 31/12.",
+    geral: "Use para preencher e conferir. Não substitui os informes da empresa, do banco e da corretora, e não inclui os seus bens e saldos em 31/12.",
     limites:
       String(anoDosLimites) === ano
         ? `Limites da declaração de ${declaracao}.`
-        : `Os limites são os da declaração de ${declaracao}. Confira na Receita se eles valem para a de ${Number(ano) + 1}.`,
-    proventos: "Receitas da categoria Rendimentos. Veja no informe da corretora o que é dividendo, JCP ou rendimento de fundo.",
+        : `Os limites são os da declaração de ${declaracao}. Confira no site da Receita Federal se eles valem para a de ${Number(ano) + 1}.`,
+    proventos: "Receitas da categoria Rendimentos. Veja no informe da corretora o que é dividendo, juros sobre capital próprio (JCP) ou rendimento de fundo.",
     vendas: `Até ${semCentavos(limites.vendasNoMes)} em vendas no mês, o lucro com ações é isento. Para criptomoedas, o limite é ${semCentavos(limites.criptoNoMes)}. Lucro com fundo imobiliário paga imposto em qualquer valor.`,
     vendasNoMes: `Passou de ${semCentavos(limites.vendasNoMes)}. Confira se há imposto a pagar.`,
     vendasNoAno: `As vendas do ano passaram de ${semCentavos(limites.vendasNoAno)}. Quem vende mais que isso em bolsa precisa declarar.`,
-    gastos: "Esses descontos só valem no modelo completo. Guarde os recibos e desconte o que o plano de saúde reembolsou. Compra no cartão conta no ano da fatura.",
+    gastos: "Esses descontos só valem no modelo completo da declaração. Guarde os recibos e não conte o que o plano de saúde devolveu. Compra no cartão conta no ano da fatura.",
     educacao: `até ${semCentavos(limites.educacao)} por pessoa`,
     educacaoAcima: `O desconto de Educação vai até ${semCentavos(limites.educacao)} por pessoa.`,
-    salario: "Líquido. Na declaração vai o bruto do informe.",
+    salario: "Este é o valor que caiu na conta. Na declaração vai o valor bruto, que está no informe da empresa.",
   };
 }
 

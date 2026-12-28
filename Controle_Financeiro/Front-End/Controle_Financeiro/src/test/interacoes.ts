@@ -4,7 +4,7 @@ import { expect } from "vitest";
 
 /** Escolhe um tipo no filtro do Resumo pelo teclado: abre, digita a primeira letra e confirma. */
 export async function escolherTipo(user: UserEvent, nome: "Todos os tipos" | "Receitas" | "Despesas" | "Investimentos") {
-  const filtro = screen.getByRole("combobox", { name: "Tipo de lançamento" });
+  const filtro = screen.getByRole("combobox", { name: "Tipo de transação" });
   filtro.focus();
   await user.keyboard(`{ArrowDown}${nome[0].toLowerCase()}{Enter}`);
   await waitFor(() => expect(filtro).toHaveTextContent(nome));

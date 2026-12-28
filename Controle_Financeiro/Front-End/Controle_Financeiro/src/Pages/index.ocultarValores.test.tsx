@@ -144,7 +144,7 @@ describe("Resumo com o olhinho fechado", () => {
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ ••••");
     semValores(document.body);
 
-    await user.click(within(screen.getByTestId("linha-dos-gastos")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(within(screen.getByTestId("linha-dos-gastos")).getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
     const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
     within(within(modal).getByTestId("meses-evolucao")).getByRole("button", { name: "Ver dezembro de 2026" }).focus();

@@ -51,7 +51,7 @@ namespace ControleFinanceiro.Application.Services
         public async Task<RecorrenciaConsultarDTO> CriarAsync(RecorrenciaCriarDTO dto, int userId)
         {
             var usuario = await _usuarios.GetByIdTrackedAsync(userId)
-                ?? throw new OperacaoInvalidaException("Usuário não encontrado.");
+                ?? throw new OperacaoInvalidaException("Não encontramos a sua conta. Saia e entre de novo.");
             var categoria = await ObterCategoriaAsync(dto.CategoriaId);
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
@@ -148,17 +148,17 @@ namespace ControleFinanceiro.Application.Services
         private async Task<Recorrencia> ObterAsync(int id, int userId)
         {
             var recorrencia = await _recorrencias.BuscarAsync(id)
-                ?? throw new NaoEncontradoException("Lançamento recorrente não encontrado.");
+                ?? throw new NaoEncontradoException("Esta transação que se repete não existe mais. Atualize a página.");
 
             if (recorrencia.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             return recorrencia;
         }
 
         private async Task<Categoria> ObterCategoriaAsync(int categoriaId) =>
             await _categorias.GetByIdAsync(categoriaId)
-                ?? throw new OperacaoInvalidaException("Categoria não encontrada.");
+                ?? throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
 
         private async Task<Cartao?> ObterCartaoAsync(int? cartaoId, int userId)
         {
@@ -166,7 +166,7 @@ namespace ControleFinanceiro.Application.Services
                 return null;
 
             return await _cartoes.GetByIdAsync(id, userId)
-                ?? throw new OperacaoInvalidaException("Cartão não encontrado para este usuário.");
+                ?? throw new OperacaoInvalidaException("Este cartão não existe mais. Atualize a página.");
         }
 
         private static RecorrenciaConsultarDTO ParaDTO(Recorrencia r) => new()

@@ -47,7 +47,7 @@ public class ProtecoesHttpTests : IClassFixture<CustomWebApplicationFactory>, IC
         var resposta = await EntrarAsync(_producao, """{"email":"ninguem@teste.com","senha":"errada"}""");
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await resposta.Content.ReadAsStringAsync()).Should().Contain("Credenciais");
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("E-mail ou senha incorretos.");
         DeveTerProtecoes(resposta);
         resposta.Headers.GetValues("Access-Control-Allow-Origin").Should().Equal(Site);
     }

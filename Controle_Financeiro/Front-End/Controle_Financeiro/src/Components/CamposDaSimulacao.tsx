@@ -6,10 +6,10 @@ import { lerCampo, LIMITES, PADRAO, type CampoDaSimulacao, type EscolhasDaSimula
 const CAMPOS: { campo: CampoDaSimulacao; rotulo: string; unidade: string }[] = [
   { campo: "carteira", rotulo: "Já tenho investido", unidade: "R$" },
   { campo: "aporte", rotulo: "Vou investir por mês", unidade: "R$" },
-  { campo: "comparar", rotulo: "Comparar com", unidade: "R$" },
-  { campo: "anos", rotulo: "Tempo", unidade: "anos" },
-  { campo: "dividendos", rotulo: "Dividendos por ano", unidade: "%" },
-  { campo: "variacao", rotulo: "Variação anual dos ativos", unidade: "%" },
+  { campo: "comparar", rotulo: "Comparar com investir por mês", unidade: "R$" },
+  { campo: "anos", rotulo: "Por quantos anos", unidade: "anos" },
+  { campo: "dividendos", rotulo: "Quanto os investimentos pagam por ano", unidade: "%" },
+  { campo: "variacao", rotulo: "Quanto os investimentos sobem ou caem por ano", unidade: "%" },
 ];
 
 const escrever = (valor: number) => valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
@@ -79,7 +79,7 @@ interface CamposDaSimulacaoProps {
 
 /** O que a pessoa pode mudar na projeção de dividendos. */
 export function CamposDaSimulacao({ escolhas, investido, oculto, onMudar }: CamposDaSimulacaoProps) {
-  // "Voltar ao padrão" recria os campos, para apagar também o que estava digitado errado.
+  // "Voltar aos valores iniciais" recria os campos, para apagar também o que estava digitado errado.
   const [versao, setVersao] = useState(0);
 
   return (
@@ -105,7 +105,7 @@ export function CamposDaSimulacao({ escolhas, investido, oculto, onMudar }: Camp
             onChange={(evento) => onMudar({ ...escolhas, reinvestir: evento.target.checked })}
             className="size-5 accent-tinta focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
           />
-          Reinvestir os dividendos
+          Usar o que receber para investir mais
         </label>
         <button
           type="button"
@@ -115,7 +115,7 @@ export function CamposDaSimulacao({ escolhas, investido, oculto, onMudar }: Camp
           }}
           className="-mx-3 min-h-10 rounded-lg px-3 text-sm font-semibold text-white underline underline-offset-4 transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
         >
-          Voltar ao padrão
+          Voltar aos valores iniciais
         </button>
       </div>
     </div>

@@ -83,7 +83,7 @@ describe("GastosPorCategoria", () => {
     expect(await screen.findByText("Nenhum gasto neste mês.")).toBeInTheDocument();
 
     rerender(<GastosPorCategoria {...CATEGORIAS} mes="todos" despesas={[]} />);
-    expect(screen.getByText("Nenhum gasto lançado.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum gasto ainda.")).toBeInTheDocument();
     expect(screen.getByText("todos os meses")).toBeInTheDocument();
   });
 

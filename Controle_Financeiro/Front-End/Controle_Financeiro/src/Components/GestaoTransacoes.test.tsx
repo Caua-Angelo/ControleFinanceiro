@@ -111,7 +111,7 @@ describe("GestaoTransacoes: lista do mês", () => {
     { caso: "transações e parceladas", mes: "2026-11", tipo: "todos", esperado: "2 transações e 1 parcelada" },
     { caso: "só transações", mes: "2026-11", tipo: 1, esperado: "1 transação" },
     { caso: "só parceladas", mes: "2026-11", tipo: "todos", lista: "parceladas", esperado: "1 parcelada" },
-    { caso: "nada", mes: "2027-02", tipo: "todos", esperado: "Nenhum lançamento" },
+    { caso: "nada", mes: "2027-02", tipo: "todos", esperado: "Nenhuma transação" },
   ] as const)("conta no topo o que está na lista: $caso", async ({ esperado, ...tela }) => {
     renderizar(tela);
     expect(await screen.findByText(esperado)).toBeInTheDocument();
@@ -124,13 +124,13 @@ describe("GestaoTransacoes: lista do mês", () => {
     renderizar({ mes: "2027-02" });
 
     expect(screen.getByTestId("contagem")).toHaveTextContent("Carregando...");
-    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação encontrada")).not.toBeInTheDocument();
     expect(screen.getByTestId("contagem").parentElement).toHaveClass("basis-full", "sm:basis-auto");
 
     responder([]);
 
-    expect(await screen.findByText("Nenhum lançamento encontrado")).toBeInTheDocument();
-    expect(screen.getByTestId("contagem")).toHaveTextContent("Nenhum lançamento");
+    expect(await screen.findByText("Nenhuma transação encontrada")).toBeInTheDocument();
+    expect(screen.getByTestId("contagem")).toHaveTextContent("Nenhuma transação");
   });
 
   it("resume a transação em duas linhas no celular, com o cartão só quando existe", async () => {
@@ -185,7 +185,7 @@ describe("GestaoTransacoes: lista do mês", () => {
     expect(screen.getAllByText("Notebook").length).toBeGreaterThan(0);
     expect(screen.queryByText("Salário de novembro")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "À vista / Normais" }));
+    await userEvent.click(screen.getByRole("button", { name: "À vista" }));
     expect(onLista).toHaveBeenCalledWith("normais");
   });
 });
@@ -226,7 +226,7 @@ describe("GestaoTransacoes: busca", () => {
     expect(screen.queryByText("08/08/2026")).not.toBeInTheDocument();
     expect(soma()).toHaveTextContent("Receitas R$ 18,75");
 
-    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    await userEvent.click(screen.getByRole("button", { name: "Limpar busca e categoria" }));
     expect(screen.getAllByText("Padaria").length).toBeGreaterThan(0);
     expect(screen.queryByText("Farmácia São João")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Soma do resultado" })).not.toBeInTheDocument();
@@ -286,7 +286,7 @@ describe("GestaoTransacoes: paginação", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Próxima" }));
     expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByPlaceholderText(/descri/i), "Compra");
+    await userEvent.type(screen.getByPlaceholderText(/mercado, PETR4/), "Compra");
     expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
   });
 
@@ -428,12 +428,12 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Freela");
-    await user.type(within(modal).getByLabelText("Valor total"), "1500");
+    await user.type(within(modal).getByLabelText("Valor"), "1500");
     await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "receita");
     await user.selectOptions(await within(modal).findByLabelText(/Categoria/), "1");
-    await user.click(within(modal).getByRole("button", { name: "Criar Transação" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar transação" }));
 
     await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Freela", valor: 1500 })));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Nova transação" })).not.toBeInTheDocument());
@@ -448,7 +448,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Geladeira");
-    await user.type(within(modal).getByLabelText("Valor total"), "3200");
+    await user.type(within(modal).getByLabelText("Valor"), "3200");
     await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
@@ -456,7 +456,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.selectOptions(within(modal).getByLabelText(/Cartão/, { selector: "select" }), "10");
     await user.selectOptions(within(modal).getByLabelText(/Parcelas/), "8");
     await user.selectOptions(within(modal).getByLabelText(/Categoria/), "2");
-    await user.click(within(modal).getByRole("button", { name: "Criar Compra Parcelada" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar compra parcelada" }));
 
     await vi.waitFor(() =>
       expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Geladeira", valorTotal: 3200, quantidadeParcelas: 8, cartaoId: 10 })),
@@ -470,7 +470,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     renderizar();
 
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
-    await user.click(screen.getByRole("button", { name: "Fechar cadastro" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog", { name: "Nova transação" })).not.toBeInTheDocument();
     expect(criarTransacao).not.toHaveBeenCalled();
   });
@@ -621,7 +621,7 @@ describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
 
     await user.click(await screen.findByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
-    await user.type(within(modal).getByLabelText("Valor total"), "3200");
+    await user.type(within(modal).getByLabelText("Valor"), "3200");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
     await user.click(within(modal).getByRole("button", { name: "Cartão de crédito" }));
     await user.selectOptions(within(modal).getByLabelText(/Parcelas/), "8");
@@ -674,7 +674,7 @@ describe("GestaoTransacoes: uma busca por mudança", () => {
     expect(sucesso).not.toHaveBeenCalled();
 
     responder([transacao("Salário de novembro", "2026-11-05", 1, Finalidade.Receita)]);
-    await vi.waitFor(() => expect(sucesso).toHaveBeenCalledWith("Transação excluída com sucesso!"));
+    await vi.waitFor(() => expect(sucesso).toHaveBeenCalledWith("Transação excluída."));
     expect(screen.queryByText("Mercado de novembro")).not.toBeInTheDocument();
     expect(listarTransacoes).toHaveBeenCalledTimes(1);
   });
@@ -723,7 +723,7 @@ describe("GestaoTransacoes: recorrentes", () => {
 
     await screen.findAllByText("Aluguel");
     // Uma linha do computador e um cartão do celular.
-    const etiquetas = screen.getAllByText("Recorrente");
+    const etiquetas = screen.getAllByText("Todo mês", { ignore: "button" });
     expect(etiquetas).toHaveLength(2);
     etiquetas.forEach((etiqueta) => expect(etiqueta.parentElement).toHaveTextContent("Aluguel"));
   });
@@ -731,11 +731,11 @@ describe("GestaoTransacoes: recorrentes", () => {
   it("a lista Recorrentes troca as transações, os filtros e as parceladas pelas recorrências", async () => {
     renderizar({ lista: "recorrentes" });
 
-    expect(await screen.findByText("Nenhum lançamento recorrente")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhuma transação se repete todo mês")).toBeInTheDocument();
     expect(screen.queryByText("Salário de novembro")).not.toBeInTheDocument();
     expect(screen.queryByText("Notebook")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Buscar")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação encontrada")).not.toBeInTheDocument();
     expect(screen.queryByText(/resultado\(s\)/)).not.toBeInTheDocument();
   });
 
@@ -764,7 +764,7 @@ describe("GestaoTransacoes: importar extrato", () => {
     // A categoria vem do histórico; aqui ela não combina com o tipo, então é escolhida à mão.
     await user.selectOptions(await screen.findByLabelText("Categoria", { selector: "[aria-invalid]" }), "Mercado");
     vi.mocked(listarTransacoes).mockResolvedValue([transacao("Veio do extrato", "2026-11-20", 2, Finalidade.Despesa)]);
-    await user.click(screen.getByRole("button", { name: "Importar 1 lançamento" }));
+    await user.click(screen.getByRole("button", { name: "Importar 1 transação" }));
 
     expect((await screen.findAllByText("Veio do extrato")).length).toBeGreaterThan(0);
     expect(onAlterou).toHaveBeenCalledTimes(1);
@@ -786,7 +786,7 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" }));
 
     expect(marcarParcelaComoPaga).toHaveBeenCalledWith(1);
-    expect(await screen.findByRole("button", { name: "Pago, reabrir parcela 1 de 2" })).toHaveTextContent("Pago");
+    expect(await screen.findByRole("button", { name: "Desfazer o pagamento da parcela 1 de 2" })).toHaveTextContent("Pago");
     expect(onAlterou).toHaveBeenCalled();
   });
 
@@ -795,7 +795,7 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     vi.mocked(reabrirParcela).mockResolvedValue(undefined as never);
     renderizar({ lista: "parceladas" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Pago, reabrir parcela 1 de 2" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer o pagamento da parcela 1 de 2" }));
 
     expect(reabrirParcela).toHaveBeenCalledWith(1);
     expect(await screen.findByRole("button", { name: "Pagar parcela 1 de 2" })).toBeInTheDocument();
@@ -807,7 +807,7 @@ describe("GestaoTransacoes: carnê das compras parceladas", () => {
     );
     renderizar({ lista: "parceladas" });
 
-    expect(await screen.findByTestId("resumo-parceladas")).toHaveTextContent("11 compras, R$ 3.300,00 em aberto");
+    expect(await screen.findByTestId("resumo-parceladas")).toHaveTextContent("11 compras, falta pagar R$ 3.300,00");
     expect(screen.getByRole("button", { name: /^Item 10/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Item 11/ })).not.toBeInTheDocument();
 

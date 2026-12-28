@@ -63,9 +63,9 @@ describe("ImpostoDeRenda", () => {
     expect(total("Vendas")).toBe("R$ 40.000,01");
     expect(within(card("Vendas")).getAllByText(/^Passou de R\$ 20\.000/)).toHaveLength(1);
     expect(within(card("Vendas")).getByText(/passaram de R\$ 40\.000/)).toBeInTheDocument();
-    expect(total("Despesas dedutíveis")).toBe("R$ 4.430,00");
-    expect(within(card("Despesas dedutíveis")).getByText(/vai até R\$ 3\.561,50 por pessoa/)).toBeInTheDocument();
-    expect(within(card("Outros valores do ano")).getByText(/vai o bruto do informe/)).toBeInTheDocument();
+    expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 4.430,00");
+    expect(within(card("Gastos que podem diminuir o imposto")).getByText(/vai até R\$ 3\.561,50 por pessoa/)).toBeInTheDocument();
+    expect(within(card("Outros valores do ano")).getByText(/vai o valor bruto, que está no informe da empresa/)).toBeInTheDocument();
     expect(screen.getByText(/Não substitui os informes/)).toHaveTextContent(/limites são os da declaração de 2026/);
   });
 
@@ -81,7 +81,7 @@ describe("ImpostoDeRenda", () => {
   it("desmarcar tira do total, vai para o arquivo e continua ao reabrir, só nesta conta", async () => {
     const { unmount } = await abrir();
     await userEvent.click(screen.getByRole("checkbox", { name: /Farmácia/ }));
-    expect(total("Despesas dedutíveis")).toBe("R$ 4.350,00");
+    expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 4.350,00");
 
     await userEvent.click(screen.getByRole("button", { name: "Baixar PDF" }));
     await vi.waitFor(() => expect(baixarArquivo).toHaveBeenCalledWith(expect.any(Blob), "octapod-imposto-de-renda-2026.pdf"));
@@ -112,12 +112,12 @@ describe("ImpostoDeRenda", () => {
     it("ficam numa linha só, que marca e desmarca todos", async () => {
       await abrir();
       expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+      expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 100,00");
 
       await userEvent.click(grupo());
-      expect(total("Despesas dedutíveis")).toBe("R$ 0,00");
+      expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 0,00");
       await userEvent.click(grupo());
-      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+      expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 100,00");
     });
 
     it("abrem para desmarcar um só, e a linha mostra que nem todos estão marcados", async () => {
@@ -125,12 +125,12 @@ describe("ImpostoDeRenda", () => {
       await userEvent.click(screen.getByRole("button", { name: "Ver um por um: Farmácia" }));
       await userEvent.click(screen.getByRole("checkbox", { name: /09\/07\/2026/ }));
 
-      expect(total("Despesas dedutíveis")).toBe("R$ 70,00");
+      expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 70,00");
       expect(grupo().indeterminate).toBe(true);
       expect(screen.getByText(/2 marcados/)).toBeInTheDocument();
 
       await userEvent.click(grupo());
-      expect(total("Despesas dedutíveis")).toBe("R$ 100,00");
+      expect(total("Gastos que podem diminuir o imposto")).toBe("R$ 100,00");
       expect(grupo().indeterminate).toBe(false);
     });
 
@@ -178,12 +178,12 @@ describe("ImpostoDeRenda", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("sem lançamentos, explica e não oferece baixar", async () => {
+  it("sem transações, explica e não oferece baixar", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([]);
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     render(<ImpostoDeRenda />);
 
-    expect(await screen.findByText("Ainda não há lançamentos para resumir.")).toBeInTheDocument();
+    expect(await screen.findByText("Ainda não há transações para resumir.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ import "dayjs/locale/pt-br";
 
 export const TODOS_OS_MESES = "todos";
 
-export const MENSAGEM_MES_SEM_LANCAMENTO = "Nenhum lançamento neste mês ainda";
+export const MENSAGEM_MES_SEM_LANCAMENTO = "Nenhuma transação neste mês ainda";
 
 interface MonthPickerProps {
   /** Mês escolhido ("YYYY-MM") ou "todos". */

@@ -61,7 +61,7 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
           Todas as transações, cartões, compras parceladas, limites e metas serão apagados. <strong>Não dá para desfazer.</strong>
         </p>
         <p>
-          Se quiser guardar os lançamentos, use antes o botão Exportar da{" "}
+          Se quiser guardar as transações, use antes o botão “Baixar Excel ou PDF” da{" "}
           <Link to="/" className="font-semibold text-tinta underline">
             Visão geral
           </Link>

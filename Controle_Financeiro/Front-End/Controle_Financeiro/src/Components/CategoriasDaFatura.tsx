@@ -30,8 +30,8 @@ export function CategoriasDaFatura({ compras, categorias, escolhida, onEscolher 
 
   return (
     <div className="border-t border-borda pt-4">
-      <h3 id="titulo-categorias-fatura" className="text-sm font-bold text-texto">Onde foi parar</h3>
-      <p className="mb-2 text-xs text-texto-suave">Escolha uma categoria para destacar as compras dela na fatura.</p>
+      <h3 id="titulo-categorias-fatura" className="text-sm font-bold text-texto">Gastos por categoria nesta fatura</h3>
+      <p className="mb-2 text-xs text-texto-suave">Toque numa categoria para destacar as compras dela.</p>
 
       <ul aria-labelledby="titulo-categorias-fatura" className="space-y-2">
         {visiveis.map(({ categoriaId, gasto, percentual }) => {

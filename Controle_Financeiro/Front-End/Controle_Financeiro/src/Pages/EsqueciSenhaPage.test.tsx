@@ -26,7 +26,7 @@ describe("EsqueciSenhaPage", () => {
   it("e-mail inválido avisa sem chamar a API", async () => {
     renderizar();
 
-    await userEvent.type(screen.getByLabelText("Email"), "nao-e-email");
+    await userEvent.type(screen.getByLabelText("E-mail"), "nao-e-email");
     await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Informe um e-mail válido.");
@@ -37,14 +37,14 @@ describe("EsqueciSenhaPage", () => {
     pedir.mockResolvedValue("Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.");
     renderizar();
 
-    await userEvent.type(screen.getByLabelText("Email"), " fulano@exemplo.com ");
+    await userEvent.type(screen.getByLabelText("E-mail"), " fulano@exemplo.com ");
     await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
 
     expect(pedir).toHaveBeenCalledWith("fulano@exemplo.com");
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent("Se o e-mail estiver cadastrado");
     expect(status).toHaveTextContent("caixa de spam");
-    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
   });
 
   it("acima do limite mostra a mensagem de muitas tentativas", async () => {
@@ -59,7 +59,7 @@ describe("EsqueciSenhaPage", () => {
     );
     renderizar();
 
-    await userEvent.type(screen.getByLabelText("Email"), "fulano@exemplo.com");
+    await userEvent.type(screen.getByLabelText("E-mail"), "fulano@exemplo.com");
     await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas. Tente de novo em alguns minutos.");

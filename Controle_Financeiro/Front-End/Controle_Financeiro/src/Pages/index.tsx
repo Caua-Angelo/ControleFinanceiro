@@ -166,7 +166,7 @@ export default function RelatorioFinanceiro() {
     if (acabouDeAbrir) atualizar();
     if (!naAbaTransacoes || !semCategorias) return;
     if (acabouDeAbrir) tentarDeNovo();
-    else toast.error("Erro ao carregar as categorias.", { id: "categorias" });
+    else toast.error("Não foi possível carregar as categorias. Atualize a página.", { id: "categorias" });
   }, [naAbaTransacoes, semCategorias, atualizar, tentarDeNovo]);
 
   // Abaixo de 768px o calendário vira lista por dia.
@@ -484,7 +484,7 @@ export default function RelatorioFinanceiro() {
     { id: "transacoes", rotulo: "Transações" },
     { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
     { id: "analise", rotulo: "Análise" },
-    { id: "investimentos", rotulo: telaPequena ? "Investir" : "Investimentos" },
+    { id: "investimentos", rotulo: telaPequena ? "Invest." : "Investimentos" },
   ];
 
   // Fica ao lado do título do calendário; com "Todos os meses" não há calendário e o botão vai para o card do aviso.
@@ -544,13 +544,13 @@ export default function RelatorioFinanceiro() {
             disabled={!filtrosAtivos}
             className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-texto transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Limpar
+            Limpar filtros
           </button>
         </div>
         )}
         {abriuNoProximo && (
           <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave xl:basis-full">
-            Não há mais fatura vencendo em {dayjs(hoje).format("MMMM")}, então você está vendo {dayjs(`${mesInicial}-01`).format("MMMM")}.
+            As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
           </p>
         )}
       </section>
@@ -564,8 +564,8 @@ export default function RelatorioFinanceiro() {
                   onDispensar={dispensarGuia}
                   passos={[
                     { id: "cartao", titulo: "Cadastre um cartão", descricao: "Para acompanhar a fatura e as compras parceladas.", feito: cartoes.length > 0, onAbrir: () => navigate("/cartao") },
-                    { id: "extrato", titulo: "Importe um extrato", descricao: "Traga os lançamentos do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
-                    { id: "transacao", titulo: "Lance a primeira transação", descricao: "Uma receita, uma despesa ou um investimento.", onAbrir: () => setCadastro({}) },
+                    { id: "extrato", titulo: "Importe um extrato", descricao: "Traga as transações do banco de um arquivo OFX ou CSV.", onAbrir: () => setImportacaoAberta(true) },
+                    { id: "transacao", titulo: "Adicione a primeira transação", descricao: "Uma receita, uma despesa ou um investimento.", onAbrir: () => setCadastro({}) },
                     {
                       id: "limites",
                       titulo: "Defina limites de gasto",
@@ -613,7 +613,7 @@ export default function RelatorioFinanceiro() {
                       data-testid="calendario-sem-mes"
                       className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-superficie p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
                     >
-                      <p>Escolha um mês para ver o calendário de lançamentos.</p>
+                      <p>Escolha um mês para ver o calendário de transações.</p>
                       {botaoNovaTransacao}
                     </section>
                   ) : (
@@ -716,7 +716,7 @@ export default function RelatorioFinanceiro() {
         {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
         {!loading && aba === "visao-geral" && !mostrarGuia && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
           <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
-            Não há lançamentos para os filtros selecionados.
+            Nenhuma transação para os filtros escolhidos.
           </div>
         )}
       </div>

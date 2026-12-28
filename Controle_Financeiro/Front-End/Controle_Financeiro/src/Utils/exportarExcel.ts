@@ -34,14 +34,14 @@ export function gravarExcel(abas: AbaExcel[]): Promise<Blob> {
   return writeExcelFile(abas, { fontFamily: "Arial", fontSize: 10 }).toBlob();
 }
 
-/** Planilha com as abas "Resumo" e "Lançamentos". */
+/** Planilha com as abas "Resumo" e "Transações". */
 export function gerarExcel(relatorio: Relatorio): Promise<Blob> {
   const anual = relatorio.meses.length > 0;
 
   const abas = [
     { sheet: "Resumo", data: abaResumo(relatorio), columns: [{ width: 28 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 }], orientation: "landscape" as const },
     {
-      sheet: "Lançamentos",
+      sheet: "Transações",
       data: abaLancamentos(relatorio, anual),
       columns: [...(anual ? [{ width: 20 }] : []), { width: 12 }, { width: 38 }, { width: 14 }, { width: 24 }, { width: 18 }, { width: 14 }],
       stickyRowsCount: 1,

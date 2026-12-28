@@ -102,7 +102,9 @@ describe("Layout", () => {
 
     // Área de toque de 40px no botão do menu do celular.
     expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveClass("alvo-toque");
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    expect(screen.getByRole("button", { name: "Fechar menu" })).toHaveAttribute("aria-expanded", "true");
     const menu = screen.getByTestId("menu-mobile");
 
     expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Perfil"]);

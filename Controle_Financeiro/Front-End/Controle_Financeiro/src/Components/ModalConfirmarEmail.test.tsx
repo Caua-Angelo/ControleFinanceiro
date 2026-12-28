@@ -54,7 +54,7 @@ describe("ModalConfirmarEmail", () => {
 
   it("não tem botão de fechar e continua aberto com Esc e clique fora", async () => {
     await abrir();
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Enviar link", "Já confirmei", "Sair"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Enviar outro link", "Já confirmei", "Sair"]);
     // O modal ocupa a tela inteira, então o título dele é o da página.
     expect(screen.getByRole("heading", { level: 1, name: "Confirme seu e-mail" })).toBeInTheDocument();
 
@@ -67,7 +67,7 @@ describe("ModalConfirmarEmail", () => {
 
   it("Enviar link avisa que o link saiu", async () => {
     await abrir();
-    await clicar("Enviar link");
+    await clicar("Enviar outro link");
 
     expect(enviar).toHaveBeenCalledOnce();
     expect(await screen.findByRole("status")).toHaveTextContent("Link enviado. Ele vale por 24 horas.");
@@ -77,7 +77,7 @@ describe("ModalConfirmarEmail", () => {
     const mensagem = "Você já pediu vários links. Olhe o spam ou tente de novo em uma hora.";
     enviar.mockRejectedValue(erroDaApi(429, mensagem));
     await abrir();
-    await clicar("Enviar link");
+    await clicar("Enviar outro link");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(mensagem);
   });
@@ -112,7 +112,7 @@ describe("ModalConfirmarEmail", () => {
     consultar.mockRejectedValue(new Error("rede"));
     await clicar("Já confirmei");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível conferir agora. Tente de novo.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não conseguimos ver agora se o e-mail foi confirmado. Tente de novo.");
     expect(screen.getByRole("button", { name: "Já confirmei" })).toBeEnabled();
   });
 

@@ -54,7 +54,7 @@ async function abrirModal() {
   const user = userEvent.setup();
   renderizar();
   await user.click(await screen.findByRole("button", { name: "Definir limites" }));
-  return { user, modal: within(screen.getByRole("dialog", { name: "Limites por mês" })) };
+  return { user, modal: within(screen.getByRole("dialog", { name: "Limites de gasto" })) };
 }
 
 const unidade = (modal: ReturnType<typeof within>, nome: string, qual: "%" | "R$") =>
@@ -89,13 +89,13 @@ describe("CardOrcamento", () => {
 
     const mercado = await linha("Mercado");
     expect(mercado).toHaveTextContent(/R\$\s860,00 de R\$\s800,00/);
-    expect(mercado).toHaveTextContent(/108% do limitePassou R\$\s60,00/);
+    expect(mercado).toHaveTextContent(/108% do limitePassou R\$\s60,00 do limite/);
     const barra = within(mercado).getByTestId("barra-orcamento");
     expect(barra).toHaveClass("bg-barra-despesa");
     expect(barra).toHaveStyle({ width: "100%" });
 
     const lazer = await linha("Lazer");
-    expect(lazer).toHaveTextContent(/40% do limiteRestam R\$\s180,00/);
+    expect(lazer).toHaveTextContent(/40% do limiteAinda dá para gastar R\$\s180,00/);
     expect(within(lazer).getByTestId("barra-orcamento")).toHaveClass("bg-barra-receita");
     expect(within(lazer).getByTestId("barra-orcamento")).toHaveStyle({ width: "40%" });
 
@@ -111,7 +111,7 @@ describe("CardOrcamento", () => {
     act(() => definirValoresVisiveis(false));
 
     expect(screen.queryByTestId("barra-orcamento")).not.toBeInTheDocument();
-    expect(screen.getByTestId("card-orcamento")).not.toHaveTextContent(/860|800|108|60,00|Passou|Restam/);
+    expect(screen.getByTestId("card-orcamento")).not.toHaveTextContent(/860|800|108|60,00|Passou|Ainda dá/);
     expect(await linha("Mercado")).toHaveTextContent("••%");
   });
 
@@ -151,7 +151,7 @@ describe("CardOrcamento: limites em % da receita", () => {
 
   it("mostra quanto a % dá em reais no mês, sem listar o limite do total", async () => {
     renderizar();
-    expect(await linha("Mercado")).toHaveTextContent(/R\$\s860,00 de R\$\s775,00.*111% do limite de 12,5% da receitaPassou R\$\s85,00/);
+    expect(await linha("Mercado")).toHaveTextContent(/R\$\s860,00 de R\$\s775,00.*111% do limite de 12,5% da receitaPassou R\$\s85,00 do limite/);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByTestId("card-orcamento")).not.toHaveTextContent("Os limites em % usam");
   });
@@ -163,7 +163,7 @@ describe("CardOrcamento: limites em % da receita", () => {
 
   it("sem receita explica a falta do limite em % e mantém o em reais", async () => {
     renderizar("2026-12", { ...DEZEMBRO, valor: 0 });
-    expect(await linha("Mercado")).toHaveTextContent(/de 12,5% da receitaSem receita lançada para calcular o limite\./);
+    expect(await linha("Mercado")).toHaveTextContent(/de 12,5% da receitaAdicione uma receita neste mês para calcular o limite\./);
     expect(await linha("Lazer")).toHaveTextContent(/40% do limite/);
     expect(screen.getByText(/R\$\s120,00 de R\$\s300,00/, { selector: "p" })).toBeInTheDocument();
   });
@@ -203,7 +203,7 @@ describe("CardOrcamento: limites em % da receita", () => {
     const erro = vi.spyOn(toast, "error");
     const { user, modal } = await abrirModal();
     await user.type(modal.getByLabelText("Saúde"), "101{Enter}");
-    expect(erro).toHaveBeenCalledWith('Informe uma % de até 100 para "Saúde" ou deixe vazio.');
+    expect(erro).toHaveBeenCalledWith('Em "Saúde", escreva uma porcentagem de até 100 ou deixe vazio.');
     expect(definirOrcamentos).not.toHaveBeenCalled();
   });
 });
@@ -227,7 +227,7 @@ describe("CardOrcamento: modal de limites", () => {
       { categoriaId: 3, valor: 300, percentual: null },
     ]);
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await linha("Mercado")).toHaveTextContent(/86% do limiteRestam R\$\s140,00/);
+    expect(await linha("Mercado")).toHaveTextContent(/86% do limiteAinda dá para gastar R\$\s140,00/);
     expect(screen.queryByRole("listitem", { name: "Lazer" })).not.toBeInTheDocument();
   });
 
@@ -237,7 +237,7 @@ describe("CardOrcamento: modal de limites", () => {
     await user.click(unidade(modal, "Saúde", "R$"));
     await user.type(modal.getByLabelText("Saúde"), "abc{Enter}");
 
-    expect(erro).toHaveBeenCalledWith('Informe um valor válido para "Saúde" ou deixe vazio.');
+    expect(erro).toHaveBeenCalledWith('Em "Saúde", escreva um valor como 1.200,00 ou deixe vazio.');
     expect(definirOrcamentos).not.toHaveBeenCalled();
   });
 

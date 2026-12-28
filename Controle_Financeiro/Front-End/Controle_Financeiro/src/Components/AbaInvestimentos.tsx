@@ -35,7 +35,7 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosC
   if (!dadosCompletos) {
     return (
       <CardDaAnalise titulo="Investimentos">
-        <Vazio>Não foi possível carregar todos os lançamentos. Atualize a página para ver os investimentos.</Vazio>
+        <Vazio>Não foi possível carregar todas as transações. Atualize a página para ver os investimentos.</Vazio>
       </CardDaAnalise>
     );
   }
@@ -54,7 +54,7 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosC
                   onClick={() => setVerProjecao(opcao)}
                   className={`alvo-toque rounded-lg px-4 py-1.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ${verProjecao === opcao ? "bg-tinta" : "hover:bg-white/10"}`}
                 >
-                  {opcao ? "Projeção" : "Proventos"}
+                  {opcao ? "Simulação" : "Proventos"}
                 </button>
               ))}
             </div>

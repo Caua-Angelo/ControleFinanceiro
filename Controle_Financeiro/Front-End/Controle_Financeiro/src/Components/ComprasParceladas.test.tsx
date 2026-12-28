@@ -92,7 +92,7 @@ describe("ComprasParceladas: lista e carnê", () => {
   it("mostra Quitada e nenhuma folha em destaque quando tudo foi pago", () => {
     render(<ComprasParceladas {...propriedades([compra(3, "Fogão", 2, [1, 2])])} />);
 
-    expect(screen.getByRole("button", { name: /^Fogão/ })).toHaveTextContent("Quitada");
+    expect(screen.getByRole("button", { name: /^Fogão/ })).toHaveTextContent("Toda paga");
     expect(within(carne("Fogão")!).getAllByRole("listitem").every((folha) => folha.dataset.estado === "paga")).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("ComprasParceladas: ações", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 3 de 4" }));
     await userEvent.click(screen.getByRole("button", { name: "Pagar parcela 4 de 4" }));
-    await userEvent.click(screen.getByRole("button", { name: "Pago, reabrir parcela 1 de 4" }));
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer o pagamento da parcela 1 de 4" }));
 
     expect(props.onAlternarPagamento.mock.calls).toEqual([
       [103, false],

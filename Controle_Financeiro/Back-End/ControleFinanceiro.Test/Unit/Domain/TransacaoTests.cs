@@ -90,7 +90,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
         [InlineData("", 100, "A descrição da transação é obrigatória.")]
         [InlineData("Me", 100, "A descrição deve ter entre 3 e 100 caracteres.")]
         [InlineData("Mercadooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo", 100, "A descrição deve ter entre 3 e 100 caracteres.")]
-        [InlineData("Mercado!", 100, "A descrição contém caracteres inválidos.")]
+        [InlineData("Mercado!", 100, "Na descrição, use só letras, números e os sinais . , ( ) + -")]
         [InlineData("Mercado", 0, "O valor da transação deve ser maior que zero.")]
         [InlineData("Mercado", -1, "O valor da transação deve ser maior que zero.")]
         public void InstanciarTransacao_DadosInvalidos_DeveLancarExcecao(
@@ -177,7 +177,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             act.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("Tipo de transação inválido.");
+                .WithMessage("Escolha se é receita, despesa ou investimento.");
         }
 
         [Fact]
@@ -194,7 +194,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             act.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("Categoria incompatível com uma despesa.");
+                .WithMessage("Essa categoria não é de despesa. Escolha outra.");
         }
 
         [Fact]
@@ -211,7 +211,7 @@ namespace ControleFinanceiro.Test.Unit.Domain
 
             act.Should()
                 .Throw<DomainExceptionValidation>()
-                .WithMessage("Categoria incompatível com uma receita.");
+                .WithMessage("Essa categoria não é de receita. Escolha outra.");
         }
 
         [Fact]

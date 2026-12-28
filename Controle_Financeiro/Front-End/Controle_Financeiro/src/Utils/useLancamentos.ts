@@ -77,13 +77,13 @@ export function useLancamentos(): Lancamentos {
 
       // O que falhou continua como estava na tela.
       if (resultadoTransacoes.status === "fulfilled") setTransacoes(resultadoTransacoes.value);
-      else avisarErroAoCarregar(resultadoTransacoes.reason, "Erro ao carregar transações");
+      else avisarErroAoCarregar(resultadoTransacoes.reason, "Não foi possível carregar as transações. Atualize a página.");
 
       if (resultadoCompras.status === "fulfilled") setComprasParceladas(resultadoCompras.value);
-      else avisarErroAoCarregar(resultadoCompras.reason, "Erro ao carregar o valor da fatura");
+      else avisarErroAoCarregar(resultadoCompras.reason, "Não foi possível carregar o valor da fatura. Atualize a página.");
 
       if (resultadoCartoes.status === "fulfilled") setCartoes(resultadoCartoes.value);
-      else avisarErroAoCarregar(resultadoCartoes.reason, "Erro ao carregar os cartões");
+      else avisarErroAoCarregar(resultadoCartoes.reason, "Não foi possível carregar os cartões. Atualize a página.");
 
       const completos = resultadoTransacoes.status === "fulfilled" && resultadoCompras.status === "fulfilled" && resultadoCartoes.status === "fulfilled";
       setDadosCompletos(completos);

@@ -69,9 +69,9 @@ export function ImpostoDeRenda() {
           <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
           <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
             {falhou
-              ? "Não foi possível carregar todos os lançamentos. Atualize a página para tentar de novo."
+              ? "Não foi possível carregar todas as transações. Atualize a página para tentar de novo."
               : conta
-                ? "Ainda não há lançamentos para resumir."
+                ? "Ainda não há transações para resumir."
                 : "Carregando..."}
           </p>
         </section>
@@ -112,7 +112,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
           ? await (await import("../Utils/impostoExcel")).gerarImpostoExcel(resumo, desmarcados)
           : (await import("../Utils/impostoPdf")).gerarImpostoPdf(resumo, desmarcados);
       baixarArquivo(arquivo, `octapod-imposto-de-renda-${ano}.${formato}`);
-      toast.success("Arquivo gerado com sucesso!");
+      toast.success("Arquivo gerado.");
     } catch (error) {
       console.error(error);
       toast.error("Não foi possível gerar o arquivo. Tente de novo.");
@@ -197,12 +197,12 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
 
         <div className="flex min-w-0 flex-col gap-4">
           <Card
-            titulo="Despesas dedutíveis"
+            titulo="Gastos que podem diminuir o imposto"
             total={total}
             cor="text-despesa"
-            descricao="Desmarque o que não dá desconto, como remédio de farmácia e curso livre."
+            descricao="São as despesas dedutíveis. Desmarque o que não diminui o imposto, como remédio de farmácia e curso livre."
           >
-            <Subtitulo nome="Saúde · sem limite" total={dinheiro(saude)} />
+            <Subtitulo nome="Saúde · sem limite de desconto" total={dinheiro(saude)} />
             <Lista vazia="Nenhum gasto de Saúde neste ano.">{gastosDo("Saúde")}</Lista>
             <Subtitulo nome={`Educação · ${avisos.educacao}`} total={dinheiro(educacao)} />
             <Lista vazia="Nenhum gasto de Educação neste ano.">{gastosDo("Educação")}</Lista>
@@ -210,7 +210,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
             <Nota>{avisos.gastos}</Nota>
           </Card>
 
-          <Card titulo="Outros valores do ano" descricao="Só para conferir com os informes.">
+          <Card titulo="Outros valores do ano" descricao="Compare com os informes que a empresa e o banco enviam.">
             <Lista>
               {resumo.outros.map(({ nome, valor }) => (
                 <Linha key={nome} nome={nome} valor={dinheiro(valor)}>

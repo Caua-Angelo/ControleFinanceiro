@@ -8,7 +8,7 @@ import { confirmarEmail, logout } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 
-const MENSAGEM_LINK_INVALIDO = "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro.";
+const MENSAGEM_LINK_INVALIDO = "Este link não vale mais: ele venceu ou já foi usado. Entre na sua conta para pedir outro.";
 
 type Situacao = "aguardando" | "enviando" | "confirmado" | "invalido";
 

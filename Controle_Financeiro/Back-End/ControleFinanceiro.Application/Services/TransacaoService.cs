@@ -45,7 +45,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             return transacao.ParaDTO();
         }
@@ -64,11 +64,11 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(userId);
             if (usuario == null)
-                throw new OperacaoInvalidaException("Usuário não encontrado.");
+                throw new OperacaoInvalidaException("Não encontramos a sua conta. Saia e entre de novo.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
             if (categoria == null)
-                throw new OperacaoInvalidaException("Categoria não encontrada.");
+                throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
 
             var cartao = await ObterCartaoAsync(dto.CartaoId, userId);
 
@@ -98,7 +98,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new DadoInvalidoException($"Escolha de 1 a {LimitesUsoOpcoes.LinhasPorImportacao} linhas para importar.");
 
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(userId)
-                ?? throw new OperacaoInvalidaException("Usuário não encontrado.");
+                ?? throw new OperacaoInvalidaException("Não encontramos a sua conta. Saia e entre de novo.");
 
             var identificadores = linhas.Select(l => l.Identificador).ToHashSet();
             var importados = await _transacaoRepository.ListarImportadosAsync(userId, identificadores);
@@ -122,7 +122,7 @@ namespace ControleFinanceiro.Application.Services
             var categorias = new Dictionary<int, Categoria>();
             foreach (var id in linhas.Select(l => l.CategoriaId).Distinct())
                 categorias[id] = await _categoriaRepository.GetByIdAsync(id)
-                    ?? throw new OperacaoInvalidaException("Categoria não encontrada.");
+                    ?? throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
 
             var cartoes = new Dictionary<int, Cartao?>();
             foreach (var id in linhas.Select(l => l.CartaoId).OfType<int>().Distinct())
@@ -155,11 +155,11 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
             if (categoria == null)
-                throw new OperacaoInvalidaException("Categoria não encontrada.");
+                throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
 
             if (dto.Valor <= 0)
                 throw new OperacaoInvalidaException("Valor deve ser maior que zero.");
@@ -188,7 +188,7 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoEncontradoException("Transação não encontrada.");
 
             if (transacao.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             await _transacaoRepository.DeleteAsync(transacao);
             await _transacaoRepository.SaveAsync();
@@ -205,7 +205,7 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao == null)
                 throw new OperacaoInvalidaException(
-                    "Cartão não encontrado para este usuário.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             return cartao;
         }

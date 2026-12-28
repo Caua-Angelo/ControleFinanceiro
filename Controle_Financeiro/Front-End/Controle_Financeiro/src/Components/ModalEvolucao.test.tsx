@@ -10,7 +10,7 @@ function Tela({ comCaixinha = false, onFechar = vi.fn() }: { comCaixinha?: boole
   return (
     <>
       <button type="button" onClick={() => setAberto(true)}>
-        Expandir gráfico de evolução
+        Ver o gráfico maior
       </button>
       {aberto && (
         <ModalEvolucao
@@ -35,7 +35,7 @@ function Tela({ comCaixinha = false, onFechar = vi.fn() }: { comCaixinha?: boole
 async function abrir(props: Parameters<typeof Tela>[0] = {}) {
   const user = userEvent.setup();
   render(<Tela {...props} />);
-  await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+  await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
   return user;
 }
 
@@ -60,7 +60,7 @@ describe("ModalEvolucao", () => {
     await user.click(screen.getByRole("button", { name: "Fechar gráfico expandido" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Ver o gráfico maior" })).toHaveFocus();
   });
 
   it("fecha com Esc e com clique no fundo, mas não com clique dentro do painel", async () => {
@@ -72,10 +72,10 @@ describe("ModalEvolucao", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await user.click(screen.getByTestId("fundo-modal-evolucao"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Ver o gráfico maior" })).toHaveFocus();
   });
 
   it("prende o foco: Tab no último volta ao primeiro e Shift+Tab no primeiro vai ao último", async () => {

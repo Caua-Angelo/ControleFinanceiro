@@ -87,7 +87,7 @@ describe("analisar", () => {
     expect(analisa([despesa("2026-09-10", 300)], 3)!.medias.despesas).toBe(100);
   });
 
-  it("é nulo sem lançamentos ou só com lançamentos do mês atual", () => {
+  it("é nulo sem transações ou só com lançamentos do mês atual", () => {
     expect(analisa([])).toBeNull();
     expect(analisa([despesa("2026-12-10", 50)])).toBeNull();
   });

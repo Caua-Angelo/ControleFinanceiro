@@ -39,7 +39,7 @@ export function ProjecaoDeDividendos({ investido, oculto }: { investido: number;
     <>
       <div className="px-4 text-center">
         <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
-          Seus dividendos
+          Seus proventos
           <br />
           daqui a {duracao(meses)}
         </h2>
@@ -65,7 +65,7 @@ export function ProjecaoDeDividendos({ investido, oculto }: { investido: number;
       <div className="mt-8">
         <AreaArrastavel
           key={meses}
-          rotulo="Mês da projeção"
+          rotulo="Mês da simulação"
           ultima={meses}
           comecaEm={Math.round(meses * COMECO)}
           curva={(i) => dividendosEm(simulacao, aporteNaTela, i)}
@@ -75,7 +75,7 @@ export function ProjecaoDeDividendos({ investido, oculto }: { investido: number;
           ficha={(i) => [
             { valor: mes(i).format("MMM/YY"), rotulo: duracao(i), largura: "w-[6.6rem] sm:w-32" },
             { valor: dinheiro(dividendosEm(simulacao, aporteNaTela, i)), rotulo: "Por mês", ponto: "cheio", largura: "min-w-[4.4rem] sm:min-w-20" },
-            { valor: dinheiro(dividendosEm(simulacao, outro, i)), rotulo: `Com ${semCifrao(outro)}`, ponto: "claro", largura: "min-w-[4.6rem] sm:min-w-24" },
+            { valor: dinheiro(dividendosEm(simulacao, outro, i)), rotulo: `Investindo ${semCifrao(outro)}`, noCelular: `Com ${semCifrao(outro)}`, ponto: "claro", largura: "min-w-[4.6rem] sm:min-w-24" },
             { valor: dinheiro(carteiraEm(simulacao, aporteNaTela, i)), rotulo: "Na carteira", largura: "min-w-24 max-sm:hidden" },
           ]}
           marcas={marcasDoTempo(meses).map((i) => ({ posicao: i, nome: duracao(i), detalhe: dinheiro(dividendosEm(simulacao, principal, i)) }))}
@@ -83,8 +83,8 @@ export function ProjecaoDeDividendos({ investido, oculto }: { investido: number;
       </div>
 
       <p className="mx-auto max-w-4xl px-4 pt-4 text-center text-sm text-white">
-        É uma estimativa: usa {percentual(dividendos)} ao ano em dividendos, {reinvestir ? "todos reinvestidos" : "sem reinvestir"}, e variação de {percentual(variacao)} ao ano no valor dos ativos. A linha
-        roxa é o cenário investindo {valorSemCentavos(outro)} por mês.
+        É uma estimativa, não uma promessa. A conta considera que os investimentos pagam {percentual(dividendos)} ao ano, que {reinvestir ? "tudo é investido de novo" : "nada é investido de novo"} e que o preço
+        deles muda {percentual(variacao)} ao ano. A linha roxa mostra como ficaria investindo {valorSemCentavos(outro)} por mês.
       </p>
       <CamposDaSimulacao escolhas={escolhas} investido={investido} oculto={oculto} onMudar={mudar} />
     </>

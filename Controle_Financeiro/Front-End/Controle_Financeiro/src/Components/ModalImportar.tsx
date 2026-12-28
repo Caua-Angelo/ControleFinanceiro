@@ -130,13 +130,13 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
           cartaoId: tipo === TipoTransacao.Despesa ? cartaoId : null,
         })),
       );
-      const jaEstavam = repetidas > 0 ? ` ${contar(repetidas, "já estava importado", "já estavam importados")}.` : "";
-      toast.success(`${contar(importadas, "lançamento importado", "lançamentos importados")}.${jaEstavam}`);
+      const jaEstavam = repetidas > 0 ? ` ${contar(repetidas, "já estava importada", "já estavam importadas")}.` : "";
+      toast.success(`${contar(importadas, "transação importada", "transações importadas")}.${jaEstavam}`);
       onImportou();
       onFechar();
     } catch (error) {
       console.error(error);
-      setErro(mensagemErroApi(error, "Não foi possível importar. Nenhum lançamento foi gravado."));
+      setErro(mensagemErroApi(error, "Não foi possível importar. Nenhuma transação foi gravada."));
       setOcupado(null);
     }
   }
@@ -171,7 +171,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
           {!arquivo && (
             <>
               <p className="mt-1 text-sm text-texto-suave">
-                Baixe no site ou no app do seu banco o extrato da conta ou a fatura do cartão, em OFX ou CSV. Você confere tudo antes de lançar.
+                Baixe o extrato ou a fatura no site ou no app do seu banco. Na hora de baixar, escolha o formato OFX ou CSV. Você confere tudo antes de importar.
               </p>
               <label className="botao-cheio mt-5 flex cursor-pointer items-center justify-center rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition focus-within:ring-4 focus-within:ring-tinta/30 hover:bg-tinta-escura has-disabled:cursor-not-allowed has-disabled:opacity-50">
                 {ocupado ? "Lendo..." : "Escolher arquivo"}
@@ -201,10 +201,10 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
 
               <div className="mt-4 grid gap-3 rounded-xl bg-espuma p-3 sm:grid-cols-2">
                 <label className="text-sm font-semibold text-texto-suave">
-                  <span className="mb-1.5 block">De onde são os lançamentos</span>
+                  <span className="mb-1.5 block">De onde são as transações</span>
                   <select className={CLASSE_CAMPO} value={origem} disabled={ocupado !== null} onChange={(e) => prepararLinhas(arquivo, e.target.value)}>
                     {origem === "" && <option value="">Escolha o cartão</option>}
-                    {!arquivo.extrato.cartao && <option value="conta">Conta, sem cartão</option>}
+                    {!arquivo.extrato.cartao && <option value="conta">Conta do banco</option>}
                     {arquivo.dados.cartoes.map((cartao) => (
                       <option key={cartao.id} value={cartao.id}>
                         Cartão {cartao.nome}
@@ -216,7 +216,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                   <label className="text-sm font-semibold text-texto-suave">
                     <span className="mb-1.5 block">{contar(semCategoria.length, "linha sem categoria", "linhas sem categoria")}</span>
                     <select className={CLASSE_CAMPO} value="" disabled={ocupado !== null} onChange={(e) => usarNasSemCategoria(Number(e.target.value))}>
-                      <option value="">Usar em todas...</option>
+                      <option value="">Escolha uma para todas</option>
                       {TIPOS.filter(({ valor }) => semCategoria.some((linha) => linha.tipo === valor)).map(({ valor, plural }) => (
                         <optgroup key={valor} label={plural}>
                           {arquivo.dados.categorias
@@ -272,7 +272,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                   ? "Importando..."
                   : semCategoria.length > 0
                     ? `Falta a categoria em ${contar(semCategoria.length, "linha", "linhas")}`
-                    : `Importar ${contar(escolhidas.length, "lançamento", "lançamentos")}`}
+                    : `Importar ${contar(escolhidas.length, "transação", "transações")}`}
               </button>
             </div>
           </div>

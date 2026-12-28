@@ -58,7 +58,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             }
             catch (DbUpdateConcurrencyException ex)
             {
-                throw new OperacaoInvalidaException("Este lançamento acabou de mudar. Atualize a página e tente de novo.", ex);
+                throw new OperacaoInvalidaException("Esta transação mudou em outra aba ou aparelho. Atualize a página e tente de novo.", ex);
             }
         }
 

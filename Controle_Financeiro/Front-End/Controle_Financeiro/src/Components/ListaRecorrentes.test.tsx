@@ -127,8 +127,8 @@ describe("ListaRecorrentes", () => {
     const excluir = within(await item("Aluguel")).getByRole("button", { name: "Excluir" });
 
     await user.click(excluir);
-    const janela = screen.getByRole("dialog", { name: 'Excluir a recorrência "Aluguel"?' });
-    expect(janela).toHaveTextContent("As transações já lançadas continuam na lista.");
+    const janela = screen.getByRole("dialog", { name: 'Excluir a repetição de "Aluguel"?' });
+    expect(janela).toHaveTextContent("As transações que já entraram continuam na lista.");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(deletarRecorrencia).not.toHaveBeenCalled();
@@ -152,14 +152,14 @@ describe("ListaRecorrentes", () => {
     const user = userEvent.setup();
     render(<Tela />);
     await user.click(within(await item("Aluguel")).getByRole("button", { name: "Editar" }));
-    const modal = within(screen.getByRole("dialog", { name: "Editar recorrência" }));
+    const modal = within(screen.getByRole("dialog", { name: "Editar repetição" }));
 
     expect(modal.getByLabelText("Valor por mês")).toHaveValue("1800,00");
     expect(modal.queryByRole("option", { name: "Salário" })).not.toBeInTheDocument();
     await user.clear(modal.getByLabelText("Valor por mês"));
     await user.type(modal.getByLabelText("Valor por mês"), "1.950");
     await user.selectOptions(modal.getByLabelText("Dia do mês"), "15");
-    await user.selectOptions(modal.getByLabelText("Até (opcional)"), "");
+    await user.selectOptions(modal.getByLabelText("Repetir até (opcional)"), "");
     await user.selectOptions(modal.getByLabelText("Cartão de crédito"), "10");
     await user.click(modal.getByRole("button", { name: "Salvar" }));
 
@@ -180,7 +180,7 @@ describe("ListaRecorrentes", () => {
     render(<Tela />);
     await user.click(within(await item("Curso")).getByRole("button", { name: "Editar" }));
 
-    expect(screen.getByLabelText("Até (opcional)")).toHaveValue("2026-06-01");
+    expect(screen.getByLabelText("Repetir até (opcional)")).toHaveValue("2026-06-01");
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -197,7 +197,7 @@ describe("ListaRecorrentes", () => {
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("O mês final não pode ser antes do primeiro lançamento."));
-    expect(screen.getByRole("dialog", { name: "Editar recorrência" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Editar repetição" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
   });
 
@@ -205,7 +205,7 @@ describe("ListaRecorrentes", () => {
     vi.mocked(listarRecorrencias).mockResolvedValue([]);
     render(<Tela />);
 
-    expect(await screen.findByText("Nenhum lançamento recorrente")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhuma transação se repete todo mês")).toBeInTheDocument();
     expect(screen.getByText(/toque em "\+ Nova transação" e ligue "Repetir todo mês"/)).toBeInTheDocument();
   });
 
@@ -214,7 +214,7 @@ describe("ListaRecorrentes", () => {
     vi.mocked(listarRecorrencias).mockRejectedValue(new Error("falhou"));
     render(<Tela />);
 
-    expect(await screen.findByText("Não foi possível carregar os lançamentos recorrentes.")).toBeInTheDocument();
-    expect(screen.queryByText("Nenhum lançamento recorrente")).not.toBeInTheDocument();
+    expect(await screen.findByText("Não foi possível carregar as transações que se repetem.")).toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação se repete todo mês")).not.toBeInTheDocument();
   });
 });

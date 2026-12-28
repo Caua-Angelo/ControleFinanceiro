@@ -23,11 +23,11 @@ export function nomeDoMesFinal(mesFinal: string) {
 
 /** Explica, antes de salvar, quando a recorrência entra e quantas transações são lançadas na hora. */
 export function resumoDaRepeticao(data: string, hoje: string, mesFinal: string | null = null) {
-  if (!data) return "A data escolhida vira o dia de todo mês.";
+  if (!data) return "Escolha a data: a transação se repete nesse dia, todo mês.";
 
   const primeira = dayjs(data);
   if (primeira.isBefore(dayjs(hoje).subtract(MESES_NO_PASSADO, "month"), "day")) {
-    return "O primeiro lançamento pode ser de até 12 meses atrás.";
+    return "A primeira data pode ser de, no máximo, 12 meses atrás.";
   }
 
   const dia = primeira.date();
@@ -43,7 +43,7 @@ export function resumoDaRepeticao(data: string, hoje: string, mesFinal: string |
 
   const agora =
     quantidade === 1
-      ? `A de ${primeira.format("DD/MM")} é lançada agora.`
-      : `As ${quantidade} de ${primeira.format("DD/MM/YYYY")} a ${noMes(quantidade - 1).format("DD/MM/YYYY")} são lançadas agora.`;
+      ? `A de ${primeira.format("DD/MM")} entra agora.`
+      : `As ${quantidade} que já passaram, de ${primeira.format("DD/MM/YYYY")} a ${noMes(quantidade - 1).format("DD/MM/YYYY")}, entram agora.`;
   return `Entra sozinha todo dia ${dia}. ${agora}${mesesCurtos}`;
 }

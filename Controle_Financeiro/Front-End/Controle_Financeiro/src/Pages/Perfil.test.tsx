@@ -56,7 +56,7 @@ async function pedirTroca() {
   await abrirSecao("E-mail");
   await userEvent.type(novoEmail(), "nova@exemplo.test");
   await userEvent.type(senha(), "senha1234");
-  await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
+  await userEvent.click(screen.getByRole("button", { name: "Enviar link de confirmação" }));
 }
 
 beforeEach(() => {
@@ -163,22 +163,22 @@ describe("Perfil", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Senha incorreta.");
     expect(senha()).toHaveValue("");
     expect(novoEmail()).toHaveValue("nova@exemplo.test");
-    expect(screen.getByRole("button", { name: "Enviar link" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Enviar link de confirmação" })).toBeEnabled();
   });
 
   it("sem conseguir carregar, avisa e não deixa salvar por cima", async () => {
     vi.mocked(getUsuarioLogado).mockRejectedValue(new Error("rede"));
     render(naRota(<Perfil />));
 
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Erro ao carregar o seu perfil"));
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível carregar o seu perfil. Atualize a página."));
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     await abrirSecao("E-mail");
-    expect(screen.getByRole("button", { name: "Enviar link" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Enviar link de confirmação" })).toBeDisabled();
   });
 });
 
 describe("Perfil: próxima fatura", () => {
-  const opcao = () => screen.getByRole("switch", { name: "Mostrar a próxima fatura depois do vencimento" });
+  const opcao = () => screen.getByRole("switch", { name: "Abrir no próximo mês quando as faturas deste mês vencerem" });
 
   it("começa desligada e, ao ligar, grava na conta e neste navegador", async () => {
     entrarNaConta("1");
@@ -251,7 +251,7 @@ describe("Perfil: trocar a senha", () => {
     await renderizar();
     await trocar("senhaNova123", "senhaNova124");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("As senhas não conferem.");
+    expect(screen.getByRole("alert")).toHaveTextContent("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
     expect(trocarSenha).not.toHaveBeenCalled();
   });
 

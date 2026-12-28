@@ -68,6 +68,11 @@ describe("ProventosEmArea", () => {
     expect(pagamentos("Próximos pagamentos")).toHaveLength(3);
   });
 
+  it("explica o que são proventos", () => {
+    abrir();
+    expect(screen.getByText("Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.")).toBeInTheDocument();
+  });
+
   it("segue o mouse e volta quando ele sai, mas mantém o mês tocado com o dedo", () => {
     abrir();
     // No jsdom o gráfico tem 1200 de largura, com 34 de margem: o fim é junho de 2027.

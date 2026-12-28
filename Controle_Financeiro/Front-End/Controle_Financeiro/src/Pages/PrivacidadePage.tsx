@@ -32,7 +32,7 @@ export function PrivacidadePage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
-            <li>O que você lança: transações, cartões (nome e dias de fechamento e vencimento), compras parceladas, limites e metas.</li>
+            <li>O que você adiciona: transações, cartões (nome e dias de fechamento e vencimento), compras parceladas, limites e metas.</li>
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
         </Parte>
@@ -62,13 +62,13 @@ export function PrivacidadePage() {
         <Parte titulo="O que fica no seu navegador">
           <p>
             O seu login e uma cópia dos últimos dados, para o site abrir mais rápido. Os dois são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
-            e os números da sua simulação de dividendos continuam no navegador. “Excluir conta” também apaga a simulação.
+            e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
           </p>
         </Parte>
 
         <Parte titulo="Como ver, corrigir ou apagar os seus dados">
           <p>
-            Você corrige os dados da conta no Perfil e baixa os lançamentos em Excel ou PDF na Visão geral. Também no Perfil, “Excluir conta” apaga a conta e tudo que é dela
+            Você corrige os dados da conta no Perfil e baixa as transações em Excel ou PDF na Visão geral. Também no Perfil, “Excluir conta” apaga a conta e tudo que é dela
             na hora.
           </p>
           <p>As cópias de segurança feitas antes da exclusão são apagadas aos poucos, em até 12 meses. Elas só servem para recuperar o site depois de um problema.</p>

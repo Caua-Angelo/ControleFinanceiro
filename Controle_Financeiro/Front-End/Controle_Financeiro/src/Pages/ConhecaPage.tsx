@@ -14,7 +14,7 @@ import { useTitulo } from "../Utils/useTitulo";
 const TEMPO_DE_CADA_ASSUNTO = 4000;
 
 const ASSUNTOS = [
-  { id: "calendario", icone: <IconeCalendario />, titulo: "Calendário", descricao: "Cada lançamento no dia em que acontece.", parte: "Calendário de lançamentos", Exemplo: ExemploCalendario },
+  { id: "calendario", icone: <IconeCalendario />, titulo: "Calendário", descricao: "Cada transação no dia em que acontece.", parte: "Calendário de transações", Exemplo: ExemploCalendario },
   { id: "fatura", icone: <IconeFatura />, titulo: "Fatura do cartão", descricao: "As compras do mês, com as parcelas.", parte: "Fatura do mês", Exemplo: ExemploFatura },
   { id: "limites", icone: <IconeAlvo />, titulo: "Limites de gasto", descricao: "Um teto para o mês ou por categoria.", parte: "Limites de gasto", Exemplo: ExemploLimites },
   { id: "metas", icone: <IconeBandeira />, titulo: "Metas", descricao: "O que sobra no mês entra sozinho.", parte: "Metas", Exemplo: ExemploMetas },

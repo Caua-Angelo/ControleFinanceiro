@@ -11,7 +11,8 @@ import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
-import { lerValor } from "../Utils/lerValor";
+import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
+import { camposQueFaltam } from "../Utils/camposQueFaltam";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
@@ -99,7 +100,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
       } catch (error) {
         if (cancelado) return;
         console.error(error);
-        toast.error(mensagemErroCarregar(error, "Erro ao carregar os dados do cadastro."));
+        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as categorias e os cartões. Atualize a página."));
       }
     }
     carregarOpcoes();
@@ -122,13 +123,13 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
     if (loadingCriar) return;
 
     if (!descricao.trim() || valor === "" || tipo === "" || !data) {
-      toast.error("Preencha todos os campos obrigatórios.");
+      toast.error(camposQueFaltam([["descrição", !descricao.trim()], ["valor", valor === ""], ["data", !data], ["tipo", tipo === ""]]));
 
       return;
     }
 
     if (tipoSelecionado === "despesa" && formaPagamento === "") {
-      toast.error("Selecione a forma de pagamento da despesa.");
+      toast.error("Escolha como você pagou.");
 
       return;
     }
@@ -136,19 +137,19 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
     const valorNumerico = valorLido;
 
     if (ehParcelada && data > dayjs().format("YYYY-MM-DD")) {
-      toast.error("A data da compra parcelada não pode ser futura.");
+      toast.error("Numa compra parcelada, a data não pode ser depois de hoje.");
       return;
     }
 
     if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
+      toast.error(VALOR_INVALIDO);
 
       return;
     }
 
     if (Number(tipo) !== 2) {
       if (ehParcelada) {
-        toast.error("Receitas não podem ser cadastradas como compras parceladas.");
+        toast.error("Só despesas podem ser parceladas.");
 
         return;
       }
@@ -192,7 +193,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
           categoriaId: Number(categoriaId),
         });
 
-        toast.success("Compra parcelada cadastrada com sucesso!");
+        toast.success("Compra parcelada salva.");
         onFechar();
 
         onCriou();
@@ -233,7 +234,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
           await criarTransacao(payload);
         }
 
-        toast.success(ehRecorrente ? "Lançamento recorrente criado com sucesso!" : "Transação cadastrada com sucesso!");
+        toast.success(ehRecorrente ? "Transação salva. Ela se repete todo mês." : "Transação salva.");
         onFechar();
 
         onCriou();
@@ -263,7 +264,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Não foi possível cadastrar o lançamento."));
+      toast.error(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
     } finally {
       setLoadingCriar(false);
     }
@@ -284,7 +285,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
       <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl">
         <button
           type="button"
-          aria-label="Fechar cadastro"
+          aria-label="Fechar"
           onClick={() => onFechar()}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto"
         >
@@ -294,8 +295,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
         </button>
 
         <CardSecao
-          sobretitulo="Lançamentos"
-          titulo="Adicionar transação"
+          titulo="Nova transação"
           variante="formulario"
           icone={<IconeMais />}
           descricao="Registre receitas, despesas e compras parceladas."
@@ -319,7 +319,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
             <div>
               <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-texto-suave">
-                {ehRecorrente ? "Valor por mês" : "Valor total"}
+                {ehRecorrente ? "Valor por mês" : ehParcelada ? "Valor total" : "Valor"}
               </label>
 
               <input
@@ -334,7 +334,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
 
             <div>
               <label htmlFor="data" className="mb-2 block text-sm font-semibold text-texto-suave">
-                Data da compra/transação
+                Data
               </label>
 
               <input id="data" type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
@@ -532,7 +532,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                 </div>
 
                 <p className="text-xs text-texto-suave mt-2">
-                  O valor exato de cada parcela é calculado ao salvar, com os centavos distribuídos corretamente.
+                  Se a divisão não der exata, os centavos são acertados entre as parcelas. A soma dá sempre o valor total.
                 </p>
               </div>
             )}
@@ -564,7 +564,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
                 {ehRecorrente && (
                   <div className="mt-4">
                     <label htmlFor="mes-final" className="mb-2 block text-sm font-semibold text-texto-suave">
-                      Até (opcional)
+                      Repetir até (opcional)
                     </label>
 
                     <select id="mes-final" className={classeCampo} value={mesFinalValido} onChange={(e) => setMesFinal(e.target.value)} disabled={!data}>
@@ -584,7 +584,7 @@ export function ModalNovaTransacao({ aberto, dia, onFechar, onCriou }: ModalNova
             <div className="md:col-span-2 border-t border-borda pt-5">
               <Button
                 tipo="submit"
-                label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Criar Compra Parcelada" : "Criar Transação"}
+                label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
                 variant="primary"
                 disabled={loadingCriar}
               />

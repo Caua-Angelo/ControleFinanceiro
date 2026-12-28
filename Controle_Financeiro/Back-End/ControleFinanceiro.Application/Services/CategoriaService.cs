@@ -30,7 +30,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var categoria = await _categoriaRepository.GetByIdAsync(id);
             if (categoria == null)
-                throw new NaoEncontradoException($"Categoria com ID {id} não encontrada.");
+                throw new NaoEncontradoException("Esta categoria não existe mais. Atualize a página.");
 
             return categoria.ParaDTO();
         }

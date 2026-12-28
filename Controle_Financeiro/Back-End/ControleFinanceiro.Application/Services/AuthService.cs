@@ -35,7 +35,7 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByEmailAsync(dto.Email);
 
             if (usuario is null || !BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.HashSenha))
-                throw new NaoAutorizadoException("Credenciais inválidas.");
+                throw new NaoAutorizadoException("E-mail ou senha incorretos.");
 
             var token = _jwtService.GenerateToken(usuario, dto.ManterConectado);
             return new LoginResponseDto(token, usuario.EmailConfirmadoEm is not null || !_confirmacaoEmail.Obrigatoria);
@@ -45,11 +45,11 @@ namespace ControleFinanceiro.Application.Services
         {
             var existente = await _usuarioRepository.GetByEmailAsync(dto.Email);
             if (existente is not null)
-                throw new OperacaoInvalidaException("E-mail já cadastrado.");
+                throw new OperacaoInvalidaException("Já existe uma conta com este e-mail. Entre nela ou use outro.");
 
             if(dto.Senha.Length < 8)
             {
-                throw new OperacaoInvalidaException("A senha precisar ter no mínimo 8 caracteres.");
+                throw new OperacaoInvalidaException("A senha precisa ter no mínimo 8 caracteres.");
             }
             var senhaHash = BCrypt.Net.BCrypt.HashPassword(dto.Senha);
             var usuario = new Usuario(dto.Nome, dto.DataNascimento, dto.Email, senhaHash);

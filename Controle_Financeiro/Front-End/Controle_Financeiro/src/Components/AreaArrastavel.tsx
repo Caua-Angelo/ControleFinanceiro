@@ -12,6 +12,8 @@ const RESPIRO = 8;
 export interface ItemDaFicha {
   valor: string;
   rotulo: string;
+  /** Rótulo mais curto, quando o outro não cabe na tela do celular. */
+  noCelular?: string;
   ponto?: "cheio" | "tracejado" | "claro";
   largura: string;
 }
@@ -190,12 +192,19 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
           className="absolute top-0 flex w-max gap-3 rounded-2xl bg-oceano px-3 py-2.5 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-white tabular-nums sm:gap-6 sm:px-5"
           style={{ left: Math.min(largura - metade - RESPIRO, Math.max(metade + RESPIRO, px)), transform: "translateX(-50%)" }}
         >
-          {ficha(mostrada).map(({ valor, rotulo: nome, ponto, largura: largo }, i) => (
+          {ficha(mostrada).map(({ valor, rotulo: nome, noCelular, ponto, largura: largo }, i) => (
             <span key={i} className={largo}>
               <span className="block text-sm font-semibold whitespace-nowrap sm:text-base">{valor}</span>
               <span className="flex items-center gap-1.5 text-xs whitespace-nowrap max-[359px]:gap-1 max-[359px]:text-[11px]">
                 {ponto && <span className={`size-2 shrink-0 rounded-full ${PONTOS[ponto]}`} />}
-                {nome}
+                {noCelular ? (
+                  <>
+                    <span className="max-sm:hidden">{nome}</span>
+                    <span className="sm:hidden">{noCelular}</span>
+                  </>
+                ) : (
+                  nome
+                )}
               </span>
             </span>
           ))}

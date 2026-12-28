@@ -14,7 +14,7 @@ function motivoDaFalha(erro: unknown): string {
   if (status === 429) return "Muitas tentativas. Tente de novo em alguns minutos.";
   // Sem resposta ou com erro interno, a senha pode estar certa.
   if (status === undefined || status >= 500) return "O Octapod não respondeu. Tente de novo em alguns minutos.";
-  return "Credenciais inválidas";
+  return "E-mail ou senha incorretos.";
 }
 
 export function LoginPage() {
@@ -73,7 +73,7 @@ export function LoginPage() {
 
         {!mensagem && guardada?.loginTerminou && (
           <p role="status" className="mb-4 rounded-lg bg-aviso-fundo px-3 py-2 text-sm text-aviso">
-            Seu login terminou. Entre de novo para continuar.
+            Por segurança, seu acesso expirou. Entre de novo para continuar.
           </p>
         )}
 
@@ -81,13 +81,13 @@ export function LoginPage() {
           {/* Email */}
           <div>
             <label htmlFor="email" className="block text-sm text-texto mb-1">
-              Email
+              E-mail
             </label>
             <input
               id="email"
               type="email"
               autoComplete="username"
-              placeholder="Email"
+              placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
@@ -141,7 +141,7 @@ export function LoginPage() {
               onClick={() => navigate("/register")}
               disabled={isLoading}
             >
-              {"Registrar-se"}
+              {"Criar conta"}
             </button>
           </div>
           <Link

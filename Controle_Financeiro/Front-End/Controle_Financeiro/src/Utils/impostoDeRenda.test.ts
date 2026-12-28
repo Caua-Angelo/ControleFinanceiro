@@ -74,7 +74,7 @@ describe("anoInicial", () => {
     expect(anoInicial(anos, dayjs(hoje))).toBe(esperado);
   });
 
-  it("sem lançamentos, não há ano", () => {
+  it("sem transações, não há ano", () => {
     expect(anoInicial([], dayjs("2027-01-01"))).toBe("");
   });
 });
@@ -84,7 +84,7 @@ describe("limites por ano", () => {
     expect(limitesDoAno("2025").anoDosLimites).toBe(2025);
     expect(avisosDoImposto(resumoDe("2025")).limites).toBe("Limites da declaração de 2026.");
     expect(limitesDoAno("2031").limites.educacao).toBe(3561.5);
-    expect(avisosDoImposto(resumoDe("2031")).limites).toMatch(/declaração de 2026\. Confira na Receita se eles valem para a de 2032/);
+    expect(avisosDoImposto(resumoDe("2031")).limites).toMatch(/declaração de 2026\. Confira no site da Receita Federal se eles valem para a de 2032/);
     expect(avisosDoImposto(resumoDe("2025")).educacao).toBe("até R$ 3.561,50 por pessoa");
   });
 });

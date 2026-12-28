@@ -106,7 +106,7 @@ const TOTAIS = [
   { nome: "Receitas", valor: "R$ 6.200", cor: "text-texto" },
   { nome: "Despesas", valor: "R$ 3.300", cor: "text-despesa" },
   { nome: "Investimentos", valor: "R$ 700", cor: "text-investimento" },
-  { nome: "Saldo final", valor: "R$ 2.200", cor: "text-receita" },
+  { nome: "Sobrou", valor: "R$ 2.200", cor: "text-receita" },
 ];
 
 export function ExemploTotais() {

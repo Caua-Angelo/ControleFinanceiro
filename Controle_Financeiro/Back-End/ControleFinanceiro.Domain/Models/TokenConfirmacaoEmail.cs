@@ -34,7 +34,7 @@ namespace ControleFinanceiro.Domain.Models
 
         public void MarcarComoUsado(DateTime agora)
         {
-            DomainExceptionValidation.When(!EstaValido(agora), "Link inválido, expirado ou já usado.");
+            DomainExceptionValidation.When(!EstaValido(agora), "Este link não vale mais: ele venceu ou já foi usado.");
             UsadoEm = agora;
         }
     }

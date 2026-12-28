@@ -47,7 +47,7 @@ export function CardOrcamento({ mes, despesas, receita, limites, categorias, est
   return (
     <div data-testid="card-orcamento">
       <CardSecao
-        titulo="Orçamento"
+        titulo="Limites de gasto"
         icone={<IconeAlvo />}
         descricao={descricao}
         // Salvar troca a lista inteira. Sem ter carregado os limites atuais, isso apagaria os que existem.
@@ -101,7 +101,7 @@ function Linha({ linha, oculto }: { linha: LinhaOrcamento; oculto: boolean }) {
       </div>
       <div className="flex justify-between gap-4 text-xs text-texto-suave">
         {limite === null ? (
-          <span>Sem receita lançada para calcular o limite.</span>
+          <span>Adicione uma receita neste mês para calcular o limite.</span>
         ) : (
           <span>
             {formatarPercentual(linha.percentual, { oculto })} do limite{daReceita && ` de ${daReceita}`}
@@ -109,7 +109,7 @@ function Linha({ linha, oculto }: { linha: LinhaOrcamento; oculto: boolean }) {
         )}
         {!oculto && limite !== null && (
           <span className={`shrink-0 ${cor.texto}`}>
-            {linha.situacao === "passou" ? "Passou" : "Restam"} {formatarValor(Math.abs(limite - gasto))}
+            {linha.situacao === "passou" ? `Passou ${formatarValor(gasto - limite)} do limite` : `Ainda dá para gastar ${formatarValor(limite - gasto)}`}
           </span>
         )}
       </div>

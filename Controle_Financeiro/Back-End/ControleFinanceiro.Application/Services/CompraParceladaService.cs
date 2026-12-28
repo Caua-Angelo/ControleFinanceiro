@@ -35,7 +35,7 @@ namespace ControleFinanceiro.Application.Services
             var usuario = await _usuarioRepository.GetByIdAsync(userId);
 
             if (usuario == null)
-                throw new OperacaoInvalidaException("Usuário não encontrado.");
+                throw new OperacaoInvalidaException("Não encontramos a sua conta. Saia e entre de novo.");
 
             // Valida os dados da compra antes de consultar cartão e categoria,
             // para que dados inválidos retornem erro de validação (400).
@@ -53,13 +53,13 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao == null)
                 throw new OperacaoInvalidaException(
-                    "Cartão não encontrado para este usuário.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
 
             if (categoria == null)
                 throw new OperacaoInvalidaException(
-                    "Categoria não encontrada para este usuário.");
+                    "Esta categoria não existe mais. Atualize a página.");
 
             _limites.ConferirComprasParceladas(await _compraRepository.ContarAsync(userId));
 
@@ -125,7 +125,7 @@ namespace ControleFinanceiro.Application.Services
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             return MapearResposta(compra);
         }
@@ -141,7 +141,7 @@ namespace ControleFinanceiro.Application.Services
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
                 throw new ForbiddenException(
-                    "Você não tem permissão para alterar esta parcela.");
+                    "Você não tem acesso a este item.");
 
             parcela.MarcarComoPaga();
 
@@ -159,7 +159,7 @@ namespace ControleFinanceiro.Application.Services
 
             if (parcela.CompraParcelada.UsuarioId != usuarioId)
                 throw new ForbiddenException(
-                    "Você não tem permissão para alterar esta parcela.");
+                    "Você não tem acesso a este item.");
 
             parcela.Reabrir();
 
@@ -178,7 +178,7 @@ namespace ControleFinanceiro.Application.Services
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             var temParcelaPaga = compra.Parcelas.Any(p => p.Paga);
 
@@ -196,13 +196,13 @@ namespace ControleFinanceiro.Application.Services
 
             if (cartao is null)
                 throw new OperacaoInvalidaException(
-                    "Cartão não encontrado para este usuário.");
+                    "Este cartão não existe mais. Atualize a página.");
 
             var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
 
             if (categoria is null)
                 throw new OperacaoInvalidaException(
-                    "Categoria não encontrada para este usuário.");
+                    "Esta categoria não existe mais. Atualize a página.");
 
             if (temParcelaPaga)
             {
@@ -265,7 +265,7 @@ namespace ControleFinanceiro.Application.Services
                     "Compra parcelada não encontrada.");
 
             if (compra.UsuarioId != userId)
-                throw new ForbiddenException("Acesso negado.");
+                throw new ForbiddenException("Você não tem acesso a este item.");
 
             await _compraRepository.DeleteAsync(compra);
             await _compraRepository.SaveAsync();

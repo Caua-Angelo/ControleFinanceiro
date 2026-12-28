@@ -56,11 +56,11 @@ describe("CardSecao", () => {
   });
 
   it("tem faixa roxa no topo na variante formulario", () => {
-    const { rerender } = render(<CardSecao titulo="Adicionar transação" variante="formulario" />);
-    const secao = () => screen.getByRole("heading", { name: "Adicionar transação" }).closest("section");
+    const { rerender } = render(<CardSecao titulo="Nova transação" variante="formulario" />);
+    const secao = () => screen.getByRole("heading", { name: "Nova transação" }).closest("section");
     expect(secao()).toHaveClass("border-t-4", "border-t-tinta", "bg-superficie");
 
-    rerender(<CardSecao titulo="Adicionar transação" />);
+    rerender(<CardSecao titulo="Nova transação" />);
     expect(secao()).not.toHaveClass("border-t-4");
   });
 

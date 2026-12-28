@@ -16,7 +16,7 @@ import { Finalidade } from "../Types/Finalidade";
 import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo } from "../theme/coresDoTipo";
-import { lerValor } from "../Utils/lerValor";
+import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
@@ -75,7 +75,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
         if (cancelado) return;
         console.error(error);
         setFalhou(true);
-        toast.error(mensagemErroCarregar(error, "Erro ao carregar os lançamentos recorrentes."));
+        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as transações que se repetem."));
       });
     return () => {
       cancelado = true;
@@ -100,15 +100,15 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
     executar(
       recorrencia.id,
       () => deletarRecorrencia(recorrencia.id),
-      "Recorrência excluída. As transações já lançadas continuam.",
-      "Erro ao excluir a recorrência.",
+      "Repetição excluída. As transações que já entraram continuam.",
+      "Não foi possível excluir a repetição. Tente de novo.",
     );
   }
 
   if (recorrencias === null) {
     return (
       <p className="py-8 text-center text-sm text-texto-suave">
-        {falhou ? "Não foi possível carregar os lançamentos recorrentes." : "Carregando recorrentes..."}
+        {falhou ? "Não foi possível carregar as transações que se repetem." : "Carregando..."}
       </p>
     );
   }
@@ -116,9 +116,9 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
   if (recorrencias.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
-        <p className="font-semibold text-texto-suave">Nenhum lançamento recorrente</p>
+        <p className="font-semibold text-texto-suave">Nenhuma transação se repete todo mês</p>
         <p className="mt-1 text-sm text-texto-suave">
-          Para criar um, toque em "+ Nova transação" e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
+          Para criar uma, toque em "+ Nova transação" e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
         </p>
       </div>
     );
@@ -168,8 +168,8 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
                       executar(
                         recorrencia.id,
                         () => pausarRecorrencia(recorrencia.id),
-                        "Recorrência pausada. Nada é lançado até você retomar.",
-                        "Erro ao pausar a recorrência.",
+                        "Repetição pausada. Nada entra até você retomar.",
+                        "Não foi possível pausar a repetição. Tente de novo.",
                       )
                     }
                   />
@@ -183,8 +183,8 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
                       executar(
                         recorrencia.id,
                         () => retomarRecorrencia(recorrencia.id),
-                        "Recorrência retomada. Os meses pausados não são lançados.",
-                        "Erro ao retomar a recorrência.",
+                        "Voltou a repetir. Os meses em que ficou pausada não entram.",
+                        "Não foi possível retomar a repetição. Tente de novo.",
                       )
                     }
                   />
@@ -197,8 +197,8 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
       </ul>
 
       {excluindo && (
-        <ModalExcluir titulo={`Excluir a recorrência "${excluindo.descricao}"?`} onFechar={() => setExcluindo(null)} onConfirmar={() => excluir(excluindo)}>
-          Ela para de lançar todo mês. As transações já lançadas continuam na lista.
+        <ModalExcluir titulo={`Excluir a repetição de "${excluindo.descricao}"?`} onFechar={() => setExcluindo(null)} onConfirmar={() => excluir(excluindo)}>
+          Ela não se repete mais. As transações que já entraram continuam na lista.
         </ModalExcluir>
       )}
 
@@ -251,7 +251,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       return;
     }
     if (valorNumerico === null) {
-      toast.error("Informe um valor válido.");
+      toast.error(VALOR_INVALIDO);
       return;
     }
 
@@ -265,12 +265,12 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
         diaDoMes,
         mesFinal: mesFinal || null,
       });
-      toast.success("Recorrência atualizada. Vale para os próximos lançamentos.");
+      toast.success("Repetição salva. Vale para as próximas transações.");
       onFechar();
       await onSalvou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Erro ao atualizar a recorrência."));
+      toast.error(mensagemErroApi(error, "Não foi possível salvar a repetição. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -281,7 +281,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Editar recorrência"
+      aria-label="Editar repetição"
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form
@@ -304,8 +304,8 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
           </svg>
         </button>
 
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Editar recorrência</h2>
-        <p className="mb-5 mt-1 text-sm text-texto-suave">Vale para os próximos lançamentos. O que já foi lançado não muda.</p>
+        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Editar repetição</h2>
+        <p className="mb-5 mt-1 text-sm text-texto-suave">Vale para as próximas transações. As que já entraram não mudam.</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -352,7 +352,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
 
           <div>
             <label htmlFor="recorrencia-ate" className={CLASSE_ROTULO}>
-              Até (opcional)
+              Repetir até (opcional)
             </label>
             <select id="recorrencia-ate" className={CLASSE_CAMPO} value={mesFinal} onChange={(e) => setMesFinal(e.target.value)}>
               <option value="">Sem data para acabar</option>

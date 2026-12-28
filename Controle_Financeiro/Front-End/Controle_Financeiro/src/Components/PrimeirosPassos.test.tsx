@@ -39,7 +39,7 @@ describe("PrimeirosPassos", () => {
 
     expect(passo(/^Cadastre um cartão/)).toHaveTextContent("Feito");
     expect(passo(/^Importe/)).toHaveAttribute("aria-pressed", "true");
-    expect(parte("Calendário de lançamentos")).toHaveAttribute("data-acesa", "true");
+    expect(parte("Calendário de transações")).toHaveAttribute("data-acesa", "true");
     expect(parte("Fatura do mês")).toHaveAttribute("data-acesa", "false");
     expect(screen.getByText("Exemplo com dados inventados")).toBeInTheDocument();
 
@@ -52,7 +52,7 @@ describe("PrimeirosPassos", () => {
 
     await userEvent.click(passo(/^Cadastre/));
     expect(parte("Fatura do mês")).toHaveAttribute("data-acesa", "true");
-    expect(parte("Calendário de lançamentos")).toHaveAttribute("data-acesa", "false");
+    expect(parte("Calendário de transações")).toHaveAttribute("data-acesa", "false");
     expect(cartao).not.toHaveBeenCalled();
     await userEvent.click(passo(/^Cadastrar cartão$/));
     expect(cartao).toHaveBeenCalledTimes(1);

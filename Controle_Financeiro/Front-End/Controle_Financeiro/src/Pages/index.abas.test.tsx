@@ -144,13 +144,13 @@ describe("Resumo com abas", () => {
     const user = await renderizar("/?aba=analise");
 
     expect(screen.getByRole("tab", { name: "Análise" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("nos últimos 6 meses")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Tipo de lançamento")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
+    expect(await screen.findByText("nos últimos 6 meses completos, sem contar dezembro")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo de transação")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" }));
     await user.click(screen.getByRole("button", { name: "3m" }));
-    expect(screen.getByText("nos últimos 3 meses")).toBeInTheDocument();
+    expect(screen.getByText("nos últimos 3 meses completos, sem contar dezembro")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tudo" }));
     expect(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" })).toBeInTheDocument();
 
@@ -160,7 +160,7 @@ describe("Resumo com abas", () => {
     expect(screen.getByTestId("mes-incompleto")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
-    expect(screen.getByLabelText("Tipo de lançamento")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tipo de transação")).toBeInTheDocument();
   });
 
   it("abre os Investimentos pela URL, com um período só deles, que vai ao futuro", async () => {
@@ -174,7 +174,7 @@ describe("Resumo com abas", () => {
     expect(document.title).toContain("Investimentos");
     const mes = screen.getByRole("slider", { name: "Mês dos proventos" });
     expect(mes).toHaveAttribute("aria-valuemax", "12");
-    expect(screen.queryByLabelText("Tipo de lançamento")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo de transação")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Período dos investimentos: jun/26 a jun/27" }));
     await user.click(screen.getByRole("button", { name: "3m" }));
@@ -188,7 +188,7 @@ describe("Resumo com abas", () => {
   it("no celular, usa nomes curtos para as cinco abas caberem numa linha", async () => {
     vi.stubGlobal("matchMedia", (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
     await renderizar();
-    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.split(" · ")[0].trim())).toEqual(["Geral", "Transações", "Cartões", "Análise", "Investir"]);
+    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.split(" · ")[0].trim())).toEqual(["Geral", "Transações", "Cartões", "Análise", "Invest."]);
   });
 
   // O atalho fica na barra de cima (layout.tsx), que não faz parte desta página.
@@ -254,7 +254,7 @@ describe("Resumo com abas", () => {
   it("abre o gráfico expandido pela linha dos gastos: clicar num mês troca o Período e mostra a caixinha com o modal aberto", async () => {
     const user = await renderizar();
 
-    await user.click(within(screen.getByTestId("linha-dos-gastos")).getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(within(screen.getByTestId("linha-dos-gastos")).getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
     const modal = screen.getByRole("dialog", { name: "Evolução financeira" });
     expect(within(modal).getByRole("heading", { name: "Evolução financeira" })).toBeInTheDocument();
@@ -271,12 +271,12 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("dialog", { name: "Evolução financeira" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Evolução financeira" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Expandir gráfico de evolução" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Ver o gráfico maior" })).toHaveFocus();
   });
 
   it("com o seletor do De aberto, o Esc fecha só o seletor e o modal continua aberto", async () => {
     const user = await renderizar();
-    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
 
     await user.click(document.getElementById("evolucao-de") as HTMLElement);
@@ -294,7 +294,7 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
     expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
     const modal = () => screen.getByRole("dialog", { name: "Evolução financeira" });
     const colunas = () => within(within(modal()).getByTestId("meses-evolucao")).getAllByRole("button");
@@ -331,7 +331,7 @@ describe("Resumo com abas", () => {
 
     // Despesas: 700 + 1.800 + 210,15 (cartão) + 1.000 (parcela) = 3.710,15 → 60% de 6.200.
     expect(screen.getByRole("img", { name: "Da receita: 60% gasto, 8% investido, 32% sobrou" })).toBeInTheDocument();
-    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 lançamentos");
+    expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 transações");
 
     const grade = screen.getByTestId("grade-visao-geral");
     expect(grade).toContainElement(screen.getByTestId("calendario"));
@@ -362,7 +362,7 @@ describe("Resumo com abas", () => {
     confere("dezembro de 2026");
     expect(screen.queryByTestId("barra-receita")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     confere("janeiro de 2027");
     expect(screen.getByRole("heading", { name: "Resumo de janeiro" })).toBeInTheDocument();
@@ -372,16 +372,16 @@ describe("Resumo com abas", () => {
     vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: null, valor: null, percentual: 70 }]);
     const user = await renderizar();
     // 70% de 6.200 = 4.340, menos 3.710,15 de despesas.
-    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda restam R\$\s629,85\./);
+    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda dá para gastar R\$\s629,85\./);
     expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "70%" });
 
     await escolherTipo(user, "Despesas");
     expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
 
     // Janeiro ainda não tem receita: usa a de dezembro.
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
-    expect(screen.getByTestId("limite-total")).toHaveTextContent(/R\$\s4\.340,00.*Ainda restam R\$\s3\.340,00\. A conta usa a receita de dez/);
+    expect(screen.getByTestId("limite-total")).toHaveTextContent(/R\$\s4\.340,00.*Ainda dá para gastar R\$\s3\.340,00\. Por enquanto a conta usa a receita de dez/);
     expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
   });
 
@@ -392,13 +392,13 @@ describe("Resumo com abas", () => {
     expect(botoes).toHaveLength(2);
 
     await user.click(botoes[0]);
-    const janela = within(screen.getByRole("dialog", { name: "Limites por mês" }));
+    const janela = within(screen.getByRole("dialog", { name: "Limites de gasto" }));
     await user.type(janela.getByLabelText("Total de gastos"), "50");
     await user.type(janela.getByLabelText("Categoria"), "10");
     expect(janela.getByText(/R\$\s620,00 pela receita de dez/)).toBeInTheDocument();
     await user.click(janela.getByRole("button", { name: "Salvar limites" }));
 
-    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Passou R\$\s610,15\./);
+    expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Você passou R\$\s610,15 do limite\./);
     expect(screen.getByRole("listitem", { name: "Categoria" })).toHaveTextContent(/de R\$\s620,00.*do limite de 10% da receita/);
   });
 
@@ -416,7 +416,7 @@ describe("Resumo com abas", () => {
     await escolherTipo(user, "Receitas");
     expect(casa).toHaveTextContent(/R\$\s3\.710,15/);
 
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     expect(casa).toHaveTextContent(/R\$\s1\.000,00 de R\$\s5\.000,00/);
   });
@@ -442,7 +442,7 @@ describe("Resumo com abas", () => {
     await escolherTipo(user, "Receitas");
     expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s3\.710,15/);
 
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     expect(card.getByText("jan/27")).toBeInTheDocument();
     expect(card.getByRole("listitem")).toHaveTextContent(/R\$\s1\.000,00/);
@@ -463,7 +463,7 @@ describe("Resumo com abas", () => {
     expect(antes).toMatch(/30% · faltam/);
     // A previsão é o Saldo final de dezembro, limitada ao que falta na meta.
     expect(antes).toMatch(/Dezembro até agora: R\$\s1\.989,85/i);
-    expect(antes).toMatch(/\+ R\$\s1\.400,00 previstos em dezembro/);
+    expect(antes).toMatch(/\+ R\$\s1\.400,00 se dezembro terminar assim/);
   });
 
   it("sem as compras parceladas, as metas avisam em vez de mostrar uma conta errada", async () => {
@@ -482,7 +482,7 @@ describe("Resumo com abas", () => {
     const esperado = ["receitas", "despesas", "investimentos", "saldo"].map(naTela);
     await escolherTipo(user, "Receitas");
 
-    await user.click(screen.getByRole("button", { name: "Exportar" }));
+    await user.click(screen.getByRole("button", { name: "Baixar Excel ou PDF" }));
     expect(screen.getByLabelText("Qual mês")).toHaveValue("2026-12");
     await user.click(screen.getByRole("button", { name: "Baixar" }));
 
@@ -542,7 +542,7 @@ describe("Resumo com abas", () => {
 
   it("Recorrentes fica guardada em ?lista=recorrentes e abre direto pela URL", async () => {
     const user = await renderizar("/?aba=transacoes");
-    await user.click(screen.getByRole("button", { name: "Recorrentes" }));
+    await user.click(screen.getByRole("button", { name: "Todo mês" }));
 
     expect(screen.getByTestId("endereco")).toHaveTextContent("lista=recorrentes");
     expect(await screen.findByText("Academia")).toBeInTheDocument();
@@ -550,7 +550,7 @@ describe("Resumo com abas", () => {
 
     await renderizar("/?aba=transacoes&lista=recorrentes");
     expect(await screen.findByText("Academia")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Recorrentes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Todo mês" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("a aba Transações vazia mostra uma mensagem só", async () => {
@@ -558,8 +558,8 @@ describe("Resumo com abas", () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     await renderizar("/?aba=transacoes");
 
-    expect(await screen.findByText("Nenhum lançamento encontrado")).toBeInTheDocument();
-    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+    expect(await screen.findByText("Nenhuma transação encontrada")).toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
   });
 
   it("mês só com compra parcelada não mostra mensagem de lista vazia na aba Transações", async () => {
@@ -567,8 +567,8 @@ describe("Resumo com abas", () => {
     await renderizar("/?aba=transacoes");
 
     expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Nenhum lançamento encontrado")).not.toBeInTheDocument();
-    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação encontrada")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
   });
 
   it("excluir pela aba Transações recarrega o Resumo e atualiza os totais", async () => {
@@ -615,7 +615,7 @@ describe("Resumo com abas", () => {
   it("Parceladas, na aba Cartões, abre a aba Transações já em Parceladas", async () => {
     const user = await renderizar("/?aba=cartoes");
 
-    await user.click(screen.getByRole("button", { name: /^Parceladas/ }));
+    await user.click(screen.getByRole("button", { name: /^Ver compras parceladas/ }));
 
     expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=transacoes&lista=parceladas");
     expect(await within(screen.getByRole("tabpanel")).findByRole("button", { name: "Parceladas" })).toHaveAttribute("aria-pressed", "true");
@@ -627,7 +627,7 @@ describe("Resumo com abas", () => {
     expect(document.getElementById("select-mes")).toBeNull();
     expect(document.getElementById("select-mes-fatura")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Esconder valores" })).toBeInTheDocument();
     expect(document.title).toBe("Cartões · Octapod");
 
@@ -646,7 +646,7 @@ describe("Resumo com abas", () => {
     expect(mesDoTitulo).not.toHaveClass("capitalize");
     // Área de toque de 40px nos botões da aba Cartões.
     expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("alvo-toque");
-    expect(screen.getByRole("button", { name: /^Parceladas/ })).toHaveClass("alvo-toque");
+    expect(screen.getByRole("button", { name: /^Ver compras parceladas/ })).toHaveClass("alvo-toque");
 
     await user.click(screen.getByRole("button", { name: /^Gerenciar cartões/ }));
 
@@ -676,7 +676,7 @@ describe("Resumo com abas", () => {
     }
     expect(linha()).toHaveAttribute("aria-valuemax", "2");
 
-    await user.click(screen.getByRole("button", { name: "Expandir gráfico de evolução" }));
+    await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
     expect(within(screen.getByTestId("meses-evolucao")).getAllByRole("button")).toHaveLength(3);
   });
@@ -751,7 +751,7 @@ describe("Aba Transações com os dados da página", () => {
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     falhar(new Error("fora do ar"));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Erro ao carregar transações", expect.anything()));
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as transações. Atualize a página.", expect.anything()));
     expect(screen.getAllByText("Mercado").length).toBeGreaterThan(0);
     erro.mockRestore();
     noConsole.mockRestore();
@@ -794,7 +794,7 @@ describe("Aba Transações com os dados da página", () => {
     await user.click(screen.getByRole("button", { name: "+ Nova transação" }));
     const modal = screen.getByRole("dialog", { name: "Nova transação" });
     await user.type(within(modal).getByLabelText("Descrição"), "Farmácia");
-    await user.type(within(modal).getByLabelText("Valor total"), "40");
+    await user.type(within(modal).getByLabelText("Valor"), "40");
     await user.clear(within(modal).getByLabelText(/Data/));
     await user.type(within(modal).getByLabelText(/Data/), "2026-12-15");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "despesa");
@@ -804,7 +804,7 @@ describe("Aba Transações com os dados da página", () => {
     zerarBuscas();
     vi.mocked(listarTransacoes).mockResolvedValue([...transacoes, nova]);
 
-    await user.click(within(modal).getByRole("button", { name: "Criar Transação" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar transação" }));
 
     expect((await screen.findAllByText("Farmácia")).length).toBeGreaterThan(0);
     expect(buscas()).toEqual([1, 1, 1]);
@@ -831,7 +831,7 @@ describe("Aba Transações com os dados da página", () => {
     expect(erro).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Erro ao carregar as categorias.", expect.anything()));
+    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as categorias. Atualize a página.", expect.anything()));
 
     vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: Finalidade.Despesa }]);
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
@@ -932,7 +932,7 @@ describe("Resumo com os últimos dados", () => {
     vi.mocked(listarRecorrencias).mockClear();
     abrir("/?lista=recorrentes");
 
-    const botoes = () => [screen.getByRole("button", { name: "Exportar" }), ...screen.getAllByRole("button", { name: "Definir limites" })];
+    const botoes = () => [screen.getByRole("button", { name: "Baixar Excel ou PDF" }), ...screen.getAllByRole("button", { name: "Definir limites" })];
     expect(botoes()).toHaveLength(3);
     for (const botao of botoes()) expect(botao).toBeDisabled();
     await userEvent.click(screen.getByRole("tab", { name: "Transações" }));
@@ -1010,11 +1010,11 @@ describe("Próxima fatura depois do vencimento", () => {
     const user = await renderizar();
 
     await vi.waitFor(() => expect(periodo()).toHaveTextContent("Janeiro de 2027"));
-    expect(explicacao()).toHaveTextContent("Não há mais fatura vencendo em dezembro, então você está vendo janeiro.");
+    expect(explicacao()).toHaveTextContent("As faturas de dezembro já venceram, por isso o site abriu em janeiro.");
     expect(screen.getByTestId("valor-despesas")).toHaveTextContent("R$ 1.000,00");
-    expect(screen.getByRole("button", { name: "Limpar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeDisabled();
     // Janeiro só tem a parcela da fatura, e ela é um lançamento.
-    expect(screen.queryByText("Não há lançamentos para os filtros selecionados.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(periodo()).toHaveTextContent("Janeiro de 2027");
@@ -1045,7 +1045,7 @@ describe("Próxima fatura depois do vencimento", () => {
     expect(mesDaFatura()).toHaveTextContent("dezembro de 2026");
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
-    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(periodo()).toHaveTextContent("Janeiro de 2027");
   });
 
@@ -1113,7 +1113,7 @@ describe("Histórico do navegador e mês no endereço", () => {
     cleanup();
     const outro = await renderizar("/?mes=2026-11&fatura=2026-11");
     expect(periodo()).toHaveTextContent("Novembro de 2026");
-    await outro.click(screen.getByRole("button", { name: "Limpar" }));
+    await outro.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(periodo()).toHaveTextContent("Dezembro de 2026");
 
     await outro.click(screen.getByRole("button", { name: "Mês anterior" }));
@@ -1123,7 +1123,7 @@ describe("Histórico do navegador e mês no endereço", () => {
 
   it("Parceladas, na aba Cartões, mantém o mês", async () => {
     const user = await renderizar("/?aba=cartoes&mes=2026-11");
-    await user.click(screen.getByRole("button", { name: /^Parceladas/ }));
+    await user.click(screen.getByRole("button", { name: /^Ver compras parceladas/ }));
     expect(periodo()).toHaveTextContent("Novembro de 2026");
   });
 

@@ -53,7 +53,7 @@ describe("ConhecaPage", () => {
 
   it("escolher um assunto acende só a parte dele no exemplo", () => {
     abrir();
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
 
     for (const [nome, parte] of [["Fatura do cartão", "Fatura do mês"], ["Limites", "Limites de gasto"], ["Metas", "Metas"], ["Investimentos", "Proventos por mês"]]) {
       fireEvent.click(assunto(nome));
@@ -67,11 +67,11 @@ describe("ConhecaPage", () => {
     abrir();
 
     passar(3999);
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
     passar(1);
     expect(aceso()).toBe("Fatura do mês");
     for (let i = 0; i < 4; i++) passar(4000);
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
   });
 
   it("para ao pausar ou ao escolher um assunto, e continua pelo botão", () => {
@@ -80,7 +80,7 @@ describe("ConhecaPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Pausar a troca automática" }));
     passar(9000);
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
 
     fireEvent.click(screen.getByRole("button", { name: "Continuar a troca automática" }));
     passar(4000);
@@ -97,7 +97,7 @@ describe("ConhecaPage", () => {
     abrir();
 
     passar(9000);
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
     expect(screen.queryByRole("button", { name: /troca automática/ })).not.toBeInTheDocument();
   });
 
@@ -109,7 +109,7 @@ describe("ConhecaPage", () => {
     abrir();
 
     passar(9000);
-    expect(aceso()).toBe("Calendário de lançamentos");
+    expect(aceso()).toBe("Calendário de transações");
     expect(screen.queryByRole("button", { name: /troca automática/ })).not.toBeInTheDocument();
 
     fireEvent.click(assunto("Investimentos"));

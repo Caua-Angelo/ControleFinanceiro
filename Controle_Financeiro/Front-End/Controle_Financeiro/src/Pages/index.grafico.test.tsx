@@ -37,7 +37,7 @@ async function abrirGraficoExpandido() {
     </MemoryRouter>,
   );
   await screen.findByRole("tab", { name: /^Cartões · / });
-  fireEvent.click(await screen.findByRole("button", { name: "Expandir gráfico de evolução" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ver o gráfico maior" }));
   await esperarGraficos();
 }
 
@@ -92,7 +92,7 @@ describe("gráfico Evolução financeira", () => {
   }, 20000);
 });
 
-describe("gráfico Fatura total por mês", () => {
+describe("gráfico Total das faturas por mês", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-20T12:00:00"));

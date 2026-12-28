@@ -3,7 +3,7 @@ namespace ControleFinanceiro.Application.Services
     public class RecuperacaoSenhaOpcoes
     {
         public const string MensagemNeutra = "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.";
-        public const string MensagemLinkInvalido = "Link inválido ou expirado. Peça um novo.";
+        public const string MensagemLinkInvalido = "Este link não vale mais: ele venceu ou já foi usado. Peça um novo.";
         public const string MensagemSenhaCurta = "A senha precisa ter no mínimo 8 caracteres.";
         public const string MensagemMuitasTentativas = "Muitas tentativas. Tente de novo em alguns minutos.";
 

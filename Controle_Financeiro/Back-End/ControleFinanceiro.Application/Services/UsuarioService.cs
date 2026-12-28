@@ -27,7 +27,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdAsync(id);
             if (usuario == null)
-                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             return usuario.ParaDTO();
         }
@@ -37,7 +37,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var existente = await _usuarioRepository.GetByEmailAsync(dto.Email);
             if (existente != null)
-                throw new OperacaoInvalidaException("Já existe um usuário cadastrado com este e-mail.");
+                throw new OperacaoInvalidaException("Já existe uma conta com este e-mail. Entre nela ou use outro.");
 
             var usuario = new Usuario(
                 dto.Nome,
@@ -56,7 +56,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
-                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             usuario.Update(dto.Nome,dto.DataNascimento); 
 
@@ -70,7 +70,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
-                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             usuario.DefinirTema(tema);
 
@@ -81,7 +81,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
-                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             usuario.DefinirMostrarProximaFatura(mostrar);
 
@@ -111,7 +111,7 @@ namespace ControleFinanceiro.Application.Services
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
             if (usuario == null)
-                throw new NaoEncontradoException($"Usuário com ID {id} não encontrado.");
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             DomainExceptionValidation.When(
                 string.IsNullOrEmpty(senha) || !BCrypt.Net.BCrypt.Verify(senha, usuario.HashSenha),

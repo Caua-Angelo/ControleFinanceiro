@@ -32,7 +32,7 @@ function renderizar(compras: CompraDaFatura[], { categorias = CATEGORIAS, escolh
   return { onEscolher, container };
 }
 
-const itens = () => within(screen.getByRole("list", { name: "Onde foi parar" })).getAllByRole("button");
+const itens = () => within(screen.getByRole("list", { name: "Gastos por categoria nesta fatura" })).getAllByRole("button");
 
 afterEach(() => {
   act(() => definirValoresVisiveis(true));

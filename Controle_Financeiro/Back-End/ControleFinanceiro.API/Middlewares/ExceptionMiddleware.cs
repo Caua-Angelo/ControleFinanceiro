@@ -117,7 +117,7 @@ namespace ControleFinanceiro.API.Middlewares
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
-                await HandleExceptionAsync(context, HttpStatusCode.InternalServerError, "Erro interno no servidor.");
+                await HandleExceptionAsync(context, HttpStatusCode.InternalServerError, "Algo deu errado do nosso lado. Tente de novo em alguns minutos.");
             }
         }
 

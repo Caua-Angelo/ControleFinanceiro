@@ -56,7 +56,7 @@ export async function montarLinhas(extrato: Extrato, cartaoId: number | null, da
     const descricao = limparDescricao(linha.descricao);
     const base = { identificador, data: linha.data, descricao, valor: Math.abs(linha.valor), tipo };
 
-    const bloqueio = importados.has(identificador) ? "Já importado" : linha.data > hoje ? "Data futura" : null;
+    const bloqueio = importados.has(identificador) ? "Já importada" : linha.data > hoje ? "Data futura" : null;
     const aviso = bloqueio ?? avisoDaDescricao(linha.descricao, entrada, cartaoId !== null) ?? avisoDeParecido(base, cartaoId, existentes, dados.cartoes);
     return { ...base, categoriaId: sugerirCategoria(descricao, tipo, dados), escolhida: !aviso, bloqueada: bloqueio !== null, aviso };
   });
@@ -82,7 +82,7 @@ export function limparDescricao(texto: string) {
     .trim()
     .slice(0, 100)
     .trim();
-  return limpa.length >= 3 ? limpa : `Lançamento ${limpa}`.trim();
+  return limpa.length >= 3 ? limpa : `Transação ${limpa}`.trim();
 }
 
 /** Resumo SHA-256 da linha. O número da conta entra na conta do resumo, mas não sai do navegador. */
@@ -114,17 +114,17 @@ function compraVemPositiva({ formato, linhas }: Extrato) {
 
 function avisoDaDescricao(original: string, entrada: boolean, noCartao: boolean) {
   const texto = semAcento(original);
-  if (/^saldo\b/.test(texto)) return "Parece um saldo, não um lançamento";
+  if (/^saldo\b/.test(texto)) return "Parece um saldo, não uma transação";
   if (noCartao) {
-    if (entrada) return /\b(pagamento|pagto|pgto)\b/.test(texto) ? "Pagamento da fatura, não é uma receita" : "Estorno ou crédito no cartão";
+    if (entrada) return /\b(pagamento|pagto|pgto)\b/.test(texto) ? "Pagamento da fatura, não é uma receita" : "Dinheiro devolvido no cartão (estorno)";
     const parcela = /\b(\d{1,2})\s?(?:\/|de)\s?(\d{1,2})\b/.exec(texto);
     if (parcela && Number(parcela[2]) >= 2 && Number(parcela[1]) >= 1 && Number(parcela[1]) <= Number(parcela[2])) {
-      return "Parcela: cadastre como compra parcelada";
+      return 'É uma parcela. Cadastre a compra inteira em "Nova transação"';
     }
     return null;
   }
   const pagaCartao = /\b(pagamento|pagto|pgto|pag|gastos?)\b.*\b(fatura|cartao (de )?credito)\b|\bfatura\b.*\bcartao\b/.test(texto);
-  return !entrada && pagaCartao ? "As compras já contam no cartão" : null;
+  return !entrada && pagaCartao ? "É o pagamento da fatura. As compras já aparecem no cartão" : null;
 }
 
 interface Existente {
@@ -200,7 +200,7 @@ function avisoDeParecido(
   );
   if (!parecido) return null;
   parecido.usado = true;
-  return `Pode já estar lançado: ${parecido.descricao}, ${parecido.data.format("DD/MM")}`;
+  return `Pode já estar no Octapod: ${parecido.descricao}, ${parecido.data.format("DD/MM")}`;
 }
 
 function semAcento(texto: string) {
