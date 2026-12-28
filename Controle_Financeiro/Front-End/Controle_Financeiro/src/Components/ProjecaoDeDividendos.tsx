@@ -2,8 +2,8 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { formatarPercentual } from "../Utils/formatarValor";
-import { carteiraEm, dividendosEm, duracao, marcasDoTempo, type Simulacao } from "../Utils/projecao";
+import { formatarPercentual, formatarValorCurto } from "../Utils/formatarValor";
+import { carteiraEm, duracao, marcasDoTempo, proventosDoAno, type Simulacao } from "../Utils/projecao";
 import { valorSemCentavos } from "../Utils/resumo";
 import { guardarSimulacao, lerSimulacao, type EscolhasDaSimulacao } from "../Utils/simulacao";
 import { AreaArrastavel } from "./AreaArrastavel";
@@ -68,7 +68,7 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
       </div>
 
       {grafico.nome === "Proventos" ? (
-        <ColunasDosProventos meses={meses} valorEm={(i) => dividendosEm(simulacao, aporte, i)} escrever={dinheiro} />
+        <ColunasDosProventos anos={anos} totalDoAno={(ano) => proventosDoAno(simulacao, aporte, ano)} escrever={(valor) => formatarValorCurto(valor, { oculto })} />
       ) : (
         <AreaArrastavel
           key={meses}
@@ -89,7 +89,6 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
       )}
 
       <p className="mx-auto max-w-3xl px-4 pt-4 pb-6 text-center text-sm text-white">
-        {grafico.nome === "Proventos" && "Os valores são por mês. "}
         É uma estimativa, não uma promessa. Ela usa {formatarPercentual(taxa, { oculto: oculto && daConta, casas: 1 })} ao ano em proventos,{" "}
         {daConta ? "o que os seus investimentos pagaram nos últimos 12 meses" : "só como exemplo, porque ainda não há proventos suficientes na sua conta"}.
       </p>

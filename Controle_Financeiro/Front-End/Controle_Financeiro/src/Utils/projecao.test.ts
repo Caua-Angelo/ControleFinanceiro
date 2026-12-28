@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "./mesesLancamento";
-import { colunasDoTempo, carteiraEm, dividendosEm, duracao, marcasDoTempo, taxaDeProventos, totalInvestido, type Simulacao } from "./projecao";
+import { anosDasColunas, carteiraEm, dividendosEm, duracao, marcasDoTempo, proventosDoAno, taxaDeProventos, totalInvestido, type Simulacao } from "./projecao";
 
 const simulacao: Simulacao = { carteira: 16806, anos: 5, dividendos: 12, variacao: 0, reinvestir: true };
 
@@ -12,6 +12,14 @@ describe("projeção de dividendos", () => {
     expect([12, 24, 36, 48, 60].map((mes) => Math.round(dividendosEm(simulacao, 2500, mes)))).toEqual([504, 881, 1303, 1775, 2305]);
     expect(Math.round(carteiraEm(simulacao, 2500, 60))).toBe(230471);
     expect(Math.round(carteiraEm(simulacao, 3500, 60))).toBe(310812);
+  });
+
+  it("soma os 12 meses de cada ano, sobre o que estava investido no começo de cada mês", () => {
+    const parada = { ...simulacao, carteira: 1000, reinvestir: false };
+    expect(proventosDoAno(parada, 0, 1)).toBeCloseTo(120, 6);
+    // Com R$ 100 por mês, a carteira vai de 1.000 a 2.100 no primeiro ano e de 2.200 a 3.300 no segundo.
+    expect(proventosDoAno(parada, 100, 1)).toBeCloseTo(186, 6);
+    expect(proventosDoAno(parada, 100, 2)).toBeCloseTo(330, 6);
   });
 
   it("sem reinvestir e sem variação, a carteira cresce só com os aportes", () => {
@@ -102,15 +110,15 @@ describe("nomes do tempo", () => {
     for (let anos = 1; anos <= 40; anos++) expect(marcasDoTempo(anos * 12).length, `${anos} anos`).toBeLessThanOrEqual(5);
   });
 
-  it("escolhe no máximo cinco colunas, sempre com a do último mês", () => {
-    expect(colunasDoTempo(12)).toEqual([3, 6, 9, 12]);
-    expect(colunasDoTempo(60)).toEqual([12, 24, 36, 48, 60]);
-    expect(colunasDoTempo(84)).toEqual([12, 36, 60, 84]);
+  it("escolhe no máximo cinco colunas, sempre com a do último ano", () => {
+    expect(anosDasColunas(1)).toEqual([1]);
+    expect(anosDasColunas(5)).toEqual([1, 2, 3, 4, 5]);
+    expect(anosDasColunas(7)).toEqual([1, 3, 5, 7]);
     for (let anos = 1; anos <= 40; anos++) {
-      const colunas = colunasDoTempo(anos * 12);
+      const colunas = anosDasColunas(anos);
       expect(colunas.length, `${anos} anos`).toBeLessThanOrEqual(5);
       expect(colunas[0]).toBeGreaterThan(0);
-      expect(colunas.at(-1)).toBe(anos * 12);
+      expect(colunas.at(-1)).toBe(anos);
     }
   });
 
