@@ -94,7 +94,7 @@ Com o mouse em cima, os botões SHALL mudar de um jeito fácil de notar e igual 
 - **THEN** o botão sobe um pouco e o contorno fica roxo
 
 #### Scenario: Botão desligado
-- **WHEN** a pessoa passa o mouse em "Limpar" sem nenhum filtro escolhido
+- **WHEN** a pessoa passa o mouse em "Limpar filtros" sem nenhum filtro escolhido
 - **THEN** nada muda
 
 ### Requirement: Fundo de ondas nas telas logadas

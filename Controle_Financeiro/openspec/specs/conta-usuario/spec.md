@@ -120,7 +120,7 @@ O link SHALL levar um token aleatório de pelo menos 256 bits no fragmento da UR
 
 #### Scenario: Link vencido, usado, substituído ou inexistente
 - **WHEN** alguém tenta confirmar com um desses links
-- **THEN** a API responde 400 com "Link inválido, expirado ou já usado. Entre na sua conta para pedir outro." e a tela oferece ir para o login
+- **THEN** a API responde 400 com "Este link não vale mais: ele venceu ou já foi usado. Entre na sua conta para pedir outro." e a tela oferece ir para o login
 
 #### Scenario: Link de um fluxo usado no outro
 - **WHEN** alguém usa o token de confirmação na troca de senha, ou o de troca de senha na confirmação
@@ -172,11 +172,11 @@ A tela de login SHALL ter a opção "Manter conectado por 30 dias", desmarcada p
 - **THEN** o login do outro aparelho para de valer na hora
 
 ### Requirement: Motivo da falha no login
-A tela de login SHALL mostrar "Credenciais inválidas" só quando a API recusar o e-mail ou a senha. Sem resposta da API, ou com erro interno dela, a tela SHALL mostrar "O Octapod não respondeu. Tente de novo em alguns minutos.".
+A tela de login SHALL mostrar "E-mail ou senha incorretos." só quando a API recusar o e-mail ou a senha. Sem resposta da API, ou com erro interno dela, a tela SHALL mostrar "O Octapod não respondeu. Tente de novo em alguns minutos.".
 
 #### Scenario: Senha errada
 - **WHEN** a API responde 401
-- **THEN** a tela mostra "Credenciais inválidas"
+- **THEN** a tela mostra "E-mail ou senha incorretos."
 
 #### Scenario: API fora do ar
 - **WHEN** a API não responde ou responde 500 ou mais
@@ -197,7 +197,7 @@ Os campos de e-mail e senha do login e do cadastro SHALL informar ao navegador o
 - **THEN** o campo de e-mail está marcado como usuário e o de senha como senha atual
 
 ### Requirement: Aviso de login terminado
-Quando o login deixa de valer durante o uso, a tela de entrar SHALL mostrar "Seu login terminou. Entre de novo para continuar.". Depois de entrar, o site SHALL abrir a tela em que a pessoa estava. Sair pelo botão "Sair" MUST NOT mostrar o aviso nem guardar a tela.
+Quando o login deixa de valer durante o uso, a tela de entrar SHALL mostrar "Por segurança, seu acesso expirou. Entre de novo para continuar.". Depois de entrar, o site SHALL abrir a tela em que a pessoa estava. Sair pelo botão "Sair" MUST NOT mostrar o aviso nem guardar a tela.
 
 #### Scenario: Prazo terminou na aba Cartões
 - **WHEN** o login termina com a pessoa na aba Cartões, e ela entra de novo

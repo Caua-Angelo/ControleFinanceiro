@@ -11,7 +11,7 @@ A Visão geral de uma conta sem nenhuma transação nem compra parcelada SHALL m
 
 #### Scenario: Conta nova
 - **WHEN** a pessoa entra pela primeira vez, sem nenhum lançamento
-- **THEN** a Visão geral mostra os quatro passos no lugar de "Não há lançamentos para os filtros selecionados."
+- **THEN** a Visão geral mostra os quatro passos no lugar de "Nenhuma transação para os filtros escolhidos."
 
 #### Scenario: Cartão já cadastrado
 - **WHEN** a conta tem um cartão e nenhum lançamento
@@ -30,7 +30,7 @@ O card dos primeiros passos SHALL ter o botão "Dispensar". Depois do clique, o 
 
 #### Scenario: Dispensar
 - **WHEN** a pessoa clica em "Dispensar" numa conta sem lançamentos
-- **THEN** o card some, e no lugar aparece "Não há lançamentos para os filtros selecionados."
+- **THEN** o card some, e no lugar aparece "Nenhuma transação para os filtros escolhidos."
 
 #### Scenario: Voltar em outro dia
 - **WHEN** a pessoa dispensou o card, saiu e entrou de novo em outro dia, ainda sem lançamentos

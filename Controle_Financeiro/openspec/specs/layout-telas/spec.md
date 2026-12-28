@@ -19,7 +19,7 @@ Um valor em reais (por exemplo "R$ 7.700,00") MUST aparecer inteiro numa só lin
 
 #### Scenario: Indicadores do Resumo no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** Receitas, Despesas, Investimentos e Saldo final aparecem um por linha, cada valor inteiro numa linha
+- **THEN** Receitas, Despesas, Investimentos e Sobrou, ou Faltou, aparecem um por linha, cada valor inteiro numa linha
 
 #### Scenario: Total da fatura no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px com fatura de R$ 464,00

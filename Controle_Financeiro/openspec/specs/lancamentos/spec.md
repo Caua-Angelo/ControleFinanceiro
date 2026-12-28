@@ -15,7 +15,7 @@ A API SHALL aceitar o caractere "+" na descrição da transação, ao criar e ao
 
 #### Scenario: Caractere ainda recusado
 - **WHEN** a pessoa cadastra uma transação com a descrição "Mercado!"
-- **THEN** a API recusa com "A descrição contém caracteres inválidos."
+- **THEN** a API recusa com "Na descrição, use só letras, números e os sinais . , ( ) + -"
 
 ### Requirement: Categoria na edição da compra parcelada
 A tela de editar compra parcelada SHALL mostrar o campo Categoria, preenchido com a categoria atual da compra e só com categorias de despesa. O sistema MUST recusar salvar a compra sem uma categoria escolhida.
@@ -90,7 +90,7 @@ Ao criar ou editar uma transação ou compra parcelada, o site SHALL ler ponto s
 
 #### Scenario: Texto que não é valor
 - **WHEN** a pessoa digita "12.00.0" e salva
-- **THEN** o app mostra "Informe um valor válido." e não grava
+- **THEN** o app mostra "Escreva o valor assim: 1.200,00" e não grava
 
 ### Requirement: Cadastro com a data de hoje
 A janela de nova transação SHALL abrir com a data de hoje, ou com o dia escolhido quando for aberta por um dia do calendário. A pessoa SHALL poder trocar a data.

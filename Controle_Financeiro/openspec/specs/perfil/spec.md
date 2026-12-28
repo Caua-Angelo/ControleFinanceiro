@@ -67,7 +67,7 @@ A tela "Perfil" SHALL mostrar as iniciais, o nome e o e-mail da conta em destaqu
 - **THEN** o destaque continua com o nome atual
 
 ### Requirement: Escolher a próxima fatura
-A tela "Perfil" SHALL ter a opção "Mostrar a próxima fatura depois do vencimento", desligada até a pessoa ligar. A mudança SHALL ser gravada na conta na hora e MUST NOT afetar outras contas.
+A tela "Perfil" SHALL ter a opção "Abrir no próximo mês quando as faturas deste mês vencerem", desligada até a pessoa ligar. A mudança SHALL ser gravada na conta na hora e MUST NOT afetar outras contas.
 
 #### Scenario: Outro aparelho
 - **WHEN** a pessoa liga a opção no computador e abre o site no celular com a mesma conta

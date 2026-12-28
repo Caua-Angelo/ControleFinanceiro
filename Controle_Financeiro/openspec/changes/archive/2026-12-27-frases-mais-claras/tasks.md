@@ -11,5 +11,5 @@
 
 ## 3. Conferência
 - [x] 3.1 README com as palavras novas
-- [ ] 3.2 Lint, testes, build e Lighthouse
+- [x] 3.2 Lint, testes, build e Lighthouse
 - [x] 3.3 WAVE sem erros nem alertas nas telas tocadas, nos modos claro e escuro, e textos sem corte no celular e no computador

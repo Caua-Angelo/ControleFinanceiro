@@ -41,7 +41,7 @@ Cada meta SHALL mostrar o total guardado, o valor da meta, o percentual e quanto
 - **THEN** o card mostra que o prazo terminou e quanto falta, sem valor por mês
 
 ### Requirement: Avançar com a sobra do mês
-O total guardado SHALL ser o valor já guardado antes mais a sobra dos meses fechados, desde o mês em que a meta foi criada. A sobra MUST ser igual ao "Saldo final" do mês. Ela SHALL encher as metas em ordem: o que passa do valor de uma vai para a próxima. O que sobrar com todas cheias SHALL ficar de reserva para meses negativos. O app MUST NOT pedir que a pessoa informe cada valor economizado, nem criar transação.
+O total guardado SHALL ser o valor já guardado antes mais a sobra dos meses fechados, desde o mês em que a meta foi criada. A sobra MUST ser igual ao "Sobrou" do mês, ou ao "Faltou", com sinal negativo. Ela SHALL encher as metas em ordem: o que passa do valor de uma vai para a próxima. O que sobrar com todas cheias SHALL ficar de reserva para meses negativos. O app MUST NOT pedir que a pessoa informe cada valor economizado, nem criar transação.
 
 #### Scenario: Completar uma e passar para a próxima
 - **WHEN** faltam R$ 150,00 para a 1ª meta e o mês fecha com sobra de R$ 480,00
@@ -64,7 +64,7 @@ O mês atual MUST NOT entrar no total guardado antes de fechar. O card SHALL mos
 
 #### Scenario: Previsão positiva
 - **WHEN** dezembro ainda não acabou e a 1ª meta receberia R$ 150,00
-- **THEN** ela mostra "+ R$ 150,00 previstos em dezembro", e o total guardado não muda
+- **THEN** ela mostra "+ R$ 150,00 se dezembro terminar assim", e o total guardado não muda
 
 ### Requirement: Ordem das metas
 A pessoa SHALL poder escolher a posição de cada meta na ordem. Uma meta nova SHALL entrar no fim, se nada for escolhido.
