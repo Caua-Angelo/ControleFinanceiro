@@ -14,9 +14,9 @@ describe("formatarValor", () => {
 });
 
 describe("formatarValorCurto", () => {
-  it("tira os centavos e encurta de um milhão em diante", () => {
+  it("mostra os centavos e encurta de um bilhão em diante", () => {
     const texto = (valor: number) => formatarValorCurto(valor).replace(/\s/g, " ");
-    expect([1213.4, 999_999, 1_000_000, 1_254_000].map(texto)).toEqual(["R$ 1.213", "R$ 999.999", "R$ 1 mi", "R$ 1,25 mi"]);
+    expect([1213.4, 5_600_064.1, 1_254_000_000].map(texto)).toEqual(["R$ 1.213,40", "R$ 5.600.064,10", "R$ 1,25 bi"]);
     expect(formatarValorCurto(1213, { oculto: true })).toBe(VALOR_OCULTO);
   });
 });
