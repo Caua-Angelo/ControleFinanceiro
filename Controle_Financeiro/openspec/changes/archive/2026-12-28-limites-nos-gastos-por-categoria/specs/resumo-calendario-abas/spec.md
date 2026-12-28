@@ -9,7 +9,7 @@ Cada categoria com limite SHALL mostrar no card "Gastos por categoria" um risco 
 
 #### Scenario: Passou do limite
 - **WHEN** o gasto é R$ 860,00 de um limite de R$ 800,00
-- **THEN** a barra fica vermelha depois do risco e o texto diz "Passou R$ 60,00"
+- **THEN** a barra fica vermelha, o risco marca R$ 800,00 e o texto diz "Passou R$ 60,00"
 
 #### Scenario: Limite em % sem receita
 - **WHEN** o limite é em % e não há receita para usar
