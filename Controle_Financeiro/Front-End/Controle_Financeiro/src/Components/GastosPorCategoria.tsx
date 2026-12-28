@@ -8,6 +8,7 @@ import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
 import type { Despesa } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
 
 const QUANTIDADE_INICIAL = 5;
@@ -62,17 +63,22 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                   aria-haspopup="dialog"
                   title={`Ver os gastos em ${nomeDa(categoriaId)}`}
                   onClick={() => setCategoriaAberta(categoriaId)}
-                  className="-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
                 >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 text-texto wrap-break-word">{nomeDa(categoriaId)}</span>
-                    <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap tabular-nums">
-                      <span className="text-xs text-texto-suave">{formatarValor(gasto, { oculto })}</span>
-                      <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual)}</strong>
-                    </span>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
+                    <IconeCategoria nome={nomeDa(categoriaId)} />
                   </span>
-                  <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
-                    {!oculto && <span data-testid="barra-categoria" className="block h-full rounded-r bg-barra-tinta" style={{ width: `${percentual}%` }} />}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 text-texto wrap-break-word">{nomeDa(categoriaId)}</span>
+                      <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap tabular-nums">
+                        <span className="text-xs text-texto-suave">{formatarValor(gasto, { oculto })}</span>
+                        <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual)}</strong>
+                      </span>
+                    </span>
+                    <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
+                      {!oculto && <span data-testid="barra-categoria" className="block h-full rounded-r bg-barra-tinta" style={{ width: `${percentual}%` }} />}
+                    </span>
                   </span>
                 </button>
               </li>

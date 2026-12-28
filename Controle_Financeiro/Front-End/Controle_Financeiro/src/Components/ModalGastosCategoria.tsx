@@ -6,6 +6,7 @@ import type { Despesa } from "../Utils/orcamento";
 import { usePainelModal } from "../Utils/usePainelModal";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { IconeCategoria } from "./IconeCategoria";
 import { ValorAnimado } from "./ValorAnimado";
 
 interface ModalGastosCategoriaProps {
@@ -55,10 +56,17 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
           </svg>
         </button>
 
-        <h2 id="titulo-gastos-categoria" className="titulo-degrade pr-10 text-xl font-bold tracking-tight wrap-break-word">
-          {categoria}
-        </h2>
-        <p className="text-sm text-texto-suave">{periodo}</p>
+        <div className="flex items-center gap-3 pr-10">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
+            <IconeCategoria nome={categoria} className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="titulo-gastos-categoria" className="titulo-degrade text-xl font-bold tracking-tight wrap-break-word">
+              {categoria}
+            </h2>
+            <p className="text-sm text-texto-suave">{periodo}</p>
+          </div>
+        </div>
 
         <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-borda pb-3">
           <span className="text-sm text-texto-suave">
