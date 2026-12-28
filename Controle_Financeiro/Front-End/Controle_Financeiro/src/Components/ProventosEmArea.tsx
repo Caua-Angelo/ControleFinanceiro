@@ -50,18 +50,15 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
   return (
     <>
       <div className="px-4 text-center">
-        <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
-          {temFuturos ? "Você vai receber" : "Você recebeu"}
+        <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-6xl">
+          Seus proventos
           <br />
-          <span className="whitespace-nowrap">
-            <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} semCentavos />
-          </span>{" "}
-          <span className="whitespace-nowrap">em proventos</span>
+          {temFuturos ? `até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}` : recebidoQuando}
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-base text-tinta-clara sm:text-lg">
-          {temFuturos
-            ? `Os pagamentos previstos vão até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}.${jaRecebido}`
-            : `É a soma dos pagamentos ${recebidoQuando}.`}
+          {temFuturos ? "Faltam " : "Você recebeu "}
+          <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} semCentavos />
+          {temFuturos ? ` para receber.${jaRecebido}` : " nesse período."}
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-tinta-clara">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</p>
       </div>

@@ -6,8 +6,8 @@ No topo de Proventos, a frase grande ("Você ainda vai receber R$ 382") só faz 
 
 ## What Changes
 
-- O título passa a dizer tudo: "Você vai receber R$ 382 em proventos" ou, sem nada a receber, "Você recebeu R$ 40 em proventos".
-- O texto pequeno vira uma frase própria: até quando vão os pagamentos previstos e quanto já caiu, ou de que período é a soma.
+- O título passa a fazer sentido sozinho, como o da Simulação: "Seus proventos até agosto de 2028" ou, sem nada a receber, "Seus proventos desde junho de 2026".
+- O texto pequeno vira frases próprias: "Faltam R$ 382 para receber. Desde junho de 2026, você já recebeu R$ 420."
 
 ## Impact
 
