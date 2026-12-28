@@ -16,7 +16,7 @@ vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedVal
 vi.mock("../Services/TransacaoService", () => ({
   listarTransacoes: vi.fn(),
   criarTransacao: vi.fn(),
-  deletarTransacao: vi.fn(),
+  deletarTransacao: vi.fn(), excluirTransacoes: vi.fn(), trocarCategoriaDasTransacoes: vi.fn(),
   alterarTransacao: vi.fn(),
 }));
 vi.mock("../Services/CompraParceladaService", () => ({

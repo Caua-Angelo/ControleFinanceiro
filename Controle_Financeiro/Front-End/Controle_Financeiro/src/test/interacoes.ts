@@ -1,3 +1,4 @@
+import { enviarExclusaoPendente, temExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect } from "vitest";
@@ -15,6 +16,12 @@ export async function segurar(botao: HTMLElement, aconteceu: () => void) {
   fireEvent.pointerDown(botao, { button: 0, isPrimary: true, pointerId: 1 });
   await waitFor(aconteceu, { timeout: 3000 });
   fireEvent.pointerUp(botao, { pointerId: 1 });
+}
+
+/** Segura "Excluir" até a transação sair da tela e já envia a exclusão, sem esperar o prazo de desfazer. */
+export async function excluirSegurando(botao: HTMLElement) {
+  await segurar(botao, () => expect(temExclusaoPendente()).toBe(true));
+  await enviarExclusaoPendente();
 }
 
 /** Os gráficos de barras (aba Cartões e gráfico expandido) são baixados à parte, então demoram um instante para aparecer. */

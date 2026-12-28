@@ -15,4 +15,10 @@ public interface ITransacaoService
     Task<TransacaoConsultarDTO> UpdateAsync(int id, TransacaoAtualizarDTO dto, int userId);
 
     Task DeleteAsync(int id, int userId);
+
+    /// <summary>Exclui todas as transações informadas ou nenhuma.</summary>
+    Task ExcluirVariasAsync(TransacoesExcluirDTO dto, int userId);
+
+    /// <summary>Põe a mesma categoria em todas as transações informadas ou em nenhuma.</summary>
+    Task TrocarCategoriaAsync(TransacoesTrocarCategoriaDTO dto, int userId);
 }

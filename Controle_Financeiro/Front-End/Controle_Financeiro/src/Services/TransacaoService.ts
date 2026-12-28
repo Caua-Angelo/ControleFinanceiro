@@ -51,3 +51,28 @@ export async function alterarTransacao(id: number, data: TransacaoRequest) {
 export async function deletarTransacao(id: number) {
   await api.delete(`/transacoes/${id}`);
 }
+
+/** Exclui todas as transações ou nenhuma (até 500 por pedido). */
+export async function excluirTransacoes(ids: number[]) {
+  await api.post("/transacoes/excluir", { ids });
+}
+
+/**
+ * A mesma exclusão, para quando a página está fechando: o navegador termina o pedido mesmo com a aba fechada.
+ * Não espera a resposta.
+ */
+export function excluirTransacoesAoSair(ids: number[]) {
+  const token = localStorage.getItem("token");
+  if (!token) return;
+  void fetch(`${api.defaults.baseURL}/transacoes/excluir`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ids }),
+  }).catch(() => {});
+}
+
+/** Põe a mesma categoria em todas as transações ou em nenhuma. */
+export async function trocarCategoriaDasTransacoes(ids: number[], categoriaId: number) {
+  await api.put("/transacoes/categoria", { ids, categoriaId });
+}

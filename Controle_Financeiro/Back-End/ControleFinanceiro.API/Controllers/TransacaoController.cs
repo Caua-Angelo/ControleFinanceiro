@@ -100,6 +100,36 @@ namespace ControleFinanceiro.API.Controllers
             return Ok(transacao);
         }
 
+        // POST /api/transacoes/excluir
+        [HttpPost("excluir")]
+        [SwaggerOperation(
+            Summary = "Exclui várias transações",
+            Description = "Exclui de 1 a 500 transações da conta, todas ou nenhuma. Uma de outra conta recusa o pedido inteiro.",
+            OperationId = "ExcluirTransacoes")]
+        public async Task<IActionResult> ExcluirVarias([FromBody] TransacoesExcluirDTO dto)
+        {
+            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            await _transacaoService.ExcluirVariasAsync(dto, userId);
+
+            return NoContent();
+        }
+
+        // PUT /api/transacoes/categoria
+        [HttpPut("categoria")]
+        [SwaggerOperation(
+            Summary = "Troca a categoria de várias transações",
+            Description = "Põe a mesma categoria em 1 a 500 transações da conta, em todas ou em nenhuma. A categoria precisa ser do tipo de cada uma.",
+            OperationId = "TrocarCategoriaTransacoes")]
+        public async Task<IActionResult> TrocarCategoria([FromBody] TransacoesTrocarCategoriaDTO dto)
+        {
+            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            await _transacaoService.TrocarCategoriaAsync(dto, userId);
+
+            return NoContent();
+        }
+
         // DELETE /api/transacoes/{id}
         [HttpDelete("{id:int}")]
         [SwaggerOperation(

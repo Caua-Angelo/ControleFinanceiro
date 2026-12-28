@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
@@ -8,6 +8,7 @@ import { horaDosDados, temRespostaRecente } from "../Services/respostasRecentes"
 import { listarTransacoes } from "../Services/TransacaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { enviarExclusaoPendente, excluirComDesfazer } from "./exclusaoComDesfazer";
 import { mensagemErroCarregar } from "./mensagemErroApi";
 import { contaAberta } from "./token";
 import { guardarUltimosDados, lerUltimosDados } from "./ultimosDados";
@@ -30,6 +31,8 @@ export interface Lancamentos {
   recarregar: () => Promise<void>;
   /** Busca de novo sem esconder o que está na tela, se os dados tiverem mais de 1 minuto. Se já houver uma busca em andamento, não faz outra. */
   atualizar: () => void;
+  /** Tira as transações da lista e dos totais na hora, com "Desfazer"; a API só recebe a exclusão quando o prazo acaba. */
+  excluir: (ids: number[]) => void;
 }
 
 /** Com a mensagem como id, as consultas recusadas juntas pelo limite de uso mostram um aviso só. */
@@ -53,6 +56,9 @@ export function useLancamentos(): Lancamentos {
   const [recentes] = useState(() => temRespostaRecente("/transacoes", "/CompraParcelada", "/Cartao"));
   const [versao, setVersao] = useState(0);
   const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
+
+  // Excluídas há pouco, ainda no prazo de desfazer ou esperando a API.
+  const [escondidas, setEscondidas] = useState<ReadonlySet<number>>(() => new Set());
 
   const ultimaBusca = useRef(0);
   // Nulo quando não há busca em andamento.
@@ -113,8 +119,37 @@ export function useLancamentos(): Lancamentos {
     void recarregar();
   }, [recarregar]);
 
+  // Ao sair da tela, a exclusão no prazo vai na hora: voltando, a lista já vem sem ela.
+  useEffect(() => () => void enviarExclusaoPendente(), []);
+
+  const excluir = useCallback(
+    (ids: number[]) => {
+      const mostrar = () =>
+        setEscondidas((atuais) => {
+          const novas = new Set(atuais);
+          ids.forEach((id) => novas.delete(id));
+          return novas;
+        });
+      setEscondidas((atuais) => new Set([...atuais, ...ids]));
+      excluirComDesfazer(ids, {
+        aoDesfazer: mostrar,
+        aoTerminar: async (excluiu) => {
+          // Só volta a mostrar depois de a lista nova chegar sem elas.
+          if (excluiu) await recarregar();
+          mostrar();
+        },
+      });
+    },
+    [recarregar],
+  );
+
+  const transacoesVisiveis = useMemo(
+    () => (escondidas.size === 0 ? transacoes : transacoes.filter((transacao) => !escondidas.has(transacao.id))),
+    [transacoes, escondidas],
+  );
+
   return {
-    transacoes,
+    transacoes: transacoesVisiveis,
     comprasParceladas,
     cartoes,
     versao,
@@ -124,5 +159,6 @@ export function useLancamentos(): Lancamentos {
     dadosDe: dadosCompletos === false ? ultimaCompleta : null,
     recarregar,
     atualizar,
+    excluir,
   };
 }

@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { deletarTransacao } from "../Services/TransacaoService";
 
 import {
   deletarCompraParcelada,
@@ -41,6 +40,7 @@ import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao, type ModeloDeTransacao } from "./ModalNovaTransacao";
 import { ICONES } from "./iconesAcao";
 import { Paginacao } from "./Paginacao";
+import { BarraDaSelecao } from "./SelecaoDeTransacoes";
 import { IconeLista } from "./IconesSecao";
 
 import filtro from "../assets/filtro.png";
@@ -70,6 +70,8 @@ interface GestaoTransacoesProps {
   versao: number;
   /** Chamado depois de criar, editar, excluir ou pagar parcela. Busca os dados de novo; a promessa termina com a lista já atualizada. */
   onAlterou: () => Promise<void>;
+  /** Tira as transações da lista na hora, com "Desfazer"; a exclusão vai para a API quando o prazo acaba. */
+  onExcluir: (ids: number[]) => void;
 }
 
 const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_250px] gap-3";
@@ -100,6 +102,7 @@ export function GestaoTransacoes({
   carregando,
   versao,
   onAlterou,
+  onExcluir,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
   const hoje = dayjs().format("YYYY-MM-DD");
@@ -141,10 +144,25 @@ export function GestaoTransacoes({
   // Trocar qualquer filtro volta para a primeira página. Ajustar durante a renderização evita um efeito só para isso.
   const filtros = JSON.stringify([filtroDescricao, filtroTipo, filtroCategoriaId, tipoLancamento, mesDaLista, ordem, porPagina]);
   const [filtrosAnteriores, setFiltrosAnteriores] = useState(filtros);
+  // Marcar várias: mudar um filtro limpa a seleção, para nada ficar marcado fora da vista.
+  const [selecionando, setSelecionando] = useState(false);
+  const [selecionadas, setSelecionadas] = useState<ReadonlySet<number>>(() => new Set());
+  const sairDaSelecao = () => {
+    setSelecionando(false);
+    setSelecionadas(new Set());
+  };
+  const alternarSelecao = (id: number) => {
+    const novas = new Set(selecionadas);
+    if (novas.has(id)) novas.delete(id);
+    else novas.add(id);
+    setSelecionadas(novas);
+  };
+
   if (filtros !== filtrosAnteriores) {
     setFiltrosAnteriores(filtros);
     setPaginaTransacoes(1);
     setPaginaParceladas(1);
+    setSelecionadas(new Set());
   }
 
   const [parcelasProcessando, setParcelasProcessando] = useState<number[]>([]);
@@ -152,8 +170,6 @@ export function GestaoTransacoes({
   const [emEdicao, setEmEdicao] = useState<LancamentoEmEdicao | null>(null);
 
   const [compraExcluindo, setCompraExcluindo] = useState<CompraParceladaResponse | null>(null);
-
-  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
 
@@ -165,25 +181,6 @@ export function GestaoTransacoes({
 
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  async function DeletarTransacao(id: number) {
-    try {
-      setDeletingId(id);
-
-      await deletarTransacao(id);
-
-      await onAlterou();
-
-      toast.success("Transação excluída.");
-
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroApi(error, "Não foi possível excluir a transação. Tente de novo."));
-    } finally {
-      setDeletingId(null);
-    }
-  }
 
   async function excluirCompraParcelada(compra: CompraParceladaResponse) {
     try {
@@ -317,6 +314,18 @@ export function GestaoTransacoes({
         ? compra.valorTotal
         : compra.parcelas.filter((p) => dayjs(p.dataVencimento).format("YYYY-MM") === mesDaLista).reduce((total, p) => total + p.valor, 0);
   });
+
+  // Uma caixinha na linha do computador e outra no cartão do celular; só uma aparece de cada vez.
+  const caixinha = (t: TransacaoResponse, onde: "md" | "celular") => (
+    <input
+      type="checkbox"
+      checked={selecionadas.has(t.id)}
+      onChange={() => alternarSelecao(t.id)}
+      aria-label={`Selecionar "${t.descricao}"`}
+      data-testid={`caixinha-${onde}`}
+      className="mr-2 h-4 w-4 align-middle accent-tinta"
+    />
+  );
 
   const mesCurto = dayjs(`${mes}-01`).locale("pt-br").format("MMM/YYYY");
   const nomeDoMes = mesDaLista === "todos" ? "Todos os meses" : dayjs(`${mesDaLista}-01`).locale("pt-br").format("MMMM [de] YYYY");
@@ -494,6 +503,25 @@ export function GestaoTransacoes({
 
         {/* TRANSAÇÕES COMUNS */}
 
+        {transacoesPaginadas.length > 0 &&
+          (selecionando ? (
+            <BarraDaSelecao
+              doFiltro={transacoesFiltradas}
+              selecionadas={selecionadas}
+              onSelecionadas={setSelecionadas}
+              onSair={sairDaSelecao}
+              categorias={categorias}
+              onExcluir={onExcluir}
+              onAlterou={onAlterou}
+            />
+          ) : (
+            <div className="mb-2 flex justify-end">
+              <button type="button" onClick={() => setSelecionando(true)} className={CLASSE_ACAO}>
+                Selecionar
+              </button>
+            </div>
+          ))}
+
         {transacoesPaginadas.length > 0 && (
           <div data-testid="titulos-da-lista" className={`mb-2 hidden px-4 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
             {["Descrição", "Valor", "Data", "Tipo", "Cartão", "Ações"].map((coluna) => (
@@ -509,7 +537,8 @@ export function GestaoTransacoes({
                 index % 2 === 0 ? "bg-superficie" : "bg-espuma"
               } hover:bg-tinta/5`}
             >
-              <div className="font-medium text-texto wrap-break-word">
+              <div className="min-w-0 font-medium text-texto wrap-break-word">
+                {selecionando && caixinha(t, "md")}
                 {t.descricao}
                 {t.recorrenciaId != null && <EtiquetaRecorrente />}
                 <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
@@ -531,13 +560,14 @@ export function GestaoTransacoes({
 
                 {botaoDuplicar(t)}
 
-                <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
+                <BotaoSegurar aoSegurar={() => onExcluir([t.id])} pergunta={`Excluir a transação "${t.descricao}"?`} />
               </div>
             </div>
 
             <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-superficie px-3.5 py-3 shadow-sm md:hidden">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0 font-semibold text-texto wrap-break-word">
+                  {selecionando && caixinha(t, "celular")}
                   {t.descricao}
                   {t.recorrenciaId != null && <EtiquetaRecorrente />}
                   <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
@@ -555,7 +585,7 @@ export function GestaoTransacoes({
 
                 {botaoDuplicar(t)}
 
-                <BotaoSegurar aoSegurar={() => DeletarTransacao(t.id)} pergunta={`Excluir a transação "${t.descricao}"?`} disabled={deletingId === t.id} />
+                <BotaoSegurar aoSegurar={() => onExcluir([t.id])} pergunta={`Excluir a transação "${t.descricao}"?`} />
               </div>
             </div>
           </Fragment>

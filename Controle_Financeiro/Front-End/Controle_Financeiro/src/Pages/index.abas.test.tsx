@@ -5,7 +5,7 @@ import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
-import { alterarTransacao, criarTransacao, deletarTransacao, listarTransacoes } from "../Services/TransacaoService";
+import { alterarTransacao, criarTransacao, excluirTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { listarMetas } from "../Services/MetaService";
@@ -21,13 +21,13 @@ import { gerarExcel } from "../Utils/exportarExcel";
 import { formatarValor } from "../Utils/formatarValor";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { entrarNaConta } from "../test/sessao";
-import { esperarGraficos, escolherTipo, segurar } from "../test/interacoes";
+import { esperarGraficos, escolherTipo, excluirSegurando } from "../test/interacoes";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
-vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), alterarTransacao: vi.fn() }));
+vi.mock("../Services/TransacaoService", () => ({ listarTransacoes: vi.fn(), criarTransacao: vi.fn(), deletarTransacao: vi.fn(), excluirTransacoes: vi.fn(), trocarCategoriaDasTransacoes: vi.fn(), alterarTransacao: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({
   listarComprasParceladas: vi.fn(),
   criarCompraParcelada: vi.fn(),
@@ -577,10 +577,11 @@ describe("Resumo com abas", () => {
     const painel = screen.getByRole("tabpanel");
     await within(painel).findAllByText("Mercado");
 
-    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    vi.mocked(excluirTransacoes).mockResolvedValue(undefined as never);
     vi.mocked(listarTransacoes).mockResolvedValue(transacoes.filter((t) => t.descricao !== "Mercado"));
     const linha = within(painel).getAllByText("Mercado")[0].parentElement as HTMLElement;
-    await segurar(within(linha).getByRole("button", { name: "Excluir" }), () => expect(deletarTransacao).toHaveBeenCalledWith(2));
+    await excluirSegurando(within(linha).getByRole("button", { name: "Excluir" }));
+    expect(excluirTransacoes).toHaveBeenCalledWith([2]);
 
     await vi.waitFor(() => expect(within(painel).queryByText("Mercado")).not.toBeInTheDocument());
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
@@ -770,14 +771,15 @@ describe("Aba Transações com os dados da página", () => {
   });
 
   it("uma resposta atrasada não traz de volta a transação excluída", async () => {
-    vi.mocked(deletarTransacao).mockResolvedValue(undefined as never);
+    vi.mocked(excluirTransacoes).mockResolvedValue(undefined as never);
     const user = await renderizar();
     const atrasada = segurarTransacoes();
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     vi.mocked(listarTransacoes).mockResolvedValue(transacoes.filter((t) => t.descricao !== "Mercado"));
 
     const linha = screen.getAllByText("Mercado")[0].parentElement as HTMLElement;
-    await segurar(within(linha).getByRole("button", { name: "Excluir" }), () => expect(deletarTransacao).toHaveBeenCalledWith(2));
+    await excluirSegurando(within(linha).getByRole("button", { name: "Excluir" }));
+    expect(excluirTransacoes).toHaveBeenCalledWith([2]);
     await vi.waitFor(() => expect(screen.queryByText("Mercado")).not.toBeInTheDocument());
 
     atrasada.responder([...transacoes, nova]);
