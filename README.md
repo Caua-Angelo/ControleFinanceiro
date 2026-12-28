@@ -29,6 +29,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 - Fatura de cada mês, com o dia de pagamento ajustado para dia útil e quanto dela foi para cada categoria.
 - Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
+- "Paguei a fatura", inteira ou uma parte, também antes do vencimento. O pagamento não vira despesa.
+- Limite do cartão, opcional, com o usado e o disponível. Pagar a fatura libera o limite na hora.
 
 **Planejamento e análise**
 
@@ -55,10 +57,11 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
 - Só despesas podem ser lançadas em um cartão.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
+- O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões e 20 metas. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões, 20 metas e 2.000 pagamentos de fatura. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
 
 As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
 
@@ -205,7 +208,7 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - Os e-mails usam a imagem `public/emails/polvo.png`, buscada no endereço de `Frontend:BaseUrl`.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
-- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas` e `LimitesUso__TransacoesPorLote`.
+- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.
 
 ## 👤 Autor

@@ -7,7 +7,7 @@ import type { CompraParceladaResponse, ParcelaResponse } from "../Types/CompraPa
 import { proximoDiaUtil } from "../Utils/diasUteis";
 import { formatarValor } from "../Utils/formatarValor";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
-import { valorEmAberto } from "../Utils/parcelas";
+import { pagaComAFatura, parcelaPaga, valorEmAberto } from "../Utils/parcelas";
 import { useTelaPequena } from "../Utils/useTelaPequena";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
@@ -25,7 +25,11 @@ interface ComprasParceladasProps {
   onAlternarPagamento: (parcelaId: number, paga: boolean) => void;
   onEditar: (compra: CompraParceladaResponse) => void;
   onExcluir: (compra: CompraParceladaResponse) => void;
+  /** Chaves "cartão-mês" das faturas todas pagas: as parcelas delas aparecem pagas com a fatura. */
+  faturasPagas?: ReadonlySet<string>;
 }
+
+const NENHUMA: ReadonlySet<string> = new Set();
 
 const CLASSE_ICONE =
   "inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40";
@@ -77,6 +81,7 @@ export function ComprasParceladas({
   onAlternarPagamento,
   onEditar,
   onExcluir,
+  faturasPagas = NENHUMA,
 }: ComprasParceladasProps) {
   const { oculto } = useValoresVisiveis();
   // Sem espaço para as duas colunas, o carnê abre embaixo da compra. Ele existe uma vez só na página.
@@ -99,8 +104,9 @@ export function ComprasParceladas({
 
   function carne() {
     const parcelas = emOrdem(escolhida);
-    const pagas = parcelas.filter((parcela) => parcela.paga).length;
-    const proximaId = parcelas.find((parcela) => !parcela.paga)?.id;
+    const paga = (parcela: ParcelaResponse) => parcelaPaga(parcela, escolhida, faturasPagas);
+    const pagas = parcelas.filter(paga).length;
+    const proximaId = parcelas.find((parcela) => !paga(parcela))?.id;
     const cartao = cartaoDa(escolhida);
     const imagem = imagemDoCartao(cartao?.imagem);
 
@@ -157,7 +163,7 @@ export function ComprasParceladas({
 
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
               {[
-                ["falta pagar", moeda(valorEmAberto(escolhida))],
+                ["falta pagar", moeda(valorEmAberto(escolhida, faturasPagas))],
                 ["valor total", moeda(escolhida.valorTotal)],
                 ["pagas", `${pagas} de ${parcelas.length}`],
               ].map(([rotulo, valor]) => (
@@ -172,7 +178,8 @@ export function ComprasParceladas({
 
         <ol className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] sm:gap-3 lg:mt-3">
           {parcelas.map((parcela) => {
-            const estado = parcela.paga ? "paga" : parcela.id === proximaId ? "proxima" : "aberta";
+            const comAFatura = pagaComAFatura(parcela, escolhida, faturasPagas);
+            const estado = paga(parcela) ? "paga" : parcela.id === proximaId ? "proxima" : "aberta";
             const classes = FOLHAS[estado];
             const vencimento = parcela.dataVencimento.slice(0, 10);
             const pagamento = proximoDiaUtil(vencimento);
@@ -186,6 +193,12 @@ export function ComprasParceladas({
               >
                 <span className={`text-lg font-bold ${classes.numero}`}>{parcela.numero}</span>
                 {/* Um botão só para pagar e reabrir: o foco do teclado continua na folha depois do clique. */}
+                {comAFatura ? (
+                  <span className="text-[13px] font-bold leading-4 text-receita">
+                    Paga com
+                    <br />a fatura
+                  </span>
+                ) : (
                 <button
                   type="button"
                   aria-label={nome}
@@ -196,6 +209,7 @@ export function ComprasParceladas({
                 >
                   {parcelasProcessando.includes(parcela.id) ? "Salvando" : parcela.paga ? "Pago" : "Pagar"}
                 </button>
+                )}
                 <span className={`text-[11px] leading-5 tabular-nums sm:text-xs ${classes.texto}`}>
                   <span className="block">{formatarData(pagamento)}</span>
                   {pagamento !== vencimento && <span className="block text-[11px] leading-4">vence {formatarData(vencimento).slice(0, 5)}</span>}
@@ -224,9 +238,10 @@ export function ComprasParceladas({
             const atual = compra.id === escolhida.id;
             const aberta = atual && !(empilhado && fechado);
             const parcelas = emOrdem(compra);
-            const pagas = parcelas.filter((parcela) => parcela.paga).length;
-            const emAberto = valorEmAberto(compra);
-            const proximaId = parcelas.find((parcela) => !parcela.paga)?.id;
+            const paga = (parcela: ParcelaResponse) => parcelaPaga(parcela, compra, faturasPagas);
+            const pagas = parcelas.filter(paga).length;
+            const emAberto = valorEmAberto(compra, faturasPagas);
+            const proximaId = parcelas.find((parcela) => !paga(parcela))?.id;
 
             return (
               <li key={compra.id} className={`rounded-xl ${aberta ? "bg-superficie shadow-sm" : ""}`}>
@@ -258,7 +273,7 @@ export function ComprasParceladas({
                     {parcelas.map((parcela) => (
                       <span
                         key={parcela.id}
-                        className={`min-w-0 flex-1 rounded-full ${parcela.paga ? "bg-barra-receita" : parcela.id === proximaId ? "bg-barra-tinta" : "bg-borda"}`}
+                        className={`min-w-0 flex-1 rounded-full ${paga(parcela) ? "bg-barra-receita" : parcela.id === proximaId ? "bg-barra-tinta" : "bg-borda"}`}
                       />
                     ))}
                   </span>

@@ -153,7 +153,7 @@ describe("CalendarioMes", () => {
 });
 
 describe("CalendarioMes: feriados e faturas", () => {
-  const NUBANK: PagamentoDeFatura = { chave: "f-1", cartaoNome: "Nubank", total: 480, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13" };
+  const NUBANK: PagamentoDeFatura = { chave: "f-1", cartaoNome: "Nubank", total: 480, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13", falta: 480, paga: false };
   const MERCADO = item("2026-10-13", "Mercado", 180, "saida");
   const outubro = () => render(<CalendarioMes mes="2026-10" lancamentos={[MERCADO]} pagamentos={[NUBANK]} hoje="2026-12-20" />);
 
@@ -186,6 +186,21 @@ describe("CalendarioMes: feriados e faturas", () => {
     const lista = screen.getByTestId("lista-do-dia");
     expect(lista).toHaveTextContent("Fatura Nubank de outubro");
     expect(lista).toHaveTextContent("Vence no dia 10, um sábado, e o dia 12 é feriado. Por isso dá para pagar no próximo dia útil.");
+  });
+
+  it("fatura toda paga aparece como Paga, no mesmo dia, e o leitor de tela não diz para pagar", async () => {
+    render(<CalendarioMes mes="2026-10" lancamentos={[]} pagamentos={[{ ...NUBANK, falta: 0, paga: true }]} hoje="2026-10-01" />);
+
+    expect(within(dia("2026-10-13")).getByText("Paga")).toBeInTheDocument();
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura paga\./);
+    expect(dia("2026-10-13").getAttribute("aria-label") ?? dia("2026-10-13").textContent).not.toMatch(/para pagar/);
+  });
+
+  it("fatura paga em parte mostra quanto falta", () => {
+    render(<CalendarioMes mes="2026-10" lancamentos={[]} pagamentos={[{ ...NUBANK, falta: 180, paga: false }]} hoje="2026-10-01" />);
+
+    expect(within(dia("2026-10-13")).getByText(/Faltam R\$\s180,00/)).toBeInTheDocument();
+    expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura para pagar\./);
   });
 
   it("a fatura aparece em Todos e Cartão, e some nos outros filtros", async () => {

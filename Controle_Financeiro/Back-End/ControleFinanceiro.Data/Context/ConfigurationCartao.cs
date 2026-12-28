@@ -26,6 +26,9 @@ namespace ControleFinanceiro.Infra.Data
             builder.Property(c => c.DiaVencimento)
                    .IsRequired();
 
+            builder.Property(c => c.Limite)
+                   .HasColumnType("decimal(18,2)");
+
             // Relacionamento N -> 1 (Cartão pertence a um Usuário)
             builder.HasOne(c => c.Usuario)
                    .WithMany()

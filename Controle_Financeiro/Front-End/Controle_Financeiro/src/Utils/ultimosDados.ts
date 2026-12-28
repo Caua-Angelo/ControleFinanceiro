@@ -1,6 +1,7 @@
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { Meta } from "../Services/MetaService";
 import type { Orcamento } from "../Services/OrcamentoService";
+import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
@@ -9,10 +10,15 @@ import { contaAberta } from "./token";
 // Cópia da última resposta da API, para o Resumo abrir na hora. Existe só enquanto a conta está aberta neste navegador.
 
 /** Aumente quando mudar os campos de alguma parte: as cópias antigas são descartadas. */
-const FORMATO = 1;
+const FORMATO = 2;
 
 interface Partes {
-  lancamentos: { transacoes: TransacaoResponse[]; comprasParceladas: CompraParceladaResponse[]; cartoes: CartaoResponse[] };
+  lancamentos: {
+    transacoes: TransacaoResponse[];
+    comprasParceladas: CompraParceladaResponse[];
+    cartoes: CartaoResponse[];
+    pagamentosFatura: PagamentoFaturaResponse[];
+  };
   limites: { limites: Orcamento[]; categorias: CategoriaResponse[] };
   metas: { metas: Meta[] };
   preferencias: { mostrarProximaFatura: boolean };
@@ -27,7 +33,7 @@ export type Copia<P extends ParteGuardada> = Partes[P] & {
 
 /** As listas de cada parte, conferidas ao ler. */
 const CAMPOS: { [P in ParteGuardada]: Array<keyof Partes[P]> } = {
-  lancamentos: ["transacoes", "comprasParceladas", "cartoes"],
+  lancamentos: ["transacoes", "comprasParceladas", "cartoes", "pagamentosFatura"],
   limites: ["limites", "categorias"],
   metas: ["metas"],
   preferencias: [],

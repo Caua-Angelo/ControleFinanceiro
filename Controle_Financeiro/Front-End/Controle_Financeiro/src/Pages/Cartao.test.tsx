@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
-import { consultarCartoes, criarCartao, deletarCartao } from "../Services/CartaoService";
+import { alterarCartao, consultarCartoes, criarCartao, deletarCartao } from "../Services/CartaoService";
 
 vi.mock("../Services/CartaoService", () => ({
   consultarCartoes: vi.fn(),
@@ -194,5 +194,53 @@ describe("Cartões: janela do formulário", () => {
     await user.type(screen.getByLabelText("Nome do cartão"), "Inter");
     expect(screen.getByLabelText("Nome do cartão")).not.toHaveAttribute("aria-invalid");
     expect(screen.getByLabelText("Imagem do cartão")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("o limite é opcional e entra em reais, digitado como no app do banco", async () => {
+    vi.mocked(criarCartao).mockResolvedValue({});
+    const user = await abrirNovo();
+    await user.type(screen.getByLabelText("Nome do cartão"), "Inter");
+    await user.selectOptions(screen.getByLabelText("Imagem do cartão"), "inter.png");
+    await user.type(screen.getByLabelText("Dia de fechamento"), "3");
+    await user.type(screen.getByLabelText("Dia de vencimento"), "10");
+    expect(screen.getByLabelText("Limite do cartão (opcional)")).toHaveAccessibleDescription(/quanto do limite está usado/);
+
+    await user.type(screen.getByLabelText("Limite do cartão (opcional)"), "500000");
+    expect(screen.getByLabelText("Limite do cartão (opcional)")).toHaveValue("R$ 5.000,00");
+    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+
+    await vi.waitFor(() => expect(criarCartao).toHaveBeenCalledWith({ nome: "Inter", imagem: "inter.png", diaFechamento: 3, diaVencimento: 10, limite: 5000 }));
+  });
+
+  it("sem limite, o cartão é salvo como antes", async () => {
+    vi.mocked(criarCartao).mockResolvedValue({});
+    const user = await abrirNovo();
+    await user.type(screen.getByLabelText("Nome do cartão"), "Inter");
+    await user.selectOptions(screen.getByLabelText("Imagem do cartão"), "inter.png");
+    await user.type(screen.getByLabelText("Dia de fechamento"), "3");
+    await user.type(screen.getByLabelText("Dia de vencimento"), "10");
+    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+
+    await vi.waitFor(() => expect(criarCartao).toHaveBeenCalledWith(expect.objectContaining({ limite: null })));
+  });
+
+  it("editar traz o limite e mostra o limite no card; apagar o campo tira o limite", async () => {
+    vi.mocked(consultarCartoes).mockResolvedValue([{ id: 1, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17, limite: 8000 }]);
+    vi.mocked(alterarCartao).mockResolvedValue({});
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Limite: R\$\s8\.000,00/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Editar/ }));
+    expect(screen.getByLabelText("Limite do cartão (opcional)")).toHaveValue("R$ 8.000,00");
+
+    await user.clear(screen.getByLabelText("Limite do cartão (opcional)"));
+    await user.click(screen.getByRole("button", { name: /Salvar/ }));
+
+    await vi.waitFor(() => expect(alterarCartao).toHaveBeenCalledWith(1, expect.objectContaining({ limite: null })));
   });
 });

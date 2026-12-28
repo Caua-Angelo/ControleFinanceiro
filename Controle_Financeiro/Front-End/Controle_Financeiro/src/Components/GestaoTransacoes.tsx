@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import toast from "react-hot-toast";
 
@@ -21,6 +21,8 @@ import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
 import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
 import { valorEmAberto } from "../Utils/parcelas";
+import { comprasDasFaturas, faturasPagas } from "../Utils/fatura";
+import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -72,7 +74,11 @@ interface GestaoTransacoesProps {
   onAlterou: () => Promise<void>;
   /** Tira as transações da lista na hora, com "Desfazer"; a exclusão vai para a API quando o prazo acaba. */
   onExcluir: (ids: number[]) => void;
+  /** Pagamentos de fatura: as parcelas de uma fatura toda paga aparecem pagas no carnê. */
+  pagamentosFatura?: PagamentoFaturaResponse[];
 }
+
+const SEM_PAGAMENTOS: PagamentoFaturaResponse[] = [];
 
 const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_250px] gap-3";
 
@@ -103,8 +109,13 @@ export function GestaoTransacoes({
   versao,
   onAlterou,
   onExcluir,
+  pagamentosFatura = SEM_PAGAMENTOS,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
+  const pagas = useMemo(
+    () => (pagamentosFatura.length === 0 ? new Set<string>() : faturasPagas(comprasDasFaturas(transacoes, comprasParceladas, cartoes), pagamentosFatura)),
+    [transacoes, comprasParceladas, cartoes, pagamentosFatura],
+  );
   const hoje = dayjs().format("YYYY-MM-DD");
   const [filtroDescricao, setFiltroDescricao] = useState("");
   const [buscaSoNoMes, setBuscaSoNoMes] = useState(false);
@@ -601,7 +612,8 @@ export function GestaoTransacoes({
           <ComprasParceladas
             compras={comprasParceladasPaginadas}
             quantidade={comprasParceladasOrdenadas.length}
-            totalEmAberto={comprasParceladasOrdenadas.reduce((total, compra) => total + valorEmAberto(compra), 0)}
+            totalEmAberto={comprasParceladasOrdenadas.reduce((total, compra) => total + valorEmAberto(compra, pagas), 0)}
+            faturasPagas={pagas}
             cartoes={cartoes}
             parcelasProcessando={parcelasProcessando}
             excluindoId={deletingCompraId}

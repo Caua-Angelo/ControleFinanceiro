@@ -60,14 +60,14 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
         var client = await CriarContaAsync();
         var criado = await CriarCartaoAsync(client);
         var id = (int)criado["id"]!;
-        var esperado = $$"""{"id":{{id}},"nome":"Nubank","imagem":"cartao-roxo","diaFechamento":10,"diaVencimento":17}""";
+        var esperado = $$"""{"id":{{id}},"nome":"Nubank","imagem":"cartao-roxo","diaFechamento":10,"diaVencimento":17,"limite":null}""";
 
         DeveSer(criado, esperado);
         DeveSer(await ConsultarAsync(client, $"/api/Cartao/{id}"), esperado);
         DeveSer(await ConsultarAsync(client, "/api/Cartao"), $"[{esperado}]");
         DeveSer(
             await LerAsync(await client.PutAsJsonAsync($"/api/Cartao/{id}", new CartaoAlterarDTO { Nome = "Amazon", Imagem = "cartao-azul", DiaFechamento = 3, DiaVencimento = 15 })),
-            $$"""{"id":{{id}},"nome":"Amazon","imagem":"cartao-azul","diaFechamento":3,"diaVencimento":15}""");
+            $$"""{"id":{{id}},"nome":"Amazon","imagem":"cartao-azul","diaFechamento":3,"diaVencimento":15,"limite":null}""");
     }
 
     [Fact]

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
-import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras, vencimentoNoMes } from "./fatura";
+import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
+import { comprasDasFaturas, faturasDoMes, faturasPagas, pagamentosDoMes, somarCompras, vencimentoNoMes } from "./fatura";
 import type { TransacaoComCartao } from "./mesesLancamento";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
@@ -98,7 +99,7 @@ describe("dia de pagamento", () => {
 
     expect(faturasDoMes(compras, [cartao(10)], "2026-10")[0]).toMatchObject({ vencimento: "2026-10-10", pagamento: "2026-10-13", total: 80 });
     expect(pagamentosDoMes(compras, [cartao(10)], "2026-10")).toEqual([
-      { chave: "f-2026-10-10", cartaoNome: "Nubank", total: 80, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13" },
+      { chave: "f-2026-10-10", cartaoNome: "Nubank", total: 80, mes: "2026-10", vencimento: "2026-10-10", data: "2026-10-13", falta: 80, paga: false },
     ]);
   });
 
@@ -114,5 +115,56 @@ describe("dia de pagamento", () => {
 
   it("cartão sem compra na fatura não tem pagamento", () => {
     expect(pagamentosDoMes([], [NUBANK], "2026-10")).toEqual([]);
+  });
+});
+
+describe("pagamento da fatura", () => {
+  const pago = (id: number, valor: number, data: string, mes = "2027-01", cartaoId = 10): PagamentoFaturaResponse => ({ id, cartaoId, mes: `${mes}-01`, valor, data });
+  // Compras depois do fechamento do dia 10 caem na fatura de janeiro.
+  const janeiro = (pagamentos: PagamentoFaturaResponse[], ...outras: TransacaoComCartao[]) =>
+    faturasDoMes(comprasDasFaturas([compra(1, 1500, "2026-12-15"), ...outras], [], [NUBANK]), [NUBANK], "2027-01", pagamentos)[0];
+
+  it("paga tudo antes do vencimento: fica paga, com a data, e o total não muda", () => {
+    const fatura = janeiro([pago(1, 1500, "2026-12-28")]);
+
+    expect(fatura.total).toBe(1500);
+    expect(fatura.situacao).toMatchObject({ paga: true, falta: 0, pagaEm: "2026-12-28", pagoRegistrado: 1500 });
+  });
+
+  it("paga uma parte: mostra quanto falta", () => {
+    expect(janeiro([pago(1, 500, "2026-12-28")]).situacao).toMatchObject({ paga: false, falta: 1000, pagoRegistrado: 500, pagaEm: null });
+  });
+
+  it("vários pagamentos somam, e a data é a do último", () => {
+    expect(janeiro([pago(2, 1000, "2026-12-29"), pago(1, 500, "2026-12-20")]).situacao).toMatchObject({ paga: true, pagaEm: "2026-12-29" });
+  });
+
+  it("uma compra nova numa fatura já paga volta a mostrar o que falta", () => {
+    expect(janeiro([pago(1, 1500, "2026-12-28")], compra(2, 80, "2026-12-20")).situacao).toMatchObject({ paga: false, falta: 80 });
+  });
+
+  it("pagamento de outro cartão ou de outro mês não conta", () => {
+    expect(janeiro([pago(1, 1500, "2026-12-28", "2027-02"), pago(2, 1500, "2026-12-28", "2027-01", 20)]).situacao).toMatchObject({ paga: false, falta: 1500 });
+  });
+
+  it("com as parcelas todas pagas no carnê, fica paga sem data", () => {
+    const compras = comprasDasFaturas([], [{ ...SOFA, parcelas: [SOFA.parcelas[0]] }], [NUBANK]);
+    expect(faturasDoMes(compras, [NUBANK], "2026-11")[0].situacao).toMatchObject({ paga: true, pagaEm: null, pagoNoCarne: 100 });
+  });
+
+  it("depois de excluir uma compra, a sobra aparece e a falta não fica negativa", () => {
+    expect(janeiro([pago(1, 1600, "2026-12-28")]).situacao).toMatchObject({ paga: true, falta: 0, sobra: 100 });
+  });
+
+  it("o calendário recebe o que falta e se a fatura está paga", () => {
+    const compras = comprasDasFaturas([compra(1, 1500, "2026-12-15")], [], [NUBANK]);
+    expect(pagamentosDoMes(compras, [NUBANK], "2027-01", [pago(1, 500, "2026-12-28")])).toMatchObject([{ total: 1500, falta: 1000, paga: false }]);
+    expect(pagamentosDoMes(compras, [NUBANK], "2027-01", [pago(1, 1500, "2026-12-28")])).toMatchObject([{ total: 1500, falta: 0, paga: true }]);
+  });
+
+  it("faturasPagas lista só as faturas todas pagas, por cartão e mês", () => {
+    const compras = comprasDasFaturas([compra(1, 1500, "2026-12-15")], [SOFA], [NUBANK]);
+
+    expect([...faturasPagas(compras, [pago(1, 1500, "2026-12-28")])].sort()).toEqual(["10-2026-11", "10-2027-01"]);
   });
 });

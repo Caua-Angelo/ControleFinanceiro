@@ -130,7 +130,7 @@ export default function RelatorioFinanceiro() {
     });
 
   // Uma cópia só dos dados para todas as abas: depois de criar, editar ou excluir, a lista e os totais mudam juntos.
-  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar, excluir } = useLancamentos();
+  const { transacoes, comprasParceladas, cartoes, pagamentosFatura, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar, excluir } = useLancamentos();
   // Só na primeira visita, até a resposta. Depois, a tela abre com os últimos dados e as buscas não escondem o que já está nela.
   const loading = telaCompleta === null;
 
@@ -443,8 +443,8 @@ export default function RelatorioFinanceiro() {
   );
 
   const faturasPorCartao = useMemo(
-    () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado),
-    [comprasNasFaturas, cartoes, mesFaturaSelecionado],
+    () => faturasDoMes(comprasNasFaturas, cartoes, mesFaturaSelecionado, pagamentosFatura),
+    [comprasNasFaturas, cartoes, mesFaturaSelecionado, pagamentosFatura],
   );
 
   const mesesDoGraficoDeFaturas = faturasEscolhivel.periodo;
@@ -473,8 +473,8 @@ export default function RelatorioFinanceiro() {
   // As faturas aparecem no dia de pagar; como são despesas, somem quando a barra filtra outro tipo.
   const pagamentosCalendario = useMemo(() => {
     if (mesSelecionado === TODOS_OS_MESES || (tipoSelecionado !== "todos" && tipoSelecionado !== 2)) return [];
-    return pagamentosDoMes(comprasNasFaturas, cartoes, mesSelecionado);
-  }, [comprasNasFaturas, cartoes, mesSelecionado, tipoSelecionado]);
+    return pagamentosDoMes(comprasNasFaturas, cartoes, mesSelecionado, pagamentosFatura);
+  }, [comprasNasFaturas, cartoes, mesSelecionado, tipoSelecionado, pagamentosFatura]);
 
   const editarDoCalendario = ({ chave }: LancamentoDoDia) => {
     const transacao = transacoes.find((t) => chave === chaveDaTransacao(t.id));
@@ -685,6 +685,7 @@ export default function RelatorioFinanceiro() {
                 versao={versao}
                 onAlterou={recarregar}
                 onExcluir={excluir}
+                pagamentosFatura={pagamentosFatura}
               />
             </Suspense>
           </Entrada>
@@ -707,6 +708,9 @@ export default function RelatorioFinanceiro() {
                 hoje={hoje}
                 onParceladas={abrirParceladas}
                 onGerenciarCartoes={() => navigate("/cartao")}
+                comprasNasFaturas={comprasNasFaturas}
+                pagamentosFatura={pagamentosFatura}
+                onPagamentos={recarregar}
               />
             </Suspense>
           </Entrada>

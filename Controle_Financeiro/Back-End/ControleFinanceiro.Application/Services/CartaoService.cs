@@ -14,13 +14,16 @@ namespace ControleFinanceiro.Application.Services
         private readonly LimitesUsoOpcoes _limites;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IRecorrenciaRepository _recorrenciaRepository;
+        private readonly IPagamentoFaturaRepository _pagamentos;
 
         public CartaoService(
             ICartaoRepository cartaoRepository,
             IUsuarioRepository usuarioRepository,
             IRecorrenciaRepository recorrenciaRepository,
+            IPagamentoFaturaRepository pagamentos,
             LimitesUsoOpcoes limites)
         {
+            _pagamentos = pagamentos;
             _recorrenciaRepository = recorrenciaRepository;
             _limites = limites;
             _cartaoRepository = cartaoRepository;
@@ -60,6 +63,7 @@ namespace ControleFinanceiro.Application.Services
                 dto.DiaFechamento,
                 dto.DiaVencimento,
                 usuario);
+            cartao.DefinirLimite(dto.Limite);
 
             await _cartaoRepository.AddAsync(cartao);
             await _cartaoRepository.SaveAsync();
@@ -82,6 +86,7 @@ namespace ControleFinanceiro.Application.Services
                 dto.Imagem,
                 dto.DiaFechamento,
                 dto.DiaVencimento);
+            cartao.DefinirLimite(dto.Limite);
 
             await _cartaoRepository.SaveAsync();
 
@@ -102,6 +107,8 @@ namespace ControleFinanceiro.Application.Services
             if (await _cartaoRepository.TemComprasAsync(id))
                 throw new OperacaoInvalidaException("Este cartão tem compras e não pode ser excluído.");
 
+            // Os pagamentos de fatura saem junto; o banco também os apaga pela ligação com o cartão.
+            await _pagamentos.ExcluirDoCartaoAsync(id);
             await _cartaoRepository.DeleteAsync(cartao);
             await _cartaoRepository.SaveAsync();
         }

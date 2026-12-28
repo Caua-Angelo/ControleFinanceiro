@@ -7,6 +7,8 @@ export interface CartaoRequest {
   imagem: string;
   diaFechamento: number;
   diaVencimento: number;
+  /** Limite de crédito; nulo quando a pessoa não informou. */
+  limite?: number | null;
 }
 
 export interface CartaoResponse {
@@ -15,6 +17,8 @@ export interface CartaoResponse {
   imagem: string;
   diaFechamento: number;
   diaVencimento: number;
+  /** Limite de crédito; nulo ou ausente quando a pessoa não informou. */
+  limite?: number | null;
 }
 
 export async function criarCartao(data: CartaoRequest) {

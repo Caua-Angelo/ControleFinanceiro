@@ -15,6 +15,11 @@ namespace ControleFinanceiro.Domain.Models
 
         public int DiaVencimento { get; private set; }
 
+        /// <summary>Limite de crédito informado pela pessoa. Nulo quando ela não informou.</summary>
+        public decimal? Limite { get; private set; }
+
+        public const decimal LimiteMaximo = 999_999_999.99m;
+
         public int UsuarioId { get; private set; }
 
         public Usuario Usuario { get; private set; } = null!;
@@ -34,6 +39,20 @@ namespace ControleFinanceiro.Domain.Models
         public void Update(string nome ,string imagem,int diaFechamento ,int diaVencimento)
         {
             ValidateDomain(nome,imagem,diaFechamento,diaVencimento,Usuario);
+        }
+
+        /// <summary>Nulo tira o limite; o cartão funciona como antes.</summary>
+        public void DefinirLimite(decimal? limite)
+        {
+            if (limite is { } valor)
+            {
+                valor = Math.Round(valor, 2, MidpointRounding.AwayFromZero);
+                DomainExceptionValidation.When(valor <= 0, "O limite do cartão deve ser maior que zero.");
+                DomainExceptionValidation.When(valor > LimiteMaximo, "O limite do cartão é alto demais.");
+                limite = valor;
+            }
+
+            Limite = limite;
         }
 
         private void ValidateDomain(

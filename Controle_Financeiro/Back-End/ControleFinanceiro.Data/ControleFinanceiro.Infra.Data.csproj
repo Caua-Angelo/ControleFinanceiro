@@ -28,6 +28,7 @@
     <EmbeddedResource Include="Migrations\Scripts\TabelasProtegidas.sql" LogicalName="TabelasProtegidas.sql" />
     <EmbeddedResource Include="Migrations\Scripts\ProximaFatura.sql" LogicalName="ProximaFatura.sql" />
     <EmbeddedResource Include="Migrations\Scripts\NascimentoOpcional.sql" LogicalName="NascimentoOpcional.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\PagamentoDeFatura.sql" LogicalName="PagamentoDeFatura.sql" />
   </ItemGroup>
 
 </Project>

@@ -16,12 +16,18 @@ import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCa
 import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
 import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
+import { CampoValor } from "../Components/CampoValor";
+import { formatarValor } from "../Utils/formatarValor";
+import { lerValor, VALOR_INVALIDO } from "../Utils/lerValor";
+import { valorParaCampo } from "../Utils/valorEmReais";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 
 const ITENS_POR_PAGINA = 4;
 
 export default function Cartao() {
   useTitulo("Gerenciar cartões");
+  const { oculto } = useValoresVisiveis();
   const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -30,6 +36,7 @@ export default function Cartao() {
   const [imagem, setImagem] = useState("");
   const [diaFechamento, setDiaFechamento] = useState("");
   const [diaVencimento, setDiaVencimento] = useState("");
+  const [limite, setLimite] = useState("");
 
   const [cartaoEditando, setCartaoEditando] = useState<CartaoResponse | null>(null);
   const [cartaoExcluindo, setCartaoExcluindo] = useState<CartaoResponse | null>(null);
@@ -37,7 +44,7 @@ export default function Cartao() {
   const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
   const [iniciais, setIniciais] = useState(FORMULARIO_VAZIO);
   const erros = useErrosDosCampos();
-  const formulario = { nome, imagem, diaFechamento, diaVencimento };
+  const formulario = { nome, imagem, diaFechamento, diaVencimento, limite };
   const alterado = (Object.keys(formulario) as (keyof typeof formulario)[]).some((campo) => formulario[campo] !== iniciais[campo]);
   const [paginaAtual, setPaginaAtual] = useState(1);
 
@@ -67,6 +74,7 @@ export default function Cartao() {
     setImagem("");
     setDiaFechamento("");
     setDiaVencimento("");
+    setLimite("");
     setCartaoEditando(null);
   }
 
@@ -83,7 +91,15 @@ export default function Cartao() {
     setImagem(cartao.imagem);
     setDiaFechamento(String(cartao.diaFechamento));
     setDiaVencimento(String(cartao.diaVencimento));
-    setIniciais({ nome: cartao.nome, imagem: cartao.imagem, diaFechamento: String(cartao.diaFechamento), diaVencimento: String(cartao.diaVencimento) });
+    const limiteNoCampo = cartao.limite ? valorParaCampo(cartao.limite) : "";
+    setLimite(limiteNoCampo);
+    setIniciais({
+      nome: cartao.nome,
+      imagem: cartao.imagem,
+      diaFechamento: String(cartao.diaFechamento),
+      diaVencimento: String(cartao.diaVencimento),
+      limite: limiteNoCampo,
+    });
     erros.conferir([]);
     setModalFormularioAberto(true);
   }
@@ -105,6 +121,8 @@ export default function Cartao() {
       ["cartao-imagem", !imagem && "Escolha a imagem do cartão."],
       ["cartao-fechamento", diaInvalido(diaFechamento, fechamento) && "Escreva um dia de 1 a 31."],
       ["cartao-vencimento", diaInvalido(diaVencimento, vencimento) && "Escreva um dia de 1 a 31."],
+      // Vazio é sem limite; "R$ 0,00" também.
+      ["cartao-limite", limite.trim() !== "" && /[1-9]/.test(limite) && lerValor(limite) === null && VALOR_INVALIDO],
     ]);
     if (comErro) return;
 
@@ -113,6 +131,7 @@ export default function Cartao() {
       imagem,
       diaFechamento: fechamento,
       diaVencimento: vencimento,
+      limite: lerValor(limite),
     };
 
     try {
@@ -225,6 +244,7 @@ export default function Cartao() {
                         <h3 className="wrap-break-word text-lg font-semibold text-texto">{cartao.nome}</h3>
                         <p className="mt-1 text-sm text-texto-suave">Fechamento: dia {cartao.diaFechamento}</p>
                         <p className="text-sm text-texto-suave">Vencimento: dia {cartao.diaVencimento}</p>
+                        {cartao.limite ? <p className="text-sm text-texto-suave">Limite: {formatarValor(cartao.limite, { oculto })}</p> : null}
                       </div>
                     </div>
 
@@ -388,6 +408,27 @@ export default function Cartao() {
                     O último dia para pagar a fatura.
                   </p>
                 </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="cartao-limite" className="mb-1 block text-sm font-medium text-texto-suave">
+                    Limite do cartão (opcional)
+                  </label>
+                  <CampoValor
+                    id="cartao-limite"
+                    valor={limite}
+                    onMudar={(novo) => {
+                      setLimite(novo);
+                      erros.limpar("cartao-limite");
+                    }}
+                    aria-describedby="ajuda-limite"
+                    {...erros.marcar("cartao-limite", "ajuda-limite")}
+                    className={CLASSE_CAMPO_DO_CARTAO}
+                  />
+                  {erros.mensagem("cartao-limite")}
+                  <p id="ajuda-limite" className="mt-1 text-xs text-texto-suave">
+                    Com ele, a aba Cartões mostra quanto do limite está usado e quanto está livre.
+                  </p>
+                </div>
               </div>
 
               <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
@@ -422,7 +463,7 @@ export default function Cartao() {
   );
 }
 
-const FORMULARIO_VAZIO = { nome: "", imagem: "", diaFechamento: "", diaVencimento: "" };
+const FORMULARIO_VAZIO = { nome: "", imagem: "", diaFechamento: "", diaVencimento: "", limite: "" };
 
 const CLASSE_CAMPO_DO_CARTAO = `w-full rounded-lg border border-borda bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
 
