@@ -32,6 +32,9 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Abre o site no mês seguinte depois que as faturas do mês vencem.</summary>
         public bool MostrarProximaFatura { get; private set; }
 
+        /// <summary>Manda um e-mail 3 dias antes de pagar cada fatura com algo em aberto. Começa ligado.</summary>
+        public bool LembreteVencimento { get; private set; } = true;
+
         public ICollection<Categoria> Categorias { get; private set; } = new List<Categoria>();
 
         protected Usuario() { }
@@ -81,6 +84,8 @@ namespace ControleFinanceiro.Domain.Models
         }
 
         public void DefinirMostrarProximaFatura(bool mostrar) => MostrarProximaFatura = mostrar;
+
+        public void DefinirLembreteVencimento(bool ligado) => LembreteVencimento = ligado;
 
         /// <summary>Forma única do e-mail, usada para gravar e para procurar contas.</summary>
         public static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();

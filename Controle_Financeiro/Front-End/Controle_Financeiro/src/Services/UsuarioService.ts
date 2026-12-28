@@ -18,6 +18,8 @@ export interface UsuarioLogadoResponse {
   tema?: Tema | null;
   /** Abrir o Resumo no mês seguinte depois que as faturas do mês vencem. A API antiga não manda o campo. */
   mostrarProximaFatura?: boolean;
+  /** E-mail 3 dias antes de pagar cada fatura. Começa ligado. */
+  lembreteVencimento?: boolean;
 }
 
 export function getUsuarioLogado() {
@@ -35,6 +37,15 @@ export async function salvarTema(tema: Tema): Promise<void> {
 
 export async function salvarMostrarProximaFatura(mostrar: boolean): Promise<void> {
   await api.put("/usuarios/me/proxima-fatura", { mostrar });
+}
+
+export async function salvarLembreteVencimento(ligado: boolean): Promise<void> {
+  await api.put("/usuarios/me/lembrete-vencimento", { ligado });
+}
+
+/** Desliga o lembrete pelo link do e-mail, sem login. */
+export async function desligarLembretePeloLink(codigo: string): Promise<void> {
+  await api.post("/lembretes/desligar", { codigo });
 }
 
 /** Envia um link ao e-mail novo. O e-mail da conta só muda quando o link é confirmado. */

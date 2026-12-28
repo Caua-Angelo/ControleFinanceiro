@@ -64,6 +64,18 @@ public sealed class EmailSenderFalso : IEmailSender
         return Task.CompletedTask;
     }
 
+    public List<(string Destinatario, LembreteDeVencimento Lembrete)> Lembretes { get; } = new();
+    public bool FalharLembrete { get; set; }
+
+    public Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default)
+    {
+        if (FalharLembrete)
+            throw new System.Net.Mail.SmtpException("provedor fora do ar");
+        lock (Lembretes)
+            Lembretes.Add((destinatario, lembrete));
+        return Task.CompletedTask;
+    }
+
     public string UltimoToken()
     {
         lock (Enviados)

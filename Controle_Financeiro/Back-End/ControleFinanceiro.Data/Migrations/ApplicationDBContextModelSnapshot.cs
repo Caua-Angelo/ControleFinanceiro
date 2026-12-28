@@ -204,6 +204,38 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.ToTable("PagamentoFatura", "public");
             });
 
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.LembreteEnviado", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CartaoId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("EnviadoEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("Mes")
+                    .HasColumnType("date");
+
+                b.Property<int>("UsuarioId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CartaoId");
+
+                b.HasIndex("EnviadoEm");
+
+                b.HasIndex("UsuarioId", "CartaoId", "Mes")
+                    .IsUnique();
+
+                b.ToTable("LembreteEnviado", "public");
+            });
+
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Orcamento", b =>
             {
                 var id = b.Property<int>("Id")
@@ -480,6 +512,9 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<bool>("LembreteVencimento")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("MostrarProximaFatura")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -555,6 +590,21 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Meta", b =>
             {
+                b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.LembreteEnviado", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Models.Cartao", null)
+                    .WithMany()
+                    .HasForeignKey("CartaoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
                     .WithMany()
                     .HasForeignKey("UsuarioId")

@@ -88,6 +88,17 @@ namespace ControleFinanceiro.Application.Services
             await _usuarioRepository.SaveAsync();
         }
 
+        public async Task SalvarLembreteVencimentoAsync(int id, bool ligado)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
+            if (usuario == null)
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
+
+            usuario.DefinirLembreteVencimento(ligado);
+
+            await _usuarioRepository.SaveAsync();
+        }
+
         public async Task TrocarSenhaAsync(int id, string senhaAtual, string novaSenha)
         {
             var usuario = await ConferirSenhaAsync(id, senhaAtual);

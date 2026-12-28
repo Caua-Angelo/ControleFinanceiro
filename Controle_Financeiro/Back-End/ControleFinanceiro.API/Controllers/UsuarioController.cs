@@ -91,6 +91,19 @@ namespace ControleFinanceiro.API.Controllers
             return NoContent();
         }
 
+        [HttpPut("me/lembrete-vencimento")]
+        [SwaggerOperation(
+         Summary = "Liga ou desliga o lembrete de vencimento",
+         Description = "Guarda na conta se ela recebe um e-mail 3 dias antes de pagar cada fatura do cartão.",
+         OperationId = "SalvarLembreteVencimento")]
+        public async Task<IActionResult> SalvarLembreteVencimento([FromBody] LembreteVencimentoSalvarDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            await _usuarioService.SalvarLembreteVencimentoAsync(usuarioId, dto.Ligado!.Value);
+            return NoContent();
+        }
+
         [HttpPost("me/email")]
         [EnableRateLimiting(LimitesAcesso.PoliticaTroca)]
         [SwaggerOperation(

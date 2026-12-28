@@ -8,5 +8,14 @@ namespace ControleFinanceiro.Domain.Interfaces
 
         /// <summary>Avisa o e-mail antigo de que a conta passou para outro.</summary>
         Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default);
+
+        /// <summary>Lembra das faturas que se pagam no mesmo dia, em um e-mail só.</summary>
+        Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default);
     }
+
+    /// <summary>Uma fatura do lembrete: o nome do cartão e quanto falta pagar.</summary>
+    public record FaturaDoLembrete(string Cartao, decimal Falta);
+
+    /// <summary>Faturas que se pagam no mesmo dia, com o link da aba Cartões e o de desligar o lembrete.</summary>
+    public record LembreteDeVencimento(DateOnly Pagamento, IReadOnlyList<FaturaDoLembrete> Faturas, string LinkCartoes, string LinkDesligar);
 }

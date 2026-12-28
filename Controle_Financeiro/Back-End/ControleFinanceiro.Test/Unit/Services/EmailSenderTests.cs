@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using System.Text.RegularExpressions;
+using ControleFinanceiro.Domain.Interfaces;
 using ControleFinanceiro.Infra.Data.Services;
 using ControleFinanceiro.Test.Support;
 using FluentAssertions;
@@ -166,5 +167,58 @@ public class EmailSenderTests
         File.ReadAllText(arquivos[0]).Should()
             .Contain("multipart/alternative").And.Contain("text/plain").And.Contain("text/html");
         Directory.Delete(pasta, true);
+    }
+
+    private static LembreteDeVencimento Lembrete(params FaturaDoLembrete[] faturas) => new(
+        new DateOnly(2027, 1, 11),
+        faturas,
+        "https://site.test/?aba=cartoes&fatura=2027-01",
+        "https://site.test/desligar-lembrete#token=7.assinatura");
+
+    [Fact]
+    public void Lembrete_UmCartao_TrazCartaoDataValorEDeOndeVem()
+    {
+        using var mensagem = Sender().MontarMensagem("fulano@exemplo.com",
+            EmailLembreteVencimento.Montar("Fulano", Lembrete(new FaturaDoLembrete("Nubank", 1500m))));
+
+        mensagem.Subject.Should().Be("Fatura do Nubank para pagar em 11/01 – Octapod");
+        var html = LerHtml(mensagem);
+        foreach (var texto in new[] { mensagem.Body, html })
+        {
+            texto.Should().Contain("A fatura do Nubank se paga na segunda-feira, 11/01, e faltam R$ 1.500,00.")
+                .And.Contain("O valor vem das compras lançadas no Octapod")
+                .And.Contain("https://site.test/?aba=cartoes&fatura=2027-01")
+                .And.Contain("https://site.test/desligar-lembrete#token=7.assinatura");
+        }
+        html.Should().Contain("Ver na aba Cartões").And.Contain("Desligar o lembrete");
+    }
+
+    [Fact]
+    public void Lembrete_DoisCartoesNoMesmoDia_VaoNoMesmoEmail()
+    {
+        var conteudo = EmailLembreteVencimento.Montar("Fulano",
+            Lembrete(new FaturaDoLembrete("Inter", 89.9m), new FaturaDoLembrete("Nubank", 1234567.8m)));
+
+        conteudo.Assunto.Should().Be("2 faturas para pagar em 11/01 – Octapod");
+        conteudo.Texto().Should().Contain(
+            "Estas faturas se pagam na segunda-feira, 11/01: Inter, faltam R$ 89,90; e Nubank, faltam R$ 1.234.567,80.");
+    }
+
+    [Fact]
+    public void OutrosEmails_NaoTemLinkDeDesligar()
+    {
+        Montar("senha").Texto().Should().NotContain("Para não receber mais");
+        Montar("senha").Html("https://site.test").Should().NotContain("Desligar o lembrete");
+    }
+
+    [Fact]
+    public async Task LogEmailSender_Lembrete_NaoRegistraEmailInteiroNemLinks()
+    {
+        var logger = new ListaLogger<LogEmailSender>();
+
+        await new LogEmailSender(logger).EnviarLembreteVencimentoAsync("fulano@exemplo.com", "Fulano", Lembrete(new FaturaDoLembrete("Nubank", 10m)));
+
+        logger.Tudo.Should().Contain("lembrete de vencimento").And.Contain("f***@exemplo.com");
+        logger.Tudo.Should().NotContain("fulano@exemplo.com").And.NotContain("token=7");
     }
 }

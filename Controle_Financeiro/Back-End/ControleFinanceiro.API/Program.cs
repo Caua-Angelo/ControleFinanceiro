@@ -52,6 +52,8 @@ builder.Services.AddScoped<IMetaRepository, MetaRepository>();
 builder.Services.AddScoped<IMetaService, MetaService>();
 builder.Services.AddScoped<IPagamentoFaturaRepository, PagamentoFaturaRepository>();
 builder.Services.AddScoped<IPagamentoFaturaService, PagamentoFaturaService>();
+builder.Services.AddScoped<ILembreteVencimentoRepository, LembreteVencimentoRepository>();
+builder.Services.AddScoped<ILembreteVencimentoService, LembreteVencimentoService>();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
@@ -73,6 +75,19 @@ builder.Services.AddScoped<ITokenConfirmacaoEmailRepository, TokenConfirmacaoEma
 builder.Services.AddScoped<IConfirmacaoEmailService, ConfirmacaoEmailService>();
 
 builder.Services.AddHostedService<ProcessadorEmail>();
+
+// Lembrete de vencimento das faturas
+var lembretes = builder.Configuration.GetSection(LembreteVencimentoOpcoes.Secao).Get<LembreteVencimentoOpcoes>() ?? new LembreteVencimentoOpcoes();
+lembretes.FrontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? lembretes.FrontendBaseUrl;
+lembretes.ChaveDoLink = builder.Configuration["Jwt:Key"] ?? string.Empty;
+// Fora de produção só envia se pedido, porque a API local pode apontar para o banco de produção
+// e marcaria os lembretes como enviados sem mandar nada. Sem SMTP, também não há o que enviar.
+lembretes.Ligado = LembreteVencimentoOpcoes.DeveLigar(
+    builder.Environment.IsProduction(),
+    builder.Configuration[$"{LembreteVencimentoOpcoes.Secao}:Ligado"],
+    EmailSenderFactory.UsaSmtp(builder.Configuration));
+builder.Services.AddSingleton(lembretes);
+builder.Services.AddHostedService<LembreteVencimentoWorker>();
 if (EmailSenderFactory.UsaSmtp(builder.Configuration))
     builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 else

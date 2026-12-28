@@ -33,13 +33,14 @@ export function PrivacidadePage() {
             <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
             <li>O que você adiciona: transações, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
+            <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
         </Parte>
 
         <Parte titulo="Para que serve">
           <p>
-            Só para o site funcionar: mostrar as suas finanças, deixar você entrar e enviar os e-mails de confirmação e de recuperação da conta. O Octapod não vende os seus
+            Só para o site funcionar: mostrar as suas finanças, deixar você entrar e enviar os e-mails de confirmação e de recuperação da conta e, se você não desligar no Perfil, o lembrete 3 dias antes de pagar a fatura. O Octapod não vende os seus
             dados, não mostra anúncios e não usa ferramentas que acompanham a sua navegação.
           </p>
         </Parte>
@@ -50,7 +51,7 @@ export function PrivacidadePage() {
             <li>Vercel: entrega as páginas do site.</li>
             <li>Render: roda o sistema que recebe e devolve os seus dados.</li>
             <li>Supabase: guarda o banco de dados.</li>
-            <li>Brevo: envia os e-mails e recebe o seu nome e o seu e-mail para isso.</li>
+            <li>Brevo: envia os e-mails e recebe o seu nome e o seu e-mail para isso. No lembrete da fatura, recebe também o nome do cartão e quanto falta pagar.</li>
             <li>GitHub: guarda as cópias de segurança, criptografadas.</li>
           </ul>
           <p>
