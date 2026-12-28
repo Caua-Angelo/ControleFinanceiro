@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { login } from "../Services/AuthService";
 import { guardarTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { LoginPage } from "./LoginPage";
+import { entrarNaConta, tokenDaConta } from "../test/sessao";
 
 vi.mock("../Services/AuthService", () => ({ login: vi.fn(), Register: vi.fn() }));
 
@@ -229,6 +230,25 @@ describe("LoginPage: volta para a tela de antes", () => {
     guardarTelaDepoisDoLogin({ caminho, loginTerminou: true });
     renderizar();
     await entrar();
-    expect(await screen.findByText("abriu /transacao")).toBeInTheDocument();
+    expect(await screen.findByText("abriu /")).toBeInTheDocument();
+  });
+
+  it("sem tela guardada abre a Visão geral", async () => {
+    renderizar();
+    await entrar();
+    expect(await screen.findByText("abriu /")).toBeInTheDocument();
+  });
+
+  it("quem já entrou vai direto para a Visão geral", () => {
+    entrarNaConta("1");
+    renderizar();
+    expect(screen.getByText("abriu /")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
+  });
+
+  it("login vencido continua na tela de entrar", () => {
+    localStorage.setItem("token", tokenDaConta("1", 1));
+    renderizar();
+    expect(screen.getByLabelText("Senha")).toBeInTheDocument();
   });
 });

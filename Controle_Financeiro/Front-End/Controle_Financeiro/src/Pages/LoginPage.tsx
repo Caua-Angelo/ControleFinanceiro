@@ -1,11 +1,12 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { login } from "../Services/AuthService";
 import { lerTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
+import { contaAberta } from "../Utils/token";
 import toast from "react-hot-toast";
 import axios from "axios";
 
@@ -28,6 +29,8 @@ export function LoginPage() {
   const location = useLocation();
   const mensagem = (location.state as { mensagem?: string } | null)?.mensagem;
   const [guardada] = useState(lerTelaDepoisDoLogin);
+  // Vale só o que a página achou ao abrir: depois do login o token já existe e quem decide a tela é o handleSubmit.
+  const [jaConectado] = useState(() => contaAberta() !== null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,13 +38,15 @@ export function LoginPage() {
 
     try {
       await login(email, password, manterConectado);
-      navigate(guardada?.caminho ?? "/transacao");
+      navigate(guardada?.caminho ?? "/");
     } catch (error) {
       toast.error(motivoDaFalha(error));
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (jaConectado) return <Navigate to="/" replace />;
 
   return (
     <TelaCentral

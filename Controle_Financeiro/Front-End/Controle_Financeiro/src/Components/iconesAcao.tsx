@@ -1,4 +1,4 @@
-// Ícones das ações de editar e excluir, usados nos botões das listas e no carnê.
+// Ícones das ações de editar, duplicar e excluir, usados nos botões das listas e no carnê.
 const iconeEditar = (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
     <path d="M12 20h9" />
@@ -14,4 +14,11 @@ const iconeExcluir = (
   </svg>
 );
 
-export const ICONES = { editar: iconeEditar, excluir: iconeExcluir } as const;
+const iconeDuplicar = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+  </svg>
+);
+
+export const ICONES = { editar: iconeEditar, excluir: iconeExcluir, duplicar: iconeDuplicar } as const;

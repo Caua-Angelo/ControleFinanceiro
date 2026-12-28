@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -12,6 +12,8 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { lerValor } from "../Utils/lerValor";
 import { lerPercentual, limiteEmReais, type ReceitaDosLimites } from "../Utils/orcamento";
 import { useDialogo } from "../Utils/useDialogo";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos, type ProblemasDosCampos } from "../Utils/useErrosDosCampos";
+import { atributosDoValor, valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 type Unidade = "%" | "R$";
@@ -25,7 +27,15 @@ const TOTAL = 0;
 const VAZIO: Campo = { texto: "", unidade: "%" };
 const comVirgula = (texto: string) => texto.replace(".", ",");
 const campoDo = ({ valor, percentual }: Orcamento): Campo =>
-  percentual != null ? { texto: comVirgula(String(percentual)), unidade: "%" } : { texto: comVirgula((valor ?? 0).toFixed(2)), unidade: "R$" };
+  percentual != null ? { texto: comVirgula(String(percentual)), unidade: "%" } : { texto: valorParaCampo(valor ?? 0), unidade: "R$" };
+
+/** Os campos com algo escrito, para saber se a pessoa mudou alguma coisa. */
+const preenchidos = (campos: Record<number, Campo>) =>
+  JSON.stringify(
+    Object.entries(campos)
+      .filter(([, campo]) => campo.texto.trim())
+      .sort(([a], [b]) => Number(a) - Number(b)),
+  );
 
 interface ModalLimitesProps {
   categorias: CategoriaResponse[];
@@ -39,26 +49,30 @@ interface ModalLimitesProps {
 /** Janela "Definir limites": o total de gastos e cada categoria de despesa, em % da receita ou em reais. */
 export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou }: ModalLimitesProps) {
   const [salvando, setSalvando] = useState(false);
-  const dialogo = useDialogo({ onFechar, ocupado: salvando });
-  const [campos, setCampos] = useState<Record<number, Campo>>(() =>
+  const [iniciais] = useState<Record<number, Campo>>(() =>
     Object.fromEntries(limites.map((limite) => [limite.categoriaId ?? TOTAL, campoDo(limite)])),
   );
+  const [campos, setCampos] = useState(iniciais);
+  const erros = useErrosDosCampos();
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado: preenchidos(campos) !== preenchidos(iniciais) });
 
   const deDespesa = categorias.filter((categoria) => categoria.finalidade === Finalidade.Despesa);
 
   async function salvar() {
     const novos: Orcamento[] = [];
-    for (const { id, descricao } of [{ id: TOTAL, descricao: "Total de gastos" }, ...deDespesa]) {
+    const problemas: ProblemasDosCampos = [];
+    for (const { id } of [{ id: TOTAL }, ...deDespesa]) {
       const { texto, unidade } = campos[id] ?? VAZIO;
       if (!texto.trim()) continue;
       const emPercentual = unidade === "%";
       const numero = emPercentual ? lerPercentual(texto) : lerValor(texto);
       if (numero === null) {
-        toast.error(`Em "${descricao}", escreva ${emPercentual ? "uma porcentagem de até 100" : "um valor como 1.200,00"} ou deixe vazio.`);
-        return;
+        problemas.push([`limite-${id}`, emPercentual ? "Escreva uma porcentagem de até 100 ou deixe vazio." : "Escreva um valor maior que zero ou deixe vazio."]);
+        continue;
       }
       novos.push({ categoriaId: id === TOTAL ? null : id, valor: emPercentual ? null : numero, percentual: emPercentual ? numero : null });
     }
+    if (erros.conferir(problemas)) return;
 
     try {
       setSalvando(true);
@@ -79,7 +93,11 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       nome={nome}
       campo={campos[id] ?? VAZIO}
       receita={receita}
-      onMudar={(campo) => setCampos((atuais) => ({ ...atuais, [id]: campo }))}
+      erros={erros}
+      onMudar={(campo) => {
+        erros.limpar(`limite-${id}`);
+        setCampos((atuais) => ({ ...atuais, [id]: campo }));
+      }}
     />
   );
 
@@ -93,6 +111,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form
+        noValidate
         onSubmit={(evento) => {
           evento.preventDefault();
           salvar();
@@ -102,7 +121,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
         <button
           type="button"
           aria-label="Fechar limites"
-          onClick={onFechar}
+          onClick={fechar}
           disabled={salvando}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -132,6 +151,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
           </>
         )}
       </form>
+      {confirmacao}
     </div>,
     document.body,
   );
@@ -142,16 +162,23 @@ interface LinhaDoLimiteProps {
   nome: string;
   campo: Campo;
   receita: ReceitaDosLimites;
+  erros: ReturnType<typeof useErrosDosCampos>;
   onMudar: (campo: Campo) => void;
 }
 
-function LinhaDoLimite({ id, nome, campo, receita, onMudar }: LinhaDoLimiteProps) {
+const CLASSE_ENTRADA = `w-28 shrink-0 rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 sm:w-36 ${CLASSE_CAMPO_COM_ERRO}`;
+
+function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimiteProps) {
   const { oculto } = useValoresVisiveis();
   const entrada = useRef<HTMLInputElement>(null);
   const percentual = campo.unidade === "%" ? lerPercentual(campo.texto) : null;
   const emReais = percentual === null ? null : limiteEmReais({ valor: null, percentual }, receita.valor);
 
+  const descricao = emReais === null ? undefined : `${id}-reais`;
+  const atributos = { ref: entrada, id, placeholder: "Sem limite", "aria-describedby": descricao, ...erros.marcar(id, descricao), className: CLASSE_ENTRADA };
+
   return (
+    <div>
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="block text-sm font-semibold text-texto wrap-break-word">
@@ -182,16 +209,15 @@ function LinhaDoLimite({ id, nome, campo, receita, onMudar }: LinhaDoLimiteProps
           </button>
         ))}
       </div>
+      {/* Um campo só nas duas unidades, para o foco ficar nele ao trocar. */}
       <input
-        ref={entrada}
-        id={id}
-        inputMode="decimal"
-        placeholder="Sem limite"
-        aria-describedby={emReais === null ? undefined : `${id}-reais`}
-        value={campo.texto}
-        onChange={(e) => onMudar({ ...campo, texto: e.target.value })}
-        className="w-28 shrink-0 rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 sm:w-36"
+        {...atributos}
+        {...(campo.unidade === "R$"
+          ? atributosDoValor(campo.texto, (texto) => onMudar({ ...campo, texto }))
+          : { inputMode: "decimal" as const, value: campo.texto, onChange: (e: ChangeEvent<HTMLInputElement>) => onMudar({ ...campo, texto: e.target.value }) })}
       />
+    </div>
+    {erros.mensagem(id)}
     </div>
   );
 }

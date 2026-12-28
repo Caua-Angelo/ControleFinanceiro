@@ -21,9 +21,12 @@ import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { Button } from "./Button";
+import { CampoValor } from "./CampoValor";
 import { ModalExcluir } from "./ModalExcluir";
 
 const SITUACOES = {
@@ -224,18 +227,22 @@ interface ModalEditarRecorrenciaProps {
 }
 
 const CLASSE_CAMPO =
-  "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15";
+  `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 
 function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, onSalvou }: ModalEditarRecorrenciaProps) {
   const [descricao, setDescricao] = useState(recorrencia.descricao);
-  const [valor, setValor] = useState(recorrencia.valor.toFixed(2).replace(".", ","));
+  const [valor, setValor] = useState(valorParaCampo(recorrencia.valor));
   const [diaDoMes, setDiaDoMes] = useState(recorrencia.diaDoMes);
   const [categoriaId, setCategoriaId] = useState(recorrencia.categoriaId);
   const [cartaoId, setCartaoId] = useState<number | "">(recorrencia.cartaoId ?? "");
   const [mesFinal, setMesFinal] = useState(recorrencia.mesFinal ?? "");
   const [salvando, setSalvando] = useState(false);
-  const dialogo = useDialogo({ onFechar, ocupado: salvando });
+  const erros = useErrosDosCampos();
+  const campos = { descricao, valor, diaDoMes, categoriaId, cartaoId, mesFinal };
+  const [iniciais] = useState(campos);
+  const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado });
 
   const meses = mesesFinais(recorrencia.proximaData);
   // O mês final de uma recorrência encerrada já passou e não está entre os próximos.
@@ -246,14 +253,11 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   async function salvar() {
     if (salvando) return;
     const valorNumerico = lerValor(valor);
-    if (!descricao.trim()) {
-      toast.error("Informe a descrição.");
-      return;
-    }
-    if (valorNumerico === null) {
-      toast.error(VALOR_INVALIDO);
-      return;
-    }
+    const comErro = erros.conferir([
+      ["recorrencia-descricao", !descricao.trim() && "Escreva a descrição."],
+      ["recorrencia-valor", valor === "" ? "Escreva o valor." : valorNumerico === null && VALOR_INVALIDO],
+    ]);
+    if (comErro || valorNumerico === null) return;
 
     try {
       setSalvando(true);
@@ -286,6 +290,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
     >
       <form
         noValidate
+        onChange={erros.aoMudar}
         onSubmit={(evento) => {
           evento.preventDefault();
           void salvar();
@@ -295,7 +300,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
         <button
           type="button"
           aria-label="Fechar edição"
-          onClick={onFechar}
+          onClick={fechar}
           disabled={salvando}
           className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -312,14 +317,16 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
             <label htmlFor="recorrencia-descricao" className={CLASSE_ROTULO}>
               Descrição
             </label>
-            <input id="recorrencia-descricao" className={CLASSE_CAMPO} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+            <input id="recorrencia-descricao" {...erros.marcar("recorrencia-descricao")} className={CLASSE_CAMPO} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+            {erros.mensagem("recorrencia-descricao")}
           </div>
 
           <div>
             <label htmlFor="recorrencia-valor" className={CLASSE_ROTULO}>
               Valor por mês
             </label>
-            <input id="recorrencia-valor" inputMode="decimal" className={CLASSE_CAMPO} value={valor} onChange={(e) => setValor(e.target.value)} />
+            <CampoValor id="recorrencia-valor" {...erros.marcar("recorrencia-valor")} className={CLASSE_CAMPO} valor={valor} onMudar={setValor} />
+            {erros.mensagem("recorrencia-valor")}
           </div>
 
           <div>
@@ -389,7 +396,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
-            onClick={onFechar}
+            onClick={fechar}
             disabled={salvando}
             className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
           >
@@ -404,6 +411,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
           </button>
         </div>
       </form>
+      {confirmacao}
     </div>,
     document.body,
   );

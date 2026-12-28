@@ -1,12 +1,13 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import toast from "react-hot-toast";
 import { login, Register } from "../Services/AuthService";
 import axios from "axios";
+import { contaAberta } from "../Utils/token";
 
 export function RegisterPage() {
   useTitulo("Criar conta");
@@ -16,6 +17,7 @@ export function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const [jaConectado] = useState(() => contaAberta() !== null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +34,7 @@ export function RegisterPage() {
         navigate("/login", { state: { mensagem: "Conta criada. Entre com a sua senha." } });
         return;
       }
-      navigate("/transacao");
+      navigate("/");
     } catch (error) {
       if (axios.isAxiosError(error)) {
         toast.error(error.response?.data?.mensagem ?? "Não foi possível criar a conta. Tente de novo.");
@@ -43,6 +45,8 @@ export function RegisterPage() {
       setIsLoading(false);
     }
   };
+
+  if (jaConectado) return <Navigate to="/" replace />;
 
   return (
     <TelaCentral>

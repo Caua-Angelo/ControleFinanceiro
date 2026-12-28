@@ -166,9 +166,9 @@ describe("CardMetas: criar, editar e excluir", () => {
     await user.click(screen.getByRole("button", { name: "Nova meta" }));
     const modal = within(screen.getByRole("dialog", { name: "Nova meta" }));
     await user.type(modal.getByLabelText("Nome"), " Viagem ");
-    await user.type(modal.getByLabelText("Quanto quer juntar"), "2.000");
+    await user.type(modal.getByLabelText("Quanto quer juntar"), "200000");
     await user.selectOptions(modal.getByLabelText("Até (opcional)"), EM_SEIS_MESES);
-    await user.type(modal.getByLabelText("Quanto você já tem guardado (opcional)"), "300");
+    await user.type(modal.getByLabelText("Quanto você já tem guardado (opcional)"), "30000");
     expect(modal.queryByLabelText("Qual meta recebe a sobra primeiro")).not.toBeInTheDocument();
     await user.click(modal.getByRole("button", { name: "Criar meta" }));
 
@@ -177,33 +177,40 @@ describe("CardMetas: criar, editar e excluir", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("sem nome ou com valor inválido avisa e não salva", async () => {
+  it("sem nome ou sem valor marca o campo e não salva", async () => {
     const erro = vi.spyOn(toast, "error");
     const { user, modal } = await abrir("Viagem", "Editar", "Editar meta");
 
     await user.clear(modal.getByLabelText("Nome"));
     await user.click(modal.getByRole("button", { name: "Salvar" }));
-    expect(erro).toHaveBeenLastCalledWith("Informe o nome da meta.");
+    expect(modal.getByLabelText("Nome")).toHaveAccessibleDescription("Escreva o nome da meta.");
+    expect(modal.getByLabelText("Nome")).toHaveFocus();
 
     await user.type(modal.getByLabelText("Nome"), "Férias");
+    expect(modal.getByLabelText("Nome")).not.toHaveAttribute("aria-invalid");
     await user.clear(modal.getByLabelText("Quanto quer juntar"));
     await user.type(modal.getByLabelText("Quanto quer juntar"), "abc{Enter}");
-    expect(erro).toHaveBeenLastCalledWith("Escreva o valor assim: 1.200,00");
-
-    await user.clear(modal.getByLabelText("Quanto quer juntar"));
-    await user.type(modal.getByLabelText("Quanto quer juntar"), "2000");
-    await user.clear(modal.getByLabelText("Quanto você já tem guardado (opcional)"));
-    await user.type(modal.getByLabelText("Quanto você já tem guardado (opcional)"), "-5{Enter}");
-    expect(erro).toHaveBeenLastCalledWith("Escreva o valor assim: 1.200,00");
+    expect(modal.getByLabelText("Quanto quer juntar")).toHaveValue("");
+    expect(modal.getByLabelText("Quanto quer juntar")).toHaveAccessibleDescription("Escreva quanto quer juntar.");
+    expect(erro).not.toHaveBeenCalled();
     expect(alterarMeta).not.toHaveBeenCalled();
+  });
+
+  it("com algo digitado, fechar pergunta antes de descartar", async () => {
+    const { user, modal } = await abrir("Viagem", "Editar", "Editar meta");
+    await user.type(modal.getByLabelText("Nome"), " longa");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(modal.getByLabelText("Nome")).toHaveValue("Viagem longa");
+    expect(screen.getByRole("dialog", { name: "Editar meta" })).toBeInTheDocument();
   });
 
   it("editar mantém um prazo que já passou e o valor já guardado, e lê a lista de novo", async () => {
     vi.mocked(alterarMeta).mockResolvedValue(CURSO);
     const { user, modal } = await abrir("Curso", "Editar", "Editar meta");
-    expect(modal.getByLabelText("Quanto quer juntar")).toHaveValue("500,00");
+    expect(modal.getByLabelText("Quanto quer juntar")).toHaveValue("R$ 500,00");
     expect(modal.getByLabelText("Até (opcional)")).toHaveValue(CURSO.prazo);
-    expect(modal.getByLabelText("Quanto você já tem guardado (opcional)")).toHaveValue("100,00");
+    expect(modal.getByLabelText("Quanto você já tem guardado (opcional)")).toHaveValue("R$ 100,00");
     expect(modal.getByLabelText("Qual meta recebe a sobra primeiro")).toHaveDisplayValue("3º, depois de Reserva");
 
     vi.mocked(listarMetas).mockResolvedValue([{ ...CURSO, nome: "Curso de inglês" }]);

@@ -601,7 +601,7 @@ describe("Resumo com abas", () => {
     await user.click(within(linha).getByRole("button", { name: "Editar" }));
     const valor = await screen.findByLabelText(/Valor/, { selector: "#input-valor" });
     await user.clear(valor);
-    await user.type(valor, "900");
+    await user.type(valor, "90000");
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalledWith(2, expect.objectContaining({ valor: 900 })));
