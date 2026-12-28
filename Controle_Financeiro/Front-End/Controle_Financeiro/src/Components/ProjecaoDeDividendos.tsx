@@ -74,6 +74,7 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
           key={meses}
           rotulo="Mês da simulação"
           cor="text-tinta-clara"
+          ateAsBordas
           ultima={meses}
           comecaEm={meses}
           curva={patrimonio}
