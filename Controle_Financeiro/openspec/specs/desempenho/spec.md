@@ -18,11 +18,11 @@ O site SHALL baixar de início só o que a tela aberta precisa. A biblioteca dos
 - **THEN** a fatura e o gráfico aparecem
 
 ### Requirement: Sinal de que o site está abrindo
-Enquanto o app carrega, a página SHALL mostrar o polvo sobre o fundo azul, e nunca uma tela branca.
+Enquanto o app carrega, a página SHALL mostrar o polvo sobre o fundo azul, e nunca uma tela branca. O desenho do polvo MUST ir dentro da página, sem depender de outro arquivo.
 
 #### Scenario: Internet lenta
 - **WHEN** a pessoa abre o site com 4G lento
-- **THEN** o polvo aparece antes da tela
+- **THEN** o polvo aparece antes da tela, sem esperar o código do site terminar de baixar
 
 ### Requirement: Site aberto durante uma publicação
 Se um arquivo do site não existe mais porque uma versão nova foi publicada, a página SHALL recarregar para pegar a versão nova. Ela MUST NOT recarregar mais de uma vez por minuto.
