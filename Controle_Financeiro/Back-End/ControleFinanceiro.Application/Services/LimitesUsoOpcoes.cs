@@ -10,6 +10,9 @@ namespace ControleFinanceiro.Application.Services
     {
         public const string Secao = "LimitesUso";
         public const int LinhasPorImportacao = 500;
+
+        /// <summary>Teto de transações excluídas ou recategorizadas num pedido só, o mesmo da importação.</summary>
+        public const int TransacoesPorLote = 500;
         public const string MensagemMuitasAcoes = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
 
         public int RequisicoesPorMinuto { get; set; } = 200;

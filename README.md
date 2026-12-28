@@ -20,6 +20,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
+- "Desfazer" por alguns segundos depois de excluir uma transação.
+- Selecionar várias transações para excluir de uma vez ou trocar a categoria.
 - Valores em reais que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
 
@@ -56,7 +58,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões e 20 metas.
+- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões e 20 metas. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
 
 As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
 
@@ -203,7 +205,7 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - Os e-mails usam a imagem `public/emails/polvo.png`, buscada no endereço de `Frontend:BaseUrl`.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
-- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias` e `LimitesUso__Metas`.
+- Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.
 
 ## 👤 Autor

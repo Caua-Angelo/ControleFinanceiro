@@ -194,6 +194,47 @@ namespace ControleFinanceiro.Application.Services
             await _transacaoRepository.SaveAsync();
         }
 
+        public async Task ExcluirVariasAsync(TransacoesExcluirDTO dto, int userId)
+        {
+            var transacoes = await ObterDaContaAsync(dto.Ids, userId);
+
+            // Uma gravação só: ou todas saem, ou nenhuma.
+            await _transacaoRepository.DeleteRangeAsync(transacoes);
+            await _transacaoRepository.SaveAsync();
+        }
+
+        public async Task TrocarCategoriaAsync(TransacoesTrocarCategoriaDTO dto, int userId)
+        {
+            var transacoes = await ObterDaContaAsync(dto.Ids, userId);
+
+            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId)
+                ?? throw new OperacaoInvalidaException("Esta categoria não existe mais. Atualize a página.");
+
+            // O Update confere se a categoria é do tipo de cada transação; uma recusa barra todas antes de gravar.
+            foreach (var transacao in transacoes)
+                transacao.Update(transacao.Descricao, transacao.Valor, transacao.Tipo, categoria, transacao.Usuario, transacao.Data, transacao.Cartao);
+
+            await _transacaoRepository.SaveAsync();
+        }
+
+        /// <summary>As transações pedidas, todas desta conta. Uma de outra conta ou que não existe mais recusa o pedido inteiro.</summary>
+        private async Task<List<Transacao>> ObterDaContaAsync(List<int>? ids, int userId)
+        {
+            var pedidos = (ids ?? []).Distinct().ToList();
+            if (pedidos.Count is 0 or > LimitesUsoOpcoes.TransacoesPorLote)
+                throw new DadoInvalidoException($"Escolha de 1 a {LimitesUsoOpcoes.TransacoesPorLote} transações.");
+
+            var transacoes = await _transacaoRepository.ListarPorIdsAsync(pedidos);
+
+            if (transacoes.Any(t => t.UsuarioId != userId))
+                throw new ForbiddenException("Você não tem acesso a este item.");
+
+            if (transacoes.Count != pedidos.Count)
+                throw new NaoEncontradoException("Alguma das transações não existe mais. Atualize a página.");
+
+            return transacoes;
+        }
+
         private async Task<Cartao?> ObterCartaoAsync(int? cartaoId, int userId)
         {
             if (!cartaoId.HasValue)

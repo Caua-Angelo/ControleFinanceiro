@@ -84,6 +84,14 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             }
         }
 
+        public Task<List<Transacao>> ListarPorIdsAsync(IReadOnlyCollection<int> ids) =>
+            _context.Set<Transacao>()
+                .Include(t => t.Usuario)
+                .Include(t => t.Categoria)
+                .Include(t => t.Cartao)
+                .Where(t => ids.Contains(t.Id))
+                .ToListAsync();
+
         public async Task AddAsync(Transacao transacao)
         {
             if (_context.Entry(transacao.Usuario).State == EntityState.Detached)
@@ -116,6 +124,12 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public Task DeleteAsync(Transacao transacao)
         {
             _context.Set<Transacao>().Remove(transacao);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteRangeAsync(IEnumerable<Transacao> transacoes)
+        {
+            _context.Set<Transacao>().RemoveRange(transacoes);
             return Task.CompletedTask;
         }
 

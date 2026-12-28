@@ -18,9 +18,13 @@ namespace ControleFinanceiro.Domain.Interfaces
         /// <summary>Grava todas as transações do extrato ou nenhuma.</summary>
         Task ImportarAsync(IEnumerable<Transacao> transacoes);
 
+        /// <summary>As transações com estes números, de qualquer conta, para serem alteradas.</summary>
+        Task<List<Transacao>> ListarPorIdsAsync(IReadOnlyCollection<int> ids);
+
         Task AddAsync(Transacao transacao);
         Task UpdateAsync(Transacao transacao);
         Task DeleteAsync(Transacao transacao);
+        Task DeleteRangeAsync(IEnumerable<Transacao> transacoes);
 
         Task SaveAsync();
     }

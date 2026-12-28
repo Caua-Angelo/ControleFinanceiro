@@ -8,6 +8,7 @@ import { NOME_MARCA } from "../theme/marca";
 import { sincronizarTema } from "../Utils/temaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
 import { limparSessao } from "../Utils/sessao";
+import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
 const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
@@ -21,7 +22,9 @@ export default function Layout() {
     void sincronizarTema();
   }, []);
 
-  function logout() {
+  async function logout() {
+    // A exclusão que esperava o "Desfazer" vai antes de o login sumir.
+    await enviarExclusaoPendente();
     limparSessao();
     window.location.href = "/login";
   }

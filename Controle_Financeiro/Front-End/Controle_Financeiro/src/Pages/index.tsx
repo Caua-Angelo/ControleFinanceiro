@@ -130,7 +130,7 @@ export default function RelatorioFinanceiro() {
     });
 
   // Uma cópia só dos dados para todas as abas: depois de criar, editar ou excluir, a lista e os totais mudam juntos.
-  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar } = useLancamentos();
+  const { transacoes, comprasParceladas, cartoes, versao, dadosCompletos, telaCompleta, atualizando, dadosDe, recarregar, atualizar, excluir } = useLancamentos();
   // Só na primeira visita, até a resposta. Depois, a tela abre com os últimos dados e as buscas não escondem o que já está nela.
   const loading = telaCompleta === null;
 
@@ -684,6 +684,7 @@ export default function RelatorioFinanceiro() {
                 carregando={loading}
                 versao={versao}
                 onAlterou={recarregar}
+                onExcluir={excluir}
               />
             </Suspense>
           </Entrada>
