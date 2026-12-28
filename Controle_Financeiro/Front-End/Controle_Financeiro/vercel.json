@@ -15,14 +15,6 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     }
   ],
-  "redirects": [
-    {
-      "source": "/(.*)",
-      "has": [{ "type": "host", "value": "controle-financeiro-theta-sooty.vercel.app" }],
-      "destination": "https://octapod.com.br/$1",
-      "permanent": false
-    }
-  ],
   "rewrites": [
     {
       "source": "/((?!assets/).*)",
