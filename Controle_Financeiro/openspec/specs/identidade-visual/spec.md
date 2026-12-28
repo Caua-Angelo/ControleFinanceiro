@@ -68,7 +68,7 @@ Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul e
 
 #### Scenario: Receitas no card de totais
 - **WHEN** a pessoa abre a Visão geral
-- **THEN** Receitas aparece na cor do texto principal e o Saldo final positivo em verde
+- **THEN** Receitas aparece na cor do texto principal e o "Sobrou" em verde
 
 ### Requirement: Contraste legível
 Nos modos claro e escuro, todo texto da interface SHALL ter contraste de pelo menos 4,5:1 com o fundo, e textos grandes (18px ou mais, ou 14px em negrito) de pelo menos 3:1, conforme WCAG 2.1 AA. No calendário, a conta MUST considerar o fundo do dia, parado e com o mouse em cima.

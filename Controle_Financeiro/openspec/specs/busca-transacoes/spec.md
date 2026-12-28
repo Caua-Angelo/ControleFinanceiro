@@ -48,7 +48,7 @@ A busca SHALL olhar todos os meses por padrão. Com um mês escolhido no Períod
 - **THEN** a lista mostra só o que a busca achou em dezembro de 2026
 
 #### Scenario: Apagar a busca
-- **WHEN** a pessoa apaga o texto ou toca em "Limpar filtros"
+- **WHEN** a pessoa apaga o texto ou toca em "Limpar busca e categoria"
 - **THEN** a lista volta a mostrar o mês do Período
 
 ### Requirement: Soma do resultado

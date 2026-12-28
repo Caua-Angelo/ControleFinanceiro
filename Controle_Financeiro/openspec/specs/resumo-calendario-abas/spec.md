@@ -7,7 +7,7 @@ Organizar o Resumo financeiro em abas (Visão geral, Evolução, Transações e 
 ## Requirements
 
 ### Requirement: Abas do Resumo
-O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartões · R$ <total da fatura do Mês da fatura>", "Análise" e "Investimentos", com o seletor de mês, o filtro de tipo e "Limpar" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
+O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartões · R$ <total da fatura do Mês da fatura>", "Análise" e "Investimentos", com o seletor de mês, o filtro de tipo e "Limpar filtros" à direita. As abas MUST usar `role="tablist"`/`tab`/`tabpanel`, trocar com as setas esquerda/direita (e Home/End) e guardar a aba ativa na URL (`?aba=`). Sem `?aba=` ou com valor desconhecido (inclusive o antigo `evolucao`), a aba ativa SHALL ser "Visão geral".
 
 #### Scenario: Trocar de aba pelo teclado
 - **WHEN** o foco está na aba "Visão geral" e o usuário aperta a seta para a direita
@@ -35,10 +35,10 @@ O Resumo SHALL ter uma barra com as abas "Visão geral", "Transações", "Cartõ
 
 #### Scenario: Abas no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** "Geral", "Transações", "Cartões", "Análise" e "Investir" aparecem na mesma linha, sem cortar nenhum nome
+- **THEN** "Geral", "Transações", "Cartões", "Análise" e "Invest." aparecem na mesma linha, sem cortar nenhum nome
 
 ### Requirement: Faixa de totais
-O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e Saldo final, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e o Saldo final em verde, ou em vermelho quando for negativo. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, logo abaixo da quantidade de lançamentos e em cima da barra da receita, e no celular, dois por linha.
+O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas, Investimentos e o que sobrou, com os mesmos valores do Resumo, e a quantidade de lançamentos do mês. Receitas SHALL aparecer em azul-escuro e "Sobrou" em verde; quando for negativo, o rótulo SHALL virar "Faltou", com o valor em vermelho e sem sinal. Os quatro totais SHALL ficar juntos à esquerda, em letra menor, logo abaixo da quantidade de lançamentos e em cima da barra da receita, e no celular, dois por linha.
 
 #### Scenario: Totais do mês
 - **WHEN** dezembro tem R$ 6.200,00 de receita, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
@@ -64,7 +64,7 @@ A aba "Visão geral" SHALL mostrar o calendário do mês escolhido com semanas c
 - **THEN** o valor é azul e a etiqueta é tratada como Investimento, não como Saída
 
 ### Requirement: Filtro e dia selecionado no calendário
-Chips "Todos", "Entradas", "Saídas", "Investimentos" e "Cartão" SHALL filtrar o calendário. Clicar num dia SHALL destacá-lo e mostrar a lista completa daquele dia.
+Chips "Todos", "Receitas", "Despesas", "Investimentos" e "Cartão" SHALL filtrar o calendário. Clicar num dia SHALL destacá-lo e mostrar a lista completa daquele dia.
 
 #### Scenario: Dia selecionado
 - **WHEN** o usuário clica no dia 10
@@ -134,26 +134,26 @@ A aba "Transações" do Resumo SHALL reunir a lista e a gestão das transações
 - **THEN** a lista mostra o que foi achado em todos os meses, como descrito em `busca-transacoes`
 
 ### Requirement: Endereço antigo de transações
-O endereço `/transacao` SHALL redirecionar para `/?aba=transacoes`, e o link "Parceladas →" da aba Cartões SHALL abrir `/?aba=transacoes&lista=parceladas`, com o seletor em "Parceladas".
+O endereço `/transacao` SHALL redirecionar para `/?aba=transacoes`, e o link "Ver compras parceladas →" da aba Cartões SHALL abrir `/?aba=transacoes&lista=parceladas`, com o seletor em "Parceladas".
 
 #### Scenario: Link antigo
 - **WHEN** o usuário abre `/transacao`
 - **THEN** o Resumo abre com a aba "Transações" selecionada
 
 #### Scenario: Parceladas pela fatura
-- **WHEN** o usuário clica em "Parceladas →" na aba Cartões
+- **WHEN** o usuário clica em "Ver compras parceladas →" na aba Cartões
 - **THEN** a aba "Transações" abre com o seletor em "Parceladas"
 
 ### Requirement: Gráfico de evolução expandido em modal
-A linha "Gastos por mês" do card "Resumo" SHALL ter um botão de ícone com `aria-label` "Expandir gráfico de evolução" e área de toque de pelo menos 40px. O botão SHALL abrir um modal (`role="dialog"`, `aria-modal`) com o gráfico Evolução financeira grande, com eixo em reais e dica ao passar o mouse. O modal MUST fechar pelo X, por Esc e por clique fora, prender o foco e devolvê-lo ao botão ao fechar. No celular ele SHALL ocupar a tela toda.
+A linha "Gastos por mês" do card "Resumo" SHALL ter um botão de ícone com `aria-label` "Ver o gráfico maior" e área de toque de pelo menos 40px. O botão SHALL abrir um modal (`role="dialog"`, `aria-modal`) com o gráfico Evolução financeira grande, com eixo em reais e dica ao passar o mouse. O modal MUST fechar pelo X, por Esc e por clique fora, prender o foco e devolvê-lo ao botão ao fechar. No celular ele SHALL ocupar a tela toda.
 
 #### Scenario: Abrir o gráfico expandido
-- **WHEN** o usuário clica em "Expandir gráfico de evolução" no card "Resumo"
+- **WHEN** o usuário clica em "Ver o gráfico maior" no card "Resumo"
 - **THEN** abre o modal "Evolução financeira" com o gráfico grande, o eixo de valores em reais e os mesmos meses da linha
 
 #### Scenario: Fechar o modal
 - **WHEN** o modal está aberto, sem caixinha, e o usuário aperta Esc, clica no X ou clica fora do modal
-- **THEN** o modal fecha e o foco volta ao botão "Expandir gráfico de evolução"
+- **THEN** o modal fecha e o foco volta ao botão "Ver o gráfico maior"
 
 #### Scenario: Foco preso no modal
 - **WHEN** o modal está aberto e o usuário aperta Tab no último elemento focável
@@ -188,7 +188,7 @@ O modal do gráfico expandido SHALL ter os campos "De" e "Até" (mês e ano) e o
 - **THEN** a linha continua em 6 meses
 
 ### Requirement: Cadastrar transação pela Visão geral
-A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de lançamentos" o botão "+ Nova transação", que abre o mesmo modal de cadastro da aba Transações. Depois de salvar, a pessoa MUST continuar na Visão geral, com os dados do Resumo atualizados. A barra de abas e filtros MUST NOT mostrar esse botão.
+A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de transações" o botão "+ Nova transação", que abre o mesmo modal de cadastro da aba Transações. Depois de salvar, a pessoa MUST continuar na Visão geral, com os dados do Resumo atualizados. A barra de abas e filtros MUST NOT mostrar esse botão.
 
 #### Scenario: Cadastrar sem sair da Visão geral
 - **WHEN** a pessoa clica em "+ Nova transação" na Visão geral, preenche e salva
@@ -243,17 +243,17 @@ A aba Transações SHALL mostrar uma única mensagem quando não há nada para l
 
 #### Scenario: Mês sem lançamentos
 - **WHEN** a pessoa abre a aba Transações num mês sem nenhum lançamento
-- **THEN** aparece só "Nenhum lançamento encontrado", com a sugestão de ajustar os filtros ou cadastrar
+- **THEN** aparece só "Nenhuma transação encontrada", com a sugestão de ajustar os filtros ou cadastrar
 
 #### Scenario: Mês só com compra parcelada
 - **WHEN** o mês não tem transação comum, mas tem parcela de uma compra
 - **THEN** a compra aparece na lista e nenhuma mensagem de lista vazia é mostrada
 
 ### Requirement: Lista de recorrentes na aba Transações
-O seletor da aba Transações SHALL ter a opção "Recorrentes", guardada em `?lista=recorrentes`. Ela SHALL mostrar todas as recorrências da conta, sem depender do Período, com descrição, valor, tipo, dia, próxima data e situação (ativa, pausada ou encerrada), e as ações Editar, Pausar ou Retomar, e Excluir. Os valores seguem o olhinho.
+O seletor da aba Transações SHALL ter a opção "Todo mês", guardada em `?lista=recorrentes`. Ela SHALL mostrar todas as recorrências da conta, sem depender do Período, com descrição, valor, tipo, dia, próxima data e situação (ativa, pausada ou encerrada), e as ações Editar, Pausar ou Retomar, e Excluir. Os valores seguem o olhinho.
 
 #### Scenario: Abrir a lista
-- **WHEN** a pessoa toca em "Recorrentes"
+- **WHEN** a pessoa toca em "Todo mês"
 - **THEN** aparecem as recorrências, com as ativas primeiro, ordenadas pela próxima data
 
 #### Scenario: Nenhuma recorrência
@@ -265,14 +265,14 @@ O seletor da aba Transações SHALL ter a opção "Recorrentes", guardada em `?l
 - **THEN** o app avisa que as transações já lançadas ficam e pede confirmação
 
 ### Requirement: Etiqueta nas transações recorrentes
-Na lista de transações, as criadas por uma recorrência SHALL mostrar a etiqueta "Recorrente".
+Na lista de transações, as criadas por uma recorrência SHALL mostrar a etiqueta "Todo mês".
 
 #### Scenario: Transação criada pelo app
 - **WHEN** a pessoa vê a transação do aluguel recorrente na lista
-- **THEN** a etiqueta "Recorrente" aparece ao lado da descrição
+- **THEN** a etiqueta "Todo mês" aparece ao lado da descrição
 
 ### Requirement: Card Orçamento na Visão geral
-A Visão geral SHALL mostrar, abaixo do calendário, o card "Orçamento" com as categorias que têm limite, da mais perto de estourar para a mais folgada. Cada uma mostra o gasto, o limite, uma barra e quanto falta ou passou. A barra SHALL ser verde até 80%, amarela acima de 80% até 100% e vermelha acima de 100%. O filtro de tipo MUST NOT mudar o card.
+A Visão geral SHALL mostrar, abaixo do calendário, o card "Limites de gasto" com as categorias que têm limite, da mais perto de estourar para a mais folgada. Cada uma mostra o gasto, o limite, uma barra e quanto falta ou passou. A barra SHALL ser verde até 80%, amarela acima de 80% até 100% e vermelha acima de 100%. O filtro de tipo MUST NOT mudar o card.
 
 #### Scenario: Dentro do limite
 - **WHEN** o gasto do mês em "Lazer" é R$ 120,00 de um limite de R$ 300,00
@@ -310,15 +310,15 @@ A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "
 - **THEN** o card avisa que não conseguiu calcular as metas
 
 ### Requirement: Quanto sobrou no mês
-Os dados do mês, na dica e na caixinha do gráfico expandido, SHALL mostrar "Sobrou no mês" junto do "% da receita gasto", com o valor de receitas menos despesas menos investimentos. O "% da receita gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer com sinal de menos e em vermelho.
+Os dados do mês, na dica e na caixinha do gráfico expandido, SHALL mostrar "Sobrou no mês" junto do "Quanto da receita foi gasto", com o valor de receitas menos despesas menos investimentos. O "Quanto da receita foi gasto" MUST continuar considerando só despesas e receitas. Valor negativo SHALL aparecer em vermelho e sem sinal, com o texto "Faltou no mês".
 
 #### Scenario: Mês com sobra
 - **WHEN** o mês tem R$ 6.200,00 de receitas, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
-- **THEN** a dica do gráfico expandido mostra "% da receita gasto" 47% e "Sobrou no mês" R$ 2.800,00
+- **THEN** a dica do gráfico expandido mostra "Quanto da receita foi gasto" 47% e "Sobrou no mês" R$ 2.800,00
 
 #### Scenario: Mês em que faltou dinheiro
 - **WHEN** despesas e investimentos somam R$ 200,00 a mais que as receitas
-- **THEN** "Sobrou no mês" mostra -R$ 200,00 em vermelho
+- **THEN** aparece "Faltou no mês" com R$ 200,00 em vermelho
 
 #### Scenario: Valores escondidos
 - **WHEN** os valores estão escondidos pelo olhinho
@@ -345,7 +345,7 @@ O calendário SHALL mostrar a fatura de cada cartão no dia de pagamento, com o 
 
 #### Scenario: Totais iguais
 - **WHEN** a fatura aparece no calendário
-- **THEN** Despesas, Saldo final e a quantidade de lançamentos do mês continuam iguais
+- **THEN** Despesas, Sobrou e a quantidade de lançamentos do mês continuam iguais
 
 ### Requirement: Card Gastos por categoria
 O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Período, da maior para a menor, cada uma com o nome, o valor, a % do total de despesas e uma barra do tamanho dessa %. A soma das categorias MUST ser igual ao total de Despesas sem filtro de tipo. O filtro de tipo MUST NOT mudar o card.
@@ -428,7 +428,7 @@ O card de totais SHALL mostrar uma barra que divide a receita do Período entre 
 - **THEN** a barra não aparece
 
 ### Requirement: Limite do total no card de totais
-Com um limite para o total de gastos, o card de totais SHALL marcar esse limite na barra da receita e dizer quanto resta ou quanto passou. O card SHALL ter o botão "Definir limites", que abre a mesma janela do Orçamento. Com filtro de tipo ou em "Todos os meses", o limite MUST NOT aparecer.
+Com um limite para o total de gastos, o card de totais SHALL marcar esse limite na barra da receita e dizer quanto resta ou quanto passou. O card SHALL ter o botão "Definir limites", que abre a janela "Limites de gasto". Com filtro de tipo ou em "Todos os meses", o limite MUST NOT aparecer.
 
 #### Scenario: Dentro do limite
 - **WHEN** o limite é 60% e 43% da receita foi gasta
@@ -482,7 +482,7 @@ O topo da lista de transações SHALL dizer quantas transações e quantas compr
 
 #### Scenario: Lista vazia
 - **WHEN** nada é encontrado
-- **THEN** o topo mostra "Nenhum lançamento"
+- **THEN** o topo mostra "Nenhuma transação"
 
 #### Scenario: Abrir a aba no celular
 - **WHEN** a pessoa abre a aba Transações numa tela de 390px e os dados chegam
@@ -520,14 +520,14 @@ No calendário, o valor da compra no cartão SHALL aparecer sem sinal, na grade,
 #### Scenario: Compra e fatura no mesmo mês
 - **WHEN** o mês tem uma compra de R$ 350 no cartão e a fatura desse cartão
 - **THEN** a compra aparece como "350", sem sinal, e a fatura aparece no dia de pagamento
-- **AND** aparece "Compras no cartão aparecem sem sinal porque são pagas na fatura."
+- **AND** aparece "Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura."
 
 #### Scenario: Valores escondidos
 - **WHEN** o olhinho está escondendo os valores
 - **THEN** a compra no cartão mostra "••••", sem sinal
 
 #### Scenario: Sem compra no cartão à mostra
-- **WHEN** o mês não tem compra no cartão ou o filtro escolhido é "Saídas"
+- **WHEN** o mês não tem compra no cartão ou o filtro escolhido é "Despesas"
 - **THEN** a explicação não aparece
 
 ### Requirement: Fatura de dia que já passou no calendário

@@ -7,11 +7,11 @@ Aba do Resumo que reúne os proventos recebidos e a receber, a projeção de div
 ## Requirements
 
 ### Requirement: Aba Investimentos
-A aba "Investimentos" SHALL reunir os proventos, a projeção de dividendos e "No que você investe". O painel do topo SHALL ter os botões "Proventos" e "Projeção" e abrir em "Proventos". Sem nenhum provento na conta, o painel SHALL mostrar a projeção, sem os botões. A aba MUST funcionar também em conta sem mês fechado.
+A aba "Investimentos" SHALL reunir os proventos, a projeção de dividendos e "No que você investe". O painel do topo SHALL ter os botões "Proventos" e "Simulação" e abrir em "Proventos", com a explicação do que são proventos. Sem nenhum provento na conta, o painel SHALL mostrar a projeção, sem os botões. A aba MUST funcionar também em conta sem mês fechado.
 
 #### Scenario: Conta com proventos
 - **WHEN** a pessoa abre a aba "Investimentos" e tem Receitas na categoria "Rendimentos"
-- **THEN** aparecem os proventos, e "Projeção" troca só o painel do topo
+- **THEN** aparecem os proventos, e "Simulação" troca só o painel do topo
 
 #### Scenario: Conta sem proventos
 - **WHEN** a conta não tem Receita na categoria "Rendimentos"
@@ -70,7 +70,7 @@ O painel SHALL listar os 3 próximos pagamentos, com dia, ativo e valor com cent
 - **THEN** a lista mostra os pagamentos de fevereiro, e volta aos próximos quando o mouse sai do gráfico
 
 ### Requirement: Projeção de dividendos
-"Projeção" SHALL mostrar quanto a carteira pagaria por mês em dividendos em cada mês do tempo escolhido, com uma linha que se arrasta e uma ficha com a data, os dividendos do mês nos dois aportes e o total da carteira. O aporte SHALL entrar no fim de cada mês. A tela SHALL dizer que é uma estimativa e quais taxas usou.
+"Simulação" SHALL mostrar quanto a carteira pagaria por mês em dividendos em cada mês do tempo escolhido, com uma linha que se arrasta e uma ficha com a data, os dividendos do mês nos dois aportes e o total da carteira. O aporte SHALL entrar no fim de cada mês. A tela SHALL dizer que é uma estimativa e quais taxas usou.
 
 #### Scenario: Cinco anos reinvestindo
 - **WHEN** a carteira começa em R$ 16.806, com R$ 2.500 por mês, 12% de dividendos, 0% de variação e reinvestimento
@@ -84,7 +84,7 @@ O painel SHALL listar os 3 próximos pagamentos, com dia, ativo e valor com cent
 A pessoa SHALL poder definir quanto já tem investido, os dois aportes por mês, o tempo de 1 a 40 anos, os dividendos por ano, a variação anual dos ativos, inclusive negativa, e se reinveste os dividendos. O valor já investido SHALL começar com a soma dos Investimentos até hoje, sem "Reserva de emergência", menos as Receitas da categoria "Vendas".
 
 #### Scenario: Sem reinvestir
-- **WHEN** a pessoa desmarca "Reinvestir os dividendos" e a variação é 0%
+- **WHEN** a pessoa desmarca "Usar o que receber para investir mais" e a variação é 0%
 - **THEN** a carteira cresce só com os aportes
 
 #### Scenario: Ativos perdendo valor
@@ -103,7 +103,7 @@ O gráfico SHALL acompanhar cada mudança válida. Um valor inválido SHALL ser 
 - **THEN** a projeção continua em 10 anos
 
 #### Scenario: Voltar ao padrão
-- **WHEN** a pessoa clica em "Voltar ao padrão"
+- **WHEN** a pessoa clica em "Voltar aos valores iniciais"
 - **THEN** todos os campos voltam aos valores iniciais
 
 ### Requirement: No que você investe

@@ -41,7 +41,7 @@ Para cada pedido de uma conta existente, o sistema SHALL gerar um token aleatór
 
 #### Scenario: Token vencido
 - **WHEN** a pessoa usa um link com mais de 30 minutos
-- **THEN** a troca é recusada com a mensagem "Link inválido ou expirado. Peça um novo." e a senha não muda
+- **THEN** a troca é recusada com a mensagem "Este link não vale mais: ele venceu ou já foi usado. Peça um novo." e a senha não muda
 
 #### Scenario: Token já usado
 - **WHEN** a pessoa usa de novo um link com o qual já trocou a senha

@@ -7,7 +7,7 @@ Juntar, por ano, os lançamentos que ajudam a preencher e conferir a declaraçã
 ## Requirements
 
 ### Requirement: Escolher o ano
-A Visão geral SHALL ter o botão "Imposto de renda" ao lado de "Exportar", que abre uma tela com o resumo de um ano. A tela SHALL oferecer só anos com lançamento e SHALL começar no ano anterior quando a data atual é de janeiro a maio, e no ano atual nos demais meses. Se esse ano não tiver lançamento, SHALL começar no mais recente que tiver.
+A Visão geral SHALL ter o botão "Imposto de renda" ao lado de "Baixar Excel ou PDF", que abre uma tela com o resumo de um ano. A tela SHALL oferecer só anos com lançamento e SHALL começar no ano anterior quando a data atual é de janeiro a maio, e no ano atual nos demais meses. Se esse ano não tiver lançamento, SHALL começar no mais recente que tiver.
 
 #### Scenario: Época da declaração
 - **WHEN** a pessoa abre a tela em março de 2027 e tem lançamentos em 2026

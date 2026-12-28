@@ -33,7 +33,7 @@ O carnê SHALL mostrar uma folha por parcela, em ordem, com número, vencimento 
 - **THEN** só essa parcela é marcada como paga
 
 #### Scenario: Reabrir uma parcela
-- **WHEN** o usuário clica no carimbo "Pago"
+- **WHEN** o usuário clica no carimbo "Pago", que se chama "Desfazer o pagamento da parcela 1 de 4" no leitor de tela
 - **THEN** a parcela volta a ficar em aberto
 
 #### Scenario: Valores escondidos

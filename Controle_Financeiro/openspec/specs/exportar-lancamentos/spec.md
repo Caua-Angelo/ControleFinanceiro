@@ -7,10 +7,10 @@ Permitir que a pessoa baixe os lançamentos de um mês ou de um ano em Excel ou 
 ## Requirements
 
 ### Requirement: Escolher o que exportar
-A aba "Visão geral" SHALL ter o botão "Exportar", que abre uma janela para escolher mês ou ano e Excel ou PDF. A janela SHALL começar no mês que está na tela. Só períodos com lançamento SHALL aparecer nas opções.
+A aba "Visão geral" SHALL ter o botão "Baixar Excel ou PDF", que abre uma janela para escolher mês ou ano e Excel ou PDF. A janela SHALL começar no mês que está na tela. Só períodos com lançamento SHALL aparecer nas opções.
 
 #### Scenario: Mês da tela
-- **WHEN** a pessoa está vendo novembro de 2026 e toca em "Exportar"
+- **WHEN** a pessoa está vendo novembro de 2026 e toca em "Baixar Excel ou PDF"
 - **THEN** a janela abre com novembro de 2026 escolhido
 
 #### Scenario: Conta sem lançamentos
@@ -33,7 +33,7 @@ O arquivo SHALL incluir todos os lançamentos do período, inclusive compras no 
 - **THEN** o resumo mostra os totais de cada mês e a soma do ano
 
 ### Requirement: Arquivo Excel
-O arquivo Excel SHALL ter as abas "Resumo" e "Lançamentos". Datas e valores MUST ser gravados como data e número, e textos MUST NOT ser interpretados como fórmula.
+O arquivo Excel SHALL ter as abas "Resumo" e "Transações". Datas e valores MUST ser gravados como data e número, e textos MUST NOT ser interpretados como fórmula.
 
 #### Scenario: Somar na planilha
 - **WHEN** a pessoa soma a coluna Valor no Excel
