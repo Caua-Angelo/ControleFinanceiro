@@ -3,9 +3,10 @@ import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
-import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
+import { formatarPercentual, formatarValor, PERCENTUAL_OCULTO } from "../Utils/formatarValor";
 import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
-import type { Despesa } from "../Utils/orcamento";
+import { escreverPercentual, linhasDoOrcamento, type Despesa, type LinhaOrcamento, type ReceitaDosLimites } from "../Utils/orcamento";
+import type { Orcamento } from "../Services/OrcamentoService";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { IconeCategoria } from "./IconeCategoria";
@@ -21,19 +22,61 @@ interface GastosPorCategoriaProps {
   carregando?: boolean;
   categorias: CategoriaResponse[];
   estadoDasCategorias: "carregando" | "pronto" | "falhou";
+  limites?: Orcamento[];
+  /** Verdadeiro quando os limites não carregaram: os gastos aparecem sem eles. */
+  limitesFalharam?: boolean;
+  /** Receita usada nos limites em %; nula em "todos", que não tem limite. */
+  receita?: ReceitaDosLimites | null;
+}
+
+const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format("MMM");
+
+/** Uma linha: quanto pode gastar e quanto falta ou passou. */
+function TextoDoLimite({ linha: { limite, gasto, situacao, percentualDaReceita } }: { linha: LinhaOrcamento }) {
+  const { oculto } = useValoresVisiveis();
+  if (limite === null) {
+    return (
+      <span className="mt-1 block text-xs text-texto-suave">
+        Limite de {oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentualDaReceita ?? 0)} da receita. Adicione uma receita neste mês para calcular.
+      </span>
+    );
+  }
+  const passou = situacao === "passou";
+  return (
+    <span className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-texto-suave tabular-nums">
+      <span>Limite de {formatarValor(limite, { oculto })}</span>
+      {!oculto && (
+        <span className={passou ? "font-bold text-despesa" : situacao === "atencao" ? "text-aviso" : ""}>
+          {passou ? `Passou ${formatarValor(gasto - limite)}` : `Restam ${formatarValor(limite - gasto)}`}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** Quantos % dos gastos do mês foram para cada categoria, na coluna da Visão geral. */
-export function GastosPorCategoria({ mes, despesas, carregando = false, categorias, estadoDasCategorias }: GastosPorCategoriaProps) {
+export function GastosPorCategoria({ mes, despesas, carregando = false, categorias, estadoDasCategorias, limites = [], limitesFalharam = false, receita = null }: GastosPorCategoriaProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [categoriaAberta, setCategoriaAberta] = useState<number | null>(null);
 
-  const gastos = useMemo(() => gastosPorCategoria(despesas), [despesas]);
-  const visiveis = mostrarTodas ? gastos : gastos.slice(0, QUANTIDADE_INICIAL);
-  const restantes = gastos.length - QUANTIDADE_INICIAL;
+    const linhas = useMemo(() => (receita ? linhasDoOrcamento(limites, categorias, despesas, receita.valor) : []), [limites, categorias, despesas, receita]);
+  // Categorias com limite e sem gasto ficam no fim, para o limite não sumir da tela.
+  const gastos = useMemo(() => {
+    const comGasto = gastosPorCategoria(despesas);
+    const semGasto = linhas.filter((linha) => !comGasto.some((gasto) => gasto.categoriaId === linha.categoriaId));
+    return [...comGasto, ...semGasto.map(({ categoriaId }) => ({ categoriaId, gasto: 0, percentual: 0 }))];
+  }, [despesas, linhas]);
+  const limiteDa = (id: number) => linhas.find((linha) => linha.categoriaId === id);
+  // Quem passou do limite aparece mesmo fora das 5 maiores.
+  const iniciais = gastos.filter(({ categoriaId }, i) => i < QUANTIDADE_INICIAL || limiteDa(categoriaId)?.situacao === "passou");
+  const visiveis = mostrarTodas ? gastos : iniciais;
+  const restantes = gastos.length - iniciais.length;
+  // Com limites, a barra toda vale o maior gasto ou limite, para o risco de cada um caber nela.
+  const maior = Math.max(1, ...gastos.map(({ gasto }) => gasto), ...linhas.map(({ limite }) => limite ?? 0));
+  const usaMesAnterior = receita?.doMesAnterior && linhas.some((linha) => linha.percentualDaReceita !== null);
   const nomeDa = (id: number) => categorias.find((categoria) => categoria.id === id)?.descricao ?? "Sem categoria";
-  const textoDoPercentual = (percentual: number) => (percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto }));
+  const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto }));
   const aberta = gastos.find((gasto) => gasto.categoriaId === categoriaAberta);
 
   const todosOsMeses = mes === "todos";
@@ -56,14 +99,17 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
       ) : (
         <>
           <ul className="mt-1.5">
-            {visiveis.map(({ categoriaId, gasto, percentual }) => (
+            {visiveis.map(({ categoriaId, gasto, percentual }) => {
+              const linha = limiteDa(categoriaId);
+              const limite = linha?.limite ?? null;
+              // Sem gasto não há o que abrir.
+              const Linha = gasto > 0 ? "button" : "div";
+              const largura = linhas.length > 0 ? (gasto / maior) * 100 : percentual;
+              return (
               <li key={categoriaId} className="text-sm">
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  title={`Ver os gastos em ${nomeDa(categoriaId)}`}
-                  onClick={() => setCategoriaAberta(categoriaId)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+                <Linha
+                  {...(gasto > 0 && { type: "button", "aria-haspopup": "dialog", title: `Ver os gastos em ${nomeDa(categoriaId)}`, onClick: () => setCategoriaAberta(categoriaId) })}
+                  className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${gasto > 0 ? "transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30" : ""}`}
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
                     <IconeCategoria nome={nomeDa(categoriaId)} />
@@ -76,13 +122,30 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                         <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual)}</strong>
                       </span>
                     </span>
-                    <span className="mt-1 block h-2 overflow-hidden rounded-r bg-borda/60" aria-hidden="true">
-                      {!oculto && <span data-testid="barra-categoria" className="block h-full rounded-r bg-barra-tinta" style={{ width: `${percentual}%` }} />}
+                    <span className="relative mt-1 block h-2" aria-hidden="true">
+                      <span className="block h-full overflow-hidden rounded-r bg-borda/60">
+                        {!oculto && (
+                          <span
+                            data-testid="barra-categoria"
+                            className={`block h-full rounded-r ${linha?.situacao === "passou" ? "bg-barra-despesa" : "bg-barra-tinta"}`}
+                            style={{ width: `${largura}%` }}
+                          />
+                        )}
+                      </span>
+                      {!oculto && limite !== null && (
+                        <span
+                          data-testid="risco-categoria"
+                          className="absolute -inset-y-1 w-[3px] -translate-x-1/2 rounded-full bg-texto ring-2 ring-superficie"
+                          style={{ left: `${Math.min((limite / maior) * 100, 99.5)}%` }}
+                        />
+                      )}
                     </span>
+                    {linha && <TextoDoLimite linha={linha} />}
                   </span>
-                </button>
+                </Linha>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {restantes > 0 && (
             <button
@@ -94,6 +157,13 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
               {mostrarTodas ? "Mostrar menos" : `Ver mais ${restantes} ${restantes === 1 ? "categoria" : "categorias"}`}
             </button>
           )}
+          {linhas.some(({ limite }) => limite !== null) && !oculto && (
+            <p className="mt-3 border-t border-borda pt-3 text-xs text-texto-suave">
+              <span aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] rounded-full bg-texto align-middle" />O risco é o limite da categoria.
+              {usaMesAnterior && ` Os limites em % usam a receita de ${nomeCurto(receita!.mes)}, porque a de ${nomeCurto(mes)} ainda é menor.`}
+            </p>
+          )}
+          {limitesFalharam && !todosOsMeses && <p className="mt-3 text-xs text-texto-suave">Não foi possível carregar os limites. Atualize a página para tentar de novo.</p>}
         </>
       )}
 

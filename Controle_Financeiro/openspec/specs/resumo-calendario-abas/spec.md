@@ -271,29 +271,6 @@ Na lista de transações, as criadas por uma recorrência SHALL mostrar a etique
 - **WHEN** a pessoa vê a transação do aluguel recorrente na lista
 - **THEN** a etiqueta "Todo mês" aparece ao lado da descrição
 
-### Requirement: Card Orçamento na Visão geral
-A Visão geral SHALL mostrar, abaixo do calendário, o card "Limites de gasto" com as categorias que têm limite, da mais perto de estourar para a mais folgada. Cada uma mostra o gasto, o limite, uma barra e quanto falta ou passou. A barra SHALL ser verde até 80%, amarela acima de 80% até 100% e vermelha acima de 100%. O filtro de tipo MUST NOT mudar o card.
-
-#### Scenario: Dentro do limite
-- **WHEN** o gasto do mês em "Lazer" é R$ 120,00 de um limite de R$ 300,00
-- **THEN** a barra fica verde em 40% e o texto diz que restam R$ 180,00
-
-#### Scenario: Passou do limite
-- **WHEN** o gasto é R$ 860,00 de um limite de R$ 800,00
-- **THEN** a barra fica cheia e vermelha, e o texto diz que passou R$ 60,00
-
-#### Scenario: Nenhum limite
-- **WHEN** a conta não tem limite definido
-- **THEN** o card explica para que serve e oferece "Definir limites"
-
-#### Scenario: Todos os meses
-- **WHEN** o Período está em "Todos os meses"
-- **THEN** o card pede para escolher um mês
-
-#### Scenario: Valores escondidos
-- **WHEN** o olhinho está fechado
-- **THEN** os valores, as porcentagens e o tamanho das barras não aparecem
-
 ### Requirement: Card Metas na Visão geral
 A aba "Visão geral" SHALL mostrar o card "Metas" na coluna lateral, abaixo de "Gastos por categoria". Ele MUST NOT mudar com o seletor de mês nem com o filtro de tipo, e SHALL ser atualizado quando os lançamentos mudam. Se algum lançamento não carregar, o card MUST NOT mostrar valores calculados. Sem nenhuma meta, SHALL explicar para que serve e oferecer criar a primeira.
 
@@ -348,7 +325,7 @@ O calendário SHALL mostrar a fatura de cada cartão no dia de pagamento, com o 
 - **THEN** Despesas, Sobrou e a quantidade de lançamentos do mês continuam iguais
 
 ### Requirement: Card Gastos por categoria
-O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Período, da maior para a menor, cada uma com o nome, o valor, a % do total de despesas e uma barra do tamanho dessa %. A soma das categorias MUST ser igual ao total de Despesas sem filtro de tipo. O filtro de tipo MUST NOT mudar o card.
+O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Período, da maior para a menor, cada uma com o nome, o valor, a % do total de despesas e uma barra. Sem limites no mês, a barra SHALL ter o tamanho dessa %; com limites, SHALL ser proporcional ao maior gasto ou limite do mês. A soma das categorias MUST ser igual ao total de Despesas sem filtro de tipo. O filtro de tipo MUST NOT mudar o card.
 
 #### Scenario: Parte de cada categoria
 - **WHEN** o mês tem R$ 750,00 de despesas em "Moradia" e R$ 250,00 em "Mercado"
@@ -633,3 +610,41 @@ A Análise, os Investimentos, a linha "Gastos por mês" e o gráfico "Fatura tot
 #### Scenario: Celular
 - **WHEN** a pessoa abre o painel numa tela de 360px
 - **THEN** ele cabe inteiro na tela, sem rolagem horizontal
+
+### Requirement: Limites em Gastos por categoria
+Cada categoria com limite SHALL mostrar no card "Gastos por categoria" um risco na barra, na posição do limite, e o texto com o limite e quanto resta ou quanto passou. Acima do limite, a barra e o texto SHALL ficar vermelhos; acima de 80% até 100%, o que resta SHALL aparecer na cor de aviso.
+
+#### Scenario: Dentro do limite
+- **WHEN** o gasto do mês em "Lazer" é R$ 120,00 de um limite de R$ 300,00
+- **THEN** o risco marca R$ 300,00, a barra não fica vermelha e o texto diz "Restam R$ 180,00"
+
+#### Scenario: Passou do limite
+- **WHEN** o gasto é R$ 860,00 de um limite de R$ 800,00
+- **THEN** a barra fica vermelha depois do risco e o texto diz "Passou R$ 60,00"
+
+#### Scenario: Limite em % sem receita
+- **WHEN** o limite é em % e não há receita para usar
+- **THEN** a categoria mostra a % e a explicação, sem o risco
+
+#### Scenario: Todos os meses
+- **WHEN** o Período está em "Todos os meses"
+- **THEN** o card não mostra limites
+
+#### Scenario: Valores escondidos
+- **WHEN** o olhinho está fechado
+- **THEN** o risco, o valor do limite e quanto resta ou passou não aparecem
+
+### Requirement: Categorias com limite sempre alcançáveis
+Categoria que passou do limite SHALL aparecer mesmo fora das 5 maiores. Categoria com limite e sem gasto SHALL ficar no fim da lista. Se os limites não carregarem, o card MUST avisar e continuar mostrando os gastos.
+
+#### Scenario: Passou fora das 5 maiores
+- **WHEN** a sexta maior categoria passou do limite
+- **THEN** ela aparece sem clicar em "Ver mais"
+
+#### Scenario: Limite sem gasto
+- **WHEN** "Roupas e acessórios" tem limite de R$ 150,00 e nenhum gasto no mês
+- **THEN** ela aparece no fim da lista com "Restam R$ 150,00", sem abrir a janela de gastos
+
+#### Scenario: Limites não carregaram
+- **WHEN** a busca dos limites falha
+- **THEN** o card mostra os gastos e avisa que não foi possível carregar os limites

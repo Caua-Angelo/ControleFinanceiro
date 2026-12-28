@@ -21,7 +21,7 @@ export interface Limites {
   tentarDeNovo: () => void;
 }
 
-/** Limites da conta e as categorias, usados pelo card de totais, pelo Orçamento e pela janela que os define. */
+/** Limites da conta e as categorias, usados pelo card de totais, pelos gastos por categoria e pela janela que os define. */
 export function useLimites(): Limites {
   const [copia] = useState(() => lerUltimosDados("limites"));
   const [limites, setLimites] = useState<Orcamento[]>(copia?.limites ?? []);

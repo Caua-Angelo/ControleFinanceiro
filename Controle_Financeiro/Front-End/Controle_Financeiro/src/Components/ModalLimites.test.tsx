@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CardOrcamento } from "./CardOrcamento";
+import { GastosPorCategoria } from "./GastosPorCategoria";
 import { ModalLimites } from "./ModalLimites";
 import { consultarCategoria } from "../Services/CategoriaService";
 import { definirOrcamentos, listarOrcamentos } from "../Services/OrcamentoService";
@@ -21,17 +21,20 @@ const DESPESAS = [
   { categoriaId: 1, valor: 860 },
   { categoriaId: 2, valor: 120 },
   { categoriaId: 3, valor: 270 },
-];
+].map((gasto) => ({ ...gasto, chave: String(gasto.categoriaId), descricao: "Gasto", data: null, cartao: null, parcela: null }));
 
 const DEZEMBRO: ReceitaDosLimites = { mes: "2026-12", valor: 6200, doMesAnterior: false };
 
-/** O card e a janela ligados como na página. */
+/** O card de gastos e a janela ligados como na página. */
 function Tela({ mes, receita }: { mes: string; receita: ReceitaDosLimites }) {
   const { trocar, ...limites } = useLimites();
   const [aberta, setAberta] = useState(false);
   return (
     <>
-      <CardOrcamento {...limites} mes={mes} despesas={DESPESAS} receita={receita} onDefinir={() => setAberta(true)} />
+      <button disabled={!limites.atualizados} onClick={() => setAberta(true)}>
+        Definir limites
+      </button>
+      <GastosPorCategoria mes={mes} despesas={DESPESAS} receita={receita} limites={limites.limites} categorias={limites.categorias} estadoDasCategorias={limites.estado} />
       {aberta && (
         <ModalLimites
           {...limites}
@@ -48,7 +51,7 @@ function Tela({ mes, receita }: { mes: string; receita: ReceitaDosLimites }) {
 }
 
 const renderizar = (mes = "2026-12", receita = DEZEMBRO) => render(<Tela mes={mes} receita={receita} />);
-const linha = (nome: string) => screen.findByRole("listitem", { name: nome });
+const linha = async (nome: string) => (await screen.findByText(nome)).closest("li")!;
 
 async function abrirModal() {
   const user = userEvent.setup();
@@ -83,96 +86,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("CardOrcamento", () => {
-  it("mostra gasto, limite, cor e quanto falta ou passou, do mais apertado ao mais folgado", async () => {
-    renderizar();
-
-    const mercado = await linha("Mercado");
-    expect(mercado).toHaveTextContent(/R\$\s860,00 de R\$\s800,00/);
-    expect(mercado).toHaveTextContent(/108% do limitePassou R\$\s60,00 do limite/);
-    const barra = within(mercado).getByTestId("barra-orcamento");
-    expect(barra).toHaveClass("bg-barra-despesa");
-    expect(barra).toHaveStyle({ width: "100%" });
-
-    const lazer = await linha("Lazer");
-    expect(lazer).toHaveTextContent(/40% do limiteAinda dá para gastar R\$\s180,00/);
-    expect(within(lazer).getByTestId("barra-orcamento")).toHaveClass("bg-barra-receita");
-    expect(within(lazer).getByTestId("barra-orcamento")).toHaveStyle({ width: "40%" });
-
-    expect(within(await linha("Transporte")).getByTestId("barra-orcamento")).toHaveClass("bg-amber-500");
-    expect(screen.getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["Mercado", "Transporte", "Lazer"]);
-    expect(screen.getByText(/R\$\s1\.250,00 de R\$\s1\.400,00/)).toHaveTextContent(/dezembro de 2026/);
-  });
-
-  it("com o olhinho fechado somem os valores, as porcentagens e as barras", async () => {
-    renderizar();
-    await linha("Mercado");
-
-    act(() => definirValoresVisiveis(false));
-
-    expect(screen.queryByTestId("barra-orcamento")).not.toBeInTheDocument();
-    expect(screen.getByTestId("card-orcamento")).not.toHaveTextContent(/860|800|108|60,00|Passou|Ainda dá/);
-    expect(await linha("Mercado")).toHaveTextContent("••%");
-  });
-
-  it("sem nenhum limite explica para que serve e oferece definir", async () => {
-    vi.mocked(listarOrcamentos).mockResolvedValue([]);
-    renderizar();
-
-    expect(await screen.findByText(/Defina quanto quer gastar por mês/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Definir limites" })).toBeInTheDocument();
-  });
-
-  it("com Todos os meses pede para escolher um mês", async () => {
-    renderizar("todos");
-
-    expect(await screen.findByText("Escolha um mês para comparar os gastos com os limites.")).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-  });
-
-  it("se os limites não carregam, não deixa salvar por cima deles", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(listarOrcamentos).mockRejectedValue(new Error("falhou"));
-    renderizar();
-
-    expect(await screen.findByText(/Não foi possível carregar os limites/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Definir limites" })).not.toBeInTheDocument();
-  });
-});
-
-describe("CardOrcamento: limites em % da receita", () => {
+describe("ModalLimites: limites em % da receita", () => {
   beforeEach(() => {
     vi.mocked(listarOrcamentos).mockResolvedValue([
       { categoriaId: null, valor: null, percentual: 60 },
       { categoriaId: 1, valor: null, percentual: 12.5 },
       { categoriaId: 2, valor: 300, percentual: null },
     ]);
-  });
-
-  it("mostra quanto a % dá em reais no mês, sem listar o limite do total", async () => {
-    renderizar();
-    expect(await linha("Mercado")).toHaveTextContent(/R\$\s860,00 de R\$\s775,00.*111% do limite de 12,5% da receitaPassou R\$\s85,00 do limite/);
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByTestId("card-orcamento")).not.toHaveTextContent("Os limites em % usam");
-  });
-
-  it("avisa quando usa a receita do mês anterior", async () => {
-    renderizar("2026-12", { mes: "2026-11", valor: 6200, doMesAnterior: true });
-    expect(await screen.findByText("Os limites em % usam a receita de nov, porque a de dez ainda é menor.")).toBeInTheDocument();
-  });
-
-  it("sem receita explica a falta do limite em % e mantém o em reais", async () => {
-    renderizar("2026-12", { ...DEZEMBRO, valor: 0 });
-    expect(await linha("Mercado")).toHaveTextContent(/de 12,5% da receitaAdicione uma receita neste mês para calcular o limite\./);
-    expect(await linha("Lazer")).toHaveTextContent(/40% do limite/);
-    expect(screen.getByText(/R\$\s120,00 de R\$\s300,00/, { selector: "p" })).toBeInTheDocument();
-  });
-
-  it("com o olhinho fechado some também a % definida", async () => {
-    renderizar();
-    await linha("Mercado");
-    act(() => definirValoresVisiveis(false));
-    expect(await linha("Mercado")).toHaveTextContent("••% do limite de ••% da receita");
   });
 
   it("a janela abre com o que está salvo, mostra a % em reais e grava total e categoria", async () => {
@@ -208,7 +128,7 @@ describe("CardOrcamento: limites em % da receita", () => {
   });
 });
 
-describe("CardOrcamento: modal de limites", () => {
+describe("ModalLimites", () => {
   it("lista só as categorias de despesa, na ordem da API, e salva definindo, trocando e tirando limite", async () => {
     const { user, modal } = await abrirModal();
     expect(modal.getAllByRole("textbox").map((campo) => (campo as HTMLInputElement).labels![0].textContent)).toEqual(["Total de gastos", "Lazer", "Mercado", "Saúde", "Transporte", "Outros"]);
@@ -227,8 +147,8 @@ describe("CardOrcamento: modal de limites", () => {
       { categoriaId: 3, valor: 300, percentual: null },
     ]);
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await linha("Mercado")).toHaveTextContent(/86% do limiteAinda dá para gastar R\$\s140,00/);
-    expect(screen.queryByRole("listitem", { name: "Lazer" })).not.toBeInTheDocument();
+    expect(await linha("Mercado")).toHaveTextContent(/Limite de R\$\s1\.000,00Restam R\$\s140,00/);
+    expect(await linha("Lazer")).not.toHaveTextContent("Limite");
   });
 
   it("valor inválido avisa qual categoria e não salva", async () => {
@@ -255,6 +175,6 @@ describe("CardOrcamento: modal de limites", () => {
     await user.click(modal.getByLabelText("Saúde"));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("listitem", { name: "Saúde" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Saúde")).not.toBeInTheDocument();
   });
 });

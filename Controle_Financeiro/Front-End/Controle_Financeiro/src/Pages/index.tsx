@@ -58,7 +58,6 @@ import { Entrada } from "../Components/Entrada";
 import { FiltroTipo } from "../Components/FiltroTipo";
 import { FaixaTotais } from "../Components/FaixaTotais";
 import { CardMetas } from "../Components/CardMetas";
-import { CardOrcamento } from "../Components/CardOrcamento";
 import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import { ModalExportar } from "../Components/ModalExportar";
@@ -630,23 +629,20 @@ export default function RelatorioFinanceiro() {
                     />
                   )}
                 </Entrada>
-                <Entrada>
-                  <CardOrcamento
-                    mes={mesSelecionado}
-                    despesas={despesasDoMes}
-                    receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
-                    limites={limites.limites}
-                    categorias={limites.categorias}
-                    estado={limites.estado}
-                    atualizados={limites.atualizados}
-                    onDefinir={() => setLimitesAbertos(true)}
-                  />
-                </Entrada>
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
                 <Entrada>
-                  <GastosPorCategoria mes={mesSelecionado} despesas={despesasDoMes} carregando={loading} categorias={limites.categorias} estadoDasCategorias={estadoDasCategorias} />
+                  <GastosPorCategoria
+                    mes={mesSelecionado}
+                    despesas={despesasDoMes}
+                    carregando={loading}
+                    categorias={limites.categorias}
+                    estadoDasCategorias={estadoDasCategorias}
+                    limites={limites.limites}
+                    limitesFalharam={limites.estado === "falhou"}
+                    receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
+                  />
                 </Entrada>
                 <Entrada>
                   <CardMetas sobraDe={sobraDe} dadosCompletos={telaCompleta} />

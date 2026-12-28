@@ -385,13 +385,10 @@ describe("Resumo com abas", () => {
     expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
   });
 
-  it("os botões dos dois cards abrem a mesma janela, e salvar atualiza os dois", async () => {
+  it("Definir limites abre a janela, e salvar atualiza o resumo e os gastos por categoria", async () => {
     vi.mocked(definirOrcamentos).mockImplementationOnce(async (novos) => novos);
     const user = await renderizar();
-    const botoes = await screen.findAllByRole("button", { name: "Definir limites" });
-    expect(botoes).toHaveLength(2);
-
-    await user.click(botoes[0]);
+    await user.click(await screen.findByRole("button", { name: "Definir limites" }));
     const janela = within(screen.getByRole("dialog", { name: "Limites de gasto" }));
     await user.type(janela.getByLabelText("Total de gastos"), "50");
     await user.type(janela.getByLabelText("Categoria"), "10");
@@ -399,18 +396,19 @@ describe("Resumo com abas", () => {
     await user.click(janela.getByRole("button", { name: "Salvar limites" }));
 
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Você passou R\$\s610,15 do limite\./);
-    expect(screen.getByRole("listitem", { name: "Categoria" })).toHaveTextContent(/de R\$\s620,00.*do limite de 10% da receita/);
+    expect(within(screen.getByTestId("gastos-por-categoria")).getByText("Categoria").closest("li")).toHaveTextContent(/Limite de R\$\s620,00Passou R\$\s3\.090,15/);
   });
 
-  it("o orçamento segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {
+  it("o limite da categoria segue o Período, soma igual ao total de Despesas e ignora o filtro de tipo", async () => {
     const categorias = [{ id: 1, descricao: "Casa", finalidade: Finalidade.Despesa }];
     vi.mocked(consultarCategoria).mockResolvedValueOnce(categorias);
     vi.mocked(listarOrcamentos).mockResolvedValueOnce([{ categoriaId: 1, valor: 5000, percentual: null }]);
     const user = await renderizar();
-    const casa = await screen.findByRole("listitem", { name: "Casa" });
+    const card = within(screen.getByTestId("gastos-por-categoria"));
+    const casa = (await card.findByText("Casa")).closest("li");
 
     // Mercado, Aluguel, Jantar e a parcela do Notebook; o Tesouro Selic é investimento.
-    expect(casa).toHaveTextContent(/R\$\s3\.710,15 de R\$\s5\.000,00/);
+    expect(casa).toHaveTextContent(/R\$\s3\.710,15100%Limite de R\$\s5\.000,00Restam R\$\s1\.289,85/);
     expect(screen.getAllByText(/^R\$\s3\.710,15$/).length).toBeGreaterThan(1);
 
     await escolherTipo(user, "Receitas");
@@ -418,7 +416,7 @@ describe("Resumo com abas", () => {
 
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
-    expect(casa).toHaveTextContent(/R\$\s1\.000,00 de R\$\s5\.000,00/);
+    expect(casa).toHaveTextContent(/R\$\s1\.000,00100%Limite de R\$\s5\.000,00Restam R\$\s4\.000,00/);
   });
 
   it("os gastos por categoria seguem o Período, somam igual ao total de Despesas e ignoram o filtro de tipo", async () => {
@@ -905,7 +903,7 @@ describe("Resumo com os últimos dados", () => {
     // Sem esperar nada: é o primeiro desenho da tela.
     expect(despesas()).toBe("R$ 3.710,15");
     expect(screen.getByRole("tab", { name: /^Cartões · / })).toBeInTheDocument();
-    expect(screen.getByRole("listitem", { name: "Casa" })).toHaveTextContent(/de R\$\s5\.000,00/);
+    expect(within(screen.getByTestId("gastos-por-categoria")).getByText("Casa").closest("li")).toHaveTextContent(/de R\$\s5\.000,00/);
     expect(screen.getByRole("listitem", { name: "Viagem" })).toBeInTheDocument();
     expect(screen.queryByText(/Carregando/)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Atualizando...");
@@ -932,8 +930,7 @@ describe("Resumo com os últimos dados", () => {
     vi.mocked(listarRecorrencias).mockClear();
     abrir("/?lista=recorrentes");
 
-    const botoes = () => [screen.getByRole("button", { name: "Baixar Excel ou PDF" }), ...screen.getAllByRole("button", { name: "Definir limites" })];
-    expect(botoes()).toHaveLength(3);
+    const botoes = () => [screen.getByRole("button", { name: "Baixar Excel ou PDF" }), screen.getByRole("button", { name: "Definir limites" })];
     for (const botao of botoes()) expect(botao).toBeDisabled();
     await userEvent.click(screen.getByRole("tab", { name: "Transações" }));
     expect(listarRecorrencias).not.toHaveBeenCalled();
@@ -955,7 +952,7 @@ describe("Resumo com os últimos dados", () => {
 
     await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dados de 20/12 às 12:00"), 3000);
     expect(despesas()).toBe("R$ 3.710,15");
-    expect(screen.getByRole("listitem", { name: "Casa" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("gastos-por-categoria")).getByText("Casa").closest("li")).toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "Viagem" })).toBeInTheDocument();
     expect(screen.getByText(/Não foi possível atualizar as metas/)).toBeInTheDocument();
     vi.mocked(console.error).mockRestore();

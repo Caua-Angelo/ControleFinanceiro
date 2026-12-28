@@ -121,6 +121,7 @@ export function dadosFicticios(hoje: Date): Record<string, unknown> {
     "/orcamentos": [
       { categoriaId: null, valor: null, percentual: 70 },
       { categoriaId: 3, valor: 1000, percentual: null },
+      { categoriaId: 2, valor: 200, percentual: null },
     ],
     "/recorrencias": [
       {

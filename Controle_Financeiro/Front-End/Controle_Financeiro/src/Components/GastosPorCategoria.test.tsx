@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Finalidade } from "../Types/Finalidade";
-import type { Despesa } from "../Utils/orcamento";
+import type { Orcamento } from "../Services/OrcamentoService";
+import type { Despesa, ReceitaDosLimites } from "../Utils/orcamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { GastosPorCategoria } from "./GastosPorCategoria";
@@ -177,5 +178,101 @@ describe("GastosPorCategoria", () => {
     expect(modal).toHaveTextContent("Feira");
     expect(modal).toHaveTextContent("••% do total");
     expect(modal).not.toHaveTextContent(/750|620|75%/);
+  });
+});
+
+describe("GastosPorCategoria com limites", () => {
+  const RECEITA: ReceitaDosLimites = { mes: "2026-12", valor: 6000, doMesAnterior: false };
+  const emReais = (categoriaId: number, valor: number): Orcamento => ({ categoriaId, valor, percentual: null });
+  const emPercentual = (categoriaId: number | null, percentual: number): Orcamento => ({ categoriaId, valor: null, percentual });
+  const linhaDe = async (nome: string) => (await screen.findByText(nome)).closest("li")!;
+  const mostrar = (despesas: Despesa[], limites: Orcamento[], extras: Partial<Parameters<typeof GastosPorCategoria>[0]> = {}) =>
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={despesas} limites={limites} receita={RECEITA} {...extras} />);
+
+  it("dentro do limite, a barra fica roxa, o risco marca o limite e o texto diz quanto resta", async () => {
+    mostrar(DUAS, [emReais(2, 500)]);
+
+    const mercado = await linhaDe("Mercado");
+    expect(mercado).toHaveTextContent(/25%Limite de R\$\s500,00Restam R\$\s250,00$/);
+    expect(within(mercado).getByTestId("barra-categoria")).toHaveClass("bg-barra-tinta");
+    // A barra cheia vale o maior gasto ou limite: os R$ 750,00 de Moradia.
+    expect(parseFloat(within(mercado).getByTestId("barra-categoria").style.width)).toBeCloseTo(33.33, 1);
+    expect(parseFloat(within(mercado).getByTestId("risco-categoria").style.left)).toBeCloseTo(66.67, 1);
+    const moradia = await linhaDe("Moradia");
+    expect(within(moradia).getByTestId("barra-categoria")).toHaveStyle({ width: "100%" });
+    expect(within(moradia).queryByTestId("risco-categoria")).not.toBeInTheDocument();
+    expect(moradia).not.toHaveTextContent("Limite");
+    expect(screen.getByText("O risco é o limite da categoria.")).toBeInTheDocument();
+  });
+
+  it("acima do limite, a barra fica vermelha e o texto diz quanto passou", async () => {
+    mostrar(DUAS, [emReais(2, 200)]);
+
+    const mercado = await linhaDe("Mercado");
+    expect(within(mercado).getByTestId("barra-categoria")).toHaveClass("bg-barra-despesa");
+    expect(within(mercado).getByText(/^Passou R\$\s50,00$/)).toHaveClass("text-despesa");
+  });
+
+  it("acima de 80% do limite, o que resta aparece em amarelo", async () => {
+    mostrar(DUAS, [emReais(2, 300)]);
+
+    expect(within(await linhaDe("Mercado")).getByText(/^Restam R\$\s50,00$/)).toHaveClass("text-aviso");
+  });
+
+  it("quem passou do limite aparece mesmo fora das 5 maiores", async () => {
+    mostrar(SETE, [emReais(7, 4)]);
+
+    expect(await itens()).toHaveLength(6);
+    expect(await linhaDe("Viagens")).toHaveTextContent(/Passou R\$\s1,00/);
+    await userEvent.click(screen.getByRole("button", { name: "Ver mais 1 categoria" }));
+    expect(await itens()).toHaveLength(7);
+  });
+
+  it("categoria com limite e sem gasto aparece no fim, sem abrir janela", async () => {
+    mostrar(DUAS, [emReais(3, 100)]);
+
+    const [, , lazer] = await itens();
+    expect(lazer).toHaveTextContent(/^LazerR\$\s0,000%Limite de R\$\s100,00Restam R\$\s100,00$/);
+    expect(within(lazer).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("calcula o limite em % pela receita e avisa quando ela é do mês anterior; o do total não vira linha", async () => {
+    mostrar(DUAS, [emPercentual(null, 60), emPercentual(2, 5)], { receita: { mes: "2026-11", valor: 6000, doMesAnterior: true } });
+
+    expect(await linhaDe("Mercado")).toHaveTextContent(/Limite de R\$\s300,00/);
+    expect(await itens()).toHaveLength(2);
+    expect(screen.getByText(/Os limites em % usam a receita de nov, porque a de dez ainda é menor\./)).toBeInTheDocument();
+  });
+
+  it("sem receita, explica a falta do limite em %", async () => {
+    mostrar(DUAS, [emPercentual(2, 12.5)], { receita: { ...RECEITA, valor: 0 } });
+
+    const mercado = await linhaDe("Mercado");
+    expect(mercado).toHaveTextContent(/Limite de 12,5% da receita\. Adicione uma receita neste mês para calcular\.$/);
+    expect(within(mercado).queryByTestId("risco-categoria")).not.toBeInTheDocument();
+    expect(screen.queryByText(/O risco é o limite/)).not.toBeInTheDocument();
+  });
+
+  it("em Todos os meses não mostra limites", async () => {
+    mostrar(DUAS, [emReais(2, 200)], { mes: "todos", receita: null });
+
+    expect(await linhaDe("Mercado")).not.toHaveTextContent("Limite");
+    expect(screen.queryByTestId("risco-categoria")).not.toBeInTheDocument();
+  });
+
+  it("com o olhinho fechado, não mostra o risco, o valor nem se passou", async () => {
+    mostrar(DUAS, [emReais(2, 200), emPercentual(1, 50)]);
+    await linhaDe("Mercado");
+    act(() => definirValoresVisiveis(false));
+
+    expect(screen.queryByTestId("risco-categoria")).not.toBeInTheDocument();
+    expect(screen.getByTestId("gastos-por-categoria")).not.toHaveTextContent(/200|Passou|Restam|3\.000/);
+  });
+
+  it("se os limites não carregam, avisa e mantém os gastos", async () => {
+    mostrar(DUAS, [], { limitesFalharam: true });
+
+    expect(await linhaDe("Mercado")).toHaveTextContent("25%");
+    expect(screen.getByText(/Não foi possível carregar os limites/)).toBeInTheDocument();
   });
 });
