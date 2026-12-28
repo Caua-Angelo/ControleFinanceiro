@@ -60,7 +60,7 @@ export function ColunasDosProventos({ anos, totalDoAno, escrever }: ColunasDosPr
         </thead>
         <tbody>
           {colunas.map(({ ano, total }) => (
-            <tr key={ano} className="border-t border-white/15 text-right">
+            <tr key={ano} className="border-t border-white/20 text-right">
               <th scope="row" className="py-2 text-left font-normal">
                 {ano}º ano
               </th>
