@@ -34,7 +34,7 @@ export interface Proventos {
 }
 
 /** Proventos são as Receitas da categoria "Rendimentos", com o nome do ativo na descrição. */
-const ehProvento = (t: TransacaoComCartao) => t.finalidadeCategoria === Finalidade.Receita && t.categoriaDescricao === "Rendimentos";
+export const ehProvento = (t: TransacaoComCartao) => t.finalidadeCategoria === Finalidade.Receita && t.categoriaDescricao === "Rendimentos";
 
 /** Meses ("YYYY-MM") com provento ou investimento, para o atalho "Tudo". O mês atual entra sempre. */
 export function mesesDosInvestimentos(transacoes: TransacaoComCartao[], hoje: dayjs.Dayjs): string[] {

@@ -6,7 +6,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { analisar } from "../Utils/analise";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import type { PeriodoEvolucao } from "../Utils/periodoEvolucao";
-import { totalInvestido } from "../Utils/projecao";
+import { taxaDeProventos, totalInvestido } from "../Utils/projecao";
 import { analisarProventos } from "../Utils/proventos";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { CardDaAnalise, Vazio } from "./CardDaAnalise";
@@ -30,6 +30,7 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosC
   const [verProjecao, setVerProjecao] = useState(false);
   const analise = useMemo(() => analisar(transacoes, compras, cartoes, periodo, dayjs()), [transacoes, compras, cartoes, periodo]);
   const proventos = useMemo(() => analisarProventos(transacoes, periodo, dayjs()), [transacoes, periodo]);
+  const taxa = useMemo(() => taxaDeProventos(transacoes, dayjs()), [transacoes]);
   const investido = useMemo(() => totalInvestido(transacoes, dayjs()), [transacoes]);
 
   if (!dadosCompletos) {
@@ -59,7 +60,7 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosC
               ))}
             </div>
           )}
-          {proventos && !verProjecao ? <ProventosEmArea key={`${periodo.de}${periodo.ate}`} proventos={proventos} oculto={oculto} /> : <ProjecaoDeDividendos investido={investido} oculto={oculto} />}
+          {proventos && !verProjecao ? <ProventosEmArea key={`${periodo.de}${periodo.ate}`} proventos={proventos} oculto={oculto} /> : <ProjecaoDeDividendos investido={investido} {...taxa} oculto={oculto} />}
         </section>
       </Entrada>
       <NoQueVoceInveste analise={analise} oculto={oculto} />

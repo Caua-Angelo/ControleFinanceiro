@@ -15,10 +15,10 @@ export function formatarValor(valor: number, { oculto = false }: OpcoesOcultar =
   });
 }
 
-/** Porcentagem inteira: "62%"; escondida, "••%". */
-export function formatarPercentual(valor: number, { oculto = false }: OpcoesOcultar = {}) {
+/** Porcentagem inteira, "62%", ou com até `casas` decimais; escondida, "••%". */
+export function formatarPercentual(valor: number, { oculto = false, casas = 0 }: OpcoesOcultar & { casas?: number } = {}) {
   if (oculto) return PERCENTUAL_OCULTO;
-  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
 }
 
 /** Parte de um total: a que não chega a 1% aparece como "<1%", e não como zero. */

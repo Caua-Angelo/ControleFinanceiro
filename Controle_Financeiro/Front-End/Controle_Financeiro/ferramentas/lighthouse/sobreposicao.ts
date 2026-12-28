@@ -44,6 +44,7 @@ const lerCaixas = (pagina: Page): Promise<Caixa[]> =>
       ...todos("ponto", "[data-testid=ponto-destaque] [data-testid=bolinha]"),
       ...todos("mes", "[data-testid=mes-da-curva]"),
       ...todos("mes", "[data-testid=mes-do-eixo]"),
+      ...todos("numero", "[data-testid=valor-da-coluna]"),
     ];
   })()`) as Promise<Caixa[]>;
 
@@ -89,9 +90,12 @@ export async function conferirSobreposicoes(urls: { analise: string; investiment
 
       await pagina.keyboard.press("Escape");
       await botao(pagina, "Simulação").click();
-      for (const anos of ANOS) {
-        await pagina.locator("aria/Por quantos anos").fill(anos);
-        await conferir(`Simulação, ${anos} anos`, ultimaMarca(Number(anos) * 12), "mes");
+      for (const grafico of ["Patrimônio", "Proventos"]) {
+        await pagina.locator(`::-p-xpath(//*[@aria-label="O que a simulação mostra"]/button[.="${grafico}"])`).click();
+        for (const anos of ANOS) {
+          await pagina.locator("aria/Tempo").fill(anos);
+          await conferir(`Simulação, ${grafico}, ${anos} anos`, `document.querySelector("[role=tabpanel] h2")?.textContent.includes("daqui a ${anos} ano")`, "mes");
+        }
       }
       await pagina.close();
     }
