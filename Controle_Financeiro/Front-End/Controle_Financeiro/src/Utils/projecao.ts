@@ -29,6 +29,10 @@ export function carteiraEm({ carteira, dividendos, variacao, reinvestir }: Simul
 /** Dividendos pagos num mês: a taxa do ano dividida por 12. */
 export const dividendosEm = (simulacao: Simulacao, aporte: number, mes: number) => (carteiraEm(simulacao, aporte, mes) * simulacao.dividendos) / 100 / 12;
 
+/** Soma dos 12 meses de um ano da simulação. Cada mês paga sobre o que estava investido no começo dele. */
+export const proventosDoAno = (simulacao: Simulacao, aporte: number, ano: number) =>
+  Array.from({ length: 12 }, (_, i) => dividendosEm(simulacao, aporte, (ano - 1) * 12 + i)).reduce((soma, valor) => soma + valor, 0);
+
 /** Investimentos até hoje menos as vendas. A reserva de emergência fica fora: não é dinheiro posto para render dividendos. */
 export function totalInvestido(transacoes: TransacaoComCartao[], hoje: dayjs.Dayjs): number {
   const centavos = transacoes.reduce((soma, t) => {
@@ -66,10 +70,10 @@ export function marcasDoTempo(meses: number): number[] {
   return Array.from({ length: Math.floor(meses / passo) }, (_, i) => (i + 1) * passo);
 }
 
-/** Meses que ganham coluna: no máximo cinco, em intervalos iguais, terminando no último. */
-export function colunasDoTempo(meses: number): number[] {
-  const passo = PASSOS.find((p) => Math.ceil(meses / p) <= MARCAS) ?? PASSOS[PASSOS.length - 1];
-  return Array.from({ length: Math.ceil(meses / passo) }, (_, i) => meses - i * passo).reverse();
+/** Anos que ganham coluna: no máximo cinco, em intervalos iguais, terminando no último. */
+export function anosDasColunas(anos: number): number[] {
+  const passo = [1, 2, 3, 4, 5, 8].find((p) => Math.ceil(anos / p) <= MARCAS) ?? Math.ceil(anos / MARCAS);
+  return Array.from({ length: Math.ceil(anos / passo) }, (_, i) => anos - i * passo).reverse();
 }
 
 const contar = (quantos: number, um: string, varios: string) => `${quantos} ${quantos === 1 ? um : varios}`;

@@ -8,7 +8,7 @@ import { ProjecaoDeDividendos } from "./ProjecaoDeDividendos";
 const abrir = (oculto = false) => render(<ProjecaoDeDividendos investido={16806} taxa={12} daConta oculto={oculto} />);
 const linha = () => screen.getByRole("slider", { name: "Mês da simulação" });
 const lida = () => linha().getAttribute("aria-valuetext")!.replace(/\s/g, " ");
-const colunas = () => within(screen.getByRole("list", { name: "Proventos por mês" })).getAllByRole("listitem").map((coluna) => coluna.textContent!.replace(/\s/g, " "));
+const colunas = () => within(screen.getByRole("list", { name: "Proventos de cada ano" })).getAllByRole("listitem").map((coluna) => coluna.textContent!.replace(/\s/g, " "));
 const ver = (grafico: string) => userEvent.click(screen.getByRole("button", { name: grafico }));
 const digitar = async (campo: string, valor: string) => {
   await userEvent.clear(screen.getByLabelText(campo));
@@ -32,8 +32,18 @@ describe("ProjecaoDeDividendos", () => {
     await ver("Proventos");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Seus proventosdaqui a 5 anos");
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
-    expect(colunas()).toEqual(["1 anoR$ 504", "2 anosR$ 881", "3 anosR$ 1.303", "4 anosR$ 1.775", "5 anosR$ 2.305"]);
-    const alturas = screen.getAllByTestId("coluna").map((coluna) => parseFloat(coluna.style.height));
+    expect(colunas()).toEqual([
+      "1º anoR$ 319 média por mêsR$ 3.829 total no ano",
+      "2º anoR$ 674 média por mêsR$ 8.082 total no ano",
+      "3º anoR$ 1.070 média por mêsR$ 12.846 total no ano",
+      "4º anoR$ 1.515 média por mêsR$ 18.181 total no ano",
+      "5º anoR$ 2.013 média por mêsR$ 24.157 total no ano",
+    ]);
+    // No celular, os mesmos valores ficam numa tabela.
+    const linhas = within(screen.getByRole("table", { name: "Proventos de cada ano" })).getAllByRole("row").map((l) => l.textContent!.replace(/\s/g, " "));
+    expect(linhas).toHaveLength(6);
+    expect([linhas[0], linhas[5]]).toEqual(["AnoMédia por mêsTotal no ano", "5º anoR$ 2.013R$ 24.157"]);
+    const alturas = screen.getAllByTestId("coluna").map((coluna) => Number(/\* ([\d.]+)/.exec(coluna.style.height)![1]));
     expect(alturas).toEqual([...alturas].sort((a, b) => a - b));
     expect(screen.getByLabelText("Investir por mês")).toHaveValue("2.500");
   });
@@ -61,7 +71,7 @@ describe("ProjecaoDeDividendos", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Reinvestir dividendos" }));
     expect(lida()).toBe("dezembro de 2027: R$ 900");
     await ver("Proventos");
-    expect(colunas().at(-1)).toBe("1 anoR$ 9");
+    expect(colunas().at(-1)).toBe("1º anoR$ 10 média por mêsR$ 114 total no ano");
   });
 
   it("avisa do valor inválido e mantém o gráfico", async () => {
@@ -98,6 +108,7 @@ describe("ProjecaoDeDividendos", () => {
     expect(screen.getByLabelText("Já tenho investido")).toHaveValue("••••");
     expect(screen.getByLabelText("Investir por mês")).toHaveValue("500");
     await ver("Proventos");
-    for (const coluna of colunas()) expect(coluna).toMatch(/anos?R\$ ••••$/);
+    expect(screen.getByRole("table").textContent).not.toMatch(/R\$\s*\d/);
+    for (const coluna of colunas()) expect(coluna).toMatch(/^\dº anoR\$ •••• média por mêsR\$ •••• total no ano$/);
   });
 });
