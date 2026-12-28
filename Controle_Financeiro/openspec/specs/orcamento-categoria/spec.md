@@ -55,7 +55,7 @@ O app SHALL permitir definir um limite mensal para o total de Despesas, em reais
 - **THEN** o limite é R$ 3.720,00 e ainda restam R$ 1.042,20
 
 ### Requirement: Receita usada nos limites em %
-Em mês passado, a conta SHALL usar a receita dele. No mês atual e nos futuros, SHALL usar a maior entre a receita do mês e a do mês anterior, e a tela MUST avisar quando usar a do mês anterior. Sem receita nos dois, o limite em % MUST NOT ser calculado.
+Em mês passado ou futuro, a conta SHALL usar só a receita dele. No mês atual, SHALL usar a maior entre a receita do mês e a do mês anterior, e a tela MUST avisar quando usar a do mês anterior. Sem receita para usar, o limite em % MUST NOT ser calculado.
 
 #### Scenario: Antes do salário
 - **WHEN** dezembro, o mês atual, só tem R$ 30,00 de receita e novembro teve R$ 6.200,00
@@ -66,5 +66,9 @@ Em mês passado, a conta SHALL usar a receita dele. No mês atual e nos futuros,
 - **THEN** um limite de 10% é R$ 500,00, mesmo que setembro tenha tido mais
 
 #### Scenario: Sem receita
-- **WHEN** não há receita no mês nem no anterior
+- **WHEN** o mês atual e o anterior não têm receita
 - **THEN** o limite em % aparece sem valor, com a explicação, e os limites em reais continuam valendo
+
+#### Scenario: Próximo mês ainda sem receita
+- **WHEN** dezembro, o mês atual, teve R$ 6.200,00 de receita e a pessoa abre janeiro, que ainda não tem receita
+- **THEN** o limite em % aparece sem valor em reais, com a explicação, e nenhum valor usa a receita de dezembro

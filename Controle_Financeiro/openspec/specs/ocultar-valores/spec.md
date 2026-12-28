@@ -38,7 +38,7 @@ Com os valores escondidos, todo valor em dinheiro exibido para consulta SHALL se
 
 #### Scenario: Faixa de totais escondida
 - **WHEN** os valores estão escondidos
-- **THEN** Receitas, Despesas, Investimentos e Saldo mostram `R$ ••••`
+- **THEN** Receitas, Despesas e Investimentos mostram `R$ ••••`
 - **AND** nenhum número em reais nem a porcentagem gasta aparece no texto da faixa
 
 #### Scenario: Lista de transações escondida
@@ -93,8 +93,8 @@ Com os valores escondidos, a barra da receita SHALL aparecer inteira numa cor ne
 - **THEN** a barra não mostra as partes e aparece `••%` no lugar das porcentagens
 
 ### Requirement: Limite do total escondido
-Com os valores escondidos, o risco do limite na barra da receita MUST NOT aparecer, e os valores e a % do limite SHALL aparecer como `R$ ••••` e `••%`.
+Com os valores escondidos, a marca do limite na barra da receita MUST NOT aparecer, e os valores e a % do limite SHALL aparecer como `R$ ••••` e `••%`.
 
 #### Scenario: Limite escondido
 - **WHEN** os valores estão escondidos e existe limite para o total
-- **THEN** o card não mostra o risco nem se o gasto está dentro do limite
+- **THEN** o card não mostra a marca nem se o gasto está dentro do limite

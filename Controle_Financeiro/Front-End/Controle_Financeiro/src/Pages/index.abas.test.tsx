@@ -330,7 +330,7 @@ describe("Resumo com abas", () => {
     await renderizar();
 
     // Despesas: 700 + 1.800 + 210,15 (cartão) + 1.000 (parcela) = 3.710,15 → 60% de 6.200.
-    expect(screen.getByRole("img", { name: "Da receita: 60% gasto, 8% investido, 32% sobrou" })).toBeInTheDocument();
+    for (const [parte, percentual] of [["gasto", "60%"], ["investido", "8%"], ["sobrou", "32%"]]) expect(screen.getByRole("button", { name: new RegExp(`^${percentual} ${parte}: `) })).toBeInTheDocument();
     expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("5 transações");
 
     const grade = screen.getByTestId("grade-visao-geral");
@@ -373,16 +373,16 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
     // 70% de 6.200 = 4.340, menos 3.710,15 de despesas.
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda dá para gastar R\$\s629,85\./);
-    expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "70%" });
+    expect(screen.getByTestId("marca-limite")).toHaveStyle({ left: "70%" });
 
     await escolherTipo(user, "Despesas");
     expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
 
-    // Janeiro ainda não tem receita: usa a de dezembro.
+    // Janeiro ainda não tem receita, e a de dezembro não vale para ele.
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
-    expect(screen.getByTestId("limite-total")).toHaveTextContent(/R\$\s4\.340,00.*Ainda dá para gastar R\$\s3\.340,00\. Por enquanto a conta usa a receita de dez/);
-    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+    expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é 70% da receita\. O valor em reais aparece quando você adicionar uma receita\.$/);
+    expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
   });
 
   it("os botões dos dois cards abrem a mesma janela, e salvar atualiza os dois", async () => {
@@ -479,7 +479,7 @@ describe("Resumo com abas", () => {
   it("Exportar começa no mês da tela e leva os mesmos totais, mesmo com filtro de tipo", async () => {
     const user = await renderizar();
     const naTela = (id: string) => screen.getByTestId(`valor-${id}`).textContent;
-    const esperado = ["receitas", "despesas", "investimentos", "saldo"].map(naTela);
+    const esperado = [...["receitas", "despesas", "investimentos"].map(naTela), screen.getByTestId("parte-sobrou").getAttribute("aria-label")!.split(": ")[1]];
     await escolherTipo(user, "Receitas");
 
     await user.click(screen.getByRole("button", { name: "Baixar Excel ou PDF" }));

@@ -134,7 +134,7 @@ function brl(valor: number) {
   return normalizar(valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 }
 
-const ID_DO_INDICADOR = { Receitas: "receitas", Despesas: "despesas", Investimentos: "investimentos", Sobrou: "saldo" } as const;
+const ID_DO_INDICADOR = { Receitas: "receitas", Despesas: "despesas", Investimentos: "investimentos" } as const;
 
 function elementoDoValor(nome: keyof typeof ID_DO_INDICADOR) {
   return screen.getByTestId(`valor-${ID_DO_INDICADOR[nome]}`);
@@ -211,7 +211,7 @@ describe("Resumo financeiro: caracterização dos totais", () => {
     // 300 (Mercado) + 200 (cartão de novembro após o fechamento) + 150 (parcela).
     expect(valorIndicador("Despesas")).toBe(brl(650));
     expect(valorIndicador("Investimentos")).toBe(brl(1000));
-    expect(valorIndicador("Sobrou")).toBe(brl(3350));
+    expect(normalizar(screen.getByTestId("parte-sobrou").getAttribute("aria-label"))).toBe(`67% sobrou: ${brl(3350)}`);
 
     await abrirAba(user, /^Cartões/);
     await esperarGraficos();
@@ -294,8 +294,6 @@ describe("Resumo financeiro: filtro de investimentos", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(valorIndicador("Despesas")).toBe(brl(0));
     expect(valorIndicador("Investimentos")).toBe(brl(500));
-    expect(valorIndicador("Sobrou")).toBe(brl(500));
-    expect(screen.getByText("Faltou")).toBeInTheDocument();
     expect(document.querySelector('[data-data="2026-12-12"]')).toHaveTextContent("Tesouro IPCA+");
     expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
 
@@ -354,7 +352,6 @@ describe("Resumo financeiro: seletor de mês e ano", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(valorIndicador("Despesas")).toBe(brl(0));
     expect(valorIndicador("Investimentos")).toBe(brl(0));
-    expect(valorIndicador("Sobrou")).toBe(brl(0));
   });
 
   it("Todos os meses soma lançamentos de qualquer mês", async () => {
@@ -441,25 +438,12 @@ describe("Resumo financeiro: fatura acompanha o seletor", () => {
 });
 
 describe("Resumo financeiro: cores da paleta Octapod", () => {
-  it("mostra receitas em azul-escuro, despesas em vermelho e investimentos em azul", async () => {
+  it("mostra receitas em verde, despesas em vermelho e investimentos em azul", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Receitas")).toHaveClass("text-texto");
-    expect(elementoDoValor("Despesas")).toHaveClass("text-despesa");
-    expect(elementoDoValor("Investimentos")).toHaveClass("text-investimento");
-  });
-
-  it("mostra saldo positivo em verde", async () => {
-    await renderizarTela();
-
-    expect(elementoDoValor("Sobrou")).toHaveClass("text-receita");
-  });
-
-  it("mostra saldo negativo em vermelho", async () => {
-    mockarDados({ transacoes: [transacao({ id: 1, descricao: "Aluguel", valor: 900, data: "2026-12-05T00:00:00" })], compras: [] });
-    await renderizarTela();
-
-    expect(elementoDoValor("Sobrou")).toHaveClass("text-despesa");
+    expect(elementoDoValor("Receitas")).toHaveClass("text-resumo-receita");
+    expect(elementoDoValor("Despesas")).toHaveClass("text-resumo-despesa");
+    expect(elementoDoValor("Investimentos")).toHaveClass("text-resumo-investimento");
   });
 
   it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
@@ -524,7 +508,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   it("mostra os totais com o valor sem quebra", async () => {
     await renderizarTela();
 
-    for (const nome of ["Receitas", "Despesas", "Investimentos", "Sobrou"] as const) {
+    for (const nome of ["Receitas", "Despesas", "Investimentos"] as const) {
       expect(elementoDoValor(nome)).toHaveClass("whitespace-nowrap");
       expect(elementoDoValor(nome)).not.toHaveClass("wrap-break-word");
     }

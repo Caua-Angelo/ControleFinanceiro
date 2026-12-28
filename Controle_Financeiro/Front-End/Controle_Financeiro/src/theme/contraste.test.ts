@@ -18,6 +18,7 @@ describe("contraste", () => {
   const pares: [NomeCor, NomeCor][] = [
     ["branco", "abismo"],
     ["branco", "oceano"],
+    ["branco", "balao"],
     ["branco", "tinta"],
     ["branco", "tinta-escura"],
     ["branco", "despesa"],
@@ -95,6 +96,11 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
 
   it.each(barras)("%s, usada em barras e contornos, aparece no card (3:1)", (cor) => {
     expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["resumo-receita", "resumo-despesa", "resumo-investimento"] as NomeCor[])("%s, usada nos valores e na barra do Resumo, aparece no card e atrás da letra", (cor) => {
+    expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
   });
 
   const fatias: NomeCor[] = ["fatia-verde", "fatia-laranja", "fatia-rosa", "fatia-azul", "fatia-azul-clara", "fatia-cinza"];

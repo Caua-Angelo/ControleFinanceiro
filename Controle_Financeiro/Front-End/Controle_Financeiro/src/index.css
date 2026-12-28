@@ -12,7 +12,8 @@
 /*
  * Paleta Octapod: manter igual a src/theme/cores.ts. Os valores do modo escuro estão logo abaixo.
  * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida), aviso,
- * barra-* (barras, pontos e contornos sobre o card), na-barra (letra dentro de uma barra)
+ * barra-* (barras, pontos e contornos sobre o card), na-barra (letra dentro de uma barra),
+ * resumo-* (valores e barra do card "Resumo" da Visão geral), balao (o balão dessa barra, igual nos dois modos)
  * e fatia-* (roscas da Análise).
  */
 @theme {
@@ -45,6 +46,10 @@
   --color-barra-tinta: #6D4AFF;
   --color-barra-prevista: #B9A8FF;
   --color-na-barra: #FFFFFF;
+  --color-balao: #0B1D33;
+  --color-resumo-receita: #187A4F;
+  --color-resumo-despesa: #C93A3A;
+  --color-resumo-investimento: #2563A8;
   --color-fatia-verde: #0E9F8E;
   --color-fatia-laranja: #D07A22;
   --color-fatia-rosa: #C2418C;
@@ -91,6 +96,9 @@
   --color-barra-tinta: #A794FF;
   --color-barra-prevista: #E2DBFF;
   --color-na-barra: #0B1D33;
+  --color-resumo-receita: #86EFAC;
+  --color-resumo-despesa: #FCA5A5;
+  --color-resumo-investimento: #93C5FD;
   --color-fatia-verde: #2CC4AE;
   --color-fatia-laranja: #EDA04F;
   --color-fatia-rosa: #F07FBC;

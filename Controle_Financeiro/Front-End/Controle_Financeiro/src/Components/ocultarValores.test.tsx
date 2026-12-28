@@ -44,7 +44,7 @@ describe("valores escondidos nas telas de consulta", () => {
     semValoresNaTela(container);
     container.querySelectorAll("[title]").forEach((el) => expect(el.getAttribute("title")).not.toMatch(TEM_REAIS));
     expect(container.textContent).not.toMatch(/\d%/);
-    expect(screen.getByTestId("valor-saldo")).toHaveTextContent("R$ ••••");
+    expect(screen.getByTestId("valor-receitas")).toHaveTextContent("R$ ••••");
     expect(screen.getByTestId("barra-receita")).toHaveTextContent("••% da receita gasta");
     expect(screen.getByTestId("barra-receita").children).toHaveLength(0);
     container.querySelectorAll("[aria-label]").forEach((el) => expect(el.getAttribute("aria-label")).not.toMatch(TEM_REAIS));
@@ -54,15 +54,15 @@ describe("valores escondidos nas telas de consulta", () => {
     const receita = { mes: "2026-12", valor: 6200, doMesAnterior: false };
     const { container } = render(<FaixaTotais {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
     semValoresNaTela(container);
-    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
     expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é ••% da receita \(R\$ ••••\)\.$/);
   });
 
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {
     render(<FaixaTotais {...totais} />);
     act(() => definirValoresVisiveis(true));
-    expect(screen.getByTestId("valor-saldo").textContent).toMatch(/R\$\s2\.800,00/);
-    expect(screen.getByRole("img", { name: /47% gasto/ })).toBeInTheDocument();
+    expect(screen.getByTestId("valor-receitas").textContent).toMatch(/R\$\s6\.200,00/);
+    expect(screen.getByRole("button", { name: /45% sobrou: R\$\s2\.800,00/ })).toBeInTheDocument();
   });
 
   it("CalendarioMes esconde os valores das etiquetas e da lista do dia", () => {

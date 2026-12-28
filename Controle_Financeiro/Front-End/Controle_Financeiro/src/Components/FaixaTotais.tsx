@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -10,7 +10,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Button } from "./Button";
 import { ValorAnimado } from "./ValorAnimado";
 
-type IdTotal = "receitas" | "despesas" | "investimentos" | "saldo";
+type IdTotal = "receitas" | "despesas" | "investimentos";
 
 interface FaixaTotaisProps {
   receitas: number;
@@ -42,9 +42,38 @@ const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format
 
 const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual < 1 ? "<1%" : formatarPercentual(percentual));
 
+/** Abaixo desta parte da barra, em %, a área de toque passa por cima das vizinhas. */
+const PARTE_ESTREITA = 13;
+
 /** Quanto da receita foi gasto, investido e sobrou. Se as saídas passam da receita, elas ocupam a barra toda. */
-function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal, number> & { limite: LimiteDoTotal | null }) {
+function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal | "saldo", number> & { limite: LimiteDoTotal | null }) {
   const { oculto } = useValoresVisiveis();
+  const ref = useRef<HTMLDivElement>(null);
+  // "x" é onde o mouse ou o dedo está, em % da barra; pelo teclado é nulo, e o balão fica no meio da parte.
+  const [balao, setBalao] = useState<{ id: string; x: number | null } | null>(null);
+  const aberto = balao !== null;
+
+  // No Safari do iPhone, tocar num botão não dá foco a ele; por isso o toque fora é ouvido na página.
+  useEffect(() => {
+    if (!aberto) return;
+    const aoTocarFora = (evento: PointerEvent) => {
+      if (!ref.current?.contains(evento.target as Node)) setBalao(null);
+    };
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") setBalao(null);
+    };
+    document.addEventListener("pointerdown", aoTocarFora);
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("pointerdown", aoTocarFora);
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, [aberto]);
+
+  function abrirEm(id: string, clientX: number) {
+    const { left, width } = ref.current!.getBoundingClientRect();
+    setBalao({ id, x: width > 0 ? ((clientX - left) / width) * 100 : null });
+  }
 
   if (oculto) {
     return (
@@ -55,59 +84,76 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   }
 
   const partes = [
-    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-barra-despesa" },
-    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-barra-investimento" },
-    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-barra-receita" },
+    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-resumo-despesa" },
+    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-resumo-investimento" },
+    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-resumo-receita" },
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
-  // Os gastos começam na ponta esquerda, então o risco mostra até onde o vermelho pode ir. Limite maior que a barra não tem risco.
+  // Os gastos começam na ponta esquerda, então a marca mostra até onde o vermelho pode ir. Limite maior que a barra não tem marca.
   const posicao = limite?.limite == null ? null : (limite.limite / total) * 100;
-  const comRisco = limite && posicao !== null && posicao <= 100;
+  const comMarca = limite && posicao !== null && posicao <= 100;
+
+  const inicioDa = (indice: number) => partes.slice(0, indice).reduce((soma, anterior) => soma + (anterior.valor / total) * 100, 0);
+  const indiceAberto = partes.findIndex(({ id }) => id === balao?.id);
+  const parteAberta = partes[indiceAberto];
+  const lugar = parteAberta ? (balao?.x ?? inicioDa(indiceAberto) + (parteAberta.valor / total) * 50) : 0;
 
   const barra = (
-    <div
-      data-testid="barra-receita"
-      role="img"
-      aria-label={`Da receita: ${partes.map((parte) => `${textoDoPercentual((parte.valor / receitas) * 100)} ${parte.rotulo}`).join(", ")}`}
-      className="flex h-10 gap-1 overflow-hidden rounded-xl"
-    >
-      {partes.map(({ id, rotulo, valor, cor }, indice) => {
-        const parte = (valor / total) * 100;
-        // Quando o risco corta a parte, o texto fica no lado maior, para o risco não passar por cima dele.
-        const inicio = partes.slice(0, indice).reduce((soma, anterior) => soma + (anterior.valor / total) * 100, 0);
-        const corte = comRisco && posicao > inicio && posicao < inicio + parte ? posicao - inicio : null;
-        const antes = corte !== null && corte >= parte / 2;
-        const largura = corte === null ? parte : Math.max(corte, parte - corte);
-        // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
-        return (
-          <div
-            key={id}
-            data-testid={`parte-${id}`}
-            className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap text-xs font-bold text-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${cor}`}
-            style={{ flex: `${valor} 0 0px` }}
-          >
-            {largura >= 3 && (
-              <span
-                // Margem no texto, e não na parte, para não mudar a proporção da barra.
-                style={corte === null ? undefined : { [antes ? "marginRight" : "marginLeft"]: `${((parte - largura) / parte) * 100}%` }}
-                className={`${largura < 8 ? "hidden md:inline" : ""} ${largura < 20 ? "flex-1 text-center" : "px-3"}`}
-              >
-                {textoDoPercentual((valor / receitas) * 100)}
-                {largura >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
-              </span>
-            )}
+    <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setBalao(null)}>
+      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl">
+        {partes.map(({ id, rotulo, valor, cor }) => {
+          const parte = (valor / total) * 100;
+          const percentual = textoDoPercentual((valor / receitas) * 100);
+          // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
+          return (
+            <button
+              key={id}
+              type="button"
+              data-testid={`parte-${id}`}
+              aria-label={`${percentual} ${rotulo}: ${formatarValor(valor)}`}
+              onPointerMove={(evento) => evento.pointerType === "mouse" && abrirEm(id, evento.clientX)}
+              onFocus={() => setBalao({ id, x: null })}
+              onBlur={() => setBalao(null)}
+              // Enter e Espaço também chegam como clique, mas sem posição na tela (detail 0).
+              onClick={(evento) => (evento.detail > 0 ? abrirEm(id, evento.clientX) : setBalao({ id, x: null }))}
+              className={`alvo-toque flex min-w-0 cursor-pointer items-center whitespace-nowrap text-xs font-bold text-na-barra focus:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${parte < PARTE_ESTREITA ? "z-10" : ""} ${cor}`}
+              style={{ flex: `${valor} 0 0px` }}
+            >
+              {parte >= 3 && (
+                <span className={`min-w-0 overflow-hidden ${parte < 8 ? "hidden md:inline" : ""} ${parte < 20 ? "flex-1 text-center" : "px-3"}`}>
+                  {percentual}
+                  {parte >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {parteAberta && (
+        // O leitor de tela já recebe o valor no nome do botão. O balão encosta na barra, para o mouse poder passar para ele.
+        <div data-testid="balao-da-barra" aria-hidden="true" style={{ "--lugar": `${lugar}%` } as CSSProperties} className="contents">
+          {/* O balão acompanha o mouse, mas para nas pontas da barra; a seta continua no lugar apontado. */}
+          <div className="absolute bottom-full left-[clamp(4.5rem,var(--lugar),100%-4.5rem)] z-20 w-36 -translate-x-1/2 pb-2">
+            <div className="rounded-lg border border-borda bg-balao px-2 py-1 text-center leading-5 text-white shadow-lg shadow-abismo/40">
+              <span className="block text-xs font-medium first-letter:uppercase">{parteAberta.rotulo}</span>
+              <strong className="block whitespace-nowrap tabular-nums">{formatarValor(parteAberta.valor)}</strong>
+            </div>
           </div>
-        );
-      })}
+          <span className="pointer-events-none absolute bottom-full left-[clamp(0.75rem,var(--lugar),100%-0.75rem)] z-20 mb-1 size-2.5 -translate-x-1/2 rotate-45 border-r border-b border-borda bg-balao" />
+        </div>
+      )}
     </div>
   );
 
-  if (!comRisco) return <div className="mt-4">{barra}</div>;
+  if (!comMarca) return <div className="mt-4">{barra}</div>;
   return (
-    <div className="relative mt-1.5 pt-5">
+    <div className="relative mt-1.5 pt-6">
       {barra}
-      <div data-testid="risco-limite" aria-hidden="true" style={{ left: `${posicao}%` }} className="absolute -bottom-1 top-4 w-[3px] -translate-x-1/2 rounded-full bg-texto ring-2 ring-superficie" />
+      {/* A marca fica em cima da barra, sem cortá-la. */}
+      <svg data-testid="marca-limite" aria-hidden="true" viewBox="0 0 10 6" style={{ left: `${posicao}%` }} className="absolute top-4 h-1.5 w-2.5 -translate-x-1/2 fill-texto">
+        <path d="M0 0h10L5 6z" />
+      </svg>
       <span
         aria-hidden="true"
         // Perto das pontas o texto para antes da borda do card.
@@ -144,16 +190,14 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
 }
 
 const ESTILO: Record<IdTotal, { rotulo: string; texto: string; marca: string }> = {
-  receitas: { rotulo: "Receitas", texto: "text-texto", marca: "bg-texto" },
-  despesas: { rotulo: "Despesas", texto: "text-despesa", marca: "bg-barra-despesa" },
-  investimentos: { rotulo: "Investimentos", texto: "text-investimento", marca: "bg-barra-investimento" },
-  saldo: { rotulo: "Sobrou", texto: "text-receita", marca: "bg-barra-receita" },
+  receitas: { rotulo: "Receitas", texto: "text-resumo-receita", marca: "bg-resumo-receita" },
+  despesas: { rotulo: "Despesas", texto: "text-resumo-despesa", marca: "bg-resumo-despesa" },
+  investimentos: { rotulo: "Investimentos", texto: "text-resumo-investimento", marca: "bg-resumo-investimento" },
 };
-const SALDO_NEGATIVO = { ...ESTILO.saldo, rotulo: "Faltou", texto: "text-despesa", marca: "bg-barra-despesa" };
 
 function Total({ id, valor }: { id: IdTotal; valor: number }) {
   const { oculto } = useValoresVisiveis();
-  const estilo = id === "saldo" && valor < 0 ? SALDO_NEGATIVO : ESTILO[id];
+  const estilo = ESTILO[id];
 
   return (
     <div data-testid={`indicador-${id}`}>
@@ -162,7 +206,7 @@ function Total({ id, valor }: { id: IdTotal; valor: number }) {
         {estilo.rotulo}
       </p>
       <div data-testid={`valor-${id}`} className={`whitespace-nowrap text-base font-bold tabular-nums ${estilo.texto}`}>
-        <ValorAnimado valor={id === "saldo" ? Math.abs(valor) : valor} oculto={oculto} />
+        <ValorAnimado valor={valor} oculto={oculto} />
       </div>
     </div>
   );
@@ -205,7 +249,6 @@ export function FaixaTotais({
             <Total id="receitas" valor={receitas} />
             <Total id="despesas" valor={despesas} />
             <Total id="investimentos" valor={investimentos} />
-            <Total id="saldo" valor={saldo} />
           </div>
         </div>
 
@@ -224,7 +267,7 @@ export function FaixaTotais({
         {carregando && !filtrado && <div aria-hidden="true" className="mt-4 h-5 lg:hidden" />}
       </div>
 
-      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-6.5 h-10 rounded-xl bg-espuma" />}
+      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-7.5 h-10 rounded-xl bg-espuma" />}
       {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
       {comBarra && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">

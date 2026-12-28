@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -6,19 +6,22 @@ import type { LimiteDoTotal } from "../Utils/orcamento";
 import { FaixaTotais } from "./FaixaTotais";
 
 const texto = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ");
+const nomesDasPartes = () =>
+  within(screen.getByRole("group", { name: "Para onde foi a receita" }))
+    .getAllByRole("button")
+    .map((parte) => parte.getAttribute("aria-label")!.replace(/\s/g, " "));
 const dezembro = { receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800, quantidadeLancamentos: 4, mes: "2026-12" };
 
 describe("FaixaTotais", () => {
-  it("mostra o mês, os quatro totais e a quantidade de lançamentos", () => {
+  it("mostra o mês, os três totais, sem o que sobrou, e a quantidade de lançamentos", () => {
     render(<FaixaTotais {...dezembro} />);
 
     expect(screen.getByRole("heading", { name: "Resumo de dezembro" })).toBeInTheDocument();
     expect(texto("valor-receitas")).toBe("R$ 6.200,00");
     expect(texto("valor-despesas")).toBe("R$ 2.900,00");
     expect(texto("valor-investimentos")).toBe("R$ 500,00");
-    expect(texto("valor-saldo")).toBe("R$ 2.800,00");
-    expect(screen.getByTestId("valor-receitas")).toHaveClass("text-texto");
-    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-receita");
+    expect(screen.getByTestId("grade-totais").children).toHaveLength(3);
+    expect(screen.queryByText(/^(Sobrou|Faltou)$/)).not.toBeInTheDocument();
     expect(screen.getByTestId("resumo-lancamentos")).toHaveTextContent("4 transações");
     expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
@@ -26,7 +29,7 @@ describe("FaixaTotais", () => {
   it("divide a receita entre gasto, investido e o que sobrou", () => {
     render(<FaixaTotais {...dezembro} />);
 
-    expect(screen.getByRole("img", { name: "Da receita: 47% gasto, 8% investido, 45% sobrou" })).toBeInTheDocument();
+    expect(nomesDasPartes()).toEqual(["47% gasto: R$ 2.900,00", "8% investido: R$ 500,00", "45% sobrou: R$ 2.800,00"]);
     expect(screen.getByTestId("parte-gasto").style.flexGrow).toBe("2900");
     expect(screen.getByTestId("parte-investido").style.flexGrow).toBe("500");
     expect(screen.getByTestId("parte-sobrou").style.flexGrow).toBe("2800");
@@ -37,19 +40,15 @@ describe("FaixaTotais", () => {
     render(<FaixaTotais {...dezembro} receitas={10000} despesas={9950} investimentos={50} saldo={0} />);
 
     expect(screen.getByTestId("parte-investido")).toHaveTextContent(/^$/);
-    expect(screen.getByRole("img", { name: "Da receita: 100% gasto, <1% investido" })).toBeInTheDocument();
+    expect(nomesDasPartes()).toEqual(["100% gasto: R$ 9.950,00", "<1% investido: R$ 50,00"]);
   });
 
   it("com saídas maiores que a receita, ocupa a barra toda com elas e avisa quanto passou", () => {
     render(<FaixaTotais {...dezembro} receitas={1000} despesas={1200} investimentos={100} saldo={-300} />);
 
-    expect(screen.getByRole("img", { name: "Da receita: 120% gasto, 10% investido" })).toBeInTheDocument();
+    expect(nomesDasPartes()).toEqual(["120% gasto: R$ 1.200,00", "10% investido: R$ 100,00"]);
     expect(screen.queryByTestId("parte-sobrou")).not.toBeInTheDocument();
     expect(texto("aviso-passou")).toBe("Você gastou e investiu R$ 300,00 a mais do que recebeu.");
-    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-despesa");
-    // O rótulo já diz que faltou, então o valor vai sem sinal.
-    expect(texto("valor-saldo")).toBe("R$ 300,00");
-    expect(screen.getByText("Faltou")).toBeInTheDocument();
   });
 
   it("não mostra a barra sem receita nem com filtro de tipo, e usa singular com um lançamento", () => {
@@ -75,6 +74,93 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("barra-receita")).toBeInTheDocument();
   });
 
+  it.each([
+    ["receitas", "sobrou", "receita"],
+    ["despesas", "gasto", "despesa"],
+    ["investimentos", "investido", "investimento"],
+  ])("o valor de %s e a parte %s da barra têm a mesma cor", (total, parte, cor) => {
+    render(<FaixaTotais {...dezembro} />);
+    expect(screen.getByTestId(`valor-${total}`)).toHaveClass(`text-resumo-${cor}`);
+    expect(screen.getByTestId(`parte-${parte}`)).toHaveClass(`bg-resumo-${cor}`);
+  });
+
+  describe("balão da barra", () => {
+    const balao = () => screen.queryByTestId("balao-da-barra")?.textContent?.replace(/\s/g, " ") ?? null;
+
+    it("aparece com o mouse em cada parte e some quando ele sai da barra", async () => {
+      const user = userEvent.setup();
+      render(<FaixaTotais {...dezembro} />);
+      expect(balao()).toBeNull();
+
+      await user.hover(screen.getByTestId("parte-sobrou"));
+      expect(balao()).toBe("sobrouR$ 2.800,00");
+      await user.hover(screen.getByTestId("parte-gasto"));
+      expect(balao()).toBe("gastoR$ 2.900,00");
+      // O mouse pode passar para o balão sem ele sumir.
+      fireEvent.pointerOut(screen.getByTestId("parte-gasto"), { pointerType: "mouse", relatedTarget: screen.getByTestId("balao-da-barra") });
+      expect(balao()).toBe("gastoR$ 2.900,00");
+      await user.hover(screen.getByTestId("resumo-lancamentos"));
+      expect(balao()).toBeNull();
+    });
+
+    it("abre com o toque, troca de parte e fecha com o toque fora", async () => {
+      const user = userEvent.setup();
+      render(<FaixaTotais {...dezembro} />);
+      const tocar = (id: string) => user.pointer({ keys: "[TouchA]", target: screen.getByTestId(id) });
+
+      await tocar("parte-gasto");
+      expect(balao()).toBe("gastoR$ 2.900,00");
+      await tocar("parte-investido");
+      expect(balao()).toBe("investidoR$ 500,00");
+      await tocar("resumo-lancamentos");
+      expect(balao()).toBeNull();
+    });
+
+    it("fecha com o toque fora mesmo quando o toque não dá foco à parte", () => {
+      render(<FaixaTotais {...dezembro} />);
+      fireEvent.click(screen.getByTestId("parte-gasto"));
+      expect(balao()).toBe("gastoR$ 2.900,00");
+      fireEvent.pointerDown(document.body);
+      expect(balao()).toBeNull();
+    });
+
+    it("segue o foco do teclado e fecha com Esc", async () => {
+      const user = userEvent.setup();
+      render(<FaixaTotais {...dezembro} />);
+
+      await user.tab();
+      expect(balao()).toBe("gastoR$ 2.900,00");
+      await user.keyboard("{Escape}");
+      expect(balao()).toBeNull();
+      await user.tab();
+      expect(balao()).toBe("investidoR$ 500,00");
+      await user.tab();
+      expect(balao()).toBe("sobrouR$ 2.800,00");
+      await user.tab();
+      expect(balao()).toBeNull();
+    });
+
+    it("acompanha o mouse e, pelo teclado, fica no meio da parte", async () => {
+      const user = userEvent.setup();
+      render(<FaixaTotais {...dezembro} receitas={1000} despesas={500} investimentos={0} saldo={500} />);
+      vi.spyOn(screen.getByTestId("barra-receita").parentElement!, "getBoundingClientRect").mockReturnValue({ left: 100, width: 200 } as DOMRect);
+      const lugar = () => screen.getByTestId("balao-da-barra").style.getPropertyValue("--lugar");
+
+      await user.pointer({ target: screen.getByTestId("parte-sobrou"), coords: { clientX: 220 } });
+      expect(lugar()).toBe("60%");
+      await user.pointer({ target: screen.getByTestId("parte-sobrou"), coords: { clientX: 280 } });
+      expect(lugar()).toBe("90%");
+
+      await user.tab();
+      expect(lugar()).toBe("25%");
+    });
+  });
+
+  it("a barra é contínua, sem espaço entre as partes", () => {
+    render(<FaixaTotais {...dezembro} />);
+    expect(screen.getByTestId("barra-receita").className).not.toMatch(/\bgap-/);
+  });
+
   describe("limite do total", () => {
     const limite: LimiteDoTotal = {
       percentual: 60,
@@ -86,32 +172,20 @@ describe("FaixaTotais", () => {
 
     it("marca o limite na barra e diz quanto resta", () => {
       render(<FaixaTotais {...dezembro} limite={limite} />);
-      expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "60%" });
+      expect(screen.getByTestId("marca-limite")).toHaveStyle({ left: "60%" });
       expect(screen.getByText("limite 60%")).toBeInTheDocument();
       expect(texto("limite-total")).toBe("Seu limite de gastos é 60% da receita (R$ 3.720,00). Ainda dá para gastar R$ 820,00.");
       // A frase fica em cima da barra.
       expect(screen.getByTestId("limite-total").compareDocumentPosition(screen.getByTestId("barra-receita"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it.each([
-      // Investido ocupa de 46,8% a 54,8% da barra; gasto, de 0 a 46,8%.
-      { caso: "perto do começo", emReais: 3000, parte: "investido", lado: "marginLeft", texto: "8%" },
-      { caso: "perto do fim", emReais: 3300, parte: "investido", lado: "marginRight", texto: "8%" },
-      { caso: "no meio do gasto", emReais: 1000, parte: "gasto", lado: "marginLeft", texto: "47% gasto" },
-    ] as const)("com o risco $caso, o texto fica no lado maior e a barra não muda", ({ emReais, parte, lado, texto: esperado }) => {
-      render(<FaixaTotais {...dezembro} limite={{ ...limite, limite: emReais }} />);
+    it("a marca fica fora da barra, que continua igual", () => {
+      const { rerender } = render(<FaixaTotais {...dezembro} />);
+      const semLimite = screen.getByTestId("barra-receita").outerHTML;
+      rerender(<FaixaTotais {...dezembro} limite={{ ...limite, limite: 3000 }} />);
 
-      const elemento = screen.getByTestId(`parte-${parte}`);
-      expect(elemento).toHaveTextContent(esperado);
-      expect(parseFloat((elemento.firstElementChild as HTMLElement).style[lado])).toBeGreaterThan(0);
-      expect(elemento.getAttribute("style")).toBe(`flex: ${parte === "gasto" ? 2900 : 500} 0 0px;`);
-      // As partes que o risco não corta ficam como antes.
-      expect((screen.getByTestId("parte-sobrou").firstElementChild as HTMLElement).getAttribute("style")).toBeNull();
-    });
-
-    it("sem espaço em nenhum dos lados do risco, a parte fica sem texto", () => {
-      render(<FaixaTotais {...dezembro} investimentos={300} saldo={3000} limite={{ ...limite, limite: 3050 }} />);
-      expect(screen.getByTestId("parte-investido")).toHaveTextContent(/^$/);
+      expect(screen.getByTestId("barra-receita").outerHTML).toBe(semLimite);
+      expect(screen.getByTestId("barra-receita")).not.toContainElement(screen.getByTestId("marca-limite"));
     });
 
     it("diz em vermelho quanto passou, também com limite em reais", () => {
@@ -123,13 +197,13 @@ describe("FaixaTotais", () => {
 
     it("sem receita no mês mostra só a frase, com o mês usado na conta", () => {
       render(<FaixaTotais {...dezembro} receitas={0} saldo={-3400} limite={{ ...limite, receita: { mes: "2026-11", valor: 6200, doMesAnterior: true } }} />);
-      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
       expect(texto("limite-total")).toMatch(/Ainda dá para gastar R\$ 820,00\. Por enquanto a conta usa a receita de nov, porque a deste mês ainda é menor\.$/);
     });
 
-    it("limite maior que a barra não tem risco", () => {
+    it("limite maior que a barra não tem marca", () => {
       render(<FaixaTotais {...dezembro} limite={{ ...limite, limite: 7000 }} />);
-      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
       expect(screen.getByTestId("limite-total")).toBeInTheDocument();
     });
 
@@ -138,9 +212,9 @@ describe("FaixaTotais", () => {
       expect(texto("limite-total")).toBe("Seu limite de gastos é 60% da receita. O valor em reais aparece quando você adicionar uma receita.");
     });
 
-    it("sem limite definido não mostra risco nem frase", () => {
+    it("sem limite definido não mostra marca nem frase", () => {
       render(<FaixaTotais {...dezembro} />);
-      expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
       expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
     });
   });
@@ -169,7 +243,7 @@ describe("FaixaTotais", () => {
     const onExportar = vi.fn();
     const onImposto = vi.fn();
     const { rerender } = render(<FaixaTotais {...dezembro} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    for (const nome of ["Baixar Excel ou PDF", "Imposto de renda"]) expect(screen.queryByRole("button", { name: nome })).not.toBeInTheDocument();
 
     rerender(<FaixaTotais {...dezembro} onExportar={onExportar} onImposto={onImposto} />);
     await userEvent.click(screen.getByRole("button", { name: "Imposto de renda" }));
