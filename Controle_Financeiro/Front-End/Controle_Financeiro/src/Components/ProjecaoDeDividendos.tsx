@@ -2,7 +2,7 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { formatarPercentual, formatarValorCurto } from "../Utils/formatarValor";
+import { formatarPercentual, formatarValor, formatarValorCurto } from "../Utils/formatarValor";
 import { carteiraEm, duracao, marcasDoTempo, proventosDoAno, type Simulacao } from "../Utils/projecao";
 import { valorSemCentavos } from "../Utils/resumo";
 import { guardarSimulacao, lerSimulacao, type EscolhasDaSimulacao } from "../Utils/simulacao";
@@ -29,7 +29,8 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
   const [escolhas, setEscolhas] = useState(lerSimulacao);
   const [grafico, setGrafico] = useState(GRAFICOS[0]);
   const { aporte, anos } = escolhas;
-  const simulacao: Simulacao = { ...escolhas, carteira: escolhas.carteira ?? investido, dividendos: taxa };
+  const simulacao: Simulacao = { ...escolhas, carteira: escolhas.carteira ?? investido, dividendos: escolhas.taxa ?? taxa };
+  const escolheuTaxa = escolhas.taxa !== null;
   const meses = anos * 12;
   const patrimonio = (i: number) => carteiraEm(simulacao, aporte, i);
   const dinheiro = (valor: number) => valorSemCentavos(valor, { oculto });
@@ -64,11 +65,11 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
       </div>
 
       <div className="mt-7 mb-8">
-        <CamposDaSimulacao escolhas={escolhas} investido={investido} oculto={oculto} onMudar={mudar} />
+        <CamposDaSimulacao escolhas={escolhas} investido={investido} taxa={taxa} daConta={daConta} oculto={oculto} onMudar={mudar} />
       </div>
 
       {grafico.nome === "Proventos" ? (
-        <ColunasDosProventos anos={anos} totalDoAno={(ano) => proventosDoAno(simulacao, aporte, ano)} escrever={(valor) => formatarValorCurto(valor, { oculto })} />
+        <ColunasDosProventos anos={anos} totalDoAno={(ano) => proventosDoAno(simulacao, aporte, ano)} patrimonioNoAno={(ano) => formatarValor(patrimonio(ano * 12), { oculto })} escrever={(valor) => formatarValorCurto(valor, { oculto })} />
       ) : (
         <AreaArrastavel
           key={meses}
@@ -90,8 +91,9 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
       )}
 
       <p className="mx-auto max-w-3xl px-4 pt-4 pb-6 text-center text-sm text-white">
-        É uma estimativa, não uma promessa. Ela usa {formatarPercentual(taxa, { oculto: oculto && daConta, casas: 1 })} ao ano em proventos,{" "}
-        {daConta ? "o que os seus investimentos pagaram nos últimos 12 meses" : "só como exemplo, porque ainda não há proventos suficientes na sua conta"}.
+        É uma estimativa, não uma promessa. Ela conta {formatarPercentual(escolhas.variacao, { casas: 2 })} de variação e{" "}
+        {formatarPercentual(simulacao.dividendos, { oculto: oculto && daConta && !escolheuTaxa, casas: 2 })} de dividendos por ano
+        {escolheuTaxa ? "" : daConta ? ", o que os seus investimentos pagaram nos últimos 12 meses" : ", só como exemplo, porque ainda não há proventos suficientes na sua conta"}.
       </p>
     </>
   );

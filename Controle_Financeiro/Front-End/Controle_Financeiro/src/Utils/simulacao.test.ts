@@ -19,15 +19,16 @@ it("recusa texto, valor vazio e número fora dos limites", () => {
   expect(lerCampo("aporte", "-1")).toBeNull();
   for (const texto of ["0", "41", "2,5"]) expect(lerCampo("anos", texto), texto).toBeNull();
   expect(lerCampo("variacao", "-51")).toBeNull();
+  expect(lerCampo("taxa", "-1")).toBeNull();
 });
 
 it("guarda as escolhas de cada conta em separado", () => {
   entrarNaConta("1");
-  guardarSimulacao({ ...PADRAO, anos: 10, reinvestir: false });
+  guardarSimulacao({ ...PADRAO, anos: 10, taxa: 8.5, reinvestir: false });
   entrarNaConta("2");
   expect(lerSimulacao()).toEqual(PADRAO);
   entrarNaConta("1");
-  expect(lerSimulacao()).toEqual({ ...PADRAO, anos: 10, reinvestir: false });
+  expect(lerSimulacao()).toEqual({ ...PADRAO, anos: 10, taxa: 8.5, reinvestir: false });
 
   esquecerSimulacao("1");
   expect(lerSimulacao()).toEqual(PADRAO);

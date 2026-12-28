@@ -7,11 +7,13 @@ export interface EscolhasDaSimulacao extends Omit<Simulacao, "carteira" | "divid
   /** Nulo enquanto a pessoa não troca a soma da conta por outro valor. */
   carteira: number | null;
   aporte: number;
+  /** Dividendos por ano, em %. Nulo enquanto a pessoa não troca a taxa da conta por outra. */
+  taxa: number | null;
 }
 
 export type CampoDaSimulacao = Exclude<keyof EscolhasDaSimulacao, "reinvestir">;
 
-export const PADRAO: EscolhasDaSimulacao = { carteira: null, aporte: 500, anos: 5, variacao: 0, reinvestir: true };
+export const PADRAO: EscolhasDaSimulacao = { carteira: null, aporte: 500, anos: 5, variacao: 0, taxa: null, reinvestir: true };
 
 const MAIOR_VALOR = 1_000_000_000;
 export const LIMITES: Record<CampoDaSimulacao, { minimo: number; maximo: number; inteiro?: boolean }> = {
@@ -19,6 +21,7 @@ export const LIMITES: Record<CampoDaSimulacao, { minimo: number; maximo: number;
   aporte: { minimo: 0, maximo: MAIOR_VALOR },
   anos: { minimo: 1, maximo: 40, inteiro: true },
   variacao: { minimo: -50, maximo: 100 },
+  taxa: { minimo: 0, maximo: 100 },
 };
 
 const cabe = (campo: CampoDaSimulacao, valor: unknown): valor is number => {
