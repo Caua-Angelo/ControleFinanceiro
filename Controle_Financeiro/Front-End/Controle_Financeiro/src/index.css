@@ -48,8 +48,11 @@
   --color-na-barra: #FFFFFF;
   --color-balao: #0B1D33;
   --color-resumo-receita: #187A4F;
+  --color-resumo-receita-forte: #0F5B39;
   --color-resumo-despesa: #C93A3A;
+  --color-resumo-despesa-forte: #A02626;
   --color-resumo-investimento: #2563A8;
+  --color-resumo-investimento-forte: #1A4A82;
   --color-fatia-verde: #0E9F8E;
   --color-fatia-laranja: #D07A22;
   --color-fatia-rosa: #C2418C;
@@ -97,8 +100,11 @@
   --color-barra-prevista: #E2DBFF;
   --color-na-barra: #0B1D33;
   --color-resumo-receita: #86EFAC;
+  --color-resumo-receita-forte: #52D68A;
   --color-resumo-despesa: #FCA5A5;
+  --color-resumo-despesa-forte: #F47F7F;
   --color-resumo-investimento: #93C5FD;
+  --color-resumo-investimento-forte: #64A6F5;
   --color-fatia-verde: #2CC4AE;
   --color-fatia-laranja: #EDA04F;
   --color-fatia-rosa: #F07FBC;
@@ -245,6 +251,51 @@ input::-ms-reveal {
 /* Para fundo escuro, junto com titulo-degrade. */
 @utility degrade-claro {
   background-image: linear-gradient(90deg, var(--color-white), var(--color-tinta-clara), var(--color-white));
+}
+
+/* Parte de uma barra que enche ao aparecer. --ordem é a posição dela: cada uma começa um pouco depois da anterior. */
+@utility enche-parte {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: encher 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) calc(0.15s + var(--ordem) * 0.38s) backwards;
+
+    /* A última quica de leve ao chegar na ponta. */
+    &:last-child {
+      animation-name: encher-e-quicar;
+      animation-duration: 0.8s;
+    }
+
+    & > * {
+      animation: surgir 0.3s ease-out calc(0.5s + var(--ordem) * 0.38s) backwards;
+    }
+  }
+}
+
+@keyframes encher {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes encher-e-quicar {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  62%,
+  100% {
+    clip-path: inset(0);
+  }
+  80% {
+    clip-path: inset(0 2.5% 0 0);
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes titulo-degrade {

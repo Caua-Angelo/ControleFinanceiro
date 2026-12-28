@@ -103,6 +103,11 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["resumo-receita-forte", "resumo-despesa-forte", "resumo-investimento-forte"] as NomeCor[])("%s, a outra ponta do degradê da barra, aparece no card (3:1) e atrás da letra", (cor) => {
+    expect(contraste(paleta[cor], paleta.superficie)).toBeGreaterThanOrEqual(3);
+    expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
+  });
+
   const fatias: NomeCor[] = ["fatia-verde", "fatia-laranja", "fatia-rosa", "fatia-azul", "fatia-azul-clara", "fatia-cinza"];
 
   it.each(fatias)("%s, usada nas roscas da Análise, aparece no card (3:1)", (cor) => {

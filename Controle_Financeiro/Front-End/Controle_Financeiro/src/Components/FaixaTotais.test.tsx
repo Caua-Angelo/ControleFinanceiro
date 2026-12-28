@@ -81,7 +81,7 @@ describe("FaixaTotais", () => {
   ])("o valor de %s e a parte %s da barra têm a mesma cor", (total, parte, cor) => {
     render(<FaixaTotais {...dezembro} />);
     expect(screen.getByTestId(`valor-${total}`)).toHaveClass(`text-resumo-${cor}`);
-    expect(screen.getByTestId(`parte-${parte}`)).toHaveClass(`bg-resumo-${cor}`);
+    expect(screen.getByTestId(`parte-${parte}`)).toHaveClass(`bg-resumo-${cor}`, "bg-linear-to-r", `from-resumo-${cor}`, `to-resumo-${cor}-forte`);
   });
 
   describe("balão da barra", () => {
@@ -154,6 +154,17 @@ describe("FaixaTotais", () => {
       await user.tab();
       expect(lugar()).toBe("25%");
     });
+  });
+
+  it("a barra enche uma parte depois da outra e não recomeça ao trocar de mês", () => {
+    const { rerender } = render(<FaixaTotais {...dezembro} />);
+    const partes = ["gasto", "investido", "sobrou"].map((id) => screen.getByTestId(`parte-${id}`));
+    expect(partes.map((parte) => parte.style.getPropertyValue("--ordem"))).toEqual(["0", "1", "2"]);
+    for (const parte of partes) expect(parte).toHaveClass("enche-parte");
+
+    rerender(<FaixaTotais {...dezembro} mes="2026-11" despesas={3000} saldo={2700} />);
+    expect(["gasto", "investido", "sobrou"].map((id) => screen.getByTestId(`parte-${id}`))).toEqual(partes);
+    expect(screen.getByTestId("parte-gasto")).toBe(partes[0]);
   });
 
   it("a barra é contínua, sem espaço entre as partes", () => {

@@ -84,9 +84,9 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   }
 
   const partes = [
-    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-resumo-despesa" },
-    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-resumo-investimento" },
-    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-resumo-receita" },
+    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-resumo-despesa from-resumo-despesa to-resumo-despesa-forte" },
+    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-resumo-investimento from-resumo-investimento to-resumo-investimento-forte" },
+    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-resumo-receita from-resumo-receita to-resumo-receita-forte" },
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
@@ -101,8 +101,8 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
 
   const barra = (
     <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setBalao(null)}>
-      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl">
-        {partes.map(({ id, rotulo, valor, cor }) => {
+      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl bg-espuma">
+        {partes.map(({ id, rotulo, valor, cor }, indice) => {
           const parte = (valor / total) * 100;
           const percentual = textoDoPercentual((valor / receitas) * 100);
           // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
@@ -117,8 +117,9 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
               onBlur={() => setBalao(null)}
               // Enter e Espaço também chegam como clique, mas sem posição na tela (detail 0).
               onClick={(evento) => (evento.detail > 0 ? abrirEm(id, evento.clientX) : setBalao({ id, x: null }))}
-              className={`alvo-toque flex min-w-0 cursor-pointer items-center whitespace-nowrap text-xs font-bold text-na-barra focus:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${parte < PARTE_ESTREITA ? "z-10" : ""} ${cor}`}
-              style={{ flex: `${valor} 0 0px` }}
+              className={`alvo-toque enche-parte bg-linear-to-r not-first:-ml-px flex min-w-0 cursor-pointer items-center whitespace-nowrap text-xs font-bold text-na-barra focus:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${parte < PARTE_ESTREITA ? "z-10" : ""} ${cor}`}
+              // Cada parte passa 1px por cima da anterior, para não aparecer uma linha clara na emenda.
+              style={{ flex: `${valor} 0 0px`, "--ordem": indice } as CSSProperties}
             >
               {parte >= 3 && (
                 <span className={`min-w-0 overflow-hidden ${parte < 8 ? "hidden md:inline" : ""} ${parte < 20 ? "flex-1 text-center" : "px-3"}`}>
