@@ -74,3 +74,10 @@ Quando a API recusar uma ação por velocidade ou quantidade, a tela SHALL mostr
 #### Scenario: Criar cartão acima do limite
 - **WHEN** a pessoa tenta criar um cartão e a API responde 409 ou 429
 - **THEN** a tela mostra a mensagem recebida e a pessoa continua logada
+
+### Requirement: Quantidade máxima de pagamentos de fatura
+Cada conta SHALL ter no máximo 2.000 pagamentos de fatura, com o mesmo comportamento dos outros limites de quantidade.
+
+#### Scenario: Acima do limite
+- **WHEN** uma conta com 2.000 pagamentos tenta registrar outro
+- **THEN** a API responde 409 com uma mensagem que diz o limite, e nada é gravado

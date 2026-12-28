@@ -200,8 +200,8 @@ A aba "Visão geral" SHALL mostrar ao lado do título "Calendário de transaçõ
 - **THEN** a compra parcelada é criada e o total da aba Cartões é atualizado
 
 #### Scenario: Fechar sem salvar
-- **WHEN** o modal está aberto e a pessoa clica no X ou aperta Esc
-- **THEN** o modal fecha sem cadastrar nada
+- **WHEN** o modal está aberto e a pessoa clica no X, clica fora ou aperta Esc
+- **THEN** o modal fecha sem cadastrar nada, e o que foi digitado volta ao abri-lo de novo
 
 #### Scenario: Mês sem lançamentos
 - **WHEN** o mês escolhido não tem nenhum lançamento
@@ -228,11 +228,11 @@ O filtro de tipo da barra do Resumo SHALL oferecer "Todos os tipos", "Receitas",
 - **THEN** o gráfico de evolução mostra despesa zero nesse mês
 
 ### Requirement: Fechar o modal de edição
-O modal de editar transação ou compra parcelada SHALL ter um botão X no canto superior direito e fechar também com Esc, sem salvar. Enquanto a edição está sendo salva, X e Esc MUST NOT fechar o modal.
+O modal de editar transação ou compra parcelada SHALL ter um botão X no canto superior direito e fechar também com Esc e com clique fora, sem salvar. Com algo alterado, SHALL perguntar antes de descartar. Enquanto a edição está sendo salva, nenhum deles pode fechar o modal.
 
 #### Scenario: Fechar pelo X ou por Esc
 - **WHEN** o modal de edição está aberto, com um campo alterado, e a pessoa clica no X ou aperta Esc
-- **THEN** o modal fecha e a transação continua como estava
+- **THEN** o site pergunta se pode descartar e, com "Descartar", o modal fecha e a transação continua como estava
 
 #### Scenario: Fechar durante o salvamento
 - **WHEN** a pessoa clicou em "Salvar" e a API ainda não respondeu
@@ -684,3 +684,10 @@ A janela de gastos da categoria SHALL mostrar o ícone da categoria ao lado do t
 #### Scenario: Abrir uma categoria
 - **WHEN** a pessoa clica em "Mercado" no card "Gastos por categoria"
 - **THEN** a janela mostra o carrinho ao lado do título "Mercado"
+
+### Requirement: Fatura paga no calendário
+A fatura toda paga SHALL aparecer no calendário com "Paga", no mesmo dia de pagamento de antes, e o leitor de tela MUST NOT anunciá-la como "para pagar". Uma fatura paga em parte SHALL mostrar o que falta.
+
+#### Scenario: Paga antes do dia
+- **WHEN** hoje é 28/12/2026 e a fatura do dia 11/01/2027 já foi paga
+- **THEN** ela aparece em 11/01 com "Paga"

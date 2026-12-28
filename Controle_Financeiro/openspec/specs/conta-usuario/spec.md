@@ -209,7 +209,7 @@ Quando o login deixa de valer durante o uso, a tela de entrar SHALL mostrar "Por
 
 #### Scenario: Endereço de fora
 - **WHEN** o caminho guardado não é uma tela do Octapod
-- **THEN** ele é ignorado, e o site abre a aba Transações, como hoje
+- **THEN** ele é ignorado, e o site abre a Visão geral
 
 ### Requirement: Cadastro só com o necessário
 O cadastro SHALL pedir só nome, e-mail e senha.
@@ -217,3 +217,14 @@ O cadastro SHALL pedir só nome, e-mail e senha.
 #### Scenario: Criar a conta
 - **WHEN** a pessoa informa nome, e-mail e senha válidos
 - **THEN** a conta é criada sem data de nascimento
+
+### Requirement: Visão geral depois de entrar
+Depois do login ou do cadastro, o site SHALL abrir a Visão geral, a não ser que haja uma tela guardada para voltar. Quem já entrou e abre `/login` ou `/register` SHALL ir para a Visão geral.
+
+#### Scenario: Conta nova
+- **WHEN** a pessoa cria a conta e confirma o e-mail
+- **THEN** ela vê a Visão geral com o guia "Primeiros passos"
+
+#### Scenario: Já conectada
+- **WHEN** uma pessoa conectada abre `/login`
+- **THEN** a Visão geral abre, sem pedir a senha
