@@ -7,6 +7,7 @@ import type { Despesa } from "../Utils/orcamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { GastosPorCategoria } from "./GastosPorCategoria";
+import { IconeCategoria } from "./IconeCategoria";
 
 const NOMES = ["Moradia", "Mercado", "Lazer", "Saúde", "Transporte", "Pets", "Viagens"];
 
@@ -52,6 +53,26 @@ describe("GastosPorCategoria", () => {
     expect(within(mercado).getByTestId("barra-categoria")).toHaveStyle({ width: "25%" });
     expect(screen.getByText("dez/26")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Ver mais/ })).not.toBeInTheDocument();
+  });
+
+  it("mostra em cada categoria o mesmo ícone das outras telas, também em 'Ver mais'", async () => {
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={SETE} />);
+    await userEvent.click(screen.getByRole("button", { name: "Ver mais 2 categorias" }));
+
+    const linhas = await itens();
+    expect(linhas).toHaveLength(NOMES.length);
+    linhas.forEach((linha, i) => {
+      const esperado = render(<IconeCategoria nome={NOMES[i]} />).container.querySelector("path")!.getAttribute("d");
+      expect(linha.querySelector("svg path")).toHaveAttribute("d", esperado);
+    });
+  });
+
+  it("categoria desconhecida mostra os três pontinhos e continua com nome e valor", async () => {
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={[despesa("a", 99, 40)]} />);
+
+    const [linha] = await itens();
+    expect(linha.querySelector("svg path")).toHaveAttribute("d", "M6 12h.01M12 12h.01M18 12h.01");
+    expect(linha).toHaveTextContent(/^Sem categoriaR\$\s40,00100%$/);
   });
 
   it("começa com as 5 maiores e mostra as outras em 'Ver mais'", async () => {
@@ -116,6 +137,16 @@ describe("GastosPorCategoria", () => {
     expect(freezer).toHaveTextContent(/^FreezerParcela 2 de 3 · vence 17\/12\/26 · NubankR\$\s100,00$/);
     expect(padaria).toHaveTextContent(/^Padaria11\/12\/26R\$\s30,00$/);
     expect(outros).toHaveLength(0);
+  });
+
+  it("o modal mostra ao lado do título o mesmo ícone da categoria no card", async () => {
+    render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={DO_MERCADO} />);
+    const mercado = await screen.findByRole("button", { name: /^Mercado/ });
+    await userEvent.click(mercado);
+
+    const titulo = within(screen.getByRole("dialog", { name: "Mercado" })).getByRole("heading", { name: "Mercado" });
+    const icone = titulo.parentElement!.previousElementSibling!.querySelector("svg path");
+    expect(icone).toHaveAttribute("d", mercado.querySelector("svg path")!.getAttribute("d"));
   });
 
   it("o modal fecha pelo X, por Esc e por clique fora, e devolve o foco à categoria", async () => {
