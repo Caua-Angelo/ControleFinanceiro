@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { adiantarFonte } from "./ferramentas/adiantarFonte.ts";
 import { adiantarResumo } from "./ferramentas/adiantarResumo.ts";
 import { conectarNaApi } from "./ferramentas/conectarNaApi.ts";
+import { polvoNaPagina } from "./ferramentas/polvoNaPagina.ts";
 import { metaPoliticaDeConteudo } from "./ferramentas/politicaDeConteudo.ts";
 import { temaNaPagina } from "./ferramentas/temaNaPagina.ts";
 import { arquivoDeVersao } from "./ferramentas/versao.ts";
@@ -15,6 +16,7 @@ export default defineConfig({
     tailwindcss(),
     arquivoDeVersao(),
     temaNaPagina(),
+    polvoNaPagina(),
     adiantarFonte(),
     adiantarResumo(),
     conectarNaApi(),
