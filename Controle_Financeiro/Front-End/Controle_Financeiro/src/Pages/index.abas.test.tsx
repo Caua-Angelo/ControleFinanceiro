@@ -373,7 +373,7 @@ describe("Resumo com abas", () => {
     const user = await renderizar();
     // 70% de 6.200 = 4.340, menos 3.710,15 de despesas.
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/70% da receita \(R\$\s4\.340,00\)\. Ainda dá para gastar R\$\s629,85\./);
-    expect(screen.getByTestId("risco-limite")).toHaveStyle({ left: "70%" });
+    expect(screen.getByTestId("marca-limite")).toHaveStyle({ left: "70%" });
 
     await escolherTipo(user, "Despesas");
     expect(screen.queryByTestId("limite-total")).not.toBeInTheDocument();
@@ -382,7 +382,7 @@ describe("Resumo com abas", () => {
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
     await user.click(screen.getByRole("button", { name: /próximo mês/i }));
     expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é 70% da receita\. O valor em reais aparece quando você adicionar uma receita\.$/);
-    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
   });
 
   it("os botões dos dois cards abrem a mesma janela, e salvar atualiza os dois", async () => {

@@ -29,6 +29,7 @@ export const cores = {
   "barra-tinta": "#6D4AFF",
   "barra-prevista": "#B9A8FF",
   "na-barra": "#FFFFFF",
+  balao: "#0B1D33",
   "resumo-receita": "#187A4F",
   "resumo-despesa": "#C93A3A",
   "resumo-investimento": "#2563A8",

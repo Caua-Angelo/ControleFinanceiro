@@ -20,3 +20,10 @@ Com os valores escondidos, todo valor em dinheiro exibido para consulta SHALL se
 #### Scenario: Leitor de tela não lê valores escondidos
 - **WHEN** os valores estão escondidos
 - **THEN** os `aria-label` que antes continham valores em reais não contêm nenhum número em reais
+
+### Requirement: Limite do total escondido
+Com os valores escondidos, a marca do limite na barra da receita MUST NOT aparecer, e os valores e a % do limite SHALL aparecer como `R$ ••••` e `••%`.
+
+#### Scenario: Limite escondido
+- **WHEN** os valores estão escondidos e existe limite para o total
+- **THEN** o card não mostra a marca nem se o gasto está dentro do limite

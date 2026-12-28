@@ -18,6 +18,7 @@ describe("contraste", () => {
   const pares: [NomeCor, NomeCor][] = [
     ["branco", "abismo"],
     ["branco", "oceano"],
+    ["branco", "balao"],
     ["branco", "tinta"],
     ["branco", "tinta-escura"],
     ["branco", "despesa"],

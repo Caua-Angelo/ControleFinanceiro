@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -49,16 +49,18 @@ const PARTE_ESTREITA = 13;
 function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal | "saldo", number> & { limite: LimiteDoTotal | null }) {
   const { oculto } = useValoresVisiveis();
   const ref = useRef<HTMLDivElement>(null);
-  const [aberta, setAberta] = useState<string | null>(null);
+  // "x" é onde o mouse ou o dedo está, em % da barra; pelo teclado é nulo, e o balão fica no meio da parte.
+  const [balao, setBalao] = useState<{ id: string; x: number | null } | null>(null);
+  const aberto = balao !== null;
 
   // No Safari do iPhone, tocar num botão não dá foco a ele; por isso o toque fora é ouvido na página.
   useEffect(() => {
-    if (aberta === null) return;
+    if (!aberto) return;
     const aoTocarFora = (evento: PointerEvent) => {
-      if (!ref.current?.contains(evento.target as Node)) setAberta(null);
+      if (!ref.current?.contains(evento.target as Node)) setBalao(null);
     };
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setAberta(null);
+      if (evento.key === "Escape") setBalao(null);
     };
     document.addEventListener("pointerdown", aoTocarFora);
     document.addEventListener("keydown", aoTeclar);
@@ -66,7 +68,12 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
       document.removeEventListener("pointerdown", aoTocarFora);
       document.removeEventListener("keydown", aoTeclar);
     };
-  }, [aberta]);
+  }, [aberto]);
+
+  function abrirEm(id: string, clientX: number) {
+    const { left, width } = ref.current!.getBoundingClientRect();
+    setBalao({ id, x: width > 0 ? ((clientX - left) / width) * 100 : null });
+  }
 
   if (oculto) {
     return (
@@ -83,25 +90,20 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
-  // Os gastos começam na ponta esquerda, então o risco mostra até onde o vermelho pode ir. Limite maior que a barra não tem risco.
+  // Os gastos começam na ponta esquerda, então a marca mostra até onde o vermelho pode ir. Limite maior que a barra não tem marca.
   const posicao = limite?.limite == null ? null : (limite.limite / total) * 100;
-  const comRisco = limite && posicao !== null && posicao <= 100;
+  const comMarca = limite && posicao !== null && posicao <= 100;
 
   const inicioDa = (indice: number) => partes.slice(0, indice).reduce((soma, anterior) => soma + (anterior.valor / total) * 100, 0);
-  const indiceAberto = partes.findIndex(({ id }) => id === aberta);
+  const indiceAberto = partes.findIndex(({ id }) => id === balao?.id);
   const parteAberta = partes[indiceAberto];
-  const meio = parteAberta ? inicioDa(indiceAberto) + (parteAberta.valor / total) * 50 : 0;
+  const lugar = parteAberta ? (balao?.x ?? inicioDa(indiceAberto) + (parteAberta.valor / total) * 50) : 0;
 
   const barra = (
-    <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setAberta(null)}>
-      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 gap-1 overflow-hidden rounded-xl">
-        {partes.map(({ id, rotulo, valor, cor }, indice) => {
+    <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setBalao(null)}>
+      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl">
+        {partes.map(({ id, rotulo, valor, cor }) => {
           const parte = (valor / total) * 100;
-          // Quando o risco corta a parte, o texto fica no lado maior, para o risco não passar por cima dele.
-          const inicio = inicioDa(indice);
-          const corte = comRisco && posicao > inicio && posicao < inicio + parte ? posicao - inicio : null;
-          const antes = corte !== null && corte >= parte / 2;
-          const largura = corte === null ? parte : Math.max(corte, parte - corte);
           const percentual = textoDoPercentual((valor / receitas) * 100);
           // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
           return (
@@ -110,21 +112,18 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
               type="button"
               data-testid={`parte-${id}`}
               aria-label={`${percentual} ${rotulo}: ${formatarValor(valor)}`}
-              onPointerEnter={(evento) => evento.pointerType === "mouse" && setAberta(id)}
-              onFocus={() => setAberta(id)}
-              onBlur={() => setAberta(null)}
-              onClick={() => setAberta(id)}
+              onPointerMove={(evento) => evento.pointerType === "mouse" && abrirEm(id, evento.clientX)}
+              onFocus={() => setBalao({ id, x: null })}
+              onBlur={() => setBalao(null)}
+              // Enter e Espaço também chegam como clique, mas sem posição na tela (detail 0).
+              onClick={(evento) => (evento.detail > 0 ? abrirEm(id, evento.clientX) : setBalao({ id, x: null }))}
               className={`alvo-toque flex min-w-0 cursor-pointer items-center whitespace-nowrap text-xs font-bold text-na-barra focus:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${parte < PARTE_ESTREITA ? "z-10" : ""} ${cor}`}
               style={{ flex: `${valor} 0 0px` }}
             >
-              {largura >= 3 && (
-                <span
-                  // Margem no texto, e não na parte, para não mudar a proporção da barra.
-                  style={corte === null ? undefined : { [antes ? "marginRight" : "marginLeft"]: `${((parte - largura) / parte) * 100}%` }}
-                  className={`min-w-0 overflow-hidden ${largura < 8 ? "hidden md:inline" : ""} ${largura < 20 ? "flex-1 text-center" : "px-3"}`}
-                >
+              {parte >= 3 && (
+                <span className={`min-w-0 overflow-hidden ${parte < 8 ? "hidden md:inline" : ""} ${parte < 20 ? "flex-1 text-center" : "px-3"}`}>
                   {percentual}
-                  {largura >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
+                  {parte >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
                 </span>
               )}
             </button>
@@ -133,27 +132,28 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
       </div>
       {parteAberta && (
         // O leitor de tela já recebe o valor no nome do botão. O balão encosta na barra, para o mouse poder passar para ele.
-        <div
-          data-testid="balao-da-barra"
-          aria-hidden="true"
-          // O mesmo % na posição e no recuo mantém o balão entre as pontas da barra, com a seta no meio da parte.
-          style={{ left: `${meio}%`, transform: `translateX(-${meio}%)` }}
-          className="absolute bottom-full z-20 pb-2"
-        >
-          <div className="whitespace-nowrap rounded-lg bg-marcado px-3 py-1.5 text-sm text-white shadow-lg shadow-abismo/40">
-            <span className="first-letter:uppercase inline-block">{parteAberta.rotulo}</span> <strong className="tabular-nums">{formatarValor(parteAberta.valor)}</strong>
+        <div data-testid="balao-da-barra" aria-hidden="true" style={{ "--lugar": `${lugar}%` } as CSSProperties} className="contents">
+          {/* O balão acompanha o mouse, mas para nas pontas da barra; a seta continua no lugar apontado. */}
+          <div className="absolute bottom-full left-[clamp(4.5rem,var(--lugar),100%-4.5rem)] z-20 w-36 -translate-x-1/2 pb-2">
+            <div className="rounded-lg border border-borda bg-balao px-2 py-1 text-center leading-5 text-white shadow-lg shadow-abismo/40">
+              <span className="block text-xs font-medium first-letter:uppercase">{parteAberta.rotulo}</span>
+              <strong className="block whitespace-nowrap tabular-nums">{formatarValor(parteAberta.valor)}</strong>
+            </div>
           </div>
-          <span style={{ left: `clamp(0.75rem, ${meio}%, 100% - 0.75rem)` }} className="absolute bottom-1 size-2.5 -translate-x-1/2 rotate-45 bg-marcado" />
+          <span className="pointer-events-none absolute bottom-full left-[clamp(0.75rem,var(--lugar),100%-0.75rem)] z-20 mb-1 size-2.5 -translate-x-1/2 rotate-45 border-r border-b border-borda bg-balao" />
         </div>
       )}
     </div>
   );
 
-  if (!comRisco) return <div className="mt-4">{barra}</div>;
+  if (!comMarca) return <div className="mt-4">{barra}</div>;
   return (
-    <div className="relative mt-1.5 pt-5">
+    <div className="relative mt-1.5 pt-6">
       {barra}
-      <div data-testid="risco-limite" aria-hidden="true" style={{ left: `${posicao}%` }} className="absolute -bottom-1 top-4 w-[3px] -translate-x-1/2 rounded-full bg-texto ring-2 ring-superficie" />
+      {/* A marca fica em cima da barra, sem cortá-la. */}
+      <svg data-testid="marca-limite" aria-hidden="true" viewBox="0 0 10 6" style={{ left: `${posicao}%` }} className="absolute top-4 h-1.5 w-2.5 -translate-x-1/2 fill-texto">
+        <path d="M0 0h10L5 6z" />
+      </svg>
       <span
         aria-hidden="true"
         // Perto das pontas o texto para antes da borda do card.
@@ -267,7 +267,7 @@ export function FaixaTotais({
         {carregando && !filtrado && <div aria-hidden="true" className="mt-4 h-5 lg:hidden" />}
       </div>
 
-      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-6.5 h-10 rounded-xl bg-espuma" />}
+      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-7.5 h-10 rounded-xl bg-espuma" />}
       {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
       {comBarra && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">

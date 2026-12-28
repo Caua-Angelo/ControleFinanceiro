@@ -54,7 +54,7 @@ describe("valores escondidos nas telas de consulta", () => {
     const receita = { mes: "2026-12", valor: 6200, doMesAnterior: false };
     const { container } = render(<FaixaTotais {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
     semValoresNaTela(container);
-    expect(screen.queryByTestId("risco-limite")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
     expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é ••% da receita \(R\$ ••••\)\.$/);
   });
 

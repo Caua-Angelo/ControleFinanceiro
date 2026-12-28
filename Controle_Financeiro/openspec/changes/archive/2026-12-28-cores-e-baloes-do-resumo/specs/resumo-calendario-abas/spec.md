@@ -12,7 +12,7 @@ O card "Resumo de <mês>" da Visão geral SHALL mostrar Receitas, Despesas e Inv
 - **THEN** a parte gasta da barra da receita mostra 47%
 
 ### Requirement: Barra da receita
-O card de totais SHALL mostrar uma barra que divide a receita do Período entre gasto, investido e o que sobrou, cada parte do tamanho dela e com a % da receita. Cada parte SHALL mostrar um balão com o nome e o valor em reais ao passar o mouse, ao tocar e ao receber o foco do teclado, um de cada vez. O balão SHALL fechar com Esc, ao tirar o mouse, ao sair com o foco e ao tocar fora, e MUST NOT passar das pontas da barra. O leitor de tela SHALL receber a % e o valor de cada parte. A barra MUST NOT aparecer sem receita nem com filtro de tipo.
+O card de totais SHALL mostrar uma barra que divide a receita do Período entre gasto, investido e o que sobrou, cada parte do tamanho dela e com a % da receita, sem espaço nem corte entre elas. Cada parte SHALL mostrar um balão com o nome e o valor em reais ao passar o mouse, ao tocar e ao receber o foco do teclado, um de cada vez. O balão SHALL acompanhar o mouse, fechar com Esc, ao tirar o mouse, ao sair com o foco e ao tocar fora, e MUST NOT passar das pontas da barra. O leitor de tela SHALL receber a % e o valor de cada parte. A barra MUST NOT aparecer sem receita nem com filtro de tipo.
 
 #### Scenario: Para onde foi a receita
 - **WHEN** o mês tem R$ 6.200,00 de receita, R$ 2.900,00 de despesas e R$ 500,00 de investimentos
@@ -44,3 +44,26 @@ O card de totais SHALL mostrar uma barra que divide a receita do Período entre 
 #### Scenario: Balão pelo teclado
 - **WHEN** a pessoa chega com o Tab a uma parte da barra
 - **THEN** o balão dessa parte aparece, e Esc o fecha
+
+### Requirement: Limite do total no card de totais
+Com um limite para o total de gastos, o card de totais SHALL marcar esse limite em cima da barra da receita, sem cortá-la, e dizer quanto resta ou quanto passou. O card SHALL ter o botão "Definir limites", que abre a janela "Limites de gasto". Com filtro de tipo ou em "Todos os meses", o limite MUST NOT aparecer.
+
+#### Scenario: Dentro do limite
+- **WHEN** o limite é 60% e 43% da receita foi gasta
+- **THEN** uma marca aponta 60% da barra e o card diz quanto ainda resta
+
+#### Scenario: Passou do limite
+- **WHEN** as despesas passam do limite do total
+- **THEN** o card diz, em vermelho, quanto passou
+
+#### Scenario: Sem barra
+- **WHEN** o mês ainda não tem receita
+- **THEN** o card mostra só a frase do limite, sem a marca
+
+#### Scenario: Limite maior que a barra
+- **WHEN** o limite em reais é maior que a receita e que tudo o que saiu no mês
+- **THEN** o card mostra só a frase do limite, sem a marca
+
+#### Scenario: Sem limite definido
+- **WHEN** a pessoa não definiu limite para o total
+- **THEN** a barra aparece sem a marca e sem a frase
