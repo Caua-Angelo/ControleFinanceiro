@@ -77,11 +77,11 @@ export interface ReceitaDosLimites {
 }
 
 /**
- * Em mês passado, a receita dele. No atual e nos futuros, a maior entre ele e o anterior: antes do salário, uma % da
- * receita do mês daria um limite quase zerado.
+ * A receita do próprio mês. Só no mês atual, a maior entre ele e o anterior: antes do salário, uma % da receita do mês
+ * daria um limite quase zerado.
  */
 export function receitaDosLimites(anterior: TotaisDoMes, doMes: TotaisDoMes, mesAtual: string): ReceitaDosLimites {
-  const doMesAnterior = doMes.chave >= mesAtual && anterior.receitas > doMes.receitas;
+  const doMesAnterior = doMes.chave === mesAtual && anterior.receitas > doMes.receitas;
   const usada = doMesAnterior ? anterior : doMes;
   return { mes: usada.chave, valor: usada.receitas, doMesAnterior };
 }

@@ -44,7 +44,7 @@ describe("valores escondidos nas telas de consulta", () => {
     semValoresNaTela(container);
     container.querySelectorAll("[title]").forEach((el) => expect(el.getAttribute("title")).not.toMatch(TEM_REAIS));
     expect(container.textContent).not.toMatch(/\d%/);
-    expect(screen.getByTestId("valor-saldo")).toHaveTextContent("R$ ••••");
+    expect(screen.getByTestId("valor-receitas")).toHaveTextContent("R$ ••••");
     expect(screen.getByTestId("barra-receita")).toHaveTextContent("••% da receita gasta");
     expect(screen.getByTestId("barra-receita").children).toHaveLength(0);
     container.querySelectorAll("[aria-label]").forEach((el) => expect(el.getAttribute("aria-label")).not.toMatch(TEM_REAIS));
@@ -61,8 +61,8 @@ describe("valores escondidos nas telas de consulta", () => {
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {
     render(<FaixaTotais {...totais} />);
     act(() => definirValoresVisiveis(true));
-    expect(screen.getByTestId("valor-saldo").textContent).toMatch(/R\$\s2\.800,00/);
-    expect(screen.getByRole("img", { name: /47% gasto/ })).toBeInTheDocument();
+    expect(screen.getByTestId("valor-receitas").textContent).toMatch(/R\$\s6\.200,00/);
+    expect(screen.getByRole("button", { name: /45% sobrou: R\$\s2\.800,00/ })).toBeInTheDocument();
   });
 
   it("CalendarioMes esconde os valores das etiquetas e da lista do dia", () => {

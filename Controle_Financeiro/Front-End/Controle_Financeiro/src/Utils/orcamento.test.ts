@@ -114,10 +114,13 @@ describe("limites em % da receita", () => {
   const mes = (chave: string, receitas: number): TotaisDoMes => ({ chave, receitas, despesas: 0, investimentos: 0, saldo: receitas });
   const dezembro = { mes: "2026-12", valor: 6200, doMesAnterior: false };
 
-  it("no mês atual e nos futuros usa a maior receita entre ele e o anterior", () => {
+  it("no mês atual usa a maior receita entre ele e o anterior", () => {
     expect(receitaDosLimites(mes("2026-11", 6200), mes("2026-12", 30), "2026-12")).toEqual({ mes: "2026-11", valor: 6200, doMesAnterior: true });
     expect(receitaDosLimites(mes("2026-11", 6200), mes("2026-12", 6300), "2026-12")).toEqual({ mes: "2026-12", valor: 6300, doMesAnterior: false });
-    expect(receitaDosLimites(mes("2026-12", 6200), mes("2027-01", 0), "2026-12")).toMatchObject({ mes: "2026-12", doMesAnterior: true });
+  });
+
+  it("em mês futuro usa só a receita dele, mesmo zerada", () => {
+    expect(receitaDosLimites(mes("2026-12", 6200), mes("2027-01", 0), "2026-12")).toEqual({ mes: "2027-01", valor: 0, doMesAnterior: false });
   });
 
   it("em mês passado usa só a receita dele", () => {

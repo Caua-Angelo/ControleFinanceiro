@@ -38,7 +38,7 @@ Com os valores escondidos, todo valor em dinheiro exibido para consulta SHALL se
 
 #### Scenario: Faixa de totais escondida
 - **WHEN** os valores estão escondidos
-- **THEN** Receitas, Despesas, Investimentos e Saldo mostram `R$ ••••`
+- **THEN** Receitas, Despesas e Investimentos mostram `R$ ••••`
 - **AND** nenhum número em reais nem a porcentagem gasta aparece no texto da faixa
 
 #### Scenario: Lista de transações escondida
