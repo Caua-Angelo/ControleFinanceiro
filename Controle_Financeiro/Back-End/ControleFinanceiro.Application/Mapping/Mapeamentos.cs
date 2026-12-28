@@ -33,7 +33,8 @@ namespace ControleFinanceiro.Application.Mapping
             Nome = cartao.Nome,
             Imagem = cartao.Imagem,
             DiaFechamento = cartao.DiaFechamento,
-            DiaVencimento = cartao.DiaVencimento
+            DiaVencimento = cartao.DiaVencimento,
+            Limite = cartao.Limite
         };
 
         public static TransacaoConsultarDTO ParaDTO(this Transacao transacao) => new()

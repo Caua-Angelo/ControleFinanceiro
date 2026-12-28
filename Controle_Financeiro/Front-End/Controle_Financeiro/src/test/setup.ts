@@ -1,7 +1,15 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { descartarRespostas } from "../Services/respostasRecentes";
+
+// Os pagamentos de fatura vêm junto com os lançamentos em quase toda tela. Sem pagamento, por padrão;
+// quem testa os pagamentos troca a resposta com vi.mocked.
+vi.mock("../Services/PagamentoFaturaService", () => ({
+  listarPagamentosFatura: vi.fn().mockResolvedValue([]),
+  registrarPagamentoFatura: vi.fn(),
+  excluirPagamentoFatura: vi.fn(),
+}));
 
 // O jsdom não implementa ResizeObserver, usado pelo ResponsiveContainer do Recharts.
 class ResizeObserverStub {

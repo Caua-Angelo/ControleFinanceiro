@@ -7,6 +7,8 @@ import { Finalidade } from "../Types/Finalidade";
 import { faturasDoMes, type CompraDaFatura } from "../Utils/fatura";
 import { simularTela } from "../test/tela";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
+import type { CartaoResponse } from "../Services/CartaoService";
+import { excluirPagamentoFatura, type PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 };
 
@@ -292,5 +294,110 @@ describe("CardFatura, destaque por categoria", () => {
     fireEvent.click(categoria("Mercado"));
 
     expect(screen.queryByTestId("resumo-destaque")).not.toBeInTheDocument();
+  });
+});
+
+describe("CardFatura, pagamento da fatura e limite", () => {
+  const pago = (id: number, valor: number, data = "2026-12-05"): PagamentoFaturaResponse => ({ id, cartaoId: 10, mes: "2026-12-01", valor, data });
+
+  function comPagamentos(pagamentos: PagamentoFaturaResponse[], { cartao = { ...NUBANK, limite: 5000 } as CartaoResponse, compras = [MERCADO, NOTEBOOK], hoje = "2026-12-11", onPagamentos = vi.fn().mockResolvedValue(undefined), onGerenciarCartoes = vi.fn() } = {}) {
+    const faturas = faturasDoMes(compras, [cartao], "2026-12", pagamentos);
+    render(
+      <CardFatura
+        cartoes={[cartao]}
+        categorias={CATEGORIAS}
+        faturasPorCartao={faturas}
+        historicoFaturas={[{ chave: "2026-12", mes: "dez/26", total: faturas[0]?.total ?? 0 }]}
+        periodoDoGrafico={PERIODO}
+        mesFaturaSelecionado="2026-12"
+        setMesFaturaSelecionado={vi.fn()}
+        loadingFaturas={false}
+        totalFaturaAtual={faturas[0]?.total ?? 0}
+        quantidadeItensFatura={compras.length}
+        hoje={hoje}
+        onParceladas={vi.fn()}
+        onGerenciarCartoes={onGerenciarCartoes}
+        comprasNasFaturas={compras}
+        pagamentosFatura={pagamentos}
+        onPagamentos={onPagamentos}
+      />,
+    );
+    return { onPagamentos, onGerenciarCartoes };
+  }
+
+  it("fatura toda paga mostra a data, a etiqueta em todas as compras e não oferece pagar de novo", () => {
+    comPagamentos([pago(1, 400)]);
+
+    expect(screen.getByTestId("pagamento-fatura")).toHaveTextContent("Paga em 05/12/2026");
+    expect(screen.queryByText(/Pagar até|O prazo para pagar/)).not.toBeInTheDocument();
+    expect(within(linha("Mercado")).getByText("Paga")).toBeInTheDocument();
+    expect(within(linha("Notebook")).getByText("Paga")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Paguei a fatura" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("total-cupom")).toHaveTextContent(/R\$\s400,00/);
+  });
+
+  it("paga em parte, mostra quanto foi pago e quanto falta, e o prazo continua", () => {
+    comPagamentos([pago(1, 150)], { hoje: "2026-12-01" });
+
+    expect(screen.getByTestId("situacao-fatura")).toHaveTextContent(/R\$\s150,00 pagos · faltam R\$\s250,00/);
+    expect(screen.getByTestId("pagamento-fatura")).toHaveTextContent(/Pagar até/);
+    expect(screen.getByRole("button", { name: "Paguei a fatura" })).toBeInTheDocument();
+  });
+
+  it("lista os pagamentos e exclui um depois de confirmar", async () => {
+    vi.mocked(excluirPagamentoFatura).mockResolvedValue(undefined);
+    const { onPagamentos } = comPagamentos([pago(7, 150)]);
+
+    const lista = screen.getByTestId("pagamentos-da-fatura");
+    expect(within(lista).getByText("05/12/2026", { exact: false })).toHaveTextContent(/05\/12\/2026 · R\$\s150,00/);
+    fireEvent.click(within(lista).getByRole("button", { name: "Excluir o pagamento de 05/12/2026" }));
+    const janela = screen.getByRole("dialog", { name: "Excluir o pagamento de 05/12/2026?" });
+    expect(janela).toHaveTextContent(/volta a faltar nesta fatura e a ocupar o limite/);
+    fireEvent.click(within(janela).getByRole("button", { name: "Excluir" }));
+
+    await vi.waitFor(() => expect(excluirPagamentoFatura).toHaveBeenCalledWith(7));
+    await vi.waitFor(() => expect(onPagamentos).toHaveBeenCalled());
+  });
+
+  it("abre a janela de pagar com o que falta", () => {
+    comPagamentos([pago(1, 150)], { hoje: "2026-12-01" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Paguei a fatura" }));
+
+    expect(screen.getByRole("dialog", { name: "Paguei a fatura Nubank" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Valor pago")).toHaveValue("R$ 250,00");
+    expect(screen.getByLabelText("Dia em que pagou")).toHaveValue("2026-12-01");
+  });
+
+  it("mostra o limite, o usado e o disponível do cartão escolhido", () => {
+    comPagamentos([pago(1, 150)], { hoje: "2026-12-01" });
+
+    const limite = screen.getByTestId("limite-do-cartao");
+    expect(limite).toHaveTextContent(/Limite do Nubank\s*R\$\s5\.000,00/);
+    expect(screen.getByTestId("limite-usado")).toHaveTextContent(/R\$\s250,00/);
+    expect(screen.getByTestId("limite-disponivel")).toHaveTextContent(/R\$\s4\.750,00/);
+    expect(screen.getByTestId("barra-do-limite")).toHaveStyle({ width: "5%" });
+  });
+
+  it("acima do limite, a barra fica cheia e o texto diz quanto passou", () => {
+    comPagamentos([], { cartao: { ...NUBANK, limite: 100 }, hoje: "2026-12-01" });
+
+    expect(screen.getByTestId("barra-do-limite")).toHaveStyle({ width: "100%" });
+    expect(screen.getByTestId("limite-do-cartao")).toHaveTextContent(/Passou R\$\s300,00 do limite\./);
+  });
+
+  it("o olhinho esconde os valores e a barra do limite", () => {
+    act(() => definirValoresVisiveis(false));
+    comPagamentos([], { hoje: "2026-12-01" });
+
+    expect(screen.getByTestId("limite-usado")).toHaveTextContent("R$ ••••");
+    expect(screen.queryByTestId("barra-do-limite")).not.toBeInTheDocument();
+  });
+
+  it("sem limite, oferece informar o limite", () => {
+    const { onGerenciarCartoes } = comPagamentos([], { cartao: NUBANK, hoje: "2026-12-01" });
+
+    fireEvent.click(within(screen.getByTestId("limite-do-cartao")).getByRole("button", { name: "Informar o limite" }));
+    expect(onGerenciarCartoes).toHaveBeenCalled();
   });
 });

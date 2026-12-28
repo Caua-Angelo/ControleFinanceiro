@@ -207,12 +207,12 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "aba-visao-geral");
   });
 
-  it("parcela paga continua na fatura: o mesmo total na aba, no calendário e no card", async () => {
+  it("parcela paga continua na fatura: o mesmo total na aba e no card, e o calendário mostra o que falta", async () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([{ ...compras[0], parcelas: compras[0].parcelas.map((p) => ({ ...p, paga: true })) }]);
     const user = await renderizar();
 
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
-    expect(within(dia("2026-12-07")).getByText(/1\.210,15/)).toBeInTheDocument();
+    expect(within(dia("2026-12-07")).getByText(/Faltam R\$\s210,15/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
     await esperarGraficos();
@@ -1071,7 +1071,7 @@ describe("Próxima fatura depois do vencimento", () => {
 
   it("na visita seguinte já abre em janeiro, sem esperar a API", async () => {
     guardarUltimosDados("preferencias", { mostrarProximaFatura: true }, "1");
-    guardarUltimosDados("lancamentos", { transacoes, comprasParceladas: compras, cartoes }, "1");
+    guardarUltimosDados("lancamentos", { transacoes, comprasParceladas: compras, cartoes, pagamentosFatura: [] }, "1");
     vi.mocked(getUsuarioLogado).mockReturnValueOnce(new Promise(() => {}));
     render(
       <MemoryRouter>

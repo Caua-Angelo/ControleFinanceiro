@@ -24,7 +24,14 @@ import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
 import { rolagemDoMes } from "../Utils/rolagemDoMes";
-import { somarCompras, type FaturaPorCartao } from "../Utils/fatura";
+import { somarCompras, type CompraDaFatura, type FaturaPorCartao } from "../Utils/fatura";
+import { limiteDoCartao } from "../Utils/limiteDoCartao";
+import { excluirPagamentoFatura, type PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { LimiteDoCartao } from "./LimiteDoCartao";
+import { ModalExcluir } from "./ModalExcluir";
+import { ModalPagarFatura } from "./ModalPagarFatura";
+import toast from "react-hot-toast";
 import { formatarValor } from "../Utils/formatarValor";
 import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
@@ -49,7 +56,17 @@ interface CardFaturaProps {
   hoje: string;
   onParceladas: () => void;
   onGerenciarCartoes: () => void;
+  /** Todas as compras nas faturas, de todos os meses, para o limite usado. */
+  comprasNasFaturas?: CompraDaFatura[];
+  /** Pagamentos de fatura registrados, de todos os cartões. */
+  pagamentosFatura?: PagamentoFaturaResponse[];
+  /** Depois de registrar ou excluir um pagamento; termina com a tela já atualizada. */
+  onPagamentos?: () => Promise<void>;
 }
+
+const SEM_COMPRAS: CompraDaFatura[] = [];
+const SEM_PAGAMENTOS: PagamentoFaturaResponse[] = [];
+const dataCurta = (data: string) => dayjs(data.slice(0, 10)).format("DD/MM/YYYY");
 
 /** Card Fatura do mês: total, gráfico por mês, seus cartões e extrato do cartão escolhido. */
 export function CardFatura({
@@ -66,7 +83,12 @@ export function CardFatura({
   hoje,
   onParceladas,
   onGerenciarCartoes,
+  comprasNasFaturas = SEM_COMPRAS,
+  pagamentosFatura = SEM_PAGAMENTOS,
+  onPagamentos = async () => {},
 }: CardFaturaProps) {
+  const [pagando, setPagando] = useState(false);
+  const [excluindo, setExcluindo] = useState<PagamentoFaturaResponse | null>(null);
   const { oculto } = useValoresVisiveis();
   const { cores } = useCores();
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState<number | null>(null);
@@ -294,6 +316,17 @@ export function CardFatura({
               Nenhum cartão cadastrado.
             </p>
           )}
+
+          {!loadingFaturas &&
+            (() => {
+              const cartao = cartoes.find((item) => item.id === cartaoAtivoId);
+              if (!cartao) return null;
+              return (
+                <div className="mt-3">
+                  <LimiteDoCartao cartaoNome={cartao.nome} limite={limiteDoCartao(cartao, comprasNasFaturas, pagamentosFatura, hoje)} onInformar={onGerenciarCartoes} />
+                </div>
+              );
+            })()}
         </div>
 
         <CategoriasDaFatura
@@ -320,6 +353,8 @@ export function CardFatura({
               if (!cartao) return null;
 
               const motivo = fatura ? motivoDoAdiamento(fatura.vencimento) : null;
+              const situacao = fatura?.situacao;
+              const pagoAteAgora = situacao ? situacao.pagoNoCarne + situacao.pagoRegistrado : 0;
 
               return (
                 <div className="flex-1 rounded-2xl bg-borda/40 px-3 py-5 sm:px-8 sm:py-6">
@@ -329,11 +364,23 @@ export function CardFatura({
                       <div className="text-center">
                         <h3 className="wrap-anywhere text-xl font-bold tracking-tight">{cartao.nome}</h3>
                         <p className="text-sm text-texto-suave">Fatura de {mesFatura}</p>
-                        {!loadingFaturas && fatura && (
+                        {!loadingFaturas && fatura && situacao?.paga && (
+                          <p data-testid="pagamento-fatura" className="mt-1 text-sm font-bold text-receita">
+                            {situacao.pagaEm ? `Paga em ${dataCurta(situacao.pagaEm)}` : "Paga"}
+                          </p>
+                        )}
+                        {!loadingFaturas && fatura && !situacao?.paga && (
                           <p data-testid="pagamento-fatura" className="mt-1 text-sm text-texto-suave">
-                            {/* O app não sabe se a fatura inteira foi paga, por isso só diz que o prazo passou. */}
+                            {/* Sem pagamento registrado, o app não sabe se a fatura foi paga, por isso só diz que o prazo passou. */}
                             <span className="font-semibold text-texto">{hoje > fatura.pagamento ? "O prazo para pagar foi até" : "Pagar até"} {dataComDiaDaSemana(fatura.pagamento)}</span>
                             {motivo && <span className="block text-xs">{motivo}</span>}
+                          </p>
+                        )}
+                        {!loadingFaturas && situacao && !situacao.paga && pagoAteAgora > 0 && (
+                          <p data-testid="situacao-fatura" className="mt-1 text-sm text-texto">
+                            <span className="font-semibold text-receita">{formatarValor(pagoAteAgora, { oculto })} pagos</span>
+                            {" · "}
+                            <span className="font-semibold">faltam {formatarValor(situacao.falta, { oculto })}</span>
                           </p>
                         )}
                       </div>
@@ -390,7 +437,7 @@ export function CardFatura({
                                   </div>
                                   <p className="mt-0.5 text-xs text-texto-suave">
                                     {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
-                                    {compra.paga && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
+                                    {(compra.paga || situacao?.paga) && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
                                     {compra.origem === "avista" && <EtiquetaPrevisto data={compra.dataCompra} hoje={hoje} className="ml-2" />}
                                   </p>
                                 </div>
@@ -416,6 +463,77 @@ export function CardFatura({
                           <ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} />
                         </div>
                       </div>
+
+                      {!loadingFaturas && fatura && situacao && (
+                        <div data-testid="pagamentos-da-fatura" className="mt-4 space-y-3">
+                          {!situacao.paga && (
+                            <button
+                              type="button"
+                              onClick={() => setPagando(true)}
+                              className="botao-cheio alvo-toque w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+                            >
+                              Paguei a fatura
+                            </button>
+                          )}
+                          {situacao.pagamentos.length > 0 && (
+                            <div>
+                              <h4 className="text-sm font-bold">Pagamentos registrados</h4>
+                              <ul className="mt-1 divide-y divide-borda">
+                                {situacao.pagamentos.map((pagamento) => (
+                                  <li key={pagamento.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                                    <span className="tabular-nums">
+                                      {dataCurta(pagamento.data)} · <strong>{formatarValor(pagamento.valor, { oculto })}</strong>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setExcluindo(pagamento)}
+                                      aria-label={`Excluir o pagamento de ${dataCurta(pagamento.data)}`}
+                                      className="alvo-toque shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-despesa hover:bg-despesa/10"
+                                    >
+                                      Excluir
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {situacao.sobra > 0 && (
+                            <p className="text-xs text-texto-suave">
+                              Os pagamentos passam {formatarValor(situacao.sobra, { oculto })} do total desta fatura. A sobra não vai para o mês seguinte.
+                            </p>
+                          )}
+                          {pagando && (
+                            <ModalPagarFatura
+                              cartaoId={cartao.id}
+                              cartaoNome={cartao.nome}
+                              mes={mesFaturaSelecionado}
+                              mesPorExtenso={mesFatura}
+                              falta={situacao.falta}
+                              hoje={hoje}
+                              onFechar={() => setPagando(false)}
+                              onRegistrou={onPagamentos}
+                            />
+                          )}
+                          {excluindo && (
+                            <ModalExcluir
+                              titulo={`Excluir o pagamento de ${dataCurta(excluindo.data)}?`}
+                              onFechar={() => setExcluindo(null)}
+                              onConfirmar={async () => {
+                                try {
+                                  await excluirPagamentoFatura(excluindo.id);
+                                  await onPagamentos();
+                                  toast.success("Pagamento excluído.");
+                                } catch (error) {
+                                  console.error(error);
+                                  toast.error(mensagemErroApi(error, "Não foi possível excluir o pagamento. Tente de novo."));
+                                }
+                              }}
+                            >
+                              O valor de {formatarValor(excluindo.valor)} volta a faltar nesta fatura e a ocupar o limite do cartão.
+                            </ModalExcluir>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

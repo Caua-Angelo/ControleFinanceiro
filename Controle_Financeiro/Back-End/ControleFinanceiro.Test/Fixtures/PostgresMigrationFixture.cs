@@ -34,6 +34,7 @@ public sealed class PostgresMigrationFixture
     public const string TabelasProtegidasMigration = "20261226180000_TabelasProtegidas";
     public const string ProximaFaturaMigration = "20261226213000_ProximaFatura";
     public const string NascimentoOpcionalMigration = "20261227190000_NascimentoOpcional";
+    public const string PagamentoDeFaturaMigration = "20261228180000_PagamentoDeFatura";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 
@@ -100,4 +101,11 @@ public sealed class PostgresMigrationFixture
         context.Attach(usuario);
         return usuario;
     }
+
+    /// <summary>Cartão com as colunas de antes do limite, gravado direto no banco.</summary>
+    public static async Task<int> InserirCartaoLegadoAsync(ApplicationDBContext context, int usuarioId) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO public."Cartao" ("Nome", "Imagem", "DiaFechamento", "DiaVencimento", "UsuarioId")
+            VALUES ('Nubank', 'cartao-roxo', 3, 10, {usuarioId}) RETURNING "Id" AS "Value"
+            """).ToListAsync()).Single();
 }

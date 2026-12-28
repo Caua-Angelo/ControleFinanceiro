@@ -40,9 +40,10 @@ public sealed class InvestimentoMigrationTests
         var usuario = await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "migration@test.local");
         var categoriaInvestimento = new Categoria("Investimento", FinalidadeCategoria.Investimento);
         var categoriaDespesa = new Categoria("Despesa", FinalidadeCategoria.Despesa);
-        var cartao = new Cartao("Cartao teste", "teste.png", 3, 10, usuario);
-        context.AddRange(categoriaInvestimento, categoriaDespesa, cartao);
+        context.AddRange(categoriaInvestimento, categoriaDespesa);
         await context.SaveChangesAsync();
+        // Sem o limite, que só existe a partir da migration PagamentoDeFatura.
+        var cartao = new { Id = await PostgresMigrationFixture.InserirCartaoLegadoAsync(context, usuario.Id) };
 
         // Dados legados (despesa com categoria de investimento) são inválidos para o domínio atual,
         // por isso são gravados diretamente por SQL, como existiam antes da migration.

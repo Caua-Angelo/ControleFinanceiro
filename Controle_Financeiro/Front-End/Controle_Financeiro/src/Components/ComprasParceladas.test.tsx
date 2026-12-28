@@ -179,3 +179,31 @@ describe("ComprasParceladas: celular", () => {
     expect(folhas[1]).toHaveTextContent("2Pagar10/02/2027R$ 100,00");
   });
 });
+
+describe("ComprasParceladas: fatura paga", () => {
+  const SOFA: CompraParceladaResponse = {
+    id: 9,
+    descricao: "Sofá",
+    valorTotal: 300,
+    quantidadeParcelas: 3,
+    dataCompra: "2026-11-20T00:00:00",
+    cartaoId: 10,
+    categoriaId: 2,
+    parcelas: ["2026-12", "2027-01", "2027-02"].map((mes, i) => ({ id: 900 + i, numero: i + 1, valor: 100, dataVencimento: `${mes}-17T00:00:00`, paga: i === 0 })),
+  };
+
+  it("a parcela de uma fatura toda paga aparece paga com a fatura, sem desfazer pelo carimbo, e o destaque passa para a seguinte", () => {
+    const { rerender } = render(<ComprasParceladas {...propriedades([SOFA])} faturasPagas={new Set(["10-2027-01"])} />);
+
+    const folhas = within(carne("Sofá")!).getAllByRole("listitem");
+    expect(folhas.map((folha) => folha.dataset.estado)).toEqual(["paga", "paga", "proxima"]);
+    expect(folhas[1]).toHaveTextContent("Paga coma fatura");
+    expect(within(folhas[1]).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Sofá/ })).toHaveTextContent("2 de 3 pagas");
+    expect(screen.getByRole("button", { name: /^Sofá/ })).toHaveTextContent(/R\$\s100,00/);
+
+    // Excluído o pagamento, a fatura deixa de estar paga e a folha volta a ficar em aberto.
+    rerender(<ComprasParceladas {...propriedades([SOFA])} faturasPagas={new Set()} />);
+    expect(within(carne("Sofá")!).getAllByRole("listitem").map((folha) => folha.dataset.estado)).toEqual(["paga", "proxima", "aberta"]);
+  });
+});

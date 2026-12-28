@@ -8,6 +8,9 @@ import { api } from "./Services/ApiService";
 import { PRAZO_DA_RESPOSTA } from "./Services/respostasRecentes";
 import { entrarNaConta } from "./test/sessao";
 
+// O teste usa os serviços de verdade, também o dos pagamentos de fatura.
+vi.unmock("./Services/PagamentoFaturaService");
+
 // O app inteiro, com os serviços de verdade e só a rede falsa, para contar as consultas de um passeio pelas telas.
 
 const DADOS: Record<string, unknown> = {
@@ -28,6 +31,7 @@ const DADOS: Record<string, unknown> = {
   "/Cartao": [{ id: 10, nome: "Nubank", imagem: "nubank.png", diaFechamento: 28, diaVencimento: 5 }],
   "/categorias": [{ id: 1, descricao: "Casa", finalidade: 1 }],
   "/orcamentos": [{ categoriaId: 1, valor: 5000, percentual: null }],
+  "/pagamentos-fatura": [],
   "/metas": [{ id: 1, nome: "Viagem", valor: 2000, guardado: 600, prazo: null, desde: "2026-12-01" }],
 };
 
@@ -110,7 +114,7 @@ describe("App: consultas ao trocar de tela", () => {
     await irPara("/");
     await resumoPronto();
     expect(screen.getByText("Atualizando...")).toBeInTheDocument();
-    expect(novasConsultas()).toHaveLength(7);
+    expect(novasConsultas()).toHaveLength(8);
   });
 
   it("busca de novo depois de uma gravação", async () => {
@@ -124,6 +128,6 @@ describe("App: consultas ao trocar de tela", () => {
     await vi.waitFor(() => expect(consultas).toContain("put /usuarios/me"));
     await irPara("/");
     await resumoPronto();
-    expect(novasConsultas()).toHaveLength(8);
+    expect(novasConsultas()).toHaveLength(9);
   });
 });

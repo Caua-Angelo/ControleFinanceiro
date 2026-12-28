@@ -47,6 +47,9 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<decimal?>("Limite")
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<string>("Nome")
                     .IsRequired()
                     .HasMaxLength(50)
@@ -167,6 +170,38 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UsuarioId");
 
                 b.ToTable("Meta", "public");
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.PagamentoFatura", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CartaoId")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly>("Data")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly>("Mes")
+                    .HasColumnType("date");
+
+                b.Property<int>("UsuarioId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("Valor")
+                    .HasColumnType("decimal(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CartaoId");
+
+                b.HasIndex("UsuarioId", "CartaoId", "Mes");
+
+                b.ToTable("PagamentoFatura", "public");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Orcamento", b =>
@@ -520,6 +555,21 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Models.Meta", b =>
             {
+                b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Models.PagamentoFatura", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Models.Cartao", null)
+                    .WithMany()
+                    .HasForeignKey("CartaoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("ControleFinanceiro.Domain.Models.Usuario", null)
                     .WithMany()
                     .HasForeignKey("UsuarioId")

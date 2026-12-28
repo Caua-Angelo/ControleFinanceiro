@@ -23,12 +23,14 @@ namespace ControleFinanceiro.Application.Services
         public int Cartoes { get; set; } = 30;
         public int Recorrencias { get; set; } = 100;
         public int Metas { get; set; } = 20;
+        public int PagamentosFatura { get; set; } = 2_000;
 
         public void ConferirTransacoes(int atuais) => Conferir(atuais, Transacoes, "transações", "alguma", "outra");
         public void ConferirComprasParceladas(int atuais) => Conferir(atuais, ComprasParceladas, "compras parceladas", "alguma", "outra");
         public void ConferirCartoes(int atuais) => Conferir(atuais, Cartoes, "cartões", "algum", "outro");
         public void ConferirRecorrencias(int atuais) => Conferir(atuais, Recorrencias, "transações que se repetem", "alguma", "outra");
         public void ConferirMetas(int atuais) => Conferir(atuais, Metas, "metas", "alguma", "outra");
+        public void ConferirPagamentosFatura(int atuais) => Conferir(atuais, PagamentosFatura, "pagamentos de fatura", "algum", "outro");
 
         /// <summary>A importação entra inteira ou não entra, então a soma é conferida antes.</summary>
         public void ConferirImportacao(int atuais, int novas)

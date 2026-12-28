@@ -113,10 +113,12 @@ export function dadosFicticios(hoje: Date): Record<string, unknown> {
     "/categorias": CATEGORIAS,
     "/transacoes": transacoes(hoje),
     "/Cartao": [
-      { id: 1, nome: "Cartão azul", imagem: "", diaFechamento: 3, diaVencimento: 10 },
+      { id: 1, nome: "Cartão azul", imagem: "", diaFechamento: 3, diaVencimento: 10, limite: 8000 },
       { id: 2, nome: "Cartão verde", imagem: "", diaFechamento: 5, diaVencimento: 12 },
     ],
     "/CompraParcelada": [compraParcelada(hoje, 1, "Notebook", 12, 300, 4, 1), compraParcelada(hoje, 2, "Geladeira", 10, 240, 2, 2)],
+    // Parte da fatura deste mês, já paga.
+    "/pagamentos-fatura": [{ id: 1, cartaoId: 1, mes: `${mes(hoje, 0)}-01`, valor: 150, data: `${mes(hoje, 0)}-01` }],
     "/metas": [{ id: 1, nome: "Reserva de emergência", valor: 15000, guardado: 4000, desde: `${mes(hoje, -4)}-01`, prazo: `${mes(hoje, 6)}-01` }],
     "/orcamentos": [
       { categoriaId: null, valor: null, percentual: 70 },

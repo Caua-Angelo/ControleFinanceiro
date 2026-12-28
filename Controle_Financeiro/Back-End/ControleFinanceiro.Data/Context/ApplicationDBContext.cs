@@ -19,6 +19,7 @@ namespace ControleFinanceiro.Infraestructure.Data
         public DbSet<Recorrencia> Recorrencia { get; set; }
         public DbSet<Orcamento> Orcamento { get; set; }
         public DbSet<Meta> Meta { get; set; }
+        public DbSet<PagamentoFatura> PagamentoFatura { get; set; }
         public DbSet<TokenRecuperacaoSenha> TokenRecuperacaoSenha { get; set; }
         public DbSet<TokenConfirmacaoEmail> TokenConfirmacaoEmail { get; set; }
 
@@ -36,6 +37,7 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.ApplyConfiguration(new ConfigurationRecorrencia());
             builder.ApplyConfiguration(new ConfigurationOrcamento());
             builder.ApplyConfiguration(new ConfigurationMeta());
+            builder.ApplyConfiguration(new ConfigurationPagamentoFatura());
             builder.ApplyConfiguration(new ConfigurationTokenRecuperacaoSenha());
             builder.ApplyConfiguration(new ConfigurationTokenConfirmacaoEmail());
 

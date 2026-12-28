@@ -124,5 +124,31 @@ namespace ControleFinanceiro.Test.Unit.Domain
                 .Throw<DomainExceptionValidation>()
                 .WithMessage("O nome do cartão é obrigatório.");
         }
+    
+        [Theory]
+        [InlineData(0, "O limite do cartão deve ser maior que zero.")]
+        [InlineData(-1, "O limite do cartão deve ser maior que zero.")]
+        [InlineData(1_000_000_000, "O limite do cartão é alto demais.")]
+        public void DefinirLimite_ValorInvalido_DeveLancarExcecao(decimal limite, string mensagem)
+        {
+            var cartao = new Cartao("Nubank", "cartao-roxo", 10, 17, CriarUsuario());
+
+            Action action = () => cartao.DefinirLimite(limite);
+
+            action.Should().Throw<DomainExceptionValidation>().WithMessage(mensagem);
+        }
+
+        [Fact]
+        public void DefinirLimite_ArredondaECaiParaNulo()
+        {
+            var cartao = new Cartao("Nubank", "cartao-roxo", 10, 17, CriarUsuario());
+
+            cartao.DefinirLimite(1234.567m);
+            cartao.Limite.Should().Be(1234.57m);
+
+            cartao.DefinirLimite(null);
+            cartao.Limite.Should().BeNull();
+        }
     }
+
 }

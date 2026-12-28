@@ -58,25 +58,41 @@ function descreverQuantidade(quantidade: number) {
   return `${quantidade} ${quantidade === 1 ? "transação" : "transações"}`;
 }
 
-/** "sem transações", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". No dia que já passou, só "1 fatura". */
-function descreverDia(lancamentos: number, faturas: number, passou: boolean) {
-  if (faturas === 0) return lancamentos === 0 ? "sem transações" : descreverQuantidade(lancamentos);
-  const texto = `${faturas} ${faturas === 1 ? "fatura" : "faturas"}${passou ? "" : " para pagar"}`;
-  return lancamentos === 0 ? texto : `${texto}, ${descreverQuantidade(lancamentos)}`;
+/**
+ * "sem transações", "2 lançamentos" ou "1 fatura para pagar, 2 lançamentos". No dia que já passou, só "1 fatura".
+ * A fatura toda paga é "1 fatura paga", nunca "para pagar".
+ */
+function descreverDia(lancamentos: number, faturas: PagamentoDeFatura[], passou: boolean) {
+  const abertas = faturas.filter((fatura) => !fatura.paga).length;
+  const pagas = faturas.length - abertas;
+  const partes = [
+    abertas > 0 && `${abertas} ${abertas === 1 ? "fatura" : "faturas"}${passou ? "" : " para pagar"}`,
+    pagas > 0 && `${pagas} ${pagas === 1 ? "fatura paga" : "faturas pagas"}`,
+    lancamentos > 0 && descreverQuantidade(lancamentos),
+  ].filter(Boolean);
+  return partes.length === 0 ? "sem transações" : partes.join(", ");
+}
+
+/** O valor da fatura: "Paga" quando foi toda paga, ou o que falta quando parte já foi paga. */
+function ValorDaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
+  const { oculto } = useValoresVisiveis();
+  if (pagamento.paga) return <>Paga</>;
+  if (pagamento.falta < pagamento.total) return <>Faltam {formatarValor(pagamento.falta, { oculto })}</>;
+  return <>{formatarValor(pagamento.total, { oculto })}</>;
 }
 
 function EtiquetaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
-  const { oculto } = useValoresVisiveis();
   return (
     <span data-tipo="fatura" className="block min-w-0 rounded-md border border-tinta px-1.5 py-1 text-left text-[11px] leading-tight font-semibold text-tinta-escura">
       <span className="block truncate text-texto">Fatura {pagamento.cartaoNome}</span>
-      <span className="block truncate tabular-nums font-bold">{formatarValor(pagamento.total, { oculto })}</span>
+      <span className="block truncate tabular-nums font-bold">
+        <ValorDaFatura pagamento={pagamento} />
+      </span>
     </span>
   );
 }
 
 function LinhaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
-  const { oculto } = useValoresVisiveis();
   const motivo = motivoDoAdiamento(pagamento.vencimento);
   return (
     <li data-tipo="fatura" className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -89,7 +105,9 @@ function LinhaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
           {motivo && <span className="block text-xs text-texto-suave">{motivo}</span>}
         </span>
       </span>
-      <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-tinta-escura">{formatarValor(pagamento.total, { oculto })}</span>
+      <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-tinta-escura">
+        <ValorDaFatura pagamento={pagamento} />
+      </span>
     </li>
   );
 }
@@ -257,7 +275,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                         selecionado ? "border-tinta ring-1 ring-tinta" : "border-borda hover:bg-espuma"
                       }`}
                     >
-                      <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia.length, data < hoje)}`}. </span>
+                      <span className="sr-only">{`${dataExtensa(data)}${ehHoje ? ", hoje" : ""}${feriado ? `, feriado (${feriado})` : ""}: ${descreverDia(doDia.length, faturasDoDia, data < hoje)}`}. </span>
                       <span
                         aria-hidden="true"
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${

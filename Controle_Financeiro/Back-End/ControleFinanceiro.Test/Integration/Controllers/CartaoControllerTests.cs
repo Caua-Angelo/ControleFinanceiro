@@ -161,6 +161,39 @@ public class CartaoControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Limite_OpcionalAoCriar_MudaAoEditar_ESaiQuandoVemVazio()
+    {
+        await AutorizarClienteAsync();
+        var semLimite = await (await _client.PostAsJsonAsync("/api/Cartao", CriarCartaoDTO())).Content.ReadFromJsonAsync<CartaoConsultarDTO>();
+        semLimite!.Limite.Should().BeNull();
+
+        var dto = CriarCartaoDTO();
+        dto.Limite = 5000.004m;
+        var criado = await (await _client.PostAsJsonAsync("/api/Cartao", dto)).Content.ReadFromJsonAsync<CartaoConsultarDTO>();
+        criado!.Limite.Should().Be(5000m);
+
+        var alterar = new CartaoAlterarDTO { Nome = "Nubank", Imagem = "cartao-roxo", DiaFechamento = 10, DiaVencimento = 17, Limite = 8000m };
+        (await (await _client.PutAsJsonAsync($"/api/Cartao/{criado.Id}", alterar)).Content.ReadFromJsonAsync<CartaoConsultarDTO>())!.Limite.Should().Be(8000m);
+
+        alterar.Limite = null;
+        (await _client.PutAsJsonAsync($"/api/Cartao/{criado.Id}", alterar)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _client.GetFromJsonAsync<CartaoConsultarDTO>($"/api/Cartao/{criado.Id}"))!.Limite.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Limite_ZeroOuNegativo_DeveRetornar400()
+    {
+        await AutorizarClienteAsync();
+        var dto = CriarCartaoDTO();
+        dto.Limite = 0m;
+
+        var response = await _client.PostAsJsonAsync("/api/Cartao", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LimiteUsoHelper.MensagemAsync(response)).Should().Be("O limite do cartão deve ser maior que zero.");
+    }
+
+    [Fact]
     public async Task Delete_CartaoExistente_DeveRetornar204()
     {
         await AutorizarClienteAsync();

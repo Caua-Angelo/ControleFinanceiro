@@ -58,6 +58,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             _context.Transacao.RemoveRange(await _context.Transacao.Where(t => t.UsuarioId == id).ToListAsync());
             _context.CompraParcelada.RemoveRange(await _context.CompraParcelada.Include(c => c.Parcelas).Where(c => c.UsuarioId == id).ToListAsync());
             _context.Recorrencia.RemoveRange(await _context.Recorrencia.Where(r => r.UsuarioId == id).ToListAsync());
+            _context.PagamentoFatura.RemoveRange(await _context.PagamentoFatura.Where(p => p.UsuarioId == id).ToListAsync());
             _context.Cartao.RemoveRange(await _context.Cartao.Where(c => c.UsuarioId == id).ToListAsync());
             _context.Usuario.Remove(usuario);
             await _context.SaveChangesAsync();

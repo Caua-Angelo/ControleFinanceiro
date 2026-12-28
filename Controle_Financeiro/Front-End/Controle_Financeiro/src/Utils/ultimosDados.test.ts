@@ -99,7 +99,7 @@ describe("últimos dados", () => {
   it("limpar a sessão apaga o login e todas as partes", () => {
     entrarComDadosGuardados();
     guardarUltimosDados("limites", { limites: [], categorias: [] }, "1");
-    guardarUltimosDados("lancamentos", { transacoes: [], comprasParceladas: [], cartoes: [] }, "1");
+    guardarUltimosDados("lancamentos", { transacoes: [], comprasParceladas: [], cartoes: [], pagamentosFatura: [] }, "1");
     expect(chavesGuardadas()).toHaveLength(3);
 
     limparSessao();

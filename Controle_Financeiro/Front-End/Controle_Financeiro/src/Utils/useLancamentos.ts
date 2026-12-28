@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
+import { listarPagamentosFatura, type PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { horaDosDados, temRespostaRecente } from "../Services/respostasRecentes";
 import { listarTransacoes } from "../Services/TransacaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
@@ -17,6 +18,8 @@ export interface Lancamentos {
   transacoes: TransacaoResponse[];
   comprasParceladas: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
+  /** Pagamentos de fatura registrados, de todos os cartões. */
+  pagamentosFatura: PagamentoFaturaResponse[];
   /** 0 até a primeira resposta; muda a cada busca que chega. Listar as transações lança as recorrentes vencidas, então quem mostra as recorrentes espera por ela. */
   versao: number;
   /** Falso se alguma consulta falhou: a tela mostra o que chegou, mas um arquivo sairia incompleto. Nulo até a primeira resposta. */
@@ -44,16 +47,17 @@ function avisarErroAoCarregar(error: unknown, mensagemPadrao: string) {
   toast.error(mensagem, { id: mensagem });
 }
 
-/** Transações, compras parceladas e cartões da conta. A página toda usa esta cópia, para a lista e os totais nunca discordarem. */
+/** Transações, compras parceladas, cartões e pagamentos de fatura da conta. A página toda usa esta cópia, para a lista e os totais nunca discordarem. */
 export function useLancamentos(): Lancamentos {
   const [copia] = useState(() => lerUltimosDados("lancamentos"));
   const [transacoes, setTransacoes] = useState<TransacaoResponse[]>(copia?.transacoes ?? []);
   const [comprasParceladas, setComprasParceladas] = useState<CompraParceladaResponse[]>(copia?.comprasParceladas ?? []);
   const [cartoes, setCartoes] = useState<CartaoResponse[]>(copia?.cartoes ?? []);
+  const [pagamentosFatura, setPagamentosFatura] = useState<PagamentoFaturaResponse[]>(copia?.pagamentosFatura ?? []);
   // Hora da última resposta completa, desta visita ou da cópia.
   const [ultimaCompleta, setUltimaCompleta] = useState<number | null>(copia?.quando ?? null);
   // Voltando de outra tela em menos de 1 minuto, os dados já são os de agora.
-  const [recentes] = useState(() => temRespostaRecente("/transacoes", "/CompraParcelada", "/Cartao"));
+  const [recentes] = useState(() => temRespostaRecente("/transacoes", "/CompraParcelada", "/Cartao", "/pagamentos-fatura"));
   const [versao, setVersao] = useState(0);
   const [dadosCompletos, setDadosCompletos] = useState<boolean | null>(null);
 
@@ -69,10 +73,11 @@ export function useLancamentos(): Lancamentos {
     const conta = contaAberta();
 
     async function buscar() {
-      const [resultadoTransacoes, resultadoCompras, resultadoCartoes] = await Promise.allSettled([
+      const [resultadoTransacoes, resultadoCompras, resultadoCartoes, resultadoPagamentos] = await Promise.allSettled([
         listarTransacoes(),
         listarComprasParceladas(),
         consultarCartoes(),
+        listarPagamentosFatura(),
       ]);
       // Uma busca mais nova já começou: esta poderia trazer de volta algo que acabou de ser excluído. Quem espera por ela passa a esperar pela nova.
       if (numero !== ultimaBusca.current) {
@@ -91,14 +96,26 @@ export function useLancamentos(): Lancamentos {
       if (resultadoCartoes.status === "fulfilled") setCartoes(resultadoCartoes.value);
       else avisarErroAoCarregar(resultadoCartoes.reason, "Não foi possível carregar os cartões. Atualize a página.");
 
-      const completos = resultadoTransacoes.status === "fulfilled" && resultadoCompras.status === "fulfilled" && resultadoCartoes.status === "fulfilled";
+      if (resultadoPagamentos.status === "fulfilled") setPagamentosFatura(resultadoPagamentos.value);
+      else avisarErroAoCarregar(resultadoPagamentos.reason, "Não foi possível carregar os pagamentos das faturas. Atualize a página.");
+
+      const completos =
+        resultadoTransacoes.status === "fulfilled" &&
+        resultadoCompras.status === "fulfilled" &&
+        resultadoCartoes.status === "fulfilled" &&
+        resultadoPagamentos.status === "fulfilled";
       setDadosCompletos(completos);
       if (completos) {
-        const quando = horaDosDados(resultadoTransacoes.value, resultadoCompras.value, resultadoCartoes.value);
+        const quando = horaDosDados(resultadoTransacoes.value, resultadoCompras.value, resultadoCartoes.value, resultadoPagamentos.value);
         setUltimaCompleta(quando);
         guardarUltimosDados(
           "lancamentos",
-          { transacoes: resultadoTransacoes.value, comprasParceladas: resultadoCompras.value, cartoes: resultadoCartoes.value },
+          {
+            transacoes: resultadoTransacoes.value,
+            comprasParceladas: resultadoCompras.value,
+            cartoes: resultadoCartoes.value,
+            pagamentosFatura: resultadoPagamentos.value,
+          },
           conta,
           quando,
         );
@@ -152,6 +169,7 @@ export function useLancamentos(): Lancamentos {
     transacoes: transacoesVisiveis,
     comprasParceladas,
     cartoes,
+    pagamentosFatura,
     versao,
     dadosCompletos,
     telaCompleta: ultimaCompleta !== null || dadosCompletos,
