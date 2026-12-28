@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "./mesesLancamento";
-import { carteiraEm, dividendosEm, duracao, marcasDoTempo, totalInvestido, type Simulacao } from "./projecao";
+import { colunasDoTempo, carteiraEm, dividendosEm, duracao, marcasDoTempo, taxaDeProventos, totalInvestido, type Simulacao } from "./projecao";
 
 const simulacao: Simulacao = { carteira: 16806, anos: 5, dividendos: 12, variacao: 0, reinvestir: true };
 
@@ -62,11 +62,56 @@ describe("total já investido", () => {
   });
 });
 
+describe("taxa de proventos", () => {
+  const lancamento = (valor: number, data: string, provento = false): TransacaoComCartao => ({
+    id: 1,
+    descricao: "MXRF11",
+    valor,
+    tipo: provento ? 1 : 3,
+    data,
+    categoriaId: 1,
+    categoriaDescricao: provento ? "Rendimentos" : "Ações e fundos",
+    finalidadeCategoria: provento ? Finalidade.Receita : Finalidade.Investimento,
+    usuarioId: 1,
+    usuarioNome: "Teste",
+  });
+  const taxa = (...transacoes: TransacaoComCartao[]) => taxaDeProventos(transacoes, dayjs("2026-12-27"));
+
+  it("divide o que caiu em 12 meses pelo que estava investido", () => {
+    expect(taxa(lancamento(1000, "2025-01-05"), lancamento(90, "2026-06-10", true), lancamento(500, "2025-12-20", true), lancamento(70, "2027-01-04", true))).toEqual({ taxa: 9, daConta: true });
+  });
+
+  it("usa a média do período, para um aporte recente não derrubar a taxa", () => {
+    // 1.000 o ano todo e mais 1.200 só no último mês: média de 1.100.
+    expect(taxa(lancamento(1000, "2025-01-05"), lancamento(1200, "2026-12-10"), lancamento(110, "2026-06-10", true)).taxa).toBe(10);
+  });
+
+  it("sem histórico, ou com uma taxa absurda, usa 12% como exemplo", () => {
+    const exemplo = { taxa: 12, daConta: false };
+    expect(taxa()).toEqual(exemplo);
+    expect(taxa(lancamento(1000, "2025-01-05"))).toEqual(exemplo);
+    expect(taxa(lancamento(90, "2026-06-10", true))).toEqual(exemplo);
+    expect(taxa(lancamento(100, "2025-01-05"), lancamento(90, "2026-06-10", true))).toEqual(exemplo);
+  });
+});
+
 describe("nomes do tempo", () => {
   it("escolhe no máximo cinco marcas", () => {
     expect(marcasDoTempo(12)).toEqual([3, 6, 9, 12]);
     expect(marcasDoTempo(60)).toEqual([12, 24, 36, 48, 60]);
     for (let anos = 1; anos <= 40; anos++) expect(marcasDoTempo(anos * 12).length, `${anos} anos`).toBeLessThanOrEqual(5);
+  });
+
+  it("escolhe no máximo cinco colunas, sempre com a do último mês", () => {
+    expect(colunasDoTempo(12)).toEqual([3, 6, 9, 12]);
+    expect(colunasDoTempo(60)).toEqual([12, 24, 36, 48, 60]);
+    expect(colunasDoTempo(84)).toEqual([12, 36, 60, 84]);
+    for (let anos = 1; anos <= 40; anos++) {
+      const colunas = colunasDoTempo(anos * 12);
+      expect(colunas.length, `${anos} anos`).toBeLessThanOrEqual(5);
+      expect(colunas[0]).toBeGreaterThan(0);
+      expect(colunas.at(-1)).toBe(anos * 12);
+    }
   });
 
   it("escreve a duração", () => {

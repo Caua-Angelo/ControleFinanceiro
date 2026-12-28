@@ -12,9 +12,7 @@ const RESPIRO = 8;
 export interface ItemDaFicha {
   valor: string;
   rotulo: string;
-  /** Rótulo mais curto, quando o outro não cabe na tela do celular. */
-  noCelular?: string;
-  ponto?: "cheio" | "tracejado" | "claro";
+  ponto?: "cheio" | "tracejado";
   largura: string;
 }
 
@@ -32,7 +30,6 @@ interface Props {
   comecaEm: number;
   /** Valor da curva em qualquer posição, inclusive quebrada. */
   curva: (posicao: number) => number;
-  segunda?: (posicao: number) => number;
   maior: number;
   /** Onde a área deixa de ser cheia: infinita quando ela é toda cheia ou toda tracejada. Sem ela, é onde a linha estiver. */
   divisa?: number;
@@ -44,12 +41,14 @@ interface Props {
   /** Avisa a marca escolhida; nulo quando o mouse ou o foco sai e a linha volta para onde começou. */
   onMover?: (posicao: number | null) => void;
   marcas: MarcaDoEixo[];
+  /** Cor da curva, da área e dos pontos. */
+  cor?: string;
 }
 
-const PONTOS = { cheio: "bg-receita-clara", tracejado: "border border-receita-clara", claro: "bg-tinta-clara" };
+const PONTOS = { cheio: "bg-current", tracejado: "border border-current" };
 
 /** Área na largura toda, com uma linha que se arrasta e leva a ficha de valores (ideia do Hero 57, do React Bits Pro, com código próprio). */
-export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa, emMarcas, ficha, descrever, rotulo, onMover, marcas }: Props) {
+export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarcas, ficha, descrever, rotulo, onMover, marcas, cor = "text-receita-clara" }: Props) {
   const id = useId();
   const [posicao, irAte] = useNumeroAnimado(comecaEm, 0, 1400);
   const [marca, setMarca] = useState(comecaEm);
@@ -84,7 +83,6 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
       return `${i ? "L" : "M"}${(ultima === 0 ? i * largura : x(p)).toFixed(1)} ${y(f(p)).toFixed(1)}`;
     }).join("");
   const linha = desenhar(curva);
-  const linhaDaSegunda = segunda && desenhar(segunda);
   const area = `${linha}V${altura}H0Z`;
   const px = x(posicao);
   const corte = divisa === undefined ? px : Number.isFinite(divisa) ? x(divisa) : divisa > 0 ? largura : 0;
@@ -145,7 +143,7 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
         onBlur={voltar}
         className="relative h-80 cursor-ew-resize touch-pan-y select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 focus-visible:ring-inset sm:h-96"
       >
-        <svg aria-hidden="true" width={largura} height={altura} className="absolute inset-0 text-receita-clara">
+        <svg aria-hidden="true" width={largura} height={altura} className={`absolute inset-0 ${cor}`}>
           <defs>
             <linearGradient id={`${id}area`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="currentColor" stopOpacity="0.42" />
@@ -170,18 +168,15 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
           </defs>
           <g clipPath={`url(#${id}antes)`}>
             <path d={area} fill={`url(#${id}area)`} />
-            {linhaDaSegunda && <path d={linhaDaSegunda} fill="none" className="stroke-tinta-clara" strokeWidth="1.5" />}
             <path data-testid="curva" d={linha} fill="none" stroke="currentColor" strokeWidth="2.5" />
           </g>
           <g clipPath={`url(#${id}depois)`}>
             <rect width={largura} height={altura} fill={`url(#${id}listras)`} mask={`url(#${id}apaga)`} />
-            {linhaDaSegunda && <path d={linhaDaSegunda} fill="none" className="stroke-tinta-clara" strokeOpacity="0.8" strokeWidth="1.5" strokeDasharray="2 5" />}
             <path d={linha} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
           </g>
           <line x1="0" x2={largura} y1={altura - 0.5} y2={altura - 0.5} stroke="white" strokeOpacity="0.2" />
           {divisa !== undefined && Number.isFinite(divisa) && <circle cx={corte} cy={y(curva(divisa))} r="4" fill="currentColor" />}
           <line x1={px} x2={px} y1={BASE_DA_FICHA} y2={altura} stroke="white" strokeOpacity="0.45" />
-          {segunda && <circle cx={px} cy={y(segunda(posicao))} r="5" className="fill-tinta-clara stroke-abismo" strokeWidth="2" />}
           <circle cx={px} cy={y(curva(posicao))} r="13" fill="currentColor" fillOpacity="0.22" />
           <circle cx={px} cy={y(curva(posicao))} r="6.5" fill="currentColor" className="stroke-abismo" strokeWidth="2" />
         </svg>
@@ -192,19 +187,12 @@ export function AreaArrastavel({ ultima, comecaEm, curva, segunda, maior, divisa
           className="absolute top-0 flex w-max gap-3 rounded-2xl bg-oceano px-3 py-2.5 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-white tabular-nums sm:gap-6 sm:px-5"
           style={{ left: Math.min(largura - metade - RESPIRO, Math.max(metade + RESPIRO, px)), transform: "translateX(-50%)" }}
         >
-          {ficha(mostrada).map(({ valor, rotulo: nome, noCelular, ponto, largura: largo }, i) => (
+          {ficha(mostrada).map(({ valor, rotulo: nome, ponto, largura: largo }, i) => (
             <span key={i} className={largo}>
               <span className="block text-sm font-semibold whitespace-nowrap sm:text-base">{valor}</span>
               <span className="flex items-center gap-1.5 text-xs whitespace-nowrap max-[359px]:gap-1 max-[359px]:text-[11px]">
-                {ponto && <span className={`size-2 shrink-0 rounded-full ${PONTOS[ponto]}`} />}
-                {noCelular ? (
-                  <>
-                    <span className="max-sm:hidden">{nome}</span>
-                    <span className="sm:hidden">{noCelular}</span>
-                  </>
-                ) : (
-                  nome
-                )}
+                {ponto && <span className={`size-2 shrink-0 rounded-full ${cor} ${PONTOS[ponto]}`} />}
+                {nome}
               </span>
             </span>
           ))}

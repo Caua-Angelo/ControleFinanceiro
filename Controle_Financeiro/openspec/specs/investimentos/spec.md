@@ -73,42 +73,16 @@ O painel SHALL listar os 3 próximos pagamentos, com dia, ativo e valor com cent
 - **WHEN** a pessoa leva a linha até fevereiro com o mouse
 - **THEN** a lista mostra os pagamentos de fevereiro, e volta aos próximos quando o mouse sai do gráfico
 
-### Requirement: Projeção de dividendos
-"Simulação" SHALL mostrar quanto a carteira pagaria por mês em dividendos em cada mês do tempo escolhido, com uma linha que se arrasta e uma ficha com a data, os dividendos do mês nos dois aportes e o total da carteira. O aporte SHALL entrar no fim de cada mês. A tela SHALL dizer que é uma estimativa e quais taxas usou.
-
-#### Scenario: Cinco anos reinvestindo
-- **WHEN** a carteira começa em R$ 16.806, com R$ 2.500 por mês, 12% de dividendos, 0% de variação e reinvestimento
-- **THEN** em 5 anos a carteira tem R$ 230.471 e paga R$ 2.305 por mês
-
-#### Scenario: Trocar o aporte
-- **WHEN** a pessoa clica em "Investir R$ 3.500"
-- **THEN** a curva principal passa a ser a desse valor, e a outra vira a de comparação
-
 ### Requirement: Campos da simulação
-A pessoa SHALL poder definir quanto já tem investido, os dois aportes por mês, o tempo de 1 a 40 anos, os dividendos por ano, a variação anual dos ativos, inclusive negativa, e se reinveste os dividendos. O valor já investido SHALL começar com a soma dos Investimentos até hoje, sem "Reserva de emergência", menos as Receitas da categoria "Vendas".
+A pessoa SHALL poder definir quanto já tem investido, quanto investe por mês, o tempo de 1 a 40 anos, a variação anual dos ativos, inclusive negativa, e se reinveste os dividendos. Os dois gráficos SHALL usar os mesmos campos. O valor já investido SHALL começar com a soma dos Investimentos até hoje, sem "Reserva de emergência", menos as Receitas da categoria "Vendas".
 
 #### Scenario: Sem reinvestir
-- **WHEN** a pessoa desmarca "Usar o que receber para investir mais" e a variação é 0%
+- **WHEN** a pessoa desmarca "Reinvestir dividendos" e a variação é 0%
 - **THEN** a carteira cresce só com os aportes
 
 #### Scenario: Ativos perdendo valor
 - **WHEN** a pessoa põe -10 na variação anual
-- **THEN** a carteira e os dividendos projetados ficam menores do que com 0%
-
-### Requirement: Mudanças na simulação
-O gráfico SHALL acompanhar cada mudança válida. Um valor inválido SHALL ser avisado no campo e MUST NOT mudar o gráfico. As escolhas SHALL ficar no navegador, separadas por conta.
-
-#### Scenario: Tempo fora do limite
-- **WHEN** a pessoa digita 80 no tempo
-- **THEN** o campo avisa que vai de 1 a 40, e o gráfico continua com o tempo anterior
-
-#### Scenario: Voltar à tela
-- **WHEN** a pessoa muda o tempo para 10 anos, sai e abre a aba de novo no mesmo navegador
-- **THEN** a projeção continua em 10 anos
-
-#### Scenario: Voltar ao padrão
-- **WHEN** a pessoa clica em "Voltar aos valores iniciais"
-- **THEN** todos os campos voltam aos valores iniciais
+- **THEN** o patrimônio e os proventos simulados ficam menores do que com 0%
 
 ### Requirement: No que você investe
 A aba SHALL mostrar uma rosca com o total investido nos meses fechados do período, a % de cada categoria de investimento e os 3 ativos com mais dinheiro aplicado, com o valor. Os ativos são agrupados pela descrição sem diferenciar maiúsculas e acentos.
@@ -134,3 +108,51 @@ Com o olhinho fechado, a aba MUST NOT mostrar os valores da conta nem os resulta
 #### Scenario: Período só no futuro
 - **WHEN** o período escolhido começa depois do mês atual
 - **THEN** o card diz que não há investimento no período
+
+### Requirement: Patrimônio e proventos simulados
+"Simulação" SHALL ter um gráfico do patrimônio e um dos proventos por mês. SHALL aparecer um por vez, à escolha da pessoa, começando pelo patrimônio. O aporte SHALL entrar no fim de cada mês. A tela SHALL dizer que é uma estimativa e qual taxa de proventos usou.
+
+#### Scenario: Cinco anos reinvestindo
+- **WHEN** a carteira começa em R$ 16.806, com R$ 2.500 por mês, 12% de proventos, 0% de variação e reinvestimento
+- **THEN** em 5 anos o patrimônio é de R$ 230.471 e os proventos são de R$ 2.305 por mês
+
+#### Scenario: Trocar de gráfico
+- **WHEN** a pessoa clica em "Proventos" dentro da Simulação
+- **THEN** o gráfico dos proventos entra no lugar do gráfico do patrimônio, com os mesmos campos
+
+### Requirement: Escolhas da simulação
+Os gráficos SHALL acompanhar cada mudança válida. Um valor inválido SHALL ser avisado no campo e MUST NOT mudar os gráficos. As escolhas SHALL ficar no navegador, separadas por conta.
+
+#### Scenario: Tempo fora do limite
+- **WHEN** a pessoa digita 80 no tempo
+- **THEN** o campo avisa que vai de 1 a 40, e os gráficos continuam com o tempo anterior
+
+#### Scenario: Voltar à tela
+- **WHEN** a pessoa muda o tempo para 10 anos, sai e abre a aba de novo no mesmo navegador
+- **THEN** a simulação continua em 10 anos
+
+#### Scenario: Apagar um campo
+- **WHEN** a pessoa apaga "Já tenho investido" e sai do campo
+- **THEN** ele volta à soma dos investimentos da conta
+
+### Requirement: Taxa de proventos da simulação
+A taxa SHALL ser a soma dos proventos dos últimos 12 meses dividida pela média do que estava investido nesses meses. Sem proventos ou sem investimentos no período, ou com um resultado acima de 30%, SHALL valer 12% ao ano, e a tela SHALL dizer que é um exemplo.
+
+#### Scenario: Conta com histórico
+- **WHEN** a conta teve R$ 1.000 investidos nos últimos 12 meses e recebeu R$ 90 em proventos
+- **THEN** a simulação usa 9% ao ano e diz que é o que os investimentos pagaram
+
+#### Scenario: Conta sem proventos
+- **WHEN** a conta não recebeu proventos
+- **THEN** a simulação usa 12% ao ano e diz que é um exemplo
+
+### Requirement: Desenho da simulação
+O patrimônio SHALL ser uma área com uma linha que se arrasta e uma ficha da data e do valor, que começa no fim do tempo. Os proventos SHALL ser colunas, no máximo cinco, em intervalos iguais, cada uma com o tempo e o valor por mês, e a última SHALL ser a do fim do tempo.
+
+#### Scenario: Cinco anos
+- **WHEN** o tempo é de 5 anos e a pessoa escolhe "Proventos"
+- **THEN** aparecem cinco colunas, de 1 a 5 anos, com a última em destaque
+
+#### Scenario: Sete anos
+- **WHEN** o tempo é de 7 anos
+- **THEN** as colunas são de 1, 3, 5 e 7 anos

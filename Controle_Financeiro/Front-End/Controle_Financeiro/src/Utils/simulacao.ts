@@ -1,26 +1,23 @@
 import type { Simulacao } from "./projecao";
 import { contaAberta } from "./token";
 
-// Escolhas da projeção de dividendos, guardadas no navegador, separadas por conta.
+// Escolhas da simulação, guardadas no navegador, separadas por conta.
 
-export interface EscolhasDaSimulacao extends Omit<Simulacao, "carteira"> {
+export interface EscolhasDaSimulacao extends Omit<Simulacao, "carteira" | "dividendos"> {
   /** Nulo enquanto a pessoa não troca a soma da conta por outro valor. */
   carteira: number | null;
   aporte: number;
-  comparar: number;
 }
 
 export type CampoDaSimulacao = Exclude<keyof EscolhasDaSimulacao, "reinvestir">;
 
-export const PADRAO: EscolhasDaSimulacao = { carteira: null, aporte: 2500, comparar: 3500, anos: 5, dividendos: 12, variacao: 0, reinvestir: true };
+export const PADRAO: EscolhasDaSimulacao = { carteira: null, aporte: 500, anos: 5, variacao: 0, reinvestir: true };
 
 const MAIOR_VALOR = 1_000_000_000;
 export const LIMITES: Record<CampoDaSimulacao, { minimo: number; maximo: number; inteiro?: boolean }> = {
   carteira: { minimo: 0, maximo: MAIOR_VALOR },
   aporte: { minimo: 0, maximo: MAIOR_VALOR },
-  comparar: { minimo: 0, maximo: MAIOR_VALOR },
   anos: { minimo: 1, maximo: 40, inteiro: true },
-  dividendos: { minimo: 0, maximo: 100 },
   variacao: { minimo: -50, maximo: 100 },
 };
 

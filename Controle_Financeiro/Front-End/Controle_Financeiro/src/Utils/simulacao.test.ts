@@ -7,8 +7,8 @@ import { esquecerSimulacao, guardarSimulacao, lerCampo, lerSimulacao, PADRAO } f
 it("lê números com ponto, vírgula e sinal, dentro dos limites do campo", () => {
   expect(lerCampo("aporte", "2.500")).toBe(2500);
   expect(lerCampo("carteira", "16.806,35")).toBe(16806.35);
-  expect(lerCampo("dividendos", "8,5")).toBe(8.5);
-  expect(lerCampo("dividendos", "8.5")).toBe(8.5);
+  expect(lerCampo("variacao", "8,5")).toBe(8.5);
+  expect(lerCampo("variacao", "8.5")).toBe(8.5);
   expect(lerCampo("variacao", "-3")).toBe(-3);
   expect(lerCampo("variacao", "−3")).toBe(-3);
   expect(lerCampo("aporte", "0")).toBe(0);
@@ -35,7 +35,7 @@ it("guarda as escolhas de cada conta em separado", () => {
 
 it("troca só o que estiver inválido pelo padrão", () => {
   entrarNaConta("1");
-  localStorage.setItem("simulacao-dividendos-1", JSON.stringify({ anos: 900, dividendos: "12", aporte: 100, reinvestir: "sim" }));
+  localStorage.setItem("simulacao-dividendos-1", JSON.stringify({ anos: 900, variacao: "12", comparar: 3500, aporte: 100, reinvestir: "sim" }));
   expect(lerSimulacao()).toEqual({ ...PADRAO, aporte: 100 });
 
   localStorage.setItem("simulacao-dividendos-1", "{quebrado");

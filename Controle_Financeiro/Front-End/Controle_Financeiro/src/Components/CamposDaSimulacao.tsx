@@ -5,11 +5,9 @@ import { lerCampo, LIMITES, PADRAO, type CampoDaSimulacao, type EscolhasDaSimula
 
 const CAMPOS: { campo: CampoDaSimulacao; rotulo: string; unidade: string }[] = [
   { campo: "carteira", rotulo: "Já tenho investido", unidade: "R$" },
-  { campo: "aporte", rotulo: "Vou investir por mês", unidade: "R$" },
-  { campo: "comparar", rotulo: "Comparar com investir por mês", unidade: "R$" },
-  { campo: "anos", rotulo: "Por quantos anos", unidade: "anos" },
-  { campo: "dividendos", rotulo: "Quanto os investimentos pagam por ano", unidade: "%" },
-  { campo: "variacao", rotulo: "Quanto os investimentos sobem ou caem por ano", unidade: "%" },
+  { campo: "aporte", rotulo: "Investir por mês", unidade: "R$" },
+  { campo: "anos", rotulo: "Tempo", unidade: "anos" },
+  { campo: "variacao", rotulo: "Variação anual", unidade: "%" },
 ];
 
 const escrever = (valor: number) => valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
@@ -24,18 +22,20 @@ interface CampoProps {
   unidade: string;
   valor: number;
   escondido: boolean;
-  onMudar: (valor: number) => void;
+  /** Nulo quando o campo fica vazio: volta ao valor inicial. */
+  onMudar: (valor: number | null) => void;
 }
 
 function Campo({ campo, rotulo, unidade, valor, escondido, onMudar }: CampoProps) {
   const id = useId();
   // Guarda o que está sendo digitado, que pode ainda não ser um número válido.
   const [texto, setTexto] = useState<string | null>(null);
-  const invalido = texto !== null && lerCampo(campo, texto) === null;
+  const vazio = texto?.trim() === "";
+  const invalido = texto !== null && !vazio && lerCampo(campo, texto) === null;
 
   return (
-    <div className="flex min-w-0 flex-col justify-end">
-      <label htmlFor={id} className="block text-sm text-white">
+    <div className="min-w-0">
+      <label htmlFor={id} className="block text-sm text-white max-[359px]:text-xs">
         {rotulo}
       </label>
       <div
@@ -55,7 +55,10 @@ function Campo({ campo, rotulo, unidade, valor, escondido, onMudar }: CampoProps
             const lido = lerCampo(campo, evento.target.value);
             if (lido !== null) onMudar(lido);
           }}
-          onBlur={() => !invalido && setTexto(null)}
+          onBlur={() => {
+            if (vazio) onMudar(null);
+            if (!invalido) setTexto(null);
+          }}
           className="w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none"
         />
         {unidade !== "R$" && <span aria-hidden="true">{unidade}</span>}
@@ -77,14 +80,11 @@ interface CamposDaSimulacaoProps {
   onMudar: (escolhas: EscolhasDaSimulacao) => void;
 }
 
-/** O que a pessoa pode mudar na projeção de dividendos. */
+/** O que a pessoa pode mudar na simulação. */
 export function CamposDaSimulacao({ escolhas, investido, oculto, onMudar }: CamposDaSimulacaoProps) {
-  // "Voltar aos valores iniciais" recria os campos, para apagar também o que estava digitado errado.
-  const [versao, setVersao] = useState(0);
-
   return (
-    <div role="group" aria-label="Dados da simulação" className="px-4 pt-5 pb-6 sm:px-8 sm:pb-8">
-      <div key={versao} className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-x-5">
+    <div role="group" aria-label="Dados da simulação" className="mx-auto max-w-4xl px-4">
+      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
         {CAMPOS.map(({ campo, rotulo, unidade }) => (
           <Campo
             key={campo}
@@ -93,31 +93,19 @@ export function CamposDaSimulacao({ escolhas, investido, oculto, onMudar }: Camp
             unidade={unidade}
             valor={escolhas[campo] ?? investido}
             escondido={oculto && campo === "carteira"}
-            onMudar={(valor) => onMudar({ ...escolhas, [campo]: valor })}
+            onMudar={(valor) => onMudar({ ...escolhas, [campo]: valor ?? PADRAO[campo] })}
           />
         ))}
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <label className="flex min-h-10 cursor-pointer items-center gap-3 text-white">
-          <input
-            type="checkbox"
-            checked={escolhas.reinvestir}
-            onChange={(evento) => onMudar({ ...escolhas, reinvestir: evento.target.checked })}
-            className="size-5 accent-tinta focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
-          />
-          Usar o que receber para investir mais
-        </label>
-        <button
-          type="button"
-          onClick={() => {
-            onMudar(PADRAO);
-            setVersao((atual) => atual + 1);
-          }}
-          className="-mx-3 min-h-10 rounded-lg px-3 text-sm font-semibold text-white underline underline-offset-4 transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
-        >
-          Voltar aos valores iniciais
-        </button>
-      </div>
+      <label className="mx-auto mt-3 flex min-h-10 w-fit cursor-pointer items-center gap-3 text-white">
+        <input
+          type="checkbox"
+          checked={escolhas.reinvestir}
+          onChange={(evento) => onMudar({ ...escolhas, reinvestir: evento.target.checked })}
+          className="size-5 accent-tinta focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+        />
+        Reinvestir dividendos
+      </label>
     </div>
   );
 }

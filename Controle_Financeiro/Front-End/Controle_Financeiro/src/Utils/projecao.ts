@@ -1,6 +1,7 @@
 import type dayjs from "dayjs";
 
 import { Finalidade } from "../Types/Finalidade";
+import { ehProvento } from "./proventos";
 import { lerData, type TransacaoComCartao } from "./mesesLancamento";
 
 export interface Simulacao {
@@ -40,6 +41,22 @@ export function totalInvestido(transacoes: TransacaoComCartao[], hoje: dayjs.Day
   return Math.max(0, centavos) / 100;
 }
 
+const TAXA_DE_EXEMPLO = 12;
+/** Acima disso, falta algum investimento nas transações, e a taxa sairia absurda. */
+const MAIOR_TAXA = 30;
+
+/** Proventos dos últimos 12 meses sobre a média investida neles, em % ao ano. Sem histórico que sirva, uma taxa de exemplo. */
+export function taxaDeProventos(transacoes: TransacaoComCartao[], hoje: dayjs.Dayjs): { taxa: number; daConta: boolean } {
+  const inicio = hoje.subtract(12, "month");
+  const recebido = transacoes.reduce((soma, t) => {
+    const data = lerData(t.data);
+    return data && ehProvento(t) && data.isAfter(inicio, "day") && !data.isAfter(hoje, "day") ? soma + t.valor : soma;
+  }, 0);
+  const media = Array.from({ length: 12 }, (_, i) => totalInvestido(transacoes, hoje.subtract(i, "month"))).reduce((soma, valor) => soma + valor, 0) / 12;
+  const taxa = media > 0 ? Math.round((recebido / media) * 1000) / 10 : 0;
+  return taxa > 0 && taxa <= MAIOR_TAXA ? { taxa, daConta: true } : { taxa: TAXA_DE_EXEMPLO, daConta: false };
+}
+
 const PASSOS = [3, 6, 12, 24, 36, 48, 60, 96, 120];
 const MARCAS = 5;
 
@@ -47,6 +64,12 @@ const MARCAS = 5;
 export function marcasDoTempo(meses: number): number[] {
   const passo = PASSOS.find((p) => meses / p <= MARCAS) ?? PASSOS[PASSOS.length - 1];
   return Array.from({ length: Math.floor(meses / passo) }, (_, i) => (i + 1) * passo);
+}
+
+/** Meses que ganham coluna: no máximo cinco, em intervalos iguais, terminando no último. */
+export function colunasDoTempo(meses: number): number[] {
+  const passo = PASSOS.find((p) => Math.ceil(meses / p) <= MARCAS) ?? PASSOS[PASSOS.length - 1];
+  return Array.from({ length: Math.ceil(meses / passo) }, (_, i) => meses - i * passo).reverse();
 }
 
 const contar = (quantos: number, um: string, varios: string) => `${quantos} ${quantos === 1 ? um : varios}`;
