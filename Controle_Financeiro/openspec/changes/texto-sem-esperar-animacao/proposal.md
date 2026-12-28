@@ -16,6 +16,7 @@ Medidas em laboratório, com o mesmo limite do Cauã, dados fictícios e tela de
 ## What Changes
 
 - Os cards que já estão na tela quando ela abre sobem como hoje, mas visíveis desde o começo, sem o esmaecer. Vale para todas as telas com essa animação.
+- No Resumo, enquanto os dados não chegaram, os cards continuam aparecendo aos poucos. Sem isso, o Lighthouse acusou um pulo na aba Transações, quando a lista chega e o card cresce.
 - Os cards mais abaixo continuam subindo e aparecendo quando a pessoa rola até eles.
 - O desenho do polvo de abertura vai dentro da página, sem esperar outro arquivo.
 

@@ -558,7 +558,7 @@ export default function RelatorioFinanceiro() {
         {aba === "visao-geral" && (
           <>
             {mostrarGuia && (
-              <Entrada>
+              <Entrada carregando={loading}>
                 <PrimeirosPassos
                   onDispensar={dispensarGuia}
                   passos={[
@@ -576,7 +576,7 @@ export default function RelatorioFinanceiro() {
                 />
               </Entrada>
             )}
-            <Entrada>
+            <Entrada carregando={loading}>
               <FaixaTotais
                 receitas={totalGeralReceitas}
                 despesas={totalGeralDespesas}
@@ -606,7 +606,7 @@ export default function RelatorioFinanceiro() {
 
             <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
               <div className="flex min-w-0 flex-col gap-4">
-                <Entrada>
+                <Entrada carregando={loading}>
                   {mesSelecionado === TODOS_OS_MESES ? (
                     <section
                       data-testid="calendario-sem-mes"
@@ -632,7 +632,7 @@ export default function RelatorioFinanceiro() {
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
-                <Entrada>
+                <Entrada carregando={loading}>
                   <GastosPorCategoria
                     mes={mesSelecionado}
                     despesas={despesasDoMes}
@@ -644,7 +644,7 @@ export default function RelatorioFinanceiro() {
                     receita={mesSelecionado === TODOS_OS_MESES ? null : receitaParaLimites}
                   />
                 </Entrada>
-                <Entrada>
+                <Entrada carregando={loading}>
                   <CardMetas sobraDe={sobraDe} dadosCompletos={telaCompleta} />
                 </Entrada>
               </div>
@@ -653,7 +653,7 @@ export default function RelatorioFinanceiro() {
         )}
 
         {aba === "transacoes" && (
-          <Entrada>
+          <Entrada carregando={loading}>
             <GestaoTransacoes
               mes={mesSelecionado}
               tipo={tipoSelecionado}
@@ -671,7 +671,7 @@ export default function RelatorioFinanceiro() {
         )}
 
         {aba === "cartoes" && (
-          <Entrada>
+          <Entrada carregando={loading}>
             <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
             <CardFatura
               cartoes={cartoes}

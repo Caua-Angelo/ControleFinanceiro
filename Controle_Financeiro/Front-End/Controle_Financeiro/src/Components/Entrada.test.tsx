@@ -6,10 +6,10 @@ import { Entrada } from "./Entrada";
 
 const animar = vi.fn();
 
-function renderizar(movimentoReduzido = false) {
+function renderizar(movimentoReduzido = false, carregando = false) {
   const tela = simularTela({ movimentoReduzido });
   Element.prototype.animate = animar;
-  const { unmount } = render(<Entrada>card</Entrada>);
+  const { unmount } = render(<Entrada carregando={carregando}>card</Entrada>);
   return { tela, unmount, card: screen.getByText("card") };
 }
 
@@ -53,6 +53,16 @@ describe("Entrada", () => {
     expect(card).toHaveClass("opacity-0");
     expect(animar).not.toHaveBeenCalled();
     expect(tela.esperando()).toBe(1);
+  });
+
+  it("sem os dados, aparece aos poucos mesmo já estando na tela", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 300, 200));
+    const { tela, card } = renderizar(false, true);
+    expect(card).toHaveClass("opacity-0");
+
+    tela.entrarNaTela();
+    expect(card).not.toHaveClass("opacity-0");
+    expect(animar.mock.calls[0][0][0]).toHaveProperty("opacity", 0);
   });
 
   it("termina sem transform, para as listas abertas ficarem por cima do card de baixo", () => {
