@@ -24,8 +24,8 @@ public sealed class ProximaFaturaMigrationTests
         context.ChangeTracker.Clear();
         (await context.Usuario.Select(u => u.MostrarProximaFatura).ToListAsync()).Should().Equal(false, false);
 
-        (await context.Usuario.SingleAsync(u => u.Email == "ana@teste.local")).DefinirMostrarProximaFatura(true);
-        await context.SaveChangesAsync();
+        // Por SQL: a coluna do lembrete de vencimento ainda não existe neste ponto.
+        await context.Database.ExecuteSqlAsync($"""UPDATE public."Usuario" SET "MostrarProximaFatura" = true WHERE "Email" = 'ana@teste.local'""");
         await context.Database.ExecuteSqlRawAsync(ProximaFatura.Script());
         (await context.Usuario.CountAsync(u => u.MostrarProximaFatura)).Should().Be(1);
 

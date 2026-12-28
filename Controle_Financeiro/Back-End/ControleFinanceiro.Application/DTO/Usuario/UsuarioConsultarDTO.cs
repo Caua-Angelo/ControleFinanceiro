@@ -9,6 +9,7 @@
         public bool EmailConfirmado { get; set; }
         public string? Tema { get; set; }
         public bool MostrarProximaFatura { get; set; }
+        public bool LembreteVencimento { get; set; }
 
     }
 }

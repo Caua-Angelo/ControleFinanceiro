@@ -31,6 +31,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
 - "Paguei a fatura", inteira ou uma parte, também antes do vencimento. O pagamento não vira despesa.
 - Limite do cartão, opcional, com o usado e o disponível. Pagar a fatura libera o limite na hora.
+- Lembrete por e-mail 3 dias antes de pagar cada fatura com algo em aberto. Pode ser desligado no Perfil ou pelo link do próprio e-mail.
 
 **Planejamento e análise**
 
@@ -58,6 +59,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Só despesas podem ser lançadas em um cartão.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
+- O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
@@ -207,6 +209,7 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - `Email:ReplyTo` (opcional) define para onde vão as respostas dos e-mails. Preencha quando o remetente não tiver caixa de entrada.
 - Os e-mails usam a imagem `public/emails/polvo.png`, buscada no endereço de `Frontend:BaseUrl`.
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
+- `LembretesVencimento:TetoDiario` (padrão `100`) limita os e-mails de lembrete da fatura por dia; o que passar fica para o dia seguinte. Ele só sai com SMTP configurado e, fora de produção, só com `LembretesVencimento:Ligado` igual a `true`, porque a API local pode apontar para o banco de produção; em produção, `false` desliga o envio. O link de desligar o lembrete é assinado com a chave `Jwt:Key`.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.

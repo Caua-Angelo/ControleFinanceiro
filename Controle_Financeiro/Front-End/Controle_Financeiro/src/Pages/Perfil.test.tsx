@@ -5,14 +5,14 @@ import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarSimulacao, lerSimulacao, PADRAO } from "../Utils/simulacao";
-import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarMostrarProximaFatura } from "../Services/UsuarioService";
+import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarLembreteVencimento, salvarMostrarProximaFatura } from "../Services/UsuarioService";
 import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
 import { lerUltimosDados } from "../Utils/ultimosDados";
 import { Perfil } from "./Perfil";
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), salvarLembreteVencimento: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
 
 const ANA = { id: 1, nome: "Ana Souza", dataNascimento: "1998-05-10", email: "ana@exemplo.test", emailConfirmado: true };
 
@@ -223,6 +223,39 @@ describe("Perfil: próxima fatura", () => {
     await act(async () => terminar());
 
     expect(salvarMostrarProximaFatura).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Perfil: lembrete da fatura", () => {
+  const opcao = () => screen.getByRole("switch", { name: "Avisar por e-mail 3 dias antes de pagar a fatura" });
+
+  it("começa ligado e, ao desligar, grava na conta", async () => {
+    vi.mocked(salvarLembreteVencimento).mockResolvedValue();
+    await renderizar("/perfil?secao=cartoes");
+    expect(opcao()).toBeChecked();
+    expect(screen.getByText(/Vai para ana@exemplo\.test quando a fatura tem algo a pagar/)).toBeInTheDocument();
+
+    await userEvent.click(opcao());
+
+    expect(opcao()).not.toBeChecked();
+    expect(salvarLembreteVencimento).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("mostra a escolha da conta", async () => {
+    vi.mocked(getUsuarioLogado).mockResolvedValue({ ...ANA, lembreteVencimento: false });
+    await renderizar("/perfil?secao=cartoes");
+
+    expect(opcao()).not.toBeChecked();
+  });
+
+  it("volta ao que era e avisa se não gravar", async () => {
+    vi.mocked(salvarLembreteVencimento).mockRejectedValue(new Error("fora do ar"));
+    await renderizar("/perfil?secao=cartoes");
+
+    await userEvent.click(opcao());
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível salvar. Tente de novo."));
+    expect(opcao()).toBeChecked();
   });
 });
 

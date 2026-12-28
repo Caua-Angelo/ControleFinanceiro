@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Mail;
 using System.Net.Mime;
@@ -72,6 +73,48 @@ namespace ControleFinanceiro.Infra.Data.Services
             "Se não foi você, responda a este e-mail.");
     }
 
+    public static class EmailLembreteVencimento
+    {
+        private static readonly string[] DiasDaSemana =
+            ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+        // Montado à mão porque a imagem da API pode rodar sem os dados de cultura do sistema.
+        private static readonly NumberFormatInfo Real = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
+
+        public static string Reais(decimal valor) => $"R$ {valor.ToString("N2", Real)}";
+
+        public static string Dia(DateOnly data) => $"{DiasDaSemana[(int)data.DayOfWeek]}, {data:dd/MM}";
+
+        public static ConteudoEmail Montar(string nome, LembreteDeVencimento lembrete)
+        {
+            var dia = Dia(lembrete.Pagamento);
+            var data = lembrete.Pagamento.ToString("dd/MM");
+            var faturas = lembrete.Faturas;
+            string assunto, mensagem;
+            if (faturas.Count == 1)
+            {
+                assunto = $"Fatura do {faturas[0].Cartao} para pagar em {data} – Octapod";
+                mensagem = $"A fatura do {faturas[0].Cartao} se paga na {dia}, e faltam {Reais(faturas[0].Falta)}.";
+            }
+            else
+            {
+                assunto = $"{faturas.Count} faturas para pagar em {data} – Octapod";
+                var partes = faturas.Select(f => $"{f.Cartao}, faltam {Reais(f.Falta)}").ToList();
+                mensagem = $"Estas faturas se pagam na {dia}: {string.Join("; ", partes.Take(partes.Count - 1))}; e {partes[^1]}.";
+            }
+
+            return new ConteudoEmail(
+                assunto,
+                nome,
+                $"Fatura para pagar em {data}",
+                mensagem,
+                new BotaoEmail("Ver na aba Cartões", lembrete.LinkCartoes,
+                    "O valor vem das compras lançadas no Octapod. Juros e anuidade não entram."),
+                "Já pagou? Registre o pagamento na aba Cartões para o limite ficar certo.",
+                lembrete.LinkDesligar);
+        }
+    }
+
     /// <summary>
     /// Envia por SMTP (Brevo em produção). Com Email:PickupDirectory, grava o e-mail como arquivo .eml
     /// nessa pasta em vez de enviar, para testes locais.
@@ -124,6 +167,9 @@ namespace ControleFinanceiro.Infra.Data.Services
         public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default) =>
             EnviarAsync(destinatario, EmailTroca.MontarAviso(nome), cancellationToken);
 
+        public Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default) =>
+            EnviarAsync(destinatario, EmailLembreteVencimento.Montar(nome, lembrete), cancellationToken);
+
         private async Task EnviarAsync(string destinatario, ConteudoEmail conteudo, CancellationToken cancellationToken)
         {
             using var mensagem = MontarMensagem(destinatario, conteudo);
@@ -171,6 +217,9 @@ namespace ControleFinanceiro.Infra.Data.Services
 
         public Task EnviarAvisoTrocaEmailAsync(string destinatario, string nome, CancellationToken cancellationToken = default) =>
             RegistrarAsync("aviso de troca de e-mail", destinatario, "nenhum");
+
+        public Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("lembrete de vencimento", destinatario, "nenhum");
 
         private Task RegistrarAsync(string tipo, string destinatario, string link)
         {

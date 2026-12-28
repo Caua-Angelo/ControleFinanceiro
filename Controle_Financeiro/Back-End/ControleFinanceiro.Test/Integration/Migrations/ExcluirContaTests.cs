@@ -49,6 +49,7 @@ public sealed class ExcluirContaTests
         context.AddRange(
             new Meta(usuario.Id, "Reserva", 1000, null, Hoje),
             new PagamentoFatura(usuario.Id, cartao.Id, Hoje, 100, Hoje, Hoje),
+            new LembreteEnviado(usuario.Id, cartao.Id, Hoje, DateTime.UtcNow),
             new Orcamento(usuario.Id, categoria, 500),
             new TokenRecuperacaoSenha(usuario.Id, $"senha-{usuario.Id}", DateTime.UtcNow, DateTime.UtcNow.AddHours(1)),
             new TokenConfirmacaoEmail(usuario.Id, $"email-{usuario.Id}", DateTime.UtcNow, DateTime.UtcNow.AddHours(1), null));

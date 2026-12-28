@@ -30,6 +30,7 @@ describe("ApiService: rotas públicas de autenticação", () => {
     expect(ehRotaPublicaDeAuth("/auth/esqueci-senha")).toBe(true);
     expect(ehRotaPublicaDeAuth("/auth/login")).toBe(true);
     expect(ehRotaPublicaDeAuth("/auth/confirmar-email")).toBe(true);
+    expect(ehRotaPublicaDeAuth("/lembretes/desligar")).toBe(true);
     expect(ehRotaPublicaDeAuth("/auth/enviar-confirmacao")).toBe(false);
     expect(ehRotaPublicaDeAuth("/categorias")).toBe(false);
   });

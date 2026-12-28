@@ -27,6 +27,11 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(u => u.MostrarProximaFatura)
                    .HasDefaultValue(false);
 
+            // Sem HasDefaultValue(true): com ele o EF deixaria de gravar o "desligado" de uma conta nova.
+            // O script do Supabase põe o padrão no banco para as contas que já existem.
+            builder.Property(u => u.LembreteVencimento)
+                   .IsRequired();
+
             //  Relacionamento 1 -> N (Usuário tem várias Transações)
             builder.HasMany(u => u.Transacao)
                    .WithOne(t => t.Usuario)

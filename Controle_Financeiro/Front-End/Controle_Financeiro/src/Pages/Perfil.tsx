@@ -11,7 +11,7 @@ import { FormTrocarSenha } from "../Components/FormTrocarSenha";
 import { ModalExcluirConta } from "../Components/ModalExcluirConta";
 import { Pagina } from "../Components/Pagina";
 import { SecoesEmAbas } from "../Components/SecoesEmAbas";
-import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail } from "../Services/UsuarioService";
+import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarLembreteVencimento } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { definirProximaFatura } from "../Utils/proximaFatura";
@@ -40,6 +40,8 @@ export function Perfil() {
 
   const [proximaFatura, setProximaFatura] = useState(false);
   const [salvandoProxima, setSalvandoProxima] = useState(false);
+  const [lembrete, setLembrete] = useState(true);
+  const [salvandoLembrete, setSalvandoLembrete] = useState(false);
 
   const [excluirAberto, setExcluirAberto] = useState(false);
 
@@ -60,6 +62,7 @@ export function Perfil() {
         setDataNascimento(usuario.dataNascimento ?? "");
         setEmail(usuario.email);
         setProximaFatura(usuario.mostrarProximaFatura ?? false);
+        setLembrete(usuario.lembreteVencimento ?? true);
         setCarregado(true);
       })
       .catch((erro: unknown) => {
@@ -103,6 +106,20 @@ export function Perfil() {
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     } finally {
       setSalvandoProxima(false);
+    }
+  }
+
+  async function aoTrocarLembrete(ligado: boolean) {
+    if (salvandoLembrete) return;
+    setSalvandoLembrete(true);
+    setLembrete(ligado);
+    try {
+      await salvarLembreteVencimento(ligado);
+    } catch (erro) {
+      setLembrete(!ligado);
+      toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
+    } finally {
+      setSalvandoLembrete(false);
     }
   }
 
@@ -192,30 +209,53 @@ export function Perfil() {
             id: "cartoes",
             titulo: "Cartões",
             curto: "Cartões",
-            resumo: "O mês que abre primeiro",
+            resumo: "O mês que abre primeiro e o lembrete da fatura",
             icone: <IconeFatura />,
             conteudo: (
-              <CardSecao titulo="Mês que abre primeiro" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
-                <label className="flex cursor-pointer items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={proximaFatura}
-                    onChange={(e) => void aoTrocarProximaFatura(e.target.checked)}
-                    disabled={!carregado}
-                    aria-describedby="ajuda-proxima-fatura"
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
-                  />
-                </label>
-                <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
-                  Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.
-                </p>
-              </CardSecao>
+              <div className="space-y-6">
+                <CardSecao titulo="Mês que abre primeiro" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
+                  <label className="flex cursor-pointer items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={proximaFatura}
+                      onChange={(e) => void aoTrocarProximaFatura(e.target.checked)}
+                      disabled={!carregado}
+                      aria-describedby="ajuda-proxima-fatura"
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                    />
+                  </label>
+                  <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
+                    Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.
+                  </p>
+                </CardSecao>
+                <CardSecao titulo="Lembrete da fatura" descricao="Um aviso antes do dia de pagar." icone={<IconeEnvelope />}>
+                  <label className="flex cursor-pointer items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-texto">Avisar por e-mail 3 dias antes de pagar a fatura</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={lembrete}
+                      onChange={(e) => void aoTrocarLembrete(e.target.checked)}
+                      disabled={!carregado}
+                      aria-describedby="ajuda-lembrete"
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                    />
+                  </label>
+                  <p id="ajuda-lembrete" className="mt-1 max-w-prose text-sm text-texto-suave">
+                    Vai para {email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.
+                  </p>
+                </CardSecao>
+              </div>
             ),
           },
           {

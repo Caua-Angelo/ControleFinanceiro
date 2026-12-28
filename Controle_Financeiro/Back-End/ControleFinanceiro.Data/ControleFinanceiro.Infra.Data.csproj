@@ -29,6 +29,7 @@
     <EmbeddedResource Include="Migrations\Scripts\ProximaFatura.sql" LogicalName="ProximaFatura.sql" />
     <EmbeddedResource Include="Migrations\Scripts\NascimentoOpcional.sql" LogicalName="NascimentoOpcional.sql" />
     <EmbeddedResource Include="Migrations\Scripts\PagamentoDeFatura.sql" LogicalName="PagamentoDeFatura.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\LembreteDeVencimento.sql" LogicalName="LembreteDeVencimento.sql" />
   </ItemGroup>
 
 </Project>

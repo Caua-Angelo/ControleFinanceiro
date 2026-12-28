@@ -23,6 +23,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
 
+        // Os testes do lembrete chamam o serviço direto, com relógio próprio.
+        builder.UseSetting("LembretesVencimento:Ligado", "false");
+
         if (!ExigirConfirmacaoEmail)
             builder.UseSetting("ConfirmacaoEmail:Obrigatoria", "false");
 

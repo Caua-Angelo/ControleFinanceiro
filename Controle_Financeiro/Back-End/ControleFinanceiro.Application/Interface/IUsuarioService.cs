@@ -10,6 +10,7 @@ namespace ControleFinanceiro.Application.Interfaces
         Task<UsuarioConsultarDTO> UpdateAsync(int id, UsuarioAlterarDTO dto);
         Task SalvarTemaAsync(int id, string tema);
         Task SalvarProximaFaturaAsync(int id, bool mostrar);
+        Task SalvarLembreteVencimentoAsync(int id, bool ligado);
         /// <summary>Confere a senha atual, troca pela nova e encerra todas as sessões da conta.</summary>
         Task TrocarSenhaAsync(int id, string senhaAtual, string novaSenha);
         /// <summary>Confere a senha e apaga a conta com tudo que é dela.</summary>

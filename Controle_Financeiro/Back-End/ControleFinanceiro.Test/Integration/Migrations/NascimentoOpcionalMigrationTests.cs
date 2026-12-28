@@ -25,13 +25,15 @@ public sealed class NascimentoOpcionalMigrationTests
         await migrator.MigrateAsync(PostgresMigrationFixture.NascimentoOpcionalMigration);
         // Entre o script e a publicação, a API anterior ainda cadastra com a data.
         await PostgresMigrationFixture.InserirUsuarioLegadoAsync(context, "caio@teste.local");
-        context.Usuario.Add(new Usuario("Bia", null, "bia@teste.local", "hash"));
-        await context.SaveChangesAsync();
+        // Por SQL: a coluna do lembrete de vencimento ainda não existe neste ponto.
+        await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO public."Usuario" ("Nome", "Email", "HashSenha", "DataNascimento") VALUES ('Bia', 'bia@teste.local', 'hash', NULL)
+            """);
         await context.Database.ExecuteSqlRawAsync(NascimentoOpcional.Script());
 
         context.ChangeTracker.Clear();
-        (await context.Usuario.SingleAsync(u => u.Email == "ana@teste.local")).DataNascimento.Should().Be(antes);
-        (await context.Usuario.SingleAsync(u => u.Email == "bia@teste.local")).DataNascimento.Should().BeNull();
+        (await context.Usuario.Where(u => u.Email == "ana@teste.local").Select(u => u.DataNascimento).SingleAsync()).Should().Be(antes);
+        (await context.Usuario.Where(u => u.Email == "bia@teste.local").Select(u => u.DataNascimento).SingleAsync()).Should().BeNull();
         (await context.Usuario.CountAsync()).Should().Be(3);
     }
 }

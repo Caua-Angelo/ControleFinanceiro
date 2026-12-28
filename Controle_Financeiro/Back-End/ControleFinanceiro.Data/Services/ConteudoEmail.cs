@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Infra.Data.Services
     /// Conteúdo de um e-mail. As versões em texto e em HTML saem daqui, para não divergirem.
     /// O HTML usa tabelas e estilo em cada elemento porque os programas de e-mail ignoram boa parte do CSS.
     /// </summary>
-    public record ConteudoEmail(string Assunto, string Nome, string Titulo, string Mensagem, BotaoEmail? Botao, string Aviso)
+    public record ConteudoEmail(string Assunto, string Nome, string Titulo, string Mensagem, BotaoEmail? Botao, string Aviso, string? LinkDesligar = null)
     {
         /// <summary>Arquivo publicado pelo site, em public/.</summary>
         public const string CaminhoDaImagem = "/emails/polvo.png";
@@ -18,7 +18,8 @@ namespace ControleFinanceiro.Infra.Data.Services
         public string Texto()
         {
             var botao = Botao is null ? "" : $"Para continuar, abra o link abaixo:\n\n{Botao.Link}\n\n{Botao.Validade}\n\n";
-            return $"Olá, {Nome}!\n\n{Mensagem}\n\n{botao}{Aviso}\n";
+            var desligar = LinkDesligar is null ? "" : $"\nPara não receber mais estes lembretes, abra:\n{LinkDesligar}\n";
+            return $"Olá, {Nome}!\n\n{Mensagem}\n\n{botao}{Aviso}\n{desligar}";
         }
 
         public string Html(string enderecoDoSite)
@@ -64,6 +65,7 @@ namespace ControleFinanceiro.Infra.Data.Services
                 {{HtmlDoBotao()}}
                 <p class="suave" style="{{Fonte}}margin:20px 0 0;font-size:14px;line-height:22px;color:#4A5D73">{{EscaparFrase(Aviso)}}</p>
                 {{HtmlDoEndereco()}}
+                {{HtmlDoDesligar()}}
                 </td></tr>
                 </table>
                 <p class="suave" style="{{Fonte}}margin:20px 0 0;font-size:13px;line-height:20px;color:#4A5D73">Octapod, seu controle financeiro<br><a class="link" href="{{Escapar(site)}}" style="color:#5A38E6">{{Escapar(siteVisivel)}}</a></p>
@@ -86,6 +88,11 @@ namespace ControleFinanceiro.Infra.Data.Services
             <tr><td align="center" bgcolor="#6D4AFF" style="border-radius:10px;background:#6D4AFF"><a href="{Escapar(Botao.Link)}" style="{Fonte}display:block;padding:15px 30px;font-size:16px;line-height:20px;font-weight:bold;color:#FFFFFF;text-decoration:none">{EscaparFrase(Botao.Texto)}</a></td></tr>
             </table>
             <p class="suave" style="{Fonte}margin:20px 0 0;font-size:14px;line-height:22px;color:#4A5D73">{EscaparFrase(Botao.Validade)}</p>
+            """;
+
+        private string HtmlDoDesligar() => LinkDesligar is null ? "" :
+            $"""
+            <p class="suave" style="{Fonte}margin:20px 0 0;font-size:13px;line-height:20px;color:#4A5D73">Não quer mais estes lembretes? <a class="link" href="{Escapar(LinkDesligar)}" style="color:#5A38E6">Desligar o lembrete</a></p>
             """;
 
         private string HtmlDoEndereco() => Botao is null ? "" :

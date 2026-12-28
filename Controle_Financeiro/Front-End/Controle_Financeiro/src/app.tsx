@@ -15,6 +15,7 @@ const Cartao = lazy(() => import("./Pages/Cartao.tsx"));
 const EsqueciSenhaPage = lazy(async () => ({ default: (await import("./Pages/EsqueciSenhaPage.tsx")).EsqueciSenhaPage }));
 const RedefinirSenhaPage = lazy(async () => ({ default: (await import("./Pages/RedefinirSenhaPage.tsx")).RedefinirSenhaPage }));
 const ConfirmarEmailPage = lazy(async () => ({ default: (await import("./Pages/ConfirmarEmailPage.tsx")).ConfirmarEmailPage }));
+const DesligarLembretePage = lazy(async () => ({ default: (await import("./Pages/DesligarLembretePage.tsx")).DesligarLembretePage }));
 const ImpostoDeRenda = lazy(async () => ({ default: (await import("./Pages/ImpostoDeRenda.tsx")).ImpostoDeRenda }));
 const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx")).Perfil }));
 const PrivacidadePage = lazy(async () => ({ default: (await import("./Pages/PrivacidadePage.tsx")).PrivacidadePage }));
@@ -38,6 +39,7 @@ function App() {
         <Route path="/conheca" element={<ConhecaPage />} />
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
+        <Route path="/desligar-lembrete" element={<DesligarLembretePage />} />
 
         <Route
           path="/"

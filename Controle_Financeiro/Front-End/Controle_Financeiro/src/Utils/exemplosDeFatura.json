@@ -1,0 +1,99 @@
+{
+  "sobre": "Exemplos conferidos pelos testes do site (Utils/fatura.test.ts) e da API (FaturaServiceTests), para as duas contas da fatura não se afastarem.",
+  "cartoes": [
+    { "id": 1, "nome": "Nubank", "diaFechamento": 3, "diaVencimento": 10 },
+    { "id": 2, "nome": "Inter", "diaFechamento": 31, "diaVencimento": 8 },
+    { "id": 3, "nome": "C6", "diaFechamento": 25, "diaVencimento": 31 },
+    { "id": 4, "nome": "Itaú", "diaFechamento": 14, "diaVencimento": 21 }
+  ],
+  "exemplos": [
+    {
+      "nome": "Compra depois do fechamento vai para a fatura do mês seguinte, e o domingo empurra o pagamento",
+      "compras": [
+        { "cartaoId": 1, "data": "2027-01-03", "valor": 50.1 },
+        { "cartaoId": 1, "data": "2027-01-05", "valor": 100 }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-01",
+      "faturas": [{ "cartaoId": 1, "total": 50.1, "falta": 50.1, "paga": false, "pagamento": "2027-01-11" }]
+    },
+    {
+      "nome": "A compra depois do fechamento aparece no mês seguinte",
+      "compras": [
+        { "cartaoId": 1, "data": "2027-01-03", "valor": 50.1 },
+        { "cartaoId": 1, "data": "2027-01-05", "valor": 100 }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-02",
+      "faturas": [{ "cartaoId": 1, "total": 100, "falta": 100, "paga": false, "pagamento": "2027-02-10" }]
+    },
+    {
+      "nome": "Parcela conta no mês em que vence; a paga no carnê e o pagamento registrado descontam",
+      "compras": [{ "cartaoId": 1, "data": "2026-12-20", "valor": 40.5 }],
+      "parcelas": [
+        { "cartaoId": 1, "vencimento": "2027-01-10", "valor": 200, "paga": true },
+        { "cartaoId": 1, "vencimento": "2027-01-10", "valor": 300.25, "paga": false },
+        { "cartaoId": 1, "vencimento": "2027-02-10", "valor": 300.25, "paga": false }
+      ],
+      "pagamentos": [{ "cartaoId": 1, "mes": "2027-01", "valor": 100 }],
+      "mes": "2027-01",
+      "faturas": [{ "cartaoId": 1, "total": 540.75, "falta": 240.75, "paga": false, "pagamento": "2027-01-11" }]
+    },
+    {
+      "nome": "Fatura paga inteira antes do vencimento, e pagamento de outro mês não conta",
+      "compras": [
+        { "cartaoId": 2, "data": "2027-01-15", "valor": 1500 },
+        { "cartaoId": 2, "data": "2027-01-31", "valor": 0.1 }
+      ],
+      "parcelas": [],
+      "pagamentos": [
+        { "cartaoId": 2, "mes": "2027-01", "valor": 1000 },
+        { "cartaoId": 2, "mes": "2027-01", "valor": 500.1 },
+        { "cartaoId": 2, "mes": "2027-02", "valor": 300 }
+      ],
+      "mes": "2027-01",
+      "faturas": [{ "cartaoId": 2, "total": 1500.1, "falta": 0, "paga": true, "pagamento": "2027-01-08" }]
+    },
+    {
+      "nome": "Carnaval empurra o pagamento para a quarta-feira",
+      "compras": [{ "cartaoId": 2, "data": "2027-02-01", "valor": 80 }],
+      "parcelas": [],
+      "pagamentos": [{ "cartaoId": 2, "mes": "2027-02", "valor": 100 }],
+      "mes": "2027-02",
+      "faturas": [{ "cartaoId": 2, "total": 80, "falta": 0, "paga": true, "pagamento": "2027-02-10" }]
+    },
+    {
+      "nome": "Em mês curto vale o último dia, e o domingo leva o pagamento para março",
+      "compras": [
+        { "cartaoId": 3, "data": "2027-02-25", "valor": 10 },
+        { "cartaoId": 3, "data": "2027-02-26", "valor": 20 },
+        { "cartaoId": 1, "data": "2027-02-02", "valor": 30 }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-02",
+      "faturas": [
+        { "cartaoId": 1, "total": 30, "falta": 30, "paga": false, "pagamento": "2027-02-10" },
+        { "cartaoId": 3, "total": 10, "falta": 10, "paga": false, "pagamento": "2027-03-01" }
+      ]
+    },
+    {
+      "nome": "Feriado de data fixa leva o pagamento para o dia seguinte",
+      "compras": [],
+      "parcelas": [{ "cartaoId": 4, "vencimento": "2027-04-21", "valor": 75.3, "paga": false }],
+      "pagamentos": [],
+      "mes": "2027-04",
+      "faturas": [{ "cartaoId": 4, "total": 75.3, "falta": 75.3, "paga": false, "pagamento": "2027-04-22" }]
+    },
+    {
+      "nome": "Mês sem compra não tem fatura",
+      "compras": [{ "cartaoId": 1, "data": "2027-01-02", "valor": 10 }],
+      "parcelas": [],
+      "pagamentos": [{ "cartaoId": 1, "mes": "2027-03", "valor": 10 }],
+      "mes": "2027-03",
+      "faturas": []
+    }
+  ]
+}

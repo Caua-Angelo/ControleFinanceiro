@@ -5,6 +5,7 @@ import { Finalidade } from "../Types/Finalidade";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { comprasDasFaturas, faturasDoMes, faturasPagas, pagamentosDoMes, somarCompras, vencimentoNoMes } from "./fatura";
 import type { TransacaoComCartao } from "./mesesLancamento";
+import exemplos from "./exemplosDeFatura.json";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
 const INTER = { id: 20, nome: "Inter", imagem: "", diaFechamento: 5, diaVencimento: 12 };
@@ -166,5 +167,43 @@ describe("pagamento da fatura", () => {
     const compras = comprasDasFaturas([compra(1, 1500, "2026-12-15")], [SOFA], [NUBANK]);
 
     expect([...faturasPagas(compras, [pago(1, 1500, "2026-12-28")])].sort()).toEqual(["10-2026-11", "10-2027-01"]);
+  });
+});
+
+describe("exemplos compartilhados com a API", () => {
+  // O mesmo arquivo é conferido pelos testes da API (FaturaServiceTests), para o lembrete por e-mail
+  // trazer o mesmo valor e o mesmo dia da aba Cartões.
+  const cartoes = exemplos.cartoes.map((cartao) => ({ ...cartao, imagem: "" }));
+
+  it.each(exemplos.exemplos)("$nome", (exemplo) => {
+    const transacoes = exemplo.compras.map((item, indice) => compra(indice + 1, item.valor, item.data, { cartaoId: item.cartaoId }));
+    const parceladas: CompraParceladaResponse[] = exemplo.parcelas.map((parcela, indice) => ({
+      id: indice + 1,
+      descricao: `Parcelada ${indice + 1}`,
+      valorTotal: parcela.valor,
+      quantidadeParcelas: 1,
+      dataCompra: "2026-12-01T00:00:00",
+      cartaoId: parcela.cartaoId,
+      categoriaId: 1,
+      parcelas: [{ id: indice + 1, numero: 1, valor: parcela.valor, dataVencimento: `${parcela.vencimento}T00:00:00`, paga: parcela.paga }],
+    }));
+    const pagamentos: PagamentoFaturaResponse[] = exemplo.pagamentos.map((pagamento, indice) => ({
+      id: indice + 1,
+      cartaoId: pagamento.cartaoId,
+      mes: `${pagamento.mes}-01`,
+      valor: pagamento.valor,
+      data: "2027-01-01",
+    }));
+
+    const faturas = faturasDoMes(comprasDasFaturas(transacoes, parceladas, cartoes), cartoes, exemplo.mes, pagamentos);
+
+    expect(faturas.map((fatura) => fatura.cartaoId)).toEqual(exemplo.faturas.map((esperada) => esperada.cartaoId));
+    faturas.forEach((fatura, indice) => {
+      const esperada = exemplo.faturas[indice];
+      expect(fatura.total).toBeCloseTo(esperada.total, 2);
+      expect(fatura.situacao.falta).toBeCloseTo(esperada.falta, 2);
+      expect(fatura.situacao.paga).toBe(esperada.paga);
+      expect(fatura.pagamento).toBe(esperada.pagamento);
+    });
   });
 });
