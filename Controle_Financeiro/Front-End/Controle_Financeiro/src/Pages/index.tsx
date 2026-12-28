@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import toast from "react-hot-toast";
 
@@ -50,6 +50,7 @@ import { useLancamentos } from "../Utils/useLancamentos";
 import { mesDeAbertura } from "../Utils/mesDeAbertura";
 import { usePrimeirosPassosDispensados } from "../Utils/primeirosPassos";
 import { useProximaFatura } from "../Utils/proximaFatura";
+import { baixarDepois } from "../Utils/baixarDepois";
 import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
@@ -58,17 +59,10 @@ import { Entrada } from "../Components/Entrada";
 import { FiltroTipo } from "../Components/FiltroTipo";
 import { FaixaTotais } from "../Components/FaixaTotais";
 import { CardMetas } from "../Components/CardMetas";
-import { GestaoTransacoes } from "../Components/GestaoTransacoes";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
-import { ModalExportar } from "../Components/ModalExportar";
-import { ModalLimites } from "../Components/ModalLimites";
-import { ModalEditarLancamento, type LancamentoEmEdicao } from "../Components/ModalEditarLancamento";
-import { ModalImportar } from "../Components/ModalImportar";
-import { ModalNovaTransacao } from "../Components/ModalNovaTransacao";
+import type { LancamentoEmEdicao } from "../Components/ModalEditarLancamento";
 import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
-import { AbaInvestimentos } from "../Components/AbaInvestimentos";
-import { AnaliseGastos } from "../Components/AnaliseGastos";
 import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 
@@ -76,13 +70,27 @@ dayjs.extend(customParseFormat);
 
 dayjs.locale("pt-br");
 
-// Os gráficos de barras usam uma biblioteca grande, que a Visão geral não precisa: ela é baixada depois que a tela abre.
-const baixarCardFatura = () => import("../Components/CardFatura");
-const baixarCardEvolucao = () => import("../Components/CardEvolucao");
-// Tempo para os cards terminarem de entrar antes de o aparelho processar a biblioteca.
-const ESPERA_DOS_GRAFICOS = 2000;
-const CardFatura = lazy(async () => ({ default: (await baixarCardFatura()).CardFatura }));
-const CardEvolucao = lazy(async () => ({ default: (await baixarCardEvolucao()).CardEvolucao }));
+// O que não aparece na abertura é baixado depois dela. Os dois cards trazem a biblioteca dos gráficos de barras, que é grande.
+const GestaoTransacoes = baixarDepois(async () => (await import("../Components/GestaoTransacoes")).GestaoTransacoes);
+const AbaInvestimentos = baixarDepois(async () => (await import("../Components/AbaInvestimentos")).AbaInvestimentos);
+const AnaliseGastos = baixarDepois(async () => (await import("../Components/AnaliseGastos")).AnaliseGastos);
+const ModalNovaTransacao = baixarDepois(async () => (await import("../Components/ModalNovaTransacao")).ModalNovaTransacao);
+const ModalEditarLancamento = baixarDepois(async () => (await import("../Components/ModalEditarLancamento")).ModalEditarLancamento);
+const ModalImportar = baixarDepois(async () => (await import("../Components/ModalImportar")).ModalImportar);
+const ModalExportar = baixarDepois(async () => (await import("../Components/ModalExportar")).ModalExportar);
+const ModalLimites = baixarDepois(async () => (await import("../Components/ModalLimites")).ModalLimites);
+const CardFatura = baixarDepois(async () => (await import("../Components/CardFatura")).CardFatura);
+const CardEvolucao = baixarDepois(async () => (await import("../Components/CardEvolucao")).CardEvolucao);
+const BAIXAR_DEPOIS = [GestaoTransacoes, AbaInvestimentos, AnaliseGastos, ModalNovaTransacao, ModalEditarLancamento, ModalImportar, ModalExportar, ModalLimites, CardFatura, CardEvolucao];
+// Tempo para os cards terminarem de entrar antes de o aparelho processar o resto.
+const ESPERA_DO_RESTO = 2000;
+
+const CARREGANDO_ABA = (
+  <div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">
+    Carregando...
+  </div>
+);
+const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-white">Carregando...</p>;
 
 const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
   "visao-geral": "Visão geral",
@@ -128,6 +136,9 @@ export default function RelatorioFinanceiro() {
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral ou por um dia do calendário.
   const [cadastro, setCadastro] = useState<{ dia?: string } | null>(null);
+  // Depois de aberta uma vez, a janela continua montada, para guardar o que a pessoa digitou.
+  const [cadastroJaAberto, setCadastroJaAberto] = useState(false);
+  if (cadastro && !cadastroJaAberto) setCadastroJaAberto(true);
   const [emEdicao, setEmEdicao] = useState<LancamentoEmEdicao | null>(null);
   const [importacaoAberta, setImportacaoAberta] = useState(false);
   const [limitesAbertos, setLimitesAbertos] = useState(false);
@@ -223,10 +234,16 @@ export default function RelatorioFinanceiro() {
 
   const [tipoSelecionado, setTipoSelecionado] = useState<number | "todos">(filtrosSalvos.tipo ?? "todos");
 
-  // Depois que os dados aparecem, os gráficos já ficam prontos para a aba Cartões e o modal. Uma falha aqui aparece ao abrir um deles.
+  // Quem abre o site direto numa destas abas baixa o código dela junto com os dados, sem esperar por eles.
+  useEffect(() => {
+    if (aba === "analise") AnaliseGastos.baixar().catch(() => {});
+    if (aba === "investimentos") AbaInvestimentos.baixar().catch(() => {});
+  }, [aba]);
+
+  // Depois que os dados aparecem, as outras abas e as janelas já ficam prontas. Uma falha aqui aparece ao abrir uma delas.
   useEffect(() => {
     if (loading) return;
-    const espera = setTimeout(() => void Promise.all([baixarCardFatura(), baixarCardEvolucao()]).catch(() => {}), ESPERA_DOS_GRAFICOS);
+    const espera = setTimeout(() => void Promise.all(BAIXAR_DEPOIS.map((parte) => parte.baixar())).catch(() => {}), ESPERA_DO_RESTO);
     return () => clearTimeout(espera);
   }, [loading]);
 
@@ -654,59 +671,63 @@ export default function RelatorioFinanceiro() {
 
         {aba === "transacoes" && (
           <Entrada carregando={loading}>
-            <GestaoTransacoes
-              mes={mesSelecionado}
-              tipo={tipoSelecionado}
-              lista={lista}
-              onLista={trocarLista}
-              transacoes={transacoes}
-              comprasParceladas={comprasParceladas}
-              cartoes={cartoes}
-              categorias={limites.categorias}
-              carregando={loading}
-              versao={versao}
-              onAlterou={recarregar}
-            />
+            <Suspense fallback={CARREGANDO_ABA}>
+              <GestaoTransacoes
+                mes={mesSelecionado}
+                tipo={tipoSelecionado}
+                lista={lista}
+                onLista={trocarLista}
+                transacoes={transacoes}
+                comprasParceladas={comprasParceladas}
+                cartoes={cartoes}
+                categorias={limites.categorias}
+                carregando={loading}
+                versao={versao}
+                onAlterou={recarregar}
+              />
+            </Suspense>
           </Entrada>
         )}
 
         {aba === "cartoes" && (
           <Entrada carregando={loading}>
-            <Suspense fallback={<div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">Carregando...</div>}>
-            <CardFatura
-              cartoes={cartoes}
-              categorias={limites.categorias}
-              faturasPorCartao={faturasPorCartao}
-              historicoFaturas={historicoFaturas}
-              periodoDoGrafico={faturasEscolhivel}
-              mesFaturaSelecionado={mesFaturaSelecionado}
-              setMesFaturaSelecionado={(fatura) => guardarMeses({ fatura })}
-              loadingFaturas={loading}
-              totalFaturaAtual={totalFaturaAtual}
-              quantidadeItensFatura={quantidadeItensFatura}
-              hoje={hoje}
-              onParceladas={abrirParceladas}
-              onGerenciarCartoes={() => navigate("/cartao")}
-            />
+            <Suspense fallback={CARREGANDO_ABA}>
+              <CardFatura
+                cartoes={cartoes}
+                categorias={limites.categorias}
+                faturasPorCartao={faturasPorCartao}
+                historicoFaturas={historicoFaturas}
+                periodoDoGrafico={faturasEscolhivel}
+                mesFaturaSelecionado={mesFaturaSelecionado}
+                setMesFaturaSelecionado={(fatura) => guardarMeses({ fatura })}
+                loadingFaturas={loading}
+                totalFaturaAtual={totalFaturaAtual}
+                quantidadeItensFatura={quantidadeItensFatura}
+                hoje={hoje}
+                onParceladas={abrirParceladas}
+                onGerenciarCartoes={() => navigate("/cartao")}
+              />
             </Suspense>
           </Entrada>
         )}
 
-        {temPeriodoProprio && loading && <p className="min-h-screen text-sm text-white">Carregando...</p>}
-        {aba === "analise" && !loading && (
-          <AnaliseGastos
-            transacoes={transacoes}
-            compras={comprasParceladas}
-            cartoes={cartoes}
-            periodo={analiseEscolhivel.periodo}
-            dadosCompletos={telaCompleta === true}
-            categorias={limites.categorias}
-            estadoDasCategorias={estadoDasCategorias}
-          />
-        )}
-        {aba === "investimentos" && !loading && (
-          <AbaInvestimentos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} periodo={investimentosEscolhivel.periodo} dadosCompletos={telaCompleta === true} />
-        )}
+        {temPeriodoProprio && loading && CARREGANDO_DADOS}
+        <Suspense fallback={CARREGANDO_DADOS}>
+          {aba === "analise" && !loading && (
+            <AnaliseGastos
+              transacoes={transacoes}
+              compras={comprasParceladas}
+              cartoes={cartoes}
+              periodo={analiseEscolhivel.periodo}
+              dadosCompletos={telaCompleta === true}
+              categorias={limites.categorias}
+              estadoDasCategorias={estadoDasCategorias}
+            />
+          )}
+          {aba === "investimentos" && !loading && (
+            <AbaInvestimentos transacoes={transacoes} compras={comprasParceladas} cartoes={cartoes} periodo={investimentosEscolhivel.periodo} dadosCompletos={telaCompleta === true} />
+          )}
+        </Suspense>
 
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
         {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
@@ -716,33 +737,35 @@ export default function RelatorioFinanceiro() {
           </div>
         )}
       </div>
-      <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} onFechar={() => setCadastro(null)} onCriou={recarregar} />
-      {emEdicao && (
-        <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
-      )}
-      {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={recarregar} />}
-      {limitesAbertos && (
-        <ModalLimites
-          categorias={limites.categorias}
-          limites={limites.limites}
-          receita={receitaParaLimites}
-          onFechar={() => setLimitesAbertos(false)}
-          onSalvou={(salvos) => {
-            limites.trocar(salvos);
-            setLimitesAbertos(false);
-          }}
-        />
-      )}
-      {exportarAberto && (
-        <ModalExportar
-          transacoes={transacoes}
-          compras={comprasParceladas}
-          cartoes={cartoes}
-          mesDaTela={mesSelecionado}
-          dadosCompletos={dadosCompletos === true}
-          onFechar={() => setExportarAberto(false)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} onFechar={() => setCadastro(null)} onCriou={recarregar} />}
+        {emEdicao && (
+          <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
+        )}
+        {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={recarregar} />}
+        {limitesAbertos && (
+          <ModalLimites
+            categorias={limites.categorias}
+            limites={limites.limites}
+            receita={receitaParaLimites}
+            onFechar={() => setLimitesAbertos(false)}
+            onSalvou={(salvos) => {
+              limites.trocar(salvos);
+              setLimitesAbertos(false);
+            }}
+          />
+        )}
+        {exportarAberto && (
+          <ModalExportar
+            transacoes={transacoes}
+            compras={comprasParceladas}
+            cartoes={cartoes}
+            mesDaTela={mesSelecionado}
+            dadosCompletos={dadosCompletos === true}
+            onFechar={() => setExportarAberto(false)}
+          />
+        )}
+      </Suspense>
       {periodoExpandido && (
         <ModalEvolucao onFechar={() => setPeriodoExpandido(null)}>
           <Suspense fallback={<div role="status" className="min-h-80 p-6 text-sm text-texto-suave">Carregando...</div>}>

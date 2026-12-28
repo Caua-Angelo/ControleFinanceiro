@@ -85,7 +85,7 @@ const botaoNova = () => screen.queryByRole("button", { name: "+ Nova transação
 
 async function preencherDespesa(user: ReturnType<typeof userEvent.setup>, descricao: string, valor: string) {
   await user.click(botaoNova()!);
-  const modal = within(screen.getByRole("dialog", { name: "Nova transação" }));
+  const modal = within(await screen.findByRole("dialog", { name: "Nova transação" }));
   await user.type(modal.getByLabelText("Descrição"), descricao);
   await user.type(modal.getByLabelText("Valor"), valor);
   await user.clear(modal.getByLabelText(/Data/));
@@ -161,7 +161,7 @@ describe("Nova transação pela Visão geral", () => {
     await renderizar();
 
     expect(await screen.findByTestId("primeiros-passos")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+    expect(await screen.findAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
     expect(screen.getByTestId("calendario")).toContainElement(botaoNova());
   });
 
@@ -171,11 +171,22 @@ describe("Nova transação pela Visão geral", () => {
     await user.click(screen.getByRole("button", { name: "Todos os meses" }));
 
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+    expect(await screen.findAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
     expect(screen.getByTestId("calendario-sem-mes")).toContainElement(botaoNova());
 
     await user.click(botaoNova()!);
-    expect(screen.getByRole("dialog", { name: "Nova transação" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Nova transação" })).toBeInTheDocument();
+  });
+
+  it("fechar sem salvar guarda o que foi digitado", async () => {
+    const user = await renderizar();
+    await user.click(botaoNova()!);
+    await user.type(await screen.findByLabelText("Descrição"), "Mercado");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(botaoNova()!);
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Mercado");
   });
 
   it("não aparece na aba Cartões e não se repete na aba Transações", async () => {
@@ -183,7 +194,7 @@ describe("Nova transação pela Visão geral", () => {
     expect(botaoNova()).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
-    expect(screen.getAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
+    expect(await screen.findAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
   });
 });
 
@@ -194,7 +205,7 @@ describe("Criar e editar pelo dia do calendário", () => {
     const user = await renderizar();
     await user.click(dia("2026-12-10"));
     await user.click(screen.getByRole("button", { name: "+ Nova transação neste dia" }));
-    expect(screen.getByLabelText(/Data/)).toHaveValue("2026-12-10");
+    expect(await screen.findByLabelText(/Data/)).toHaveValue("2026-12-10");
 
     await user.keyboard("{Escape}");
     await user.click(botaoNova()!);
@@ -209,7 +220,7 @@ describe("Criar e editar pelo dia do calendário", () => {
     const user = await renderizar();
     await user.click(dia("2026-12-09"));
     await user.click(screen.getByRole("button", { name: /^Editar\s*Mercado/ }));
-    const valor = within(screen.getByRole("dialog", { name: "Editar transação" })).getByLabelText("Valor");
+    const valor = within(await screen.findByRole("dialog", { name: "Editar transação" })).getByLabelText("Valor");
     await user.clear(valor);
     await user.type(valor, "900{Enter}");
 
@@ -224,7 +235,7 @@ describe("Criar e editar pelo dia do calendário", () => {
     const user = await renderizar();
     await user.click(dia("2026-12-03"));
     await user.click(screen.getByRole("button", { name: /^Editar\s*Notebook/ }));
-    expect(screen.getByRole("dialog", { name: "Editar compra parcelada" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Editar compra parcelada" })).toBeInTheDocument();
   });
 });
 
@@ -249,7 +260,7 @@ describe("Primeiros passos", () => {
     expect(within(passos()!).getByRole("button", { name: /Cadastre um cartão/ })).toHaveTextContent("Feito");
 
     await user.click(within(passos()!).getByRole("button", { name: "Importar extrato" }));
-    expect(screen.getByRole("dialog", { name: /Importar/ })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /Importar/ })).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
     await user.click(within(passos()!).getByRole("button", { name: /Adicione a primeira transação/ }));
@@ -258,7 +269,7 @@ describe("Primeiros passos", () => {
       vi.mocked(listarTransacoes).mockResolvedValue([transacoes[0]]);
       return undefined as never;
     });
-    await user.type(screen.getByLabelText("Descrição"), "Mercado");
+    await user.type(await screen.findByLabelText("Descrição"), "Mercado");
     await user.type(screen.getByLabelText("Valor"), "62");
     await user.selectOptions(screen.getByLabelText("Tipo"), "despesa");
     await user.click(screen.getByRole("button", { name: "Dinheiro / Débito / Pix" }));

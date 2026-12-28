@@ -11,6 +11,12 @@ describe("primeiro carregamento", () => {
     expect(telas.map((linha) => linha.match(/Pages\/(\w+)/)?.[1]).sort()).toEqual(["LoginPage", "NaoEncontradaPage"]);
   });
 
+  it("a Visão geral não traz junto as janelas nem as outras abas", () => {
+    const imports = importsDiretos("src/Pages/index.tsx").filter((linha) => !linha.startsWith("import type"));
+
+    expect(imports.join("\n")).not.toMatch(/\/(GestaoTransacoes|AbaInvestimentos|AnaliseGastos|Modal(NovaTransacao|EditarLancamento|Importar|Exportar|Limites))"/);
+  });
+
   it("a Visão geral não traz junto a biblioteca dos gráficos de barras", () => {
     const imports = importsDiretos("src/Pages/index.tsx").join("\n");
 
