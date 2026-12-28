@@ -15,11 +15,10 @@ export function formatarValor(valor: number, { oculto = false }: OpcoesOcultar =
   });
 }
 
-/** "R$ 14.556" e, de um milhão em diante, "R$ 1,25 mi", para caber em espaço apertado. */
+/** Com centavos; de um bilhão em diante, "R$ 1,25 bi", para caber em espaço apertado. */
 export function formatarValorCurto(valor: number, { oculto = false }: OpcoesOcultar = {}) {
-  if (oculto) return VALOR_OCULTO;
-  const curto = Math.round(valor) >= 1_000_000;
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: curto ? "compact" : "standard", minimumFractionDigits: 0, maximumFractionDigits: curto ? 2 : 0 });
+  if (oculto || valor < 1_000_000_000) return formatarValor(valor, { oculto });
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 2 });
 }
 
 /** Porcentagem inteira, "62%", ou com até `casas` decimais; escondida, "••%". */

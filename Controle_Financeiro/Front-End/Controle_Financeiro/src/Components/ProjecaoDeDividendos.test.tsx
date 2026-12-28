@@ -33,16 +33,16 @@ describe("ProjecaoDeDividendos", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Seus proventosdaqui a 5 anos");
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(colunas()).toEqual([
-      "1º ano Patrimônio total: R$ 50.438,96 R$ 319 média por mêsR$ 3.829 total no ano",
-      "2º ano Patrimônio total: R$ 88.107,89 R$ 674 média por mêsR$ 8.082 total no ano",
-      "3º ano Patrimônio total: R$ 130.297,08 R$ 1.070 média por mêsR$ 12.846 total no ano",
-      "4º ano Patrimônio total: R$ 177.548,97 R$ 1.515 média por mêsR$ 18.181 total no ano",
-      "5º ano Patrimônio total: R$ 230.471,09 R$ 2.013 média por mêsR$ 24.157 total no ano",
+      "1º ano Patrimônio total: R$ 50.438,96 R$ 319,06 média por mêsR$ 3.828,69 total no ano",
+      "2º ano Patrimônio total: R$ 88.107,89 R$ 673,51 média por mêsR$ 8.082,08 total no ano",
+      "3º ano Patrimônio total: R$ 130.297,08 R$ 1.070,49 média por mêsR$ 12.845,88 total no ano",
+      "4º ano Patrimônio total: R$ 177.548,97 R$ 1.515,11 média por mêsR$ 18.181,34 total no ano",
+      "5º ano Patrimônio total: R$ 230.471,09 R$ 2.013,09 média por mêsR$ 24.157,05 total no ano",
     ]);
     // No celular, os mesmos valores ficam numa tabela.
     const linhas = within(screen.getByRole("table", { name: "Proventos de cada ano" })).getAllByRole("row").map((l) => l.textContent!.replace(/\s/g, " "));
     expect(linhas).toHaveLength(6);
-    expect([linhas[0], linhas[5]]).toEqual(["AnoMédia por mêsTotal no ano", "5º anoR$ 2.013R$ 24.157"]);
+    expect([linhas[0], linhas[5]]).toEqual(["AnoMédia por mêsTotal no ano", "5º anoR$ 2.013,09R$ 24.157,05"]);
     const alturas = screen.getAllByTestId("coluna").map((coluna) => Number(/\* ([\d.]+)/.exec(coluna.style.height)![1]));
     expect(alturas).toEqual([...alturas].sort((a, b) => a - b));
     expect(screen.getByLabelText("Investir por mês")).toHaveValue("2.500");
@@ -71,7 +71,7 @@ describe("ProjecaoDeDividendos", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Reinvestir dividendos" }));
     expect(lida()).toBe("dezembro de 2027: R$ 900");
     await ver("Proventos");
-    expect(colunas().at(-1)).toBe("1º ano Patrimônio total: R$ 900,00 R$ 10 média por mêsR$ 114 total no ano");
+    expect(colunas().at(-1)).toBe("1º ano Patrimônio total: R$ 900,00 R$ 9,53 média por mêsR$ 114,40 total no ano");
   });
 
   it("deixa trocar os dividendos por ano, e o campo apagado volta à taxa da conta", async () => {
@@ -83,12 +83,12 @@ describe("ProjecaoDeDividendos", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Reinvestir dividendos" }));
     expect(screen.getByText(/É uma estimativa/)).toHaveTextContent("Ela conta 0% de variação e 6,5% de dividendos por ano.");
     await ver("Proventos");
-    expect(colunas()).toEqual(["1º ano Patrimônio total: R$ 1.000,00 R$ 5 média por mêsR$ 65 total no ano"]);
+    expect(colunas()).toEqual(["1º ano Patrimônio total: R$ 1.000,00 R$ 5,42 média por mêsR$ 65,00 total no ano"]);
 
     await userEvent.clear(screen.getByLabelText("Dividendos por ano"));
     await userEvent.tab();
     expect(screen.getByLabelText("Dividendos por ano")).toHaveValue("12");
-    expect(colunas()).toEqual(["1º ano Patrimônio total: R$ 1.000,00 R$ 10 média por mêsR$ 120 total no ano"]);
+    expect(colunas()).toEqual(["1º ano Patrimônio total: R$ 1.000,00 R$ 10,00 média por mêsR$ 120,00 total no ano"]);
   });
 
   it("mostra o patrimônio da coluna com o mouse em cima ou pelo teclado", async () => {

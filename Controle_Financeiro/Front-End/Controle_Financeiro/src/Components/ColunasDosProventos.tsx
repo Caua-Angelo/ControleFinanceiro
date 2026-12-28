@@ -62,7 +62,7 @@ export function ColunasDosProventos({ anos, totalDoAno, patrimonioNoAno, escreve
                   { valor: total, nome: "total no ano" },
                 ].map(({ valor, nome }) => (
                   <span key={nome} className="mb-2 hidden flex-col items-center whitespace-nowrap sm:flex">
-                    <strong data-testid="valor-da-coluna" className="text-lg leading-6 tabular-nums">
+                    <strong data-testid="valor-da-coluna" className="text-sm leading-6 tabular-nums lg:text-base">
                       {escrever(valor)}
                     </strong>{" "}
                     <span className="text-xs">{nome}</span>
@@ -78,7 +78,7 @@ export function ColunasDosProventos({ anos, totalDoAno, patrimonioNoAno, escreve
           </li>
         ))}
       </ul>
-      <table aria-label="Proventos de cada ano" className="mx-auto mt-4 w-[calc(100%-2rem)] text-sm text-white tabular-nums sm:hidden">
+      <table aria-label="Proventos de cada ano" className="mx-auto mt-4 w-[calc(100%-2rem)] text-sm whitespace-nowrap text-white tabular-nums max-[359px]:text-xs sm:hidden">
         <thead>
           <tr className="text-right text-xs">
             <th scope="col" className="pb-1 text-left font-normal">

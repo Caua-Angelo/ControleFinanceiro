@@ -6,7 +6,6 @@ import { curvaSuave } from "../Utils/curvaSuave";
 import { formatarValor } from "../Utils/formatarValor";
 import { noPeriodo } from "../Utils/periodoEvolucao";
 import type { MesDeProventos, Proventos } from "../Utils/proventos";
-import { valorSemCentavos } from "../Utils/resumo";
 import { AreaArrastavel } from "./AreaArrastavel";
 import { ValorAnimado } from "./ValorAnimado";
 
@@ -34,7 +33,7 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
   const totais = useMemo(() => meses.map((mes) => (oculto ? 1 : mes.recebido + mes.aReceber)), [meses, oculto]);
   const curva = useMemo(() => curvaSuave(totais), [totais]);
 
-  const dinheiro = (valor: number) => valorSemCentavos(valor, { oculto });
+  const dinheiro = (valor: number) => formatarValor(valor, { oculto });
   const descrever = (mes: MesDeProventos) =>
     `${nomeDoMes(mes.chave, "MMMM [de] YYYY")}: recebido ${formatarValor(mes.recebido, { oculto })}, a receber ${formatarValor(mes.aReceber, { oculto })}`;
 
@@ -57,7 +56,7 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-base text-tinta-clara sm:text-lg">
           {temFuturos ? "Faltam " : "Você recebeu "}
-          <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} semCentavos />
+          <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} />
           {temFuturos ? ` para receber.${jaRecebido}` : " nesse período."}
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-tinta-clara">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</p>
@@ -82,8 +81,8 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
           descrever={(i) => descrever(meses[i])}
           ficha={(i) => [
             { valor: nomeDoMes(meses[i].chave, "MMM/YY"), rotulo: distancia(i - posicaoDeHoje), largura: "w-[6.2rem] sm:w-28" },
-            { valor: dinheiro(meses[i].recebido), rotulo: "Recebido", ponto: "cheio", largura: "w-[4.4rem] sm:w-20" },
-            { valor: dinheiro(meses[i].aReceber), rotulo: "A receber", ponto: "tracejado", largura: "w-[4.6rem] sm:w-20" },
+            { valor: dinheiro(meses[i].recebido), rotulo: "Recebido", ponto: "cheio", largura: "min-w-[4.4rem] sm:min-w-24" },
+            { valor: dinheiro(meses[i].aReceber), rotulo: "A receber", ponto: "tracejado", largura: "min-w-[4.6rem] sm:min-w-24" },
           ]}
           marcas={meses.flatMap((mes, i) =>
             muitos && (i - inicio) % cadaQuantos !== 0

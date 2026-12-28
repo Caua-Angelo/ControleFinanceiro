@@ -48,11 +48,11 @@ Uma ficha junto da linha SHALL mostrar o mês, a distância até ele, o recebido
 - **THEN** a ficha diz "Daqui a 2 meses" com o valor a receber de fevereiro
 
 ### Requirement: Totais dos proventos
-O título do painel SHALL dizer até quando vão os proventos previstos. O texto logo abaixo SHALL mostrar a soma de todos os proventos a receber, inclusive os de depois do último mês do gráfico, e quanto já foi recebido nos meses do gráfico, quando algum deles já começou. Quando não houver nada a receber ou o período terminar antes do mês atual, o título SHALL dizer o período, e o texto, o total recebido nele. O título MUST fazer sentido sozinho.
+O título do painel SHALL dizer até quando vão os proventos previstos. O texto logo abaixo SHALL mostrar a soma de todos os proventos a receber, inclusive os de depois do último mês do gráfico, e quanto já foi recebido nos meses do gráfico, quando algum deles já começou. Quando não houver nada a receber ou o período terminar antes do mês atual, o título SHALL dizer o período, e o texto, o total recebido nele. Os valores SHALL ter centavos. O título MUST fazer sentido sozinho.
 
 #### Scenario: Título completo
-- **WHEN** faltam R$ 382 para receber, e o último pagamento é de agosto de 2028
-- **THEN** o título diz "Seus proventos até agosto de 2028", e o texto começa com "Faltam R$ 382 para receber."
+- **WHEN** faltam R$ 381,61 para receber, e o último pagamento é de agosto de 2028
+- **THEN** o título diz "Seus proventos até agosto de 2028", e o texto começa com "Faltam R$ 381,61 para receber."
 
 #### Scenario: Pagamento depois do gráfico
 - **WHEN** o gráfico termina em junho de 2027 e o último provento é de agosto de 2028
@@ -166,11 +166,11 @@ O patrimônio SHALL ser uma área com uma linha que se arrasta e uma ficha da da
 - **THEN** a linha vai até a borda, no último mês, sem trecho tracejado depois dela
 
 ### Requirement: Valores dos proventos simulados
-Cada coluna SHALL mostrar o ano, a média por mês e o total no ano, com o nome de cada valor. O total SHALL ser a soma dos 12 meses do ano, cada um calculado sobre o que estava investido no começo dele, e a média, o total dividido por 12. No celular, os valores SHALL ficar numa tabela abaixo das colunas.
+Cada coluna SHALL mostrar o ano, a média por mês e o total no ano, com o nome de cada valor. O total SHALL ser a soma dos 12 meses do ano, cada um calculado sobre o que estava investido no começo dele, e a média, o total dividido por 12. Os valores SHALL ter centavos. No celular, os valores SHALL ficar numa tabela abaixo das colunas.
 
 #### Scenario: Dois valores em cada coluna
 - **WHEN** a carteira é de R$ 1.000, com R$ 100 por mês, 12% de proventos, 0% de variação e sem reinvestir
-- **THEN** a coluna do 2º ano mostra "R$ 28 média por mês" e "R$ 330 total no ano"
+- **THEN** a coluna do 2º ano mostra "R$ 27,50 média por mês" e "R$ 330,00 total no ano"
 
 #### Scenario: Proventos no celular
 - **WHEN** a pessoa abre os proventos da simulação no celular
@@ -189,3 +189,10 @@ Com o mouse em cima, o toque ou o foco do teclado, cada coluna dos proventos sim
 #### Scenario: Mouse na coluna
 - **WHEN** a pessoa passa o mouse na coluna do 5º ano, e o patrimônio em 5 anos é de R$ 230.471
 - **THEN** aparece "Patrimônio total:" com o valor e os centavos, que some quando o mouse sai
+
+### Requirement: Centavos na ficha dos proventos
+A ficha do gráfico dos proventos recebidos e a receber SHALL mostrar os dois valores do mês com centavos, sem arredondar.
+
+#### Scenario: Provento quebrado
+- **WHEN** o mês tem R$ 2,10 a receber
+- **THEN** a ficha mostra "R$ 0,00" recebido e "R$ 2,10" a receber
