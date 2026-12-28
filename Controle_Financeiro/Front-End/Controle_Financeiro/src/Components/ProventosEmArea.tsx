@@ -51,17 +51,17 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
     <>
       <div className="px-4 text-center">
         <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
-          {temFuturos ? "Você ainda vai" : "Você recebeu"}
+          {temFuturos ? "Você vai receber" : "Você recebeu"}
           <br />
-          {temFuturos && "receber "}
           <span className="whitespace-nowrap">
             <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} semCentavos />
-          </span>
+          </span>{" "}
+          <span className="whitespace-nowrap">em proventos</span>
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-base text-tinta-clara sm:text-lg">
           {temFuturos
-            ? `Em proventos até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}.${jaRecebido}`
-            : `Em proventos ${recebidoQuando}.`}
+            ? `Os pagamentos previstos vão até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}.${jaRecebido}`
+            : `É a soma dos pagamentos ${recebidoQuando}.`}
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-tinta-clara">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</p>
       </div>

@@ -43,8 +43,8 @@ describe("ProventosEmArea", () => {
   it("destaca tudo que falta receber, mesmo depois do gráfico, e o que já caiu", () => {
     abrir();
 
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você ainda vaireceber R$ 64");
-    expect(screen.getByText(/^Em proventos até agosto de 2028/)).toHaveTextContent("Desde junho de 2026, você já recebeu R$ 50.");
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você vai receberR$ 64 em proventos");
+    expect(screen.getByText(/^Os pagamentos previstos vão até agosto de 2028/)).toHaveTextContent("Desde junho de 2026, você já recebeu R$ 50.");
     expect(pagamentos("Próximos pagamentos")).toEqual(["29/12 MXRF11 R$ 20,00", "04/01 PETR4 R$ 12,00", "01/02 BBDC4 R$ 2,10"]);
   });
 
@@ -89,8 +89,8 @@ describe("ProventosEmArea", () => {
 
   it("sem nada a receber, destaca o que foi recebido", () => {
     abrir([provento("2026-11-10", 40)]);
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você recebeuR$ 40");
-    expect(screen.getByText("Em proventos desde junho de 2026.")).toBeInTheDocument();
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você recebeuR$ 40 em proventos");
+    expect(screen.getByText("É a soma dos pagamentos desde junho de 2026.")).toBeInTheDocument();
     expect(screen.getByText("Nenhum provento previsto.")).toBeInTheDocument();
   });
 
@@ -101,8 +101,8 @@ describe("ProventosEmArea", () => {
 
   it("só no passado, começa no último mês, com a área toda cheia, e destaca o que foi recebido", () => {
     abrir([...EXEMPLO, provento("2026-03-10", 7)], { periodo: { de: "2025-01", ate: "2026-03" } });
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você recebeuR$ 7");
-    expect(screen.getByText("Em proventos de jan/25 a mar/26.")).toBeInTheDocument();
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Você recebeuR$ 7 em proventos");
+    expect(screen.getByText("É a soma dos pagamentos de jan/25 a mar/26.")).toBeInTheDocument();
     expect(linha()).toHaveAttribute("aria-valuenow", "14");
     expect(texto(screen.getByTestId("ficha"))).toContain("mar/26Há 9 meses");
     expect(document.querySelector("clipPath[id$=antes] rect")).toHaveAttribute("width", "1200");
@@ -110,7 +110,7 @@ describe("ProventosEmArea", () => {
 
   it("só no futuro, começa no primeiro mês, com a área toda tracejada, e não fala do que já caiu", () => {
     abrir(EXEMPLO, { periodo: { de: "2027-02", ate: "2027-08" } });
-    expect(screen.getByText("Em proventos até agosto de 2028.")).toBeInTheDocument();
+    expect(screen.getByText("Os pagamentos previstos vão até agosto de 2028.")).toBeInTheDocument();
     expect(linha()).toHaveAttribute("aria-valuenow", "0");
     expect(texto(screen.getByTestId("ficha"))).toContain("fev/27Daqui a 2 meses");
     expect(document.querySelector("clipPath[id$=antes] rect")).toHaveAttribute("width", "0");
