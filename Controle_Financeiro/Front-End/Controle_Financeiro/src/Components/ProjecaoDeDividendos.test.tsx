@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,6 +72,18 @@ describe("ProjecaoDeDividendos", () => {
     expect(lida()).toBe("dezembro de 2027: R$ 900");
     await ver("Proventos");
     expect(colunas().at(-1)).toBe("1º anoR$ 10 média por mêsR$ 114 total no ano");
+  });
+
+  it("o mouse leva a linha de uma borda à outra, e a curva termina no último ano", () => {
+    // No jsdom o gráfico tem 1.200 de largura e começa em 0.
+    abrir();
+    expect(screen.getByTestId("curva").getAttribute("d")).toMatch(/^M0\.0 .*L1200\.0 [\d.]+$/);
+    fireEvent.pointerMove(linha(), { clientX: 0, pointerType: "mouse" });
+    expect(linha()).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.pointerMove(linha(), { clientX: 1199, pointerType: "mouse" });
+    expect(linha()).toHaveAttribute("aria-valuenow", "60");
+    fireEvent.pointerMove(linha(), { clientX: 1160, pointerType: "mouse" });
+    expect(linha()).toHaveAttribute("aria-valuenow", "58");
   });
 
   it("avisa do valor inválido e mantém o gráfico", async () => {

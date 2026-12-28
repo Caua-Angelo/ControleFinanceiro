@@ -2,7 +2,10 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Poin
 
 import { useNumeroAnimado } from "../Utils/useNumeroAnimado";
 
+/** Espaço dos lados, para os nomes dos meses das pontas caberem. */
 const MARGEM = 34;
+/** Raio da bolinha com a borda: ela fica inteira mesmo no fim do gráfico. */
+const BOLINHA = 7.5;
 /** Espaço da ficha de valores, acima da curva. */
 const TOPO = 104;
 const BASE_DA_FICHA = 60;
@@ -41,6 +44,8 @@ interface Props {
   /** Avisa a marca escolhida; nulo quando o mouse ou o foco sai e a linha volta para onde começou. */
   onMover?: (posicao: number | null) => void;
   marcas: MarcaDoEixo[];
+  /** A linha vai de uma borda à outra, sem espaço dos lados. */
+  ateAsBordas?: boolean;
   /** Cor da curva, da área e dos pontos. */
   cor?: string;
 }
@@ -48,7 +53,7 @@ interface Props {
 const PONTOS = { cheio: "bg-current", tracejado: "border border-current" };
 
 /** Área na largura toda, com uma linha que se arrasta e leva a ficha de valores (ideia do Hero 57, do React Bits Pro, com código próprio). */
-export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarcas, ficha, descrever, rotulo, onMover, marcas, cor = "text-receita-clara" }: Props) {
+export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarcas, ficha, descrever, rotulo, onMover, marcas, ateAsBordas = false, cor = "text-receita-clara" }: Props) {
   const id = useId();
   const [posicao, irAte] = useNumeroAnimado(comecaEm, 0, 1400);
   const [marca, setMarca] = useState(comecaEm);
@@ -70,12 +75,13 @@ export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarca
   }, []);
 
   const mostrada = emMarcas ? marca : Math.round(posicao);
-  const util = largura - 2 * MARGEM;
+  const margem = ateAsBordas ? 0 : MARGEM;
+  const util = largura - 2 * margem;
   // Com um mês só, ele fica no meio.
-  const x = (p: number) => (ultima === 0 ? largura / 2 : MARGEM + (p / ultima) * util);
+  const x = (p: number) => (ultima === 0 ? largura / 2 : margem + (p / ultima) * util);
   const y = (v: number) => altura - 2 - (v / (maior || 1)) * (altura - TOPO - 2);
   // A curva passa um pouco das pontas, para encostar nas bordas.
-  const folga = (MARGEM / util) * ultima;
+  const folga = (margem / util) * ultima;
   const passos = Math.max(1, Math.min(720, ultima * 40));
   const desenhar = (f: (p: number) => number) =>
     Array.from({ length: passos + 1 }, (_, i) => {
@@ -84,13 +90,14 @@ export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarca
     }).join("");
   const linha = desenhar(curva);
   const area = `${linha}V${altura}H0Z`;
-  const px = x(posicao);
-  const corte = divisa === undefined ? px : Number.isFinite(divisa) ? x(divisa) : divisa > 0 ? largura : 0;
+  const px = Math.min(largura - BOLINHA, Math.max(BOLINHA, x(posicao)));
+  const alturaDaBolinha = y(curva(ultima === 0 ? 0 : ((px - margem) / util) * ultima));
+  const corte = divisa === undefined ? x(posicao) : Number.isFinite(divisa) ? x(divisa) : divisa > 0 ? largura : 0;
 
   // Só as marcas que cabem sem encostar uma na outra, contadas a partir da que está em destaque ou da última.
   const letra = largura < 600 ? 6.5 : 8.5;
   const maisLarga = letra * Math.max(...marcas.map(({ nome, detalhe = "" }) => Math.max(nome.length, detalhe.length)));
-  const espaco = Math.max(maisLarga, maisLarga * 1.5 - 22) + 6;
+  const espaco = Math.max(maisLarga, maisLarga * 1.5 + 12 - margem) + 6;
   const entreMarcas = marcas.length > 1 ? x(marcas[1].posicao) - x(marcas[0].posicao) : espaco;
   const cadaQuantas = Math.max(1, Math.ceil(espaco / entreMarcas));
   const emDestaque = marcas.findIndex(({ destaque }) => destaque);
@@ -112,7 +119,7 @@ export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarca
     onMover(null);
   }
   function mover(evento: PointerEvent<HTMLDivElement>) {
-    irPara(((evento.clientX - evento.currentTarget.getBoundingClientRect().left - MARGEM) / util) * ultima);
+    irPara(((evento.clientX - evento.currentTarget.getBoundingClientRect().left - margem) / util) * ultima);
   }
   function aoTeclar(evento: KeyboardEvent) {
     const destinos: Record<string, number> = { ArrowRight: mostrada + 1, ArrowUp: mostrada + 1, ArrowLeft: mostrada - 1, ArrowDown: mostrada - 1, PageUp: mostrada + 12, PageDown: mostrada - 12, Home: 0, End: ultima };
@@ -177,8 +184,8 @@ export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarca
           <line x1="0" x2={largura} y1={altura - 0.5} y2={altura - 0.5} stroke="white" strokeOpacity="0.2" />
           {divisa !== undefined && Number.isFinite(divisa) && <circle cx={corte} cy={y(curva(divisa))} r="4" fill="currentColor" />}
           <line x1={px} x2={px} y1={BASE_DA_FICHA} y2={altura} stroke="white" strokeOpacity="0.45" />
-          <circle cx={px} cy={y(curva(posicao))} r="13" fill="currentColor" fillOpacity="0.22" />
-          <circle cx={px} cy={y(curva(posicao))} r="6.5" fill="currentColor" className="stroke-abismo" strokeWidth="2" />
+          <circle cx={px} cy={alturaDaBolinha} r="13" fill="currentColor" fillOpacity="0.22" />
+          <circle cx={px} cy={alturaDaBolinha} r="6.5" fill="currentColor" className="stroke-abismo" strokeWidth="2" />
         </svg>
         <div
           ref={refFicha}
