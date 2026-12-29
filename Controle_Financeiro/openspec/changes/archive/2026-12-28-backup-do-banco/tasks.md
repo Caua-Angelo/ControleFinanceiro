@@ -18,4 +18,4 @@
 - [x] 3.1 Rodar à mão a primeira cópia de produção e ver a conferência passar.
 - [x] 3.2 Provocar uma falha e confirmar com o Cauã que o e-mail chegou.
 - [x] 3.3 O Cauã abre uma cópia no computador dele com a frase, para provar que ela foi guardada certa.
-- [ ] 3.4 Ver a primeira cópia feita pelo horário.
+- [x] 3.4 Ver a primeira cópia feita pelo horário (28/12/2026, às 13h57).
