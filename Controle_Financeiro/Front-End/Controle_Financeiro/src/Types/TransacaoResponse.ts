@@ -15,4 +15,13 @@ export interface TransacaoResponse {
   recorrenciaId?: number | null;
   /** Preenchido quando a transação veio de um extrato importado. */
   identificadorImportacao?: string | null;
+  /** Quantidade comprada ou vendida, em investimentos e vendas. Vazia nos lançamentos antigos. */
+  quantidade?: number | null;
+  /**
+   * Calculado no site (`comCustoDasVendas`), só em vendas: o preço médio vezes a quantidade vendida.
+   * Vazio quando falta alguma quantidade, e aí a venda conta inteira como receita.
+   */
+  custoDaVenda?: number | null;
+  /** Calculado junto com o custo: a categoria em que o ativo vendido foi comprado. */
+  categoriaDaCompra?: string | null;
 }

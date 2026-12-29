@@ -58,6 +58,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
 - A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
 - Só despesas podem ser lançadas em um cartão.
+- Investimentos e receitas da categoria Vendas aceitam a quantidade, com até 8 casas. Com a quantidade em todas as compras e vendas de um ativo, o site calcula o preço médio, e a venda conta só o lucro em Receitas e tira o custo de Investimentos. Sem ela, a venda conta inteira como receita. O Imposto de Renda continua com o valor vendido.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
 - O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.

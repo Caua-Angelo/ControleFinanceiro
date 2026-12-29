@@ -17,6 +17,7 @@ Vender não é ganhar dinheiro: é trocar a ação de volta por dinheiro. A rece
 - Exemplo: compra de 10 ações por R$ 200,00 e venda das 10 por R$ 250,00. Antes, Receitas subiam R$ 250,00 e Investimentos ficavam com R$ 200,00 para sempre. Agora, Receitas sobem R$ 50,00 e Investimentos voltam a zero. A sobra continua R$ 50,00.
 - No formulário da venda aparecem o preço médio, quantas o site acha que a pessoa tem e o lucro ou o prejuízo, antes de salvar.
 - No calendário e na lista de transações, a venda calculada mostra o resultado como valor, em verde ou vermelho, e o valor da venda no detalhe.
+- O card de Investimentos mostra "resgatado" quando o mês fica negativo, e os gráficos desenham esse mês em zero.
 - "No que você investe" e o "Já tenho investido" da simulação descontam o custo das vendas, e não mais o valor vendido.
 - O Imposto de Renda continua mostrando o valor vendido em "Vendas por mês", porque a isenção de R$ 20.000,00 por mês é sobre o valor vendido.
 - Quando falta quantidade na venda ou em alguma compra anterior do mesmo ativo, ou a venda tem mais do que a pessoa tinha, a venda conta como hoje, com o valor inteiro na receita, e o formulário diz o que falta. Assim nenhum número muda até as quantidades estarem preenchidas.
@@ -38,7 +39,7 @@ Vender não é ganhar dinheiro: é trocar a ação de volta por dinheiro. A rece
 - **Back-End**: `Transacao` aceita a quantidade só em Investimento e em Receita da categoria "Vendas", maior que zero. Criar, editar e listar transações levam o campo.
 - **Front-End**: `Utils/precoMedio.ts` calcula o custo de cada venda, e `Utils/valorNosTotais.ts` diz quanto cada lançamento soma em Receitas e Investimentos. Os totais do Resumo, da Análise, do relatório, do calendário e dos Investimentos passam a usá-lo. Campo novo nos modais de nova transação e de edição.
 - **Lançamentos atuais**: compras e vendas já lançadas ficam sem quantidade. Depois do merge, a skill que lança o Investidor 10 pode preencher as quantidades delas, com o ok do Cauã na rodada, e passa a mandar a quantidade nos lançamentos novos.
-- **Exportar lançamentos**: o Excel ganha a coluna da quantidade.
+- **Exportar lançamentos**: no Excel e no PDF, a venda calculada vira duas linhas, o lucro e o custo, para os totais baterem com o Resumo.
 - **Privacidade**: o site passa a guardar a quantidade dos investimentos e das vendas; `PrivacidadePage.tsx` e `README.md` atualizados.
 - **Testes**: xUnit e Vitest em cada tarefa.
 

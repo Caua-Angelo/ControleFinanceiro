@@ -153,3 +153,20 @@ describe("etiquetasDoDia e valorCurto", () => {
     expect(valorCurto({ valor: 95.5, tipo: "cartao" }, { oculto: true })).toBe("••••");
   });
 });
+
+describe("venda de ativo no calendário", () => {
+  const venda = (custoDaVenda: number | null) =>
+    transacao({ id: 30, data: "2026-11-05", valor: 250, tipo: 1, categoriaDescricao: "Vendas", finalidadeCategoria: Finalidade.Receita, custoDaVenda });
+
+  it("mostra o lucro da venda calculada como entrada", () => {
+    expect(lancamentosDoMes([venda(200)], [], "2026-11")).toMatchObject([{ valor: 50, tipo: "entrada" }]);
+  });
+
+  it("mostra o prejuízo como saída", () => {
+    expect(lancamentosDoMes([venda(300)], [], "2026-11")).toMatchObject([{ valor: -50, tipo: "saida" }]);
+  });
+
+  it("mostra a venda sem cálculo inteira", () => {
+    expect(lancamentosDoMes([venda(null)], [], "2026-11")).toMatchObject([{ valor: 250, tipo: "entrada" }]);
+  });
+});

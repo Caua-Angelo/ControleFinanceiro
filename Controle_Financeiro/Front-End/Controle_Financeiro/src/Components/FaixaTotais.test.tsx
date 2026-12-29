@@ -26,6 +26,13 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
 
+  it("mostra o investimento negativo do mês como resgatado, sem parte na barra", () => {
+    render(<FaixaTotais {...dezembro} receitas={50} despesas={0} investimentos={-200} saldo={250} />);
+
+    expect(texto("valor-investimentos")).toBe("R$ 200,00 resgatado");
+    expect(screen.queryByTestId("parte-investido")).not.toBeInTheDocument();
+  });
+
   it("divide a receita entre gasto, investido e o que sobrou", () => {
     render(<FaixaTotais {...dezembro} />);
 

@@ -67,6 +67,7 @@ import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { NoCabecalho } from "../Components/LugarNoCabecalho";
 import { RegiaoEscura } from "../theme/RegiaoEscura";
+import { valorNosTotais } from "../Utils/valorNosTotais";
 
 dayjs.extend(customParseFormat);
 
@@ -318,12 +319,11 @@ export default function RelatorioFinanceiro() {
       const usuario = usuariosMap.get(transacao.usuarioId)!;
 
       const ehInvestimento = transacao.finalidadeCategoria === Finalidade.Investimento;
+      const parte = valorNosTotais(transacao);
 
-      if (ehInvestimento) {
-        usuario.totalInvestimentos += transacao.valor;
-      } else if (transacao.tipo === 1) {
-        usuario.totalReceitas += transacao.valor;
-      } else if (transacao.tipo === 2) {
+      usuario.totalInvestimentos += parte.investimento;
+      usuario.totalReceitas += parte.receita;
+      if (!ehInvestimento && transacao.tipo === 2) {
         usuario.totalDespesas += transacao.valor;
       }
 
@@ -751,9 +751,9 @@ export default function RelatorioFinanceiro() {
         )}
       </div>
       <Suspense fallback={null}>
-        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} onFechar={() => setCadastro(null)} onCriou={recarregar} />}
+        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} transacoes={transacoes} onFechar={() => setCadastro(null)} onCriou={recarregar} />}
         {emEdicao && (
-          <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
+          <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} transacoes={transacoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
         )}
         {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={recarregar} />}
         {limitesAbertos && (

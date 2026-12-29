@@ -171,4 +171,15 @@ describe("analisar", () => {
     ]);
     expect(analise.investimentosPorCategoria.map((grupo) => grupo.nome)).toEqual(["Ações e fundos", "Criptomoedas"]);
   });
+
+  it("tira o custo da venda calculada do ativo e da categoria em que ele foi comprado", () => {
+    const analise = analisa([
+      lancar(3, "2026-10-07", 500, { descricao: "PETR4", categoriaDescricao: "Ações e fundos" }),
+      lancar(3, "2026-10-08", 300, { descricao: "MXRF11", categoriaDescricao: "Ações e fundos" }),
+      lancar(1, "2026-11-07", 650, { descricao: "PETR4", categoriaDescricao: "Vendas", custoDaVenda: 500, categoriaDaCompra: "Ações e fundos" }),
+    ])!;
+
+    expect(analise.ativos).toEqual([{ nome: "MXRF11", total: 300, percentual: 100 }]);
+    expect(analise.investimentosPorCategoria).toEqual([{ nome: "Ações e fundos", total: 300, percentual: 100 }]);
+  });
 });

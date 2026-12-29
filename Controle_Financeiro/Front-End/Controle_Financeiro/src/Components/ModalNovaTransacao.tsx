@@ -23,6 +23,10 @@ import { Button, CLASSE_ACAO } from "./Button";
 import { CampoValor } from "./CampoValor";
 import { CardSecao } from "./CardSecao";
 import { IconeMais } from "./IconesSecao";
+import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
+import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
+import { CampoQuantidade } from "./CampoQuantidade";
 
 /** Transação usada como modelo pelo "Duplicar": os dados dela, sem a data e sem a repetição. */
 export interface ModeloDeTransacao {
@@ -31,6 +35,7 @@ export interface ModeloDeTransacao {
   tipo: TipoTransacao;
   categoriaId: number;
   cartaoId?: number | null;
+  quantidade?: number | null;
 }
 
 const NOME_DO_TIPO = {
@@ -48,10 +53,12 @@ interface ModalNovaTransacaoProps {
   onFechar: () => void;
   /** Avisado depois de cadastrar uma transação ou compra parcelada. */
   onCriou: () => void;
+  /** Transações já lançadas, para a venda mostrar o preço médio e o lucro. */
+  transacoes?: readonly TransacaoResponse[];
 }
 
 /** Cadastro de transação ou compra parcelada em modal, usado na Visão geral e na aba Transações. */
-export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: ModalNovaTransacaoProps) {
+export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, transacoes = [] }: ModalNovaTransacaoProps) {
   const { dialogo } = useDialogo({ onFechar, aberto });
   const erros = useErrosDosCampos();
 
@@ -69,6 +76,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
   const [cartaoId, setCartaoId] = useState<number | "">("");
 
   const [quantidadeParcelas, setQuantidadeParcelas] = useState("1");
+
+  const [quantidade, setQuantidade] = useState("");
 
   const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
 
@@ -98,6 +107,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
       setCategoriaId(modelo.categoriaId);
       setCartaoId(modelo.cartaoId ?? "");
       setQuantidadeParcelas("1");
+      setQuantidade(quantidadeParaCampo(modelo.quantidade));
       setRepetir(false);
       setMesFinal("");
     }
@@ -153,6 +163,12 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
     return false;
   });
 
+  // Quantidade só em compra de investimento e em venda, lançadas uma vez: a recorrência não guarda quantidade.
+  const ehVendaEscolhida =
+    tipoSelecionado === "receita" && categoriasFiltradas.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_VENDAS);
+  const mostraQuantidade = !ehRecorrente && !ehParcelada && (tipoSelecionado === "investimento" || ehVendaEscolhida);
+  const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
+
   /** Com `outra`, grava e deixa a janela aberta para a próxima, com o mesmo tipo, data, pagamento e cartão. */
   async function CriarTransacao(outra = false) {
     if (loadingCriar) return;
@@ -168,6 +184,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
       ["forma-pagamento-grupo", tipoSelecionado === "despesa" && formaPagamento === "" && "Escolha como você pagou."],
       ["categoria", tipo !== "" && categoriaId === "" && "Escolha a categoria."],
       ["cartao", usaCartao && cartaoId === "" && "Escolha o cartão."],
+      ["quantidade", mostraQuantidade && quantidade.trim() !== "" && quantidadeLida === null && QUANTIDADE_INVALIDA],
     ]);
 
     if (comErro || valorNumerico === null || tipo === "") return;
@@ -222,6 +239,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
             data: dataFormatada,
 
             cartaoId: cartaoDaDespesa,
+
+            quantidade: quantidadeLida,
           };
 
           await criarTransacao(payload);
@@ -237,6 +256,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
       setValor("");
       setCategoriaId("");
       setQuantidadeParcelas("1");
+      setQuantidade("");
       setRepetir(false);
       setMesFinal("");
 
@@ -460,6 +480,17 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou }: M
                 </select>
                 {erros.mensagem("categoria")}
               </div>
+            )}
+
+            {mostraQuantidade && (
+              <CampoQuantidade
+                id="quantidade"
+                className={classeCampo}
+                valor={quantidade}
+                onMudar={setQuantidade}
+                erros={erros}
+                venda={ehVendaEscolhida ? { transacoes, descricao, data, valor: valorLido } : null}
+              />
             )}
 
             {tipo === 2 && (

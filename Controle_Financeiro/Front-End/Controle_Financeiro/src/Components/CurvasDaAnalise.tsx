@@ -44,7 +44,8 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
       .join(" ");
 
   const series = SERIES.map((serie) => {
-    const valores = meses.map((mes) => mes[serie.campo]);
+    // Mês com mais vendas do que compras tem investimento negativo; a curva fica em zero, e a lista para leitor de tela mostra o valor.
+    const valores = meses.map((mes) => Math.max(0, mes[serie.campo]));
     // Só o primeiro maior e o primeiro menor: meses iguais encheriam o gráfico de números repetidos.
     const destaques = new Set([valores.indexOf(Math.max(...valores)), valores.indexOf(Math.min(...valores)), valores.length - 1]);
     return { ...serie, valores, destaques };

@@ -27,8 +27,9 @@
 4. **Sem cálculo, a venda conta como hoje.** Isso acontece quando falta quantidade na venda ou em alguma compra anterior do mesmo ativo, ou quando a venda tem mais do que a posição calculada. O formulário diz qual é o caso, por exemplo "Faltam as quantidades de 2 compras de PETR4".
 5. **Uma função só decide quanto cada lançamento soma em cada total** (`valorNosTotais`). Venda calculada: receita = valor − custo, investimento = −custo. Todos os somadores passam por ela, e um teste procura somas de receita feitas por fora dela.
 6. **Prejuízo diminui as Receitas do mês, em vez de entrar em Despesas,** para não contar como gasto no "Quanto da receita foi gasto" nem nos orçamentos.
-7. **Investimentos do mês podem ficar negativos.** Os gráficos que mostram investimentos aceitam valor abaixo de zero, com o zero marcado no eixo.
+7. **Investimentos do mês podem ficar negativos.** O card e a dica mostram "R$ 200,00 resgatado". Os gráficos desenham esse mês em zero, para não mudar o eixo nem as regras de sobreposição dos números; a lista para leitor de tela traz o valor do mês.
 8. **No formulário da venda, o campo Quantidade mostra embaixo o preço médio, a quantidade que a pessoa tem na data e o lucro ou o prejuízo,** calculados com as transações já carregadas.
+9. **O custo é calculado no site, uma vez por lista carregada** (`comCustoDasVendas` em `useLancamentos`), e guardado em cada venda como `custoDaVenda` e `categoriaDaCompra`. Quem soma só lê esses campos.
 
 ## Risks / Trade-offs
 

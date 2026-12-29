@@ -30,6 +30,11 @@ describe("montarResumoImposto", () => {
     expect(montarResumoImposto({ ...DADOS_IMPOSTO, transacoes: noLimite }, [], "2026").vendas).toMatchObject({ total: 40000, acimaDoLimite: false });
   });
 
+  it("soma o valor vendido mesmo quando o site calculou o custo da venda", () => {
+    const comCusto = [{ ...lancamento("2026-05-10", "Vendas", "PETR4", 250), custoDaVenda: 200 }];
+    expect(montarResumoImposto({ ...DADOS_IMPOSTO, transacoes: comCusto }, [], "2026").vendas.total).toBe(250);
+  });
+
   it("a compra no cartão conta no ano da fatura e a parcela no do vencimento, com aviso na virada do ano", () => {
     expect(resumoDe("2026").gastos.map((g) => [g.grupo, g.descricao, g.compradoEm])).toEqual([
       ["Saúde", "Consulta", null],

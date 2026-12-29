@@ -59,7 +59,10 @@ export function DadosDoMes({ receita, despesa, investimento, percentualGasto }: 
           <div className="w-2 h-2 rounded-full bg-barra-investimento" />
           <span className="text-sm text-investimento">Investimentos</span>
         </div>
-        <span className="text-sm font-medium">{formatarValor(investimento, { oculto })}</span>
+        <span className="text-sm font-medium">
+          {/* Mês com mais vendas do que compras: o custo das ações vendidas voltou para a conta. */}
+          {investimento < 0 ? `${formatarValor(-investimento, { oculto })} resgatado` : formatarValor(investimento, { oculto })}
+        </span>
       </div>
 
       <div className="border-t border-borda pt-2 flex items-center justify-between gap-4">

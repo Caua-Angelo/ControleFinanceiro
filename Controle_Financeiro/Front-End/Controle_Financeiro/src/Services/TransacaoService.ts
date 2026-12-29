@@ -11,6 +11,8 @@ export interface TransacaoRequest {
   categoriaId: number;
   data: string;
   cartaoId?: number | null;
+  /** Só em investimentos e vendas. */
+  quantidade?: number | null;
 }
 
 export function listarTransacoes() {

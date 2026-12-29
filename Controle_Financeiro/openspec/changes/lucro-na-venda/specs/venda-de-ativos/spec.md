@@ -38,7 +38,7 @@ Ao lançar ou editar uma Receita da categoria "Vendas" com quantidade, o formul�
 - **THEN** o formulário mostra "Lucro de R$ 50,00" antes de salvar
 
 ### Requirement: Venda nos totais
-Uma venda calculada SHALL somar em Receitas só o valor da venda menos o custo, e SHALL tirar o custo de Investimentos no mesmo mês. Prejuízo SHALL diminuir as Receitas e MUST NOT entrar em Despesas. O que sobrou no mês MUST continuar igual ao que seria com a venda inteira em Receitas. Isso SHALL valer no Resumo, na Visão geral, na Análise, no relatório, na evolução por mês e no filtro de tipo. Uma venda sem cálculo SHALL continuar somando o valor inteiro em Receitas.
+Uma venda calculada SHALL somar em Receitas só o valor da venda menos o custo, e SHALL tirar o custo de Investimentos no mesmo mês. Prejuízo SHALL diminuir as Receitas e MUST NOT entrar em Despesas. O que sobrou no mês MUST continuar igual ao que seria com a venda inteira em Receitas. Isso SHALL valer no Resumo, na Visão geral, na Análise, na evolução por mês e na busca da aba Transações. Com o filtro de tipo "Receitas", a venda calculada SHALL contar só o resultado; com "Investimentos", ela MUST NOT aparecer, como as outras receitas. Uma venda sem cálculo SHALL continuar somando o valor inteiro em Receitas.
 
 #### Scenario: Comprar e vender
 - **WHEN** a pessoa investiu R$ 200,00 em outubro e, em novembro, vendeu por R$ 250,00 ações com custo calculado de R$ 200,00
@@ -61,11 +61,20 @@ No calendário e na aba Transações, a venda calculada SHALL mostrar o resultad
 - **THEN** a etiqueta do dia mostra "+R$ 50,00" na cor de entrada
 
 ### Requirement: Investimentos negativos
-Os cards, as dicas e os gráficos que mostram Investimentos SHALL aceitar valor negativo no mês. O card e a dica SHALL dizer "resgatado" quando o valor do mês for negativo, e o eixo dos gráficos SHALL marcar o zero.
+Um mês com mais vendas calculadas do que compras SHALL ter Investimentos negativos. O card do Resumo e a dica do mês SHALL mostrar o valor sem sinal, seguido de "resgatado". Os gráficos de evolução e da Análise SHALL desenhar o investimento desse mês em zero, e a lista para leitor de tela SHALL trazer o valor do mês.
 
 #### Scenario: Mês só com venda
 - **WHEN** o mês só tem uma venda com custo calculado de R$ 200,00
-- **THEN** o card de Investimentos mostra R$ 200,00 resgatado
+- **THEN** o card de Investimentos mostra "R$ 200,00 resgatado"
+- **AND** a coluna de investimento do mês fica em zero no gráfico de evolução
+
+### Requirement: Venda no Excel e no PDF
+No arquivo baixado, a venda calculada SHALL virar duas linhas na data dela: o resultado, como Receita, com "(lucro da venda)" ou "(prejuízo da venda)" depois do nome do ativo, e o custo negativo, como Investimento na categoria da compra, com "(custo da venda)". Os totais do arquivo MUST ser iguais aos do Resumo.
+
+#### Scenario: Baixar dezembro
+- **WHEN** dezembro tem uma venda de PETR4 de R$ 250,00 com custo calculado de R$ 200,00
+- **THEN** o arquivo traz "PETR4 (lucro da venda)" com R$ 50,00 e "PETR4 (custo da venda)" com −R$ 200,00
+- **AND** os totais são Receitas R$ 50,00 e Investimentos −R$ 200,00
 
 ### Requirement: Imposto de Renda com o valor vendido
 "Vendas por mês" do Imposto de Renda MUST continuar somando o valor vendido de cada venda, calculada ou não, porque a isenção mensal é sobre o valor vendido.
