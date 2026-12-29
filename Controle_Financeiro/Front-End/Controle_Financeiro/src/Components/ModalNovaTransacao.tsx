@@ -240,7 +240,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             cartaoId: cartaoDaDespesa,
 
-            quantidade: quantidadeLida,
+            // Só investimento e venda levam quantidade; sem o campo, a API grava vazia.
+            ...(mostraQuantidade && { quantidade: quantidadeLida }),
           };
 
           await criarTransacao(payload);

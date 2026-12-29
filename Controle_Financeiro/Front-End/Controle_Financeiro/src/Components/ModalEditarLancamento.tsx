@@ -226,7 +226,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
         cartaoId: Number(tipo) === 2 && formaPagamento === "cartao" && cartaoId !== "" ? Number(cartaoId) : null,
 
-        quantidade: quantidadeLida,
+        // Só investimento e venda levam quantidade; sem o campo, a API grava vazia.
+        ...(mostraQuantidade && { quantidade: quantidadeLida }),
       };
 
       await alterarTransacao(transacao.id, payload);
