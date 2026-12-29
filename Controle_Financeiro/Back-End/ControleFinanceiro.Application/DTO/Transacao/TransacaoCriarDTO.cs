@@ -13,5 +13,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
         public DateOnly Data { get; set; }
 
         public int? CartaoId { get; set; }
+
+        /// <summary>Só em investimentos e vendas. Com ela, o site calcula o preço médio e o lucro da venda.</summary>
+        public decimal? Quantidade { get; set; }
     }
 }

@@ -81,7 +81,8 @@ namespace ControleFinanceiro.Application.Services
                 categoria,
                 usuario, 
                 dto.Data,
-                cartao
+                cartao,
+                dto.Quantidade
             );
 
 
@@ -173,7 +174,8 @@ namespace ControleFinanceiro.Application.Services
                 categoria,
                 transacao.Usuario,
                 dto.Data,
-                cartao
+                cartao,
+                dto.Quantidade
             );
 
             await _transacaoRepository.SaveAsync();
@@ -212,7 +214,9 @@ namespace ControleFinanceiro.Application.Services
 
             // O Update confere se a categoria é do tipo de cada transação; uma recusa barra todas antes de gravar.
             foreach (var transacao in transacoes)
-                transacao.Update(transacao.Descricao, transacao.Valor, transacao.Tipo, categoria, transacao.Usuario, transacao.Data, transacao.Cartao);
+                // A quantidade fica só se a categoria nova ainda aceita, como de "Vendas" para outra receita.
+                transacao.Update(transacao.Descricao, transacao.Valor, transacao.Tipo, categoria, transacao.Usuario, transacao.Data, transacao.Cartao,
+                    Transacao.AceitaQuantidade(transacao.Tipo, categoria) ? transacao.Quantidade : null);
 
             await _transacaoRepository.SaveAsync();
         }

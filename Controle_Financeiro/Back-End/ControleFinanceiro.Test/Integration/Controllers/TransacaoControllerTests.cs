@@ -638,4 +638,76 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+    [Fact]
+    public async Task Quantidade_CompraEVenda_GravaEditaEDevolve()
+    {
+        var token = await CriarUsuarioEObterTokenAsync($"quantidade_{Guid.NewGuid():N}@teste.com");
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var acoes = await CriarCategoriaAsync("Ações e fundos", FinalidadeCategoria.Investimento);
+        var vendas = await CriarCategoriaAsync(Transacao.CategoriaVendas, FinalidadeCategoria.Receita);
+
+        var compra = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "PETR4",
+            Valor = 200,
+            Tipo = TipoTransacao.Investimento,
+            CategoriaId = acoes.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Quantidade = 10
+        });
+        compra.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await compra.Content.ReadFromJsonAsync<TransacaoConsultarDTO>())!.Quantidade.Should().Be(10);
+
+        var venda = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "PETR4",
+            Valor = 125,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = vendas.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Quantidade = 0.5m
+        });
+        venda.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await venda.Content.ReadFromJsonAsync<TransacaoConsultarDTO>())!.Id;
+
+        var editada = await _client.PutAsJsonAsync($"/api/transacoes/{id}", new TransacaoAtualizarDTO
+        {
+            Descricao = "PETR4",
+            Valor = 125,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = vendas.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Quantidade = 5
+        });
+        editada.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var consultada = await _client.GetFromJsonAsync<TransacaoConsultarDTO>($"/api/transacoes/{id}");
+        consultada!.Quantidade.Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData("Salario", 10)]
+    [InlineData(Transacao.CategoriaVendas, 0)]
+    [InlineData(Transacao.CategoriaVendas, -1)]
+    public async Task Quantidade_ForaDaVendaOuInvalida_DeveRetornar400(string categoriaReceita, int quantidade)
+    {
+        var token = await CriarUsuarioEObterTokenAsync($"quantidade_recusada_{Guid.NewGuid():N}@teste.com");
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var categoria = await CriarCategoriaAsync(categoriaReceita, FinalidadeCategoria.Receita);
+
+        var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Recebimento",
+            Valor = 100,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = categoria.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Quantidade = quantidade
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        db.Transacao.Count(t => t.CategoriaId == categoria.Id).Should().Be(0);
+    }
 }

@@ -58,6 +58,10 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(t => t.IdentificadorImportacao)
                    .HasMaxLength(64);
 
+            // Até 8 casas, para frações de cripto.
+            builder.Property(t => t.Quantidade)
+                   .HasColumnType("numeric(20,8)");
+
             // Declarado porque o índice de baixo, que é parcial, não serve para listar as transações da conta.
             builder.HasIndex(t => t.UsuarioId);
 

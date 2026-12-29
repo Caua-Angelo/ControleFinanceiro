@@ -458,6 +458,9 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
 
+                b.Property<decimal?>("Quantidade")
+                    .HasColumnType("numeric(20,8)");
+
                 b.Property<int?>("RecorrenciaId")
                     .HasColumnType("integer");
 

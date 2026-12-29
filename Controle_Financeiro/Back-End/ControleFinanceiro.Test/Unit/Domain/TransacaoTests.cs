@@ -39,6 +39,68 @@ namespace ControleFinanceiro.Test.Unit.Domain
 );
         }
 
+        [Theory]
+        [InlineData(10)]
+        [InlineData(0.00000001)]
+        public void Quantidade_EmInvestimento_Guarda(double quantidade)
+        {
+            var transacao = new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, quantidade: (decimal)quantidade);
+
+            transacao.Quantidade.Should().Be((decimal)quantidade);
+        }
+
+        [Fact]
+        public void Quantidade_NaVenda_Guarda()
+        {
+            var vendas = new Categoria(Transacao.CategoriaVendas, FinalidadeCategoria.Receita);
+
+            var transacao = new Transacao("PETR4", 250, TipoTransacao.Receita, vendas, _usuarioValido, _hoje, quantidade: 10);
+
+            transacao.Quantidade.Should().Be(10);
+        }
+
+        [Fact]
+        public void Quantidade_EmOutraReceita_Recusa()
+        {
+            Action act = () => new Transacao("Salario", 3000, TipoTransacao.Receita, _categoriaReValida, _usuarioValido, _hoje, quantidade: 1);
+
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("Só investimentos e vendas têm quantidade.");
+        }
+
+        [Fact]
+        public void Quantidade_EmDespesa_Recusa()
+        {
+            Action act = () => new Transacao("Mercado", 100, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje, quantidade: 1);
+
+            act.Should().Throw<DomainExceptionValidation>();
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        public void Quantidade_ZeroOuNegativa_Recusa(int quantidade)
+        {
+            Action act = () => new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, quantidade: quantidade);
+
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("A quantidade deve ser maior que zero.");
+        }
+
+        [Fact]
+        public void Quantidade_ComMaisDeOitoCasas_Recusa()
+        {
+            Action act = () => new Transacao("BTC", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, quantidade: 0.000000001m);
+
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("Use até 8 casas decimais na quantidade.");
+        }
+
+        [Fact]
+        public void Quantidade_SemInformar_FicaVazia()
+        {
+            var transacao = new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje);
+
+            transacao.Quantidade.Should().BeNull();
+        }
+
         [Fact]
         public void InstanciarTransacao_DadosValidos_NaoDeveLancarExcecao()
         {
