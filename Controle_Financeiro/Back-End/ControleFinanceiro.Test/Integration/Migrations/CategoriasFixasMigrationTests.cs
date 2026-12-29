@@ -56,10 +56,13 @@ public sealed class CategoriasFixasMigrationTests
 
         await MigrarAsync(context);
 
-        var depois = await context.Transacao.AsNoTracking().Include(t => t.Categoria).SingleAsync(t => t.Id == transacao);
-        depois.Categoria.Descricao.Should().Be(nova);
-        ((int)depois.Categoria.Finalidade).Should().Be(tipo);
-        depois.Categoria.UsuarioId.Should().BeNull();
+        // Só as colunas que existiam nesta migration: o modelo atual já tem outras, como a quantidade.
+        var depois = await context.Transacao.AsNoTracking().Where(t => t.Id == transacao)
+            .Select(t => new { t.Categoria.Descricao, t.Categoria.Finalidade, t.Categoria.UsuarioId })
+            .SingleAsync();
+        depois.Descricao.Should().Be(nova);
+        ((int)depois.Finalidade).Should().Be(tipo);
+        depois.UsuarioId.Should().BeNull();
         (await context.Categoria.CountAsync()).Should().Be(33);
     }
 
@@ -82,7 +85,7 @@ public sealed class CategoriasFixasMigrationTests
         await MigrarAsync(context);
 
         var nova = (await context.Categoria.AsNoTracking().SingleAsync(c => c.Descricao == "Roupas e acessórios")).Id;
-        var transacao = await context.Transacao.AsNoTracking().SingleAsync();
+        var transacao = await context.Transacao.AsNoTracking().Select(t => new { t.CategoriaId, t.Valor, t.Descricao, t.Data }).SingleAsync();
         transacao.CategoriaId.Should().Be(nova);
         transacao.Valor.Should().Be(10m);
         transacao.Descricao.Should().Be("Item");

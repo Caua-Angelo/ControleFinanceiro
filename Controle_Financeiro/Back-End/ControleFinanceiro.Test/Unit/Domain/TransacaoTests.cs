@@ -40,13 +40,16 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Theory]
-        [InlineData(10)]
-        [InlineData(0.00000001)]
-        public void Quantidade_EmInvestimento_Guarda(double quantidade)
+        [InlineData("10")]
+        [InlineData("0.00000001")]
+        public void Quantidade_EmInvestimento_Guarda(string texto)
         {
-            var transacao = new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, quantidade: (decimal)quantidade);
+            // Pelo texto: um double como 1E-08 não vira o decimal exato.
+            var quantidade = decimal.Parse(texto, System.Globalization.CultureInfo.InvariantCulture);
 
-            transacao.Quantidade.Should().Be((decimal)quantidade);
+            var transacao = new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, quantidade: quantidade);
+
+            transacao.Quantidade.Should().Be(quantidade);
         }
 
         [Fact]
