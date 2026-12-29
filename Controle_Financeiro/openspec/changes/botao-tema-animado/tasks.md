@@ -6,4 +6,4 @@
 
 ## 2. Conferência geral
 
-- [ ] 2.1 Rodar o lint, os testes, o build e o Lighthouse do site. Como complemento, conferir a troca num navegador nos modos claro e escuro, no computador e no celular.
+- [x] 2.1 Rodar o lint, os testes, o build e o Lighthouse do site. Como complemento, conferir a troca num navegador nos modos claro e escuro, no computador e no celular.
