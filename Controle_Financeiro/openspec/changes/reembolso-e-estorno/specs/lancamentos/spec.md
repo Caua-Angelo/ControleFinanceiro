@@ -18,15 +18,19 @@ Cada despesa da lista de transações e do calendário SHALL ter a ação "Regis
 - **WHEN** a pessoa usa "Registrar devolução" numa compra de R$ 150,00 e muda o valor para R$ 50,00
 - **THEN** a devolução é gravada com R$ 50,00, na mesma categoria e no mesmo cartão da compra
 
-### Requirement: Despesas negativas
-Uma categoria cujas devoluções do mês passem dos gastos SHALL mostrar o valor sem sinal, seguido de "devolvido", e MUST NOT aparecer na rosca de gastos nem em "No que você gasta". O mesmo SHALL valer para o card de Despesas. Os gráficos SHALL desenhar esse valor em zero, e a lista para leitor de tela SHALL trazer o valor certo.
+### Requirement: Totais sem menção à devolução
+O card de Despesas, as categorias, os limites, a Análise e os gráficos SHALL mostrar só o valor já descontado das devoluções, MUST NOT mostrar texto, linha ou etiqueta sobre devolução e MUST NOT mostrar a devolução como item. Uma categoria com zero ou menos no mês MUST NOT aparecer nas listas de gastos nem na rosca. Um total abaixo de zero SHALL aparecer como R$ 0,00, e os gráficos SHALL desenhar zero.
+
+#### Scenario: Compra com estorno
+- **WHEN** em janeiro a pessoa gastou R$ 3.640,00 e recebeu R$ 459,90 em devoluções
+- **THEN** o card de Despesas mostra R$ 3.180,10, sem nenhum texto sobre o valor devolvido
 
 #### Scenario: Só devolução no mês
-- **WHEN** em janeiro a única despesa de "Roupas e acessórios" é uma devolução de R$ 80,00
-- **THEN** "Roupas e acessórios" aparece com "R$ 80,00 devolvido" e fica fora da rosca
+- **WHEN** em janeiro a única despesa de "Viagens" é uma devolução de R$ 120,00
+- **THEN** "Viagens" não aparece em Gastos por categoria nem na rosca
 
 ### Requirement: Devolução no calendário e na lista
-A devolução SHALL aparecer em verde, com o sinal "+" e a etiqueta "Devolução", na lista de transações, na grade do calendário, na lista do dia e na lista do celular, também com os valores escondidos.
+A lista de transações e o calendário SHALL ser os lugares onde a devolução aparece como lançamento, para a pessoa ver a compra e o estorno. Ela SHALL aparecer em verde, com o sinal "+" e a etiqueta "Devolução", na lista de transações, na grade do calendário, na lista do dia e na lista do celular, também com os valores escondidos.
 
 #### Scenario: Estorno no cartão
 - **WHEN** há um estorno de R$ 60,00 no cartão Nubank em 12/01

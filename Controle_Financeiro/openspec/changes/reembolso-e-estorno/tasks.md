@@ -12,7 +12,7 @@
 - [ ] 2.1 `despesasDoPeriodo` com a devolução negativa, e teste que procura somas de despesa fora dela. Verificação: `Utils/orcamento.test.ts`.
 - [ ] 2.2 Fatura com as devoluções e o crédito levado à próxima fatura do mesmo cartão. Verificação: `Utils/fatura.test.ts`.
 - [ ] 2.3 Limite usado com as devoluções. Verificação: `Utils/limiteDoCartao.test.ts`.
-- [ ] 2.4 Totais, categoria e total de Despesas com "devolvido", rosca e gráficos sem valor negativo. Verificação: `Utils/historicoTotais.test.ts` e `Components/FaixaTotais.test.tsx`.
+- [ ] 2.4 Totais, categorias e limites só com o valor descontado, sem texto de devolução; categoria com zero ou menos fora das listas; total e gráficos nunca abaixo de zero. Verificação: `Utils/historicoTotais.test.ts` e `Components/FaixaTotais.test.tsx`.
 - [ ] 2.5 Caixa "Dinheiro devolvido" nos modais de nova transação e de edição, aviso na categoria "Reembolsos". Verificação: `Components/ModalNovaTransacao.test.tsx` e `Components/ModalEditarLancamento.test.tsx`.
 - [ ] 2.6 Ação "Registrar devolução" na lista e no calendário. Verificação: `Components/GestaoTransacoes.test.tsx`.
 - [ ] 2.7 Devolução em verde, com "+" e etiqueta, no calendário e na lista. Verificação: `Utils/calendario.test.ts`.
