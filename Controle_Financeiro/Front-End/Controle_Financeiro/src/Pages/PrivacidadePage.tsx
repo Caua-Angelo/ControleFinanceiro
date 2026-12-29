@@ -25,12 +25,12 @@ export function PrivacidadePage() {
         <header>
           <Marca className="mb-6" />
           <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
-          <p className="mt-1 text-sm text-texto-suave">Última atualização: 28 de dezembro de 2026.</p>
+          <p className="mt-1 text-sm text-texto-suave">Última atualização: 29 de dezembro de 2026.</p>
         </header>
 
         <Parte titulo="O que o Octapod guarda">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro.</li>
+            <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro e a moeda.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
             <li>O que você adiciona: transações, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
@@ -62,7 +62,7 @@ export function PrivacidadePage() {
 
         <Parte titulo="O que fica no seu navegador">
           <p>
-            O seu login e uma cópia dos últimos dados, para o site abrir mais rápido. Os dois são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
+            O seu login, a moeda escolhida e uma cópia dos últimos dados, para o site abrir mais rápido. Os três são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
             e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
           </p>
         </Parte>

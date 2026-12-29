@@ -1,24 +1,29 @@
-/** Texto que substitui um valor em dinheiro quando os valores estão escondidos. */
-export const VALOR_OCULTO = "R$ ••••";
+import { moedaAtual, simboloDaMoeda, type Moeda } from "./moeda";
+
 export const PERCENTUAL_OCULTO = "••%";
 
 export interface OpcoesOcultar {
   /** Com `true`, troca o número pelo texto oculto. */
   oculto?: boolean;
+  /** Sem ela, vale a moeda da conta. O Imposto de Renda passa sempre o real. */
+  moeda?: Moeda;
 }
 
-export function formatarValor(valor: number, { oculto = false }: OpcoesOcultar = {}) {
-  if (oculto) return VALOR_OCULTO;
+/** Texto que substitui um valor em dinheiro quando os valores estão escondidos: "R$ ••••", "US$ ••••". */
+export const valorOculto = (moeda: Moeda = moedaAtual()) => `${simboloDaMoeda(moeda)} ••••`;
+
+export function formatarValor(valor: number, { oculto = false, moeda = moedaAtual() }: OpcoesOcultar = {}) {
+  if (oculto) return valorOculto(moeda);
   return valor.toLocaleString("pt-BR", {
     style: "currency",
-    currency: "BRL",
+    currency: moeda,
   });
 }
 
 /** Com centavos; de um bilhão em diante, "R$ 1,25 bi", para caber em espaço apertado. */
-export function formatarValorCurto(valor: number, { oculto = false }: OpcoesOcultar = {}) {
-  if (oculto || valor < 1_000_000_000) return formatarValor(valor, { oculto });
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 2 });
+export function formatarValorCurto(valor: number, { oculto = false, moeda = moedaAtual() }: OpcoesOcultar = {}) {
+  if (oculto || valor < 1_000_000_000) return formatarValor(valor, { oculto, moeda });
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: moeda, notation: "compact", maximumFractionDigits: 2 });
 }
 
 /** Porcentagem inteira, "62%", ou com até `casas` decimais; escondida, "••%". */

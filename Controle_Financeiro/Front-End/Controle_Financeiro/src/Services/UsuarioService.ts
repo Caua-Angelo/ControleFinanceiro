@@ -1,3 +1,4 @@
+import type { Moeda } from "../Utils/moeda";
 import type { Tema } from "../Utils/tema";
 import { api } from "./ApiService";
 import { reaproveitar } from "./respostasRecentes";
@@ -16,6 +17,8 @@ export interface UsuarioLogadoResponse {
   emailConfirmado: boolean;
   /** Nulo se a pessoa nunca escolheu. */
   tema?: Tema | null;
+  /** Código da moeda, como "USD". Nulo se a pessoa nunca escolheu: vale o real. A API antiga não manda o campo. */
+  moeda?: string | null;
   /** Abrir o Resumo no mês seguinte depois que as faturas do mês vencem. A API antiga não manda o campo. */
   mostrarProximaFatura?: boolean;
   /** E-mail 3 dias antes de pagar cada fatura. Começa ligado. */
@@ -33,6 +36,10 @@ export async function atualizarUsuario(data: UsuarioUpdateRequest) {
 
 export async function salvarTema(tema: Tema): Promise<void> {
   await api.put("/usuarios/me/tema", { tema });
+}
+
+export async function salvarMoeda(moeda: Moeda): Promise<void> {
+  await api.put("/usuarios/me/moeda", { moeda });
 }
 
 export async function salvarMostrarProximaFatura(mostrar: boolean): Promise<void> {

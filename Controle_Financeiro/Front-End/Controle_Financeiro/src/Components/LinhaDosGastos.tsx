@@ -8,6 +8,7 @@ import { valorSemCentavos } from "../Utils/resumo";
 import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
 import { valoresQueCabem } from "../Utils/valoresQueCabem";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { simboloDaMoeda } from "../Utils/moeda";
 
 export interface GastoDoMes {
   /** YYYY-MM */
@@ -78,7 +79,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
   const longo = meses.length > MESES_COM_TODOS_OS_NOMES;
   const larguraDaLinha = longo ? largura - 2 * FOLGA : largura;
 
-  const textos = meses.map(({ despesa }) => valorSemCentavos(despesa).replace("R$", "").trim());
+  const textos = meses.map(({ despesa }) => valorSemCentavos(despesa).replace(simboloDaMoeda(), "").trim());
   const cabem = valoresQueCabem(textos, larguraDaLinha, indice);
 
   const nomes = meses.map(({ chave }) => nomeDoMes(chave, longo ? "MMM/YY" : "MMM"));

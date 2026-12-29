@@ -25,6 +25,7 @@ import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
 import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
+import { simboloDaMoeda } from "../Utils/moeda";
 
 const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
@@ -310,7 +311,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           <label htmlFor="meta-valor" className={CLASSE_ROTULO}>
             Quanto quer juntar
           </label>
-          <CampoValor id="meta-valor" {...erros.marcar("meta-valor")} className={CLASSE_CAMPO} placeholder="R$ 2.000,00" valor={valor} onMudar={setValor} />
+          <CampoValor id="meta-valor" {...erros.marcar("meta-valor")} className={CLASSE_CAMPO} placeholder={`${simboloDaMoeda()} 2.000,00`} valor={valor} onMudar={setValor} />
           {erros.mensagem("meta-valor")}
         </div>
         <div>

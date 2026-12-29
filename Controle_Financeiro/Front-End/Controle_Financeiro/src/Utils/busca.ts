@@ -1,8 +1,10 @@
+import { semSimboloDeMoeda } from "./moeda";
+
 const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** "R$ 1.234,56", "1234,56" e "1234.56" viram "1234.56"; "45" continua "45". Null quando o texto não é um valor. */
+/** "R$ 1.234,56", "US$ 1.234,56", "1234,56" e "1234.56" viram "1234.56"; "45" continua "45". Null quando o texto não é um valor. */
 function valorDigitado(texto: string): string | null {
-  const limpo = texto.replace(/^\s*r\$/i, "").trim();
+  const limpo = semSimboloDeMoeda(texto).trim();
   if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpo)) return limpo.replaceAll(".", "").replace(",", ".");
   if (/^\d+([.,]\d{1,2})?$/.test(limpo)) return limpo.replace(",", ".");
   return null;

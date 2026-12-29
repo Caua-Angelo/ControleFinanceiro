@@ -154,7 +154,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
         var client = await CriarContaAsync();
         var usuario = await ConsultarAsync(client, "/api/usuarios/me");
         string Esperado(string nome) => $$"""
-            {"id":{{usuario["id"]}},"nome":"{{nome}}","dataNascimento":"2000-01-01","email":"{{usuario["email"]}}","emailConfirmado":{{usuario["emailConfirmado"]!.ToJsonString()}},"tema":null,"mostrarProximaFatura":false,"lembreteVencimento":true}
+            {"id":{{usuario["id"]}},"nome":"{{nome}}","dataNascimento":"2000-01-01","email":"{{usuario["email"]}}","emailConfirmado":{{usuario["emailConfirmado"]!.ToJsonString()}},"tema":null,"moeda":null,"mostrarProximaFatura":false,"lembreteVencimento":true}
             """;
 
         ((string)usuario["email"]!).Should().StartWith("limite_");

@@ -1,16 +1,18 @@
-import { useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { animacoesLigadas } from "../Utils/animacoes";
-import { formatarValor } from "../Utils/formatarValor";
+import { formatarValor, type OpcoesOcultar } from "../Utils/formatarValor";
+import type { Moeda } from "../Utils/moeda";
 import { valorSemCentavos } from "../Utils/resumo";
 
 const DURACAO = 1200;
 
-/** Valor em reais que conta do número anterior (ou de zero) até o novo quando está na tela, como o Count Up do React Bits. */
-export function ValorAnimado({ valor, oculto = false, semCentavos = false }: { valor: number; oculto?: boolean; semCentavos?: boolean }) {
+/** Valor em dinheiro que conta do número anterior (ou de zero) até o novo quando está na tela, como o Count Up do React Bits. */
+export function ValorAnimado({ valor, oculto = false, semCentavos = false, moeda }: { valor: number; oculto?: boolean; semCentavos?: boolean; moeda?: Moeda }) {
   const ref = useRef<HTMLSpanElement>(null);
   const mostrado = useRef(0);
-  const formatar = semCentavos ? valorSemCentavos : formatarValor;
+  const formatarNaMoeda = semCentavos ? valorSemCentavos : formatarValor;
+  const formatar = useCallback((numero: number, opcoes: OpcoesOcultar = {}) => formatarNaMoeda(numero, { ...opcoes, moeda }), [formatarNaMoeda, moeda]);
 
   useLayoutEffect(() => {
     const elemento = ref.current;

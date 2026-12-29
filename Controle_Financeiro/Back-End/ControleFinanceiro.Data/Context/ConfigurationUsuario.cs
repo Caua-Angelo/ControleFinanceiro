@@ -23,6 +23,9 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(u => u.Tema)
                    .HasMaxLength(10);
 
+            builder.Property(u => u.Moeda)
+                   .HasMaxLength(3);
+
             // O padrão no banco deixa a API anterior cadastrar entre o script e a publicação.
             builder.Property(u => u.MostrarProximaFatura)
                    .HasDefaultValue(false);

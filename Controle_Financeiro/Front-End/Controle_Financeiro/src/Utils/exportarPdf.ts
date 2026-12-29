@@ -8,7 +8,8 @@ import { NOTA_DO_RELATORIO, type Relatorio, type TotaisRelatorio } from "./relat
 const MARGEM = 14;
 
 /** A fonte padrão do PDF só tem as letras do português e de outras línguas da Europa ocidental. */
-export const paraPdf = (texto: string) => texto.normalize("NFC").replace(/[^\u0020-\u00FF]/g, "?");
+// As fontes padrão do PDF só têm o Latin-1: o euro, que fica fora dele, vira "EUR".
+export const paraPdf = (texto: string) => texto.normalize("NFC").replaceAll("€", "EUR").replace(/[^\u0020-\u00FF]/g, "?");
 export const dataCurta = (data: string) => data.split("-").reverse().join("/");
 const valoresDe = (t: TotaisRelatorio) => [t.receitas, t.despesas, t.investimentos, t.saldo].map((valor) => formatarValor(valor));
 

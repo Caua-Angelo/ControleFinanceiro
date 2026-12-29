@@ -5,6 +5,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import type { TotaisDoMes } from "../Utils/historicoTotais";
 import { valorSemCentavos } from "../Utils/resumo";
 import { posicionarRotulos } from "../Utils/rotulosDasCurvas";
+import { simboloDaMoeda } from "../Utils/moeda";
 
 const SERIES = [
   { nome: "Gastos", campo: "despesas", linha: "stroke-despesa-clara", area: "fill-despesa-clara", ponto: "bg-despesa-clara" },
@@ -49,7 +50,7 @@ export function CurvasDaAnalise({ meses, oculto }: { meses: TotaisDoMes[]; ocult
     return { ...serie, valores, destaques };
   });
 
-  const numero = (valor: number) => valorSemCentavos(valor).replace("R$", "").trim();
+  const numero = (valor: number) => valorSemCentavos(valor).replace(simboloDaMoeda(), "").trim();
   // Mês a mês, com as duas séries de cada mês juntas.
   const rotulos = posicionarRotulos(
     meses.flatMap((_, mes) =>

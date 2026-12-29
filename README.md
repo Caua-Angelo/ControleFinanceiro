@@ -22,7 +22,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
 - "Desfazer" por alguns segundos depois de excluir uma transação.
 - Selecionar várias transações para excluir de uma vez ou trocar a categoria.
-- Valores em reais que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
+- Valores que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
 
 **Cartões**
@@ -35,7 +35,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Planejamento e análise**
 
-- Limites de gasto em reais ou em % da receita, no total e por categoria.
+- Limites de gasto em valor ou em % da receita, no total e por categoria.
 - Metas de economia que avançam com a sobra de cada mês.
 - Aba Análise, com médias, hábitos de gasto, e o que mudou no último mês.
 - Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação do patrimônio ou dos proventos em que você escolhe o valor inicial, o aporte, o tempo, a variação, os dividendos por ano e o reinvestimento.
@@ -49,6 +49,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Visão geral logo depois de entrar, com os primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
+- Moeda escolhida no Perfil: real, dólar americano, euro ou libra esterlina. Muda só o símbolo, sem converter os valores, e o Imposto de Renda continua em reais.
 
 ## 📋 Regras de negócio
 

@@ -78,6 +78,19 @@ namespace ControleFinanceiro.API.Controllers
             return NoContent();
         }
 
+        [HttpPut("me/moeda")]
+        [SwaggerOperation(
+         Summary = "Grava a moeda da conta",
+         Description = "Guarda a moeda em que os valores aparecem (BRL, USD, EUR ou GBP). Muda só o símbolo: nenhum valor é convertido.",
+         OperationId = "SalvarMoeda")]
+        public async Task<IActionResult> SalvarMoeda([FromBody] MoedaSalvarDTO dto)
+        {
+            var usuarioId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+
+            await _usuarioService.SalvarMoedaAsync(usuarioId, dto.Moeda);
+            return NoContent();
+        }
+
         [HttpPut("me/proxima-fatura")]
         [SwaggerOperation(
          Summary = "Liga ou desliga a próxima fatura",

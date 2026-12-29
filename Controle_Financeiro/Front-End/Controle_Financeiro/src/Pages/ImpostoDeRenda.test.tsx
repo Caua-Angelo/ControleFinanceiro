@@ -12,6 +12,7 @@ import { CATEGORIAS_IMPOSTO, DADOS_IMPOSTO, lancamento } from "../test/dadosDoIm
 import { baixarArquivo } from "../Utils/baixarArquivo";
 import { gerarImpostoExcel } from "../Utils/impostoExcel";
 import { gerarImpostoPdf } from "../Utils/impostoPdf";
+import { definirMoeda } from "../Utils/moeda";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { ImpostoDeRenda } from "./ImpostoDeRenda";
 
@@ -68,6 +69,15 @@ describe("ImpostoDeRenda", () => {
     expect(within(card("Gastos que podem diminuir o imposto")).getByText(/vai até R\$ 3\.561,50 por pessoa/)).toBeInTheDocument();
     expect(within(card("Outros valores do ano")).getByText(/vai o valor bruto, que está no informe da empresa/)).toBeInTheDocument();
     expect(screen.getByText(/Não substitui os informes/)).toHaveTextContent(/limites são os da declaração de 2026/);
+  });
+
+  it("mostra os valores em reais, qualquer que seja a moeda da conta", async () => {
+    definirMoeda("USD");
+    await abrir();
+
+    expect(total("Proventos")).toBe("R$ 34,60");
+    expect(within(card("Proventos")).getAllByText(/R\$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/US\$/)).not.toBeInTheDocument();
   });
 
   it("trocar o ano muda o resumo e avisa a compra do ano anterior", async () => {
