@@ -23,7 +23,7 @@ public sealed class QuantidadeMigrationTests
         // Entre o script e a publicação, a API anterior ainda lança sem a coluna nova.
         await InserirTransacaoLegadaAsync(context, usuario.Id, "VALE3");
         context.ChangeTracker.Clear();
-        (await context.Transacao.Select(t => t.Quantidade).ToListAsync()).Should().Equal(null, null);
+        (await context.Transacao.Select(t => t.Quantidade).ToListAsync()).Should().HaveCount(2).And.OnlyContain(quantidade => quantidade == null);
 
         await context.Database.ExecuteSqlAsync($"""UPDATE public."Transacao" SET "Quantidade" = 0.12345678 WHERE "Descricao" = 'PETR4'""");
         await context.Database.ExecuteSqlRawAsync(QuantidadeNosInvestimentos.Script());
