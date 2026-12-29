@@ -137,6 +137,13 @@ body {
   background-color: var(--color-oceano);
 }
 
+/* Troca de modo (BotaoTema): o modo novo entra num círculo animado pelo próprio botão, sem o esmaecer padrão. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* Texto fora da tela que o Recharts usa para medir os rótulos. Sem cor própria, o WAVE acusa contraste baixo com o fundo. */
 #recharts_measurement_span {
   color: #ffffff;
