@@ -82,7 +82,8 @@ namespace ControleFinanceiro.Application.Services
                 usuario, 
                 dto.Data,
                 cartao,
-                dto.Quantidade
+                dto.Quantidade,
+                dto.Devolucao
             );
 
 
@@ -138,7 +139,7 @@ namespace ControleFinanceiro.Application.Services
                     DomainExceptionValidation.When(linha.Data > hoje, "A data da transação não pode ser futura.");
                     transacoes.Add(Transacao.DoExtrato(
                         linha.Identificador, linha.Descricao, linha.Valor, linha.Tipo, categorias[linha.CategoriaId],
-                        usuario, linha.Data, linha.CartaoId is { } cartaoId ? cartoes[cartaoId] : null));
+                        usuario, linha.Data, linha.CartaoId is { } cartaoId ? cartoes[cartaoId] : null, linha.Devolucao));
                 }
                 catch (DomainExceptionValidation ex)
                 {
@@ -175,7 +176,8 @@ namespace ControleFinanceiro.Application.Services
                 transacao.Usuario,
                 dto.Data,
                 cartao,
-                dto.Quantidade
+                dto.Quantidade,
+                dto.Devolucao
             );
 
             await _transacaoRepository.SaveAsync();
@@ -216,7 +218,7 @@ namespace ControleFinanceiro.Application.Services
             foreach (var transacao in transacoes)
                 // A quantidade fica só se a categoria nova ainda aceita, como de "Vendas" para outra receita.
                 transacao.Update(transacao.Descricao, transacao.Valor, transacao.Tipo, categoria, transacao.Usuario, transacao.Data, transacao.Cartao,
-                    Transacao.AceitaQuantidade(transacao.Tipo, categoria) ? transacao.Quantidade : null);
+                    Transacao.AceitaQuantidade(transacao.Tipo, categoria) ? transacao.Quantidade : null, transacao.Devolucao);
 
             await _transacaoRepository.SaveAsync();
         }

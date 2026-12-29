@@ -11,7 +11,7 @@ public class FaturaServiceTests
 {
     private sealed record Arquivo(List<CartaoJson> Cartoes, List<Exemplo> Exemplos);
     private sealed record CartaoJson(int Id, string Nome, int DiaFechamento, int DiaVencimento);
-    private sealed record CompraJson(int CartaoId, DateOnly Data, decimal Valor);
+    private sealed record CompraJson(int CartaoId, DateOnly Data, decimal Valor, bool Devolucao = false);
     private sealed record ParcelaJson(int CartaoId, DateOnly Vencimento, decimal Valor, bool Paga);
     private sealed record PagamentoJson(int CartaoId, string Mes, decimal Valor);
     private sealed record FaturaJson(int CartaoId, decimal Total, decimal Falta, bool Paga, DateOnly Pagamento);
@@ -33,7 +33,8 @@ public class FaturaServiceTests
 
         var faturas = CalculoFatura.FaturasDoMes(
             Exemplos.Cartoes.Select(c => new CartaoDaFatura(c.Id, c.Nome, c.DiaFechamento, c.DiaVencimento)),
-            exemplo.Compras.Select(c => new CompraNoCartao(c.CartaoId, c.Data, c.Valor)),
+            // A devolução chega da consulta ao banco com valor negativo.
+            exemplo.Compras.Select(c => new CompraNoCartao(c.CartaoId, c.Data, c.Devolucao ? -c.Valor : c.Valor)),
             exemplo.Parcelas.Select(p => new ParcelaNoCartao(p.CartaoId, p.Vencimento, p.Valor, p.Paga)),
             exemplo.Pagamentos.Select(p => new PagamentoDaFatura(p.CartaoId, Mes(p.Mes), p.Valor)),
             Mes(exemplo.Mes));
@@ -45,7 +46,7 @@ public class FaturaServiceTests
     [Fact]
     public void Exemplos_CobremAsRegrasDoSite()
     {
-        Exemplos.Exemplos.Should().HaveCountGreaterThanOrEqualTo(8);
+        Exemplos.Exemplos.Should().HaveCountGreaterThanOrEqualTo(12);
     }
 
     [Theory]

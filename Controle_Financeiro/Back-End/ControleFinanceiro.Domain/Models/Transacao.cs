@@ -41,11 +41,17 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Quantas cotas, ações ou frações foram compradas ou vendidas. Vazia nos lançamentos antigos.</summary>
         public decimal? Quantidade { get; private set; }
 
+        /// <summary>
+        /// Dinheiro que voltou de uma compra (estorno ou reembolso). Só em despesa: o valor é positivo e diminui os gastos
+        /// da categoria e, no cartão, a fatura.
+        /// </summary>
+        public bool Devolucao { get; private set; }
+
         protected Transacao() { }
 
-        public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null)
+        public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null,bool devolucao = false)
         {
-            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade);
+            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade,devolucao);
         }
 
         /// <summary>Transação de uma recorrência no dia marcado.</summary>
@@ -57,21 +63,21 @@ namespace ControleFinanceiro.Domain.Models
             };
 
         /// <summary>Transação lida de um extrato. O identificador é o resumo SHA-256 da linha, em hexadecimal.</summary>
-        public static Transacao DoExtrato(string identificador, string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Usuario usuario, DateOnly data, Cartao? cartao)
+        public static Transacao DoExtrato(string identificador, string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Usuario usuario, DateOnly data, Cartao? cartao, bool devolucao = false)
         {
             DomainExceptionValidation.When(
                 !Regex.IsMatch(identificador ?? string.Empty, @"\A[0-9a-f]{64}\z"),
                 "O identificador da linha importada é inválido.");
 
-            return new(descricao, valor, tipo, categoria, usuario, data, cartao)
+            return new(descricao, valor, tipo, categoria, usuario, data, cartao, devolucao: devolucao)
             {
                 IdentificadorImportacao = identificador
             };
         }
 
-        public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null)
+        public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null,bool devolucao = false)
         {
-            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade);
+            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade,devolucao);
         }
 
         /// <summary>Só compras de investimento e vendas guardam quantidade: é com ela que o site calcula o preço médio.</summary>
@@ -145,9 +151,13 @@ namespace ControleFinanceiro.Domain.Models
             return descricao;
         }
 
-        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao,decimal? quantidade)
+        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao,decimal? quantidade,bool devolucao)
         {
             descricao = ValidarDados(descricao, valor, tipo, categoria, usuario, cartao);
+
+            DomainExceptionValidation.When(
+                devolucao && tipo != TipoTransacao.Despesa,
+                "Só despesas podem ser marcadas como dinheiro devolvido.");
 
             DomainExceptionValidation.When(
                 quantidade is not null && !AceitaQuantidade(tipo, categoria),
@@ -191,6 +201,8 @@ namespace ControleFinanceiro.Domain.Models
             CartaoId = cartao?.Id;
 
             Quantidade = quantidade;
+
+            Devolucao = devolucao;
         }
     }
 }

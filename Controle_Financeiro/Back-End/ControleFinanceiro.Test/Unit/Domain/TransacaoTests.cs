@@ -39,6 +39,61 @@ namespace ControleFinanceiro.Test.Unit.Domain
 );
         }
 
+        [Fact]
+        public void Devolucao_EmDespesaNoCartao_Guarda()
+        {
+            var cartao = new Cartao("Nubank", "cartao-roxo", 10, 17, _usuarioValido);
+
+            var transacao = new Transacao("Estorno Renner", 89.90m, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje, cartao, devolucao: true);
+
+            transacao.Devolucao.Should().BeTrue();
+            transacao.Valor.Should().Be(89.90m);
+        }
+
+        [Fact]
+        public void Devolucao_SemInformar_FicaDesmarcada()
+        {
+            var transacao = new Transacao("Mercado", 100, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje);
+
+            transacao.Devolucao.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Devolucao_EmReceita_Recusa()
+        {
+            Action act = () => new Transacao("Reembolso", 250, TipoTransacao.Receita, _categoriaReValida, _usuarioValido, _hoje, devolucao: true);
+
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("Só despesas podem ser marcadas como dinheiro devolvido.");
+        }
+
+        [Fact]
+        public void Devolucao_EmInvestimento_Recusa()
+        {
+            Action act = () => new Transacao("PETR4", 200, TipoTransacao.Investimento, _categoriaInvestimento, _usuarioValido, _hoje, devolucao: true);
+
+            act.Should().Throw<DomainExceptionValidation>().WithMessage("Só despesas podem ser marcadas como dinheiro devolvido.");
+        }
+
+        [Fact]
+        public void Devolucao_NoUpdate_MarcaEDesmarca()
+        {
+            var transacao = new Transacao("Estorno Renner", 89.90m, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje);
+
+            transacao.Update("Estorno Renner", 89.90m, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje, devolucao: true);
+            transacao.Devolucao.Should().BeTrue();
+
+            transacao.Update("Estorno Renner", 89.90m, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje);
+            transacao.Devolucao.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Devolucao_DoExtrato_Guarda()
+        {
+            var transacao = Transacao.DoExtrato(new string('a', 64), "Estorno Renner", 89.90m, TipoTransacao.Despesa, _categoriaDeValida, _usuarioValido, _hoje, null, devolucao: true);
+
+            transacao.Devolucao.Should().BeTrue();
+        }
+
         [Theory]
         [InlineData("10")]
         [InlineData("0.00000001")]

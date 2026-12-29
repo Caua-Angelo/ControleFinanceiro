@@ -62,6 +62,10 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(t => t.Quantidade)
                    .HasColumnType("numeric(20,8)");
 
+            // O padrão no banco deixa a API anterior lançar entre o script e a publicação.
+            builder.Property(t => t.Devolucao)
+                   .HasDefaultValue(false);
+
             // Declarado porque o índice de baixo, que é parcial, não serve para listar as transações da conta.
             builder.HasIndex(t => t.UsuarioId);
 

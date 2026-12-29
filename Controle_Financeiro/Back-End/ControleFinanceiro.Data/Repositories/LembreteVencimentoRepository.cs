@@ -10,6 +10,9 @@ namespace ControleFinanceiro.Infra.Data.Repositories
     {
         private readonly ApplicationDBContext _context;
 
+        /// <summary>Até quantos meses antes um crédito de fatura é procurado.</summary>
+        private const int MesesDeCredito = 24;
+
         public LembreteVencimentoRepository(ApplicationDBContext context)
         {
             _context = context;
@@ -27,8 +30,10 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         {
             var inicio = new DateOnly(primeiroMes.Year, primeiroMes.Month, 1);
             var fim = new DateOnly(ultimoMes.Year, ultimoMes.Month, 1).AddMonths(1);
-            // Uma compra do fim do mês anterior ao primeiro pode cair na fatura dele, depois do fechamento.
-            var desdeCompra = inicio.AddMonths(-1);
+            // Um estorno maior que a fatura deixa crédito para as seguintes: os meses de antes entram na conta.
+            var desdeParcela = inicio.AddMonths(-MesesDeCredito);
+            // Uma compra do fim do mês anterior pode cair na fatura dele, depois do fechamento.
+            var desdeCompra = desdeParcela.AddMonths(-1);
 
             var cartoes = await _context.Cartao
                 .AsNoTracking()
@@ -41,12 +46,12 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .AsNoTracking()
                 .Where(t => t.UsuarioId == usuarioId && t.Tipo == TipoTransacao.Despesa && t.CartaoId != null
                     && t.Data >= desdeCompra && t.Data < fim)
-                .Select(t => new CompraNoCartao(t.CartaoId!.Value, t.Data, t.Valor))
+                .Select(t => new CompraNoCartao(t.CartaoId!.Value, t.Data, t.Devolucao ? -t.Valor : t.Valor))
                 .ToListAsync(cancellationToken);
 
             var parcelas = await _context.Parcela
                 .AsNoTracking()
-                .Where(p => p.CompraParcelada.UsuarioId == usuarioId && p.DataVencimento >= inicio && p.DataVencimento < fim)
+                .Where(p => p.CompraParcelada.UsuarioId == usuarioId && p.DataVencimento >= desdeParcela && p.DataVencimento < fim)
                 .Select(p => new ParcelaNoCartao(p.CompraParcelada.CartaoId, p.DataVencimento, p.Valor, p.Paga))
                 .ToListAsync(cancellationToken);
 

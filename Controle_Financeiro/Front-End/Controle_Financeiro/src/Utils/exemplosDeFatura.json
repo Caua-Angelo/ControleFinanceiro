@@ -94,6 +94,52 @@
       "pagamentos": [{ "cartaoId": 1, "mes": "2027-03", "valor": 10 }],
       "mes": "2027-03",
       "faturas": []
+    },
+    {
+      "nome": "Estorno no cartão abate a fatura em que caiu",
+      "compras": [
+        { "cartaoId": 1, "data": "2026-12-10", "valor": 800 },
+        { "cartaoId": 1, "data": "2026-12-28", "valor": 120, "devolucao": true }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-01",
+      "faturas": [{ "cartaoId": 1, "total": 680, "falta": 680, "paga": false, "pagamento": "2027-01-11" }]
+    },
+    {
+      "nome": "Estorno maior que a fatura deixa a fatura em zero",
+      "compras": [
+        { "cartaoId": 1, "data": "2027-01-10", "valor": 50 },
+        { "cartaoId": 1, "data": "2027-01-20", "valor": 200, "devolucao": true },
+        { "cartaoId": 1, "data": "2027-02-05", "valor": 400 }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-02",
+      "faturas": [{ "cartaoId": 1, "total": 0, "falta": 0, "paga": true, "pagamento": "2027-02-10" }]
+    },
+    {
+      "nome": "O crédito de uma fatura abate a fatura seguinte do mesmo cartão",
+      "compras": [
+        { "cartaoId": 1, "data": "2027-01-10", "valor": 50 },
+        { "cartaoId": 1, "data": "2027-01-20", "valor": 200, "devolucao": true },
+        { "cartaoId": 1, "data": "2027-02-05", "valor": 400 }
+      ],
+      "parcelas": [{ "cartaoId": 1, "vencimento": "2027-03-10", "valor": 30, "paga": false }],
+      "pagamentos": [],
+      "mes": "2027-03",
+      "faturas": [{ "cartaoId": 1, "total": 280, "falta": 280, "paga": false, "pagamento": "2027-03-10" }]
+    },
+    {
+      "nome": "O crédito passa por um mês vazio e chega à fatura seguinte",
+      "compras": [
+        { "cartaoId": 1, "data": "2027-01-20", "valor": 300, "devolucao": true },
+        { "cartaoId": 1, "data": "2027-03-10", "valor": 100 }
+      ],
+      "parcelas": [],
+      "pagamentos": [],
+      "mes": "2027-04",
+      "faturas": [{ "cartaoId": 1, "total": 0, "falta": 0, "paga": true, "pagamento": "2027-04-12" }]
     }
   ]
 }

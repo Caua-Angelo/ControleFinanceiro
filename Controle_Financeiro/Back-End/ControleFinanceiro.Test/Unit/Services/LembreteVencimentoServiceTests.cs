@@ -69,6 +69,12 @@ public class LembreteVencimentoServiceTests : IDisposable
         _context.SaveChanges();
     }
 
+    private void Devolucao(Usuario usuario, Cartao cartao, decimal valor, DateOnly data)
+    {
+        _context.Transacao.Add(new Transacao("Estorno", valor, TipoTransacao.Despesa, _categoria, usuario, data, cartao, devolucao: true));
+        _context.SaveChanges();
+    }
+
     private void Parcela(Usuario usuario, Cartao cartao, decimal valor, DateOnly vencimento)
     {
         // A segunda parcela fica para o mês seguinte e não entra nesta fatura.
@@ -164,6 +170,45 @@ public class LembreteVencimentoServiceTests : IDisposable
 
         IrPara(11, 20);
         (await Servico().EnviarAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Estorno_DiminuiOValorDoLembrete()
+    {
+        var ana = Conta("ana@teste.local");
+        var nubank = Cartao(ana);
+        Compra(ana, nubank, 800m, new DateOnly(2027, 1, 2));
+        Devolucao(ana, nubank, 120m, new DateOnly(2027, 1, 3));
+
+        (await Servico().EnviarAsync()).Should().Be(1);
+
+        _email.Lembretes.Single().Lembrete.Faturas.Should().Equal(new FaturaDoLembrete("Nubank", 680m));
+    }
+
+    [Fact]
+    public async Task EstornoMaiorQueAFatura_NaoEnvia()
+    {
+        var ana = Conta("ana@teste.local");
+        var nubank = Cartao(ana);
+        Compra(ana, nubank, 50m, new DateOnly(2027, 1, 2));
+        Devolucao(ana, nubank, 200m, new DateOnly(2027, 1, 3));
+
+        (await Servico().EnviarAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CreditoDaFaturaAnterior_DiminuiOValorDoLembrete()
+    {
+        var ana = Conta("ana@teste.local");
+        var nubank = Cartao(ana);
+        // Depois do fechamento de novembro: as duas caem na fatura de dezembro, que fica com R$ 150,00 de crédito.
+        Compra(ana, nubank, 50m, new DateOnly(2026, 11, 20));
+        Devolucao(ana, nubank, 200m, new DateOnly(2026, 11, 25));
+        Compra(ana, nubank, 1000m, new DateOnly(2027, 1, 2));
+
+        (await Servico().EnviarAsync()).Should().Be(1);
+
+        _email.Lembretes.Single().Lembrete.Faturas.Should().Equal(new FaturaDoLembrete("Nubank", 850m));
     }
 
     [Fact]

@@ -2,7 +2,7 @@ namespace ControleFinanceiro.Domain.Models
 {
     public record CartaoDaFatura(int Id, string Nome, int DiaFechamento, int DiaVencimento);
 
-    /// <summary>Despesa à vista no cartão.</summary>
+    /// <summary>Despesa à vista no cartão. A devolução (estorno) entra com valor negativo.</summary>
     public record CompraNoCartao(int CartaoId, DateOnly Data, decimal Valor);
 
     public record ParcelaNoCartao(int CartaoId, DateOnly Vencimento, decimal Valor, bool Paga);
