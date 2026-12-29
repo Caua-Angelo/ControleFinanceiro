@@ -30,7 +30,7 @@ O card de Despesas, as categorias, os limites, a Análise e os gráficos SHALL m
 - **THEN** "Viagens" não aparece em Gastos por categoria nem na rosca
 
 ### Requirement: Devolução no calendário e na lista
-A lista de transações e o calendário SHALL ser os lugares onde a devolução aparece como lançamento, para a pessoa ver a compra e o estorno. Ela SHALL aparecer em verde, com o sinal "+" e a etiqueta "Devolução", na lista de transações, na grade do calendário, na lista do dia e na lista do celular, também com os valores escondidos.
+A devolução SHALL aparecer como lançamento só na lista de transações, no calendário, no extrato da fatura do cartão e em "Despesas dedutíveis" do Imposto de Renda, para a pessoa ver a compra e o estorno. Ela SHALL aparecer em verde, com o sinal "+" e a etiqueta "Devolução", na lista de transações, na grade do calendário, na lista do dia e na lista do celular, também com os valores escondidos.
 
 #### Scenario: Estorno no cartão
 - **WHEN** há um estorno de R$ 60,00 no cartão Nubank em 12/01
