@@ -6,6 +6,7 @@ import { getUsuarioLogado } from "../Services/UsuarioService";
 import { buscarCommitDaApi } from "../Services/VersaoService";
 import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
 import Layout from "./layout";
+import { NoCabecalho } from "./LugarNoCabecalho";
 
 vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn() }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), salvarTema: vi.fn() }));
@@ -24,6 +25,17 @@ function renderizar(rota = "/perfil") {
           <Route index element={<p>Tela do Resumo</p>} />
           <Route path="perfil" element={<p>Tela de Perfil</p>} />
           <Route path="cartao" element={<p>Tela de Cartões</p>} />
+          <Route
+            path="com-barra"
+            element={
+              <>
+                <NoCabecalho>
+                  <div data-barra-do-resumo="">Barra da tela</div>
+                </NoCabecalho>
+                <p>Conteúdo da tela</p>
+              </>
+            }
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -167,5 +179,27 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Versão" })).toBeInTheDocument();
     expect(buscarCommitDaApi).toHaveBeenCalledOnce();
+  });
+
+  it("uma tela pode pôr a barra dela dentro do cabeçalho, entre o logo e o menu", () => {
+    renderizar("/com-barra");
+
+    const cabecalho = screen.getByRole("banner");
+    const lugar = screen.getByTestId("lugar-da-barra");
+    expect(within(cabecalho).getByText("Barra da tela")).toBeInTheDocument();
+    expect(lugar).toHaveTextContent("Barra da tela");
+    expect(screen.getByRole("main")).toHaveTextContent("Conteúdo da tela");
+    expect(screen.getByRole("main")).not.toHaveTextContent("Barra da tela");
+    // Numa linha só a partir de 1800px; abaixo, a barra vai para a linha de baixo do logo e do menu.
+    expect(lugar).toHaveClass("order-3", "basis-full", "min-[1800px]:order-2", "min-[1800px]:flex-1");
+    // Com a barra, o cabeçalho rola junto com a página abaixo de 1280px.
+    expect(cabecalho).toHaveClass("sticky", "max-xl:has-[[data-barra-do-resumo]]:relative");
+  });
+
+  it("sem barra, o lugar dela no cabeçalho fica vazio e escondido", () => {
+    renderizar();
+
+    expect(screen.getByTestId("lugar-da-barra")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("lugar-da-barra")).toHaveClass("empty:hidden");
   });
 });

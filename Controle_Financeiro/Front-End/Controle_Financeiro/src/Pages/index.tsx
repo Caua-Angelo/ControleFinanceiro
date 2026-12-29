@@ -65,6 +65,8 @@ import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
+import { NoCabecalho } from "../Components/LugarNoCabecalho";
+import { RegiaoEscura } from "../theme/RegiaoEscura";
 
 dayjs.extend(customParseFormat);
 
@@ -519,8 +521,13 @@ export default function RelatorioFinanceiro() {
       <h1 className="sr-only text-white">Resumo financeiro</h1>
       <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
-      {/* Barra de abas e filtros */}
-      <section className={`flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 xl:flex-row xl:items-center xl:justify-between ${abriuNoProximo ? "xl:flex-wrap" : ""}`}>
+      {/* Barra de abas e filtros: fica dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. */}
+      <NoCabecalho>
+      <RegiaoEscura
+        data-barra-do-resumo=""
+        data-testid="barra-do-resumo"
+        className="flex flex-col gap-3 text-texto xl:flex-row xl:flex-wrap xl:items-center xl:justify-between"
+      >
         <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
         {temPeriodoProprio ? (
@@ -569,7 +576,8 @@ export default function RelatorioFinanceiro() {
             As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
           </p>
         )}
-      </section>
+      </RegiaoEscura>
+      </NoCabecalho>
 
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
         {aba === "visao-geral" && (
