@@ -7,6 +7,7 @@ import { TipoTransacao } from "../Types/TipoTransacao";
 import type { TotaisDoMes } from "./historicoTotais";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
 import { lerValor } from "./lerValor";
+import { valorDaDespesa } from "./valorNosTotais";
 
 export interface Despesa {
   /** Única entre transações e parcelas. */
@@ -19,11 +20,14 @@ export interface Despesa {
   /** Nome do cartão, quando foi no cartão. */
   cartao: string | null;
   parcela: { numero: number; quantidade: number } | null;
+  /** Dinheiro que voltou (estorno ou reembolso): o valor vem negativo e abate os gastos. */
+  devolucao?: boolean;
 }
 
 /**
  * Despesas do mês ("YYYY-MM") ou de "todos". Compra no cartão conta no mês da fatura e parcela no mês em que vence, paga ou não.
- * O total de Despesas e o orçamento usam esta mesma lista, para nunca discordarem.
+ * O total de Despesas e o orçamento usam esta mesma lista, para nunca discordarem. A devolução entra com o valor
+ * negativo, pelas mesmas regras de mês e de fatura, e só abate os gastos.
  */
 export function despesasDoPeriodo(
   transacoes: TransacaoComCartao[],
@@ -43,11 +47,12 @@ export function despesasDoPeriodo(
     .map((t) => ({
       chave: `t-${t.id}`,
       categoriaId: t.categoriaId,
-      valor: Number(t.valor) || 0,
+      valor: valorDaDespesa(t),
       descricao: t.descricao,
       data: dia(t.data),
       cartao: nomeDoCartao(cartaoIdDaTransacao(t)),
       parcela: null,
+      ...(t.devolucao && { devolucao: true }),
     }));
 
   const parcelas = compras.flatMap((compra) =>
@@ -97,8 +102,12 @@ export type SituacaoDoLimite = "folga" | "atencao" | "passou";
 const situacaoDoLimite = (gasto: number, limite: number): SituacaoDoLimite =>
   gasto > limite ? "passou" : gasto > limite * 0.8 ? "atencao" : "folga";
 
-// Somar em centavos evita que 0,1 + 0,2 passe de um limite de 0,30.
-const somarGastos = (despesas: Array<Pick<Despesa, "valor">>) => despesas.reduce((soma, d) => soma + Math.round(d.valor * 100), 0) / 100;
+/**
+ * Soma das despesas, já com as devoluções descontadas. Nunca fica abaixo de zero: um mês só com devoluções mostra
+ * R$ 0,00. Somar em centavos evita que 0,1 + 0,2 passe de um limite de 0,30.
+ */
+export const somarGastos = (despesas: Array<Pick<Despesa, "valor">>) =>
+  Math.max(0, despesas.reduce((soma, d) => soma + Math.round(d.valor * 100), 0)) / 100;
 
 export interface LimiteDoTotal {
   /** A % definida; nula quando o limite é em reais. */

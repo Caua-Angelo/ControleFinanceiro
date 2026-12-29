@@ -20,10 +20,11 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
+- Dinheiro devolvido (estorno ou reembolso): a despesa marcada como devolução diminui os gastos da categoria, e "Registrar devolução" na lista e no calendário já abre com os dados da compra.
 - "Desfazer" por alguns segundos depois de excluir uma transação.
 - Selecionar várias transações para excluir de uma vez ou trocar a categoria.
 - Valores que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
-- Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
+- Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar. O estorno na fatura do cartão vem como devolução, na categoria da compra.
 
 **Cartões**
 
@@ -31,6 +32,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
 - "Paguei a fatura", inteira ou uma parte, também antes do vencimento. O pagamento não vira despesa.
 - Limite do cartão, opcional, com o usado e o disponível. Pagar a fatura libera o limite na hora.
+- Estorno no cartão abate a fatura em que caiu. O que passar da fatura vira crédito na seguinte do mesmo cartão.
 - Lembrete por e-mail 3 dias antes de pagar cada fatura com algo em aberto. Pode ser desligado no Perfil ou pelo link do próprio e-mail.
 
 **Planejamento e análise**
@@ -58,6 +60,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
 - A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
 - Só despesas podem ser lançadas em um cartão.
+- Só despesas podem ser marcadas como dinheiro devolvido. A devolução não se parcela nem se repete, abate os gastos pela mesma regra de mês e de fatura das compras, e os totais nunca ficam abaixo de zero.
 - Investimentos e receitas da categoria Vendas aceitam a quantidade, com até 8 casas. Com a quantidade em todas as compras e vendas de um ativo, o site calcula o preço médio, e a venda conta só o lucro em Receitas e tira o custo de Investimentos. Sem ela, a venda conta inteira como receita. O Imposto de Renda continua com o valor vendido.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.

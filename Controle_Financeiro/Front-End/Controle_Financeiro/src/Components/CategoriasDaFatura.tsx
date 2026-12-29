@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
-import type { CompraDaFatura } from "../Utils/fatura";
+import { semCredito, type CompraDaFatura } from "../Utils/fatura";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -22,7 +22,8 @@ export function CategoriasDaFatura({ compras, categorias, escolhida, onEscolher 
   const { oculto } = useValoresVisiveis();
   const [mostrarTodas, setMostrarTodas] = useState(false);
 
-  const gastos = gastosPorCategoria(compras);
+  const daFatura = semCredito(compras);
+  const gastos = gastosPorCategoria(daFatura);
   if (gastos.length === 0 || categorias.length === 0) return null;
 
   const visiveis = mostrarTodas ? gastos : gastos.slice(0, QUANTIDADE_INICIAL);
@@ -37,7 +38,7 @@ export function CategoriasDaFatura({ compras, categorias, escolhida, onEscolher 
         {visiveis.map(({ categoriaId, gasto, percentual }) => {
           const acesa = categoriaId === escolhida;
           const nome = categorias.find((categoria) => categoria.id === categoriaId)?.descricao ?? "Sem categoria";
-          const quantidade = compras.filter((compra) => compra.categoriaId === categoriaId).length;
+          const quantidade = daFatura.filter((compra) => compra.categoriaId === categoriaId && !compra.devolucao).length;
           const parte = percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto });
 
           return (

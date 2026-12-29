@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CATEGORIAS, DADOS } from "../test/dadosDoRelatorio";
+import { Finalidade } from "../Types/Finalidade";
 import { evolucaoPorMes } from "./evolucaoPorMes";
 import { montarRelatorio, periodosDoRelatorio } from "./relatorio";
 
@@ -44,6 +45,41 @@ describe("montarRelatorio", () => {
       expect(mes.despesas).toBeCloseTo(grafico[i].despesa);
       expect(mes.investimentos).toBeCloseTo(grafico[i].investimento);
     });
+  });
+});
+
+describe("devolução no relatório", () => {
+  const devolucao = (id: number, valor: number, data: string, categoriaDescricao: string) => ({
+    usuarioId: 1,
+    usuarioNome: "Cauã",
+    categoriaId: 1,
+    id,
+    descricao: `Estorno ${id}`,
+    valor,
+    tipo: 2,
+    categoriaDescricao,
+    finalidadeCategoria: Finalidade.Despesa,
+    data: `${data}T00:00:00`,
+    devolucao: true,
+  });
+
+  it("entra como linha negativa em Despesas, abate o total e a categoria que zerou sai da lista", () => {
+    const comDevolucao = { ...DADOS, transacoes: [...DADOS.transacoes, devolucao(20, 60, "2026-12-12", "Lazer"), devolucao(21, 0.3, "2026-12-13", "Mercado")] };
+
+    const relatorio = montarRelatorio(comDevolucao, CATEGORIAS, "2026-12");
+
+    expect(relatorio.linhas.find((linha) => linha.chave === "t-20")).toMatchObject({ tipo: "Despesa", categoria: "Lazer", valor: -60 });
+    expect(relatorio.totais).toEqual({ receitas: 6200, despesas: 500.15, investimentos: 500, saldo: 5199.85 });
+    expect(relatorio.categorias).toEqual([
+      { nome: "Eletrônicos", valor: 350 },
+      { nome: "Lazer", valor: 150.15 },
+    ]);
+  });
+
+  it("o total de despesas não fica abaixo de zero", () => {
+    const soDevolucao = { transacoes: [devolucao(30, 90, "2026-12-12", "Lazer")], compras: [], cartoes: [] };
+
+    expect(montarRelatorio(soDevolucao, CATEGORIAS, "2026-12").totais).toMatchObject({ despesas: 0, saldo: 0 });
   });
 });
 

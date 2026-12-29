@@ -7,7 +7,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
-import { valorNosTotais } from "./valorNosTotais";
+import { valorDaDespesa, valorNosTotais } from "./valorNosTotais";
 
 export interface LinhaRelatorio {
   /** Identifica o lançamento: "t-1" é uma transação, "p-1", uma parcela, e "c-1", o custo da venda "t-1". */
@@ -83,6 +83,8 @@ export function montarRelatorio(dados: DadosDoResumo, categorias: CategoriaRespo
     meses: meses.map((mes) => ({ nome: nomeDoPeriodo(mes), ...totaisDe(linhas.filter((linha) => linha.mes === mes)) })),
     categorias: nomes
       .map((nome) => ({ nome, valor: somar(despesas.filter((linha) => linha.categoria === nome)) }))
+      // Categoria que ficou em zero ou menos com as devoluções sai da lista.
+      .filter((categoria) => categoria.valor > 0)
       .sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR")),
     linhas,
   };
@@ -107,7 +109,8 @@ export function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResum
       tipo,
       categoria: transacao.categoriaDescricao,
       cartao: nomeDoCartao(cartaoIdDaTransacao(transacao)),
-      valor: Number(transacao.valor) || 0,
+      // Devolução: linha negativa em Despesas, que abate o total.
+      valor: tipo === "Despesa" ? valorDaDespesa(transacao) : Number(transacao.valor) || 0,
     };
     // Venda com custo calculado: o lucro é receita e o custo volta dos investimentos, como nos totais do Resumo.
     if (tipo !== "Receita" || transacao.custoDaVenda == null) return [linha];
@@ -162,7 +165,8 @@ export function somar(linhas: Array<{ valor: number }>) {
 function totaisDe(linhas: LinhaRelatorio[]): TotaisRelatorio {
   const doTipo = (tipo: LinhaRelatorio["tipo"]) => somar(linhas.filter((linha) => linha.tipo === tipo));
   const receitas = doTipo("Receita");
-  const despesas = doTipo("Despesa");
+  // As devoluções abatem as despesas, mas o total não fica abaixo de zero, como no Resumo.
+  const despesas = Math.max(0, doTipo("Despesa"));
   const investimentos = doTipo("Investimento");
   return { receitas, despesas, investimentos, saldo: Math.round((receitas - despesas - investimentos) * 100) / 100 };
 }

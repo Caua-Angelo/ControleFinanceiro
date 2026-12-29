@@ -16,6 +16,7 @@ import {
 import { motivoDoAdiamento, nomeDoFeriado } from "../Utils/diasUteis";
 import type { PagamentoDeFatura } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
+import { ICONES } from "./iconesAcao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 
@@ -35,6 +36,8 @@ interface CalendarioMesProps {
   onNovaNoDia: (data: string) => void;
   /** Edição de um lançamento do dia. */
   onEditar: (item: LancamentoDoDia) => void;
+  /** Nova transação com a devolução marcada, a partir de uma despesa do dia. */
+  onRegistrarDevolucao?: (item: LancamentoDoDia) => void;
 }
 
 const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -52,6 +55,7 @@ const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; 
   saida: { rotulo: "Despesa", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-barra-despesa" },
   investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-barra-investimento" },
   cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-barra-tinta" },
+  devolucao: { rotulo: "Devolução", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-barra-receita" },
 };
 
 function descreverQuantidade(quantidade: number) {
@@ -123,15 +127,22 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   );
 }
 
-function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje: string; onEditar: (item: LancamentoDoDia) => void }) {
+interface LinhaLancamentoProps {
+  item: LancamentoDoDia;
+  hoje: string;
+  onEditar: (item: LancamentoDoDia) => void;
+  onRegistrarDevolucao?: (item: LancamentoDoDia) => void;
+}
+
+function LinhaLancamento({ item, hoje, onEditar, onRegistrarDevolucao }: LinhaLancamentoProps) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
-    <li data-tipo={item.tipo}>
+    <li data-tipo={item.tipo} className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => onEditar(item)}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
       >
         <span className="sr-only">Editar </span>
         <span className="min-w-0">
@@ -145,13 +156,24 @@ function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje
         </span>
         <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
       </button>
+      {onRegistrarDevolucao && item.podeDevolver && (
+        <button
+          type="button"
+          onClick={() => onRegistrarDevolucao(item)}
+          aria-label={`Registrar devolução de "${item.descricao}"`}
+          title="Registrar devolução"
+          className="alvo-toque flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-receita text-receita transition hover:bg-receita/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        >
+          {ICONES.devolucao}
+        </button>
+      )}
     </li>
   );
 }
 
 const SEM_PAGAMENTOS: PagamentoDeFatura[] = [];
 
-export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao, onNovaNoDia, onEditar }: CalendarioMesProps) {
+export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao, onNovaNoDia, onEditar, onRegistrarDevolucao }: CalendarioMesProps) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
@@ -225,7 +247,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                     <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
                   ))}
                   {porDia.get(data)?.map((item) => (
-                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
+                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} onRegistrarDevolucao={onRegistrarDevolucao} />
                   ))}
                 </ul>
               </li>
@@ -324,7 +346,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
               ))}
               {lancamentosDoSelecionado.map((item) => (
-                <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
+                <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} onRegistrarDevolucao={onRegistrarDevolucao} />
               ))}
             </ul>
           )}

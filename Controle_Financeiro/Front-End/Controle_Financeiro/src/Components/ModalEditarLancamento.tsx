@@ -22,6 +22,7 @@ import { useDialogo } from "../Utils/useDialogo";
 import { Button } from "./Button";
 import { CampoQuantidade } from "./CampoQuantidade";
 import { CampoValor } from "./CampoValor";
+import { AvisoReembolso, CaixaDevolucao, CATEGORIA_REEMBOLSOS } from "./CaixaDevolucao";
 
 type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -57,10 +58,13 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     !compra && transacao.tipo !== TipoTransacao.Despesa ? "" : cartaoAtual ? "cartao" : "dinheiro",
   );
   const [quantidade, setQuantidade] = useState(quantidadeParaCampo(compra ? null : transacao.quantidade));
+  const [devolucao, setDevolucao] = useState(Boolean(!compra && transacao.devolucao));
   const [salvando, setSalvando] = useState(false);
+  // Dinheiro que voltou de uma despesa: não se parcela.
+  const ehDevolucao = !compra && devolucao && tipo === TipoTransacao.Despesa;
 
   const erros = useErrosDosCampos();
-  const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento, quantidade };
+  const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento, quantidade, devolucao };
   const [iniciais] = useState(campos);
   const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
   const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado });
@@ -91,6 +95,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     tipo === TipoTransacao.Receita && categoriasDoTipo.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_VENDAS);
   const mostraQuantidade = !compra && (tipo === TipoTransacao.Investimento || ehVendaEscolhida);
   const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
+  const ehReembolsoEmReceita =
+    tipo === TipoTransacao.Receita && categoriasDoTipo.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_REEMBOLSOS);
 
   const campoCategoria = (
     <div className="mb-4">
@@ -114,6 +120,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
         ))}
       </select>
       {erros.mensagem("categoria-edit")}
+      {ehReembolsoEmReceita && <AvisoReembolso />}
     </div>
   );
 
@@ -182,7 +189,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
       // Converter uma despesa normal em compra parcelada quando selecionado cartão e 2+ parcelas.
 
-      if (Number(tipo) === 2 && formaPagamento === "cartao" && Number(quantidadeParcelas) >= 2) {
+      if (!ehDevolucao && Number(tipo) === 2 && formaPagamento === "cartao" && Number(quantidadeParcelas) >= 2) {
         if (!cartaoId) {
           toast.error("Selecione um cartão para parcelar a compra.");
 
@@ -228,13 +235,15 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
         // Só investimento e venda levam quantidade; sem o campo, a API grava vazia.
         ...(mostraQuantidade && { quantidade: quantidadeLida }),
+        // Sem o campo, a API grava a despesa sem a marca: assim desmarcar também vale.
+        ...(ehDevolucao && { devolucao: true }),
       };
 
       await alterarTransacao(transacao.id, payload);
 
       await onAlterou();
 
-      toast.success("Transação salva.");
+      toast.success(ehDevolucao ? "Devolução salva." : "Transação salva.");
       onFechar();
     } catch (error) {
       console.error(error);
@@ -300,7 +309,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
         <div className="mb-4">
           <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-            {compra ? "Data da compra" : "Data"}
+            {compra ? "Data da compra" : ehDevolucao ? "Data em que o dinheiro voltou" : "Data"}
           </label>
 
           <input id="input-data" {...travado} {...erros.marcar("input-data")} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
@@ -385,6 +394,8 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                   setFormaPagamento("");
 
                   setCartaoId("");
+
+                  if (novoTipo !== TipoTransacao.Despesa) setDevolucao(false);
                 }}
               >
                 <option value="">Selecione</option>
@@ -415,7 +426,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             {tipo === 2 && (
               <div className="mb-4">
                 <span id="forma-pagamento-edit" className="mb-2 block text-sm font-semibold text-texto-suave">
-                  Como você pagou?
+                  {ehDevolucao ? "Onde o dinheiro voltou?" : "Como você pagou?"}
                 </span>
 
                 <div id="forma-pagamento-edit-grupo" role="group" aria-labelledby="forma-pagamento-edit" {...erros.marcar("forma-pagamento-edit-grupo")} className="grid grid-cols-2 gap-3">
@@ -457,8 +468,23 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               </div>
             )}
 
+            {tipo === 2 && (
+              <div className="mb-4">
+                <CaixaDevolucao
+                  id="devolucao-edit"
+                  marcada={ehDevolucao}
+                  noCartao={formaPagamento === "cartao"}
+                  onMudar={(marcada) => {
+                    setDevolucao(marcada);
+                    if (marcada) setQuantidadeParcelas("1");
+                  }}
+                />
+              </div>
+            )}
+
             {tipo === 2 && formaPagamento === "cartao" && (
               <>
+                {!ehDevolucao && (
                 <div className="mb-4">
                   <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
                     Parcelas
@@ -481,6 +507,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
                   <p className="mt-1 text-xs text-texto-suave">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
                 </div>
+                )}
 
                 <div className="mb-4">
                   <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">

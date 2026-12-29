@@ -5,7 +5,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { CartaoResponse } from "../Services/CartaoService";
 import { partesDaBarra } from "./barraReceita";
 import { mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
-import { valorNosTotais } from "./valorNosTotais";
+import { valorDaDespesa, valorNosTotais } from "./valorNosTotais";
 
 export interface DadosEvolucaoDoMes {
   /** Rótulo curto do eixo ("MM/YY"). */
@@ -58,7 +58,7 @@ export function evolucaoPorMes({ transacoes, compras, cartoes, tipo, de, ate }: 
     const parte = valorNosTotais(transacao);
     item.receita += parte.receita;
     item.investimento += parte.investimento;
-    if (transacao.finalidadeCategoria !== Finalidade.Investimento && transacao.tipo === 2) item.despesa += transacao.valor;
+    if (transacao.finalidadeCategoria !== Finalidade.Investimento && transacao.tipo === 2) item.despesa += valorDaDespesa(transacao);
   });
 
   // Parcela é despesa: fica fora quando o filtro é de receitas ou de investimentos.
@@ -75,7 +75,9 @@ export function evolucaoPorMes({ transacoes, compras, cartoes, tipo, de, ate }: 
   const quantidade = fim.diff(inicio, "month") + 1;
   return Array.from({ length: quantidade }, (_, indice) => {
     const data = inicio.add(indice, "month");
-    const valores = mapa.get(data.format("YYYY-MM")) ?? { receita: 0, despesa: 0, investimento: 0 };
+    const somados = mapa.get(data.format("YYYY-MM")) ?? { receita: 0, despesa: 0, investimento: 0 };
+    // Mês em que as devoluções passam dos gastos desenha zero, como o total do Resumo.
+    const valores = { ...somados, despesa: Math.max(0, somados.despesa) };
     return { mes: data.format("MM/YY"), chave: data.format("YYYY-MM"), ...valores, ...partesDaBarra(valores.receita, valores.despesa) };
   });
 }

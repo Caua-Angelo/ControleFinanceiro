@@ -32,7 +32,7 @@ export function PrivacidadePage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro e a moeda.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
-            <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
+            <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, e a marca de dinheiro devolvido nas despesas, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>

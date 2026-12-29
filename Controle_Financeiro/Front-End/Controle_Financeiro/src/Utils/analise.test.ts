@@ -183,3 +183,39 @@ describe("analisar", () => {
     expect(analise.investimentosPorCategoria).toEqual([{ nome: "Ações e fundos", total: 300, percentual: 100 }]);
   });
 });
+
+describe("analisar: devoluções", () => {
+  it("as categorias vêm com as devoluções descontadas, e a que fica em zero sai da lista", () => {
+    const analise = analisa(
+      [
+        despesa("2026-11-02", 500, { categoriaId: 7 }),
+        despesa("2026-11-20", 100, { categoriaId: 7, devolucao: true }),
+        despesa("2026-11-05", 120, { categoriaId: 8 }),
+        despesa("2026-11-25", 120, { categoriaId: 8, devolucao: true }),
+        despesa("2026-11-07", 100, { categoriaId: 9 }),
+      ],
+      1,
+    )!;
+
+    expect(analise.categorias).toEqual([
+      { categoriaId: 7, total: 400, media: 400, percentual: 80 },
+      { categoriaId: 9, total: 100, media: 100, percentual: 20 },
+    ]);
+    expect(analise.meses[0].despesas).toBe(500);
+  });
+
+  it("a devolução não conta como gasto que se repete, e a forma de pagar mostra o valor descontado", () => {
+    const meses = ["2026-09", "2026-10", "2026-11"];
+    const analise = analisa(
+      [
+        ...meses.map((mes) => despesa(`${mes}-09`, 30, { descricao: "Estorno Uber", devolucao: true })),
+        despesa("2026-11-10", 200, { cartaoId: 10 }),
+        despesa("2026-11-15", 50, { cartaoId: 10, devolucao: true }),
+      ],
+      3,
+    )!;
+
+    expect(analise.repetidos).toEqual([]);
+    expect(analise.formasDePagar.find((forma) => forma.nome === "Nubank")).toMatchObject({ total: 150 });
+  });
+});

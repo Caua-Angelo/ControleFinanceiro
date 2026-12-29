@@ -27,6 +27,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
 import { CampoQuantidade } from "./CampoQuantidade";
+import { AvisoReembolso, CaixaDevolucao, CATEGORIA_REEMBOLSOS } from "./CaixaDevolucao";
 
 /** Transação usada como modelo pelo "Duplicar": os dados dela, sem a data e sem a repetição. */
 export interface ModeloDeTransacao {
@@ -36,6 +37,8 @@ export interface ModeloDeTransacao {
   categoriaId: number;
   cartaoId?: number | null;
   quantidade?: number | null;
+  /** Abre com a caixa "Dinheiro devolvido" marcada ("Registrar devolução"). */
+  devolucao?: boolean;
 }
 
 const NOME_DO_TIPO = {
@@ -91,6 +94,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
   const [repetir, setRepetir] = useState(false);
 
+  const [devolucao, setDevolucao] = useState(false);
+
   const [mesFinal, setMesFinal] = useState("");
 
   const [estavaAberto, setEstavaAberto] = useState(false);
@@ -110,16 +115,20 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
       setQuantidade(quantidadeParaCampo(modelo.quantidade));
       setRepetir(false);
       setMesFinal("");
+      setDevolucao(Boolean(modelo.devolucao) && nome === "despesa");
     }
   }
   const data = dataDigitada ?? dia ?? dayjs().format("YYYY-MM-DD");
 
   const usaCartao = tipoSelecionado === "despesa" && formaPagamento === "cartao";
 
-  const ehParcelada = quantidadeParcelas !== "1" && usaCartao;
+  // Dinheiro que voltou de uma despesa: não se parcela nem se repete.
+  const ehDevolucao = devolucao && tipoSelecionado === "despesa";
+
+  const ehParcelada = quantidadeParcelas !== "1" && usaCartao && !ehDevolucao;
 
   // Compra parcelada já se repete pelas parcelas.
-  const ehRecorrente = repetir && !ehParcelada;
+  const ehRecorrente = repetir && !ehParcelada && !ehDevolucao;
 
   const opcoesMesFinal = ehRecorrente ? mesesFinais(data) : [];
 
@@ -167,6 +176,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
   const ehVendaEscolhida =
     tipoSelecionado === "receita" && categoriasFiltradas.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_VENDAS);
   const mostraQuantidade = !ehRecorrente && !ehParcelada && (tipoSelecionado === "investimento" || ehVendaEscolhida);
+  const ehReembolsoEmReceita =
+    tipoSelecionado === "receita" && categoriasFiltradas.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_REEMBOLSOS);
   const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
 
   /** Com `outra`, grava e deixa a janela aberta para a próxima, com o mesmo tipo, data, pagamento e cartão. */
@@ -242,12 +253,13 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             // Só investimento e venda levam quantidade; sem o campo, a API grava vazia.
             ...(mostraQuantidade && { quantidade: quantidadeLida }),
+            ...(ehDevolucao && { devolucao: true }),
           };
 
           await criarTransacao(payload);
         }
 
-        toast.success(ehRecorrente ? "Transação salva. Ela se repete todo mês." : "Transação salva.");
+        toast.success(ehRecorrente ? "Transação salva. Ela se repete todo mês." : ehDevolucao ? "Devolução salva." : "Transação salva.");
         if (!outra) onFechar();
 
         onCriou();
@@ -260,6 +272,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
       setQuantidade("");
       setRepetir(false);
       setMesFinal("");
+      setDevolucao(false);
 
       if (outra) {
         // A próxima continua no mesmo dia, mesmo que a pessoa não tenha mexido na data.
@@ -341,7 +354,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             <div>
               <label htmlFor="data" className="mb-2 block text-sm font-semibold text-texto-suave">
-                Data
+                {ehDevolucao ? "Data em que o dinheiro voltou" : "Data"}
               </label>
 
               <input id="data" {...erros.marcar("data")} type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
@@ -381,6 +394,8 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                     setCartaoId("");
 
                     setQuantidadeParcelas("1");
+
+                    setDevolucao(false);
                   }
                 }}
               >
@@ -398,7 +413,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
             {tipoSelecionado === "despesa" && (
               <div className="md:col-span-2">
                 <span id="forma-pagamento" className="mb-2 block text-sm font-semibold text-texto-suave">
-                  Como você pagou?
+                  {ehDevolucao ? "Onde o dinheiro voltou?" : "Como você pagou?"}
                 </span>
 
                 <div id="forma-pagamento-grupo" role="group" aria-labelledby="forma-pagamento" {...erros.marcar("forma-pagamento-grupo")} className="grid grid-cols-2 gap-3">
@@ -440,7 +455,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
               </div>
             )}
 
-            {tipo === 2 && usaCartao && (
+            {tipo === 2 && usaCartao && !ehDevolucao && (
               <div>
                 <label htmlFor="parcelas" className="mb-2 block text-sm font-semibold text-texto-suave">
                   Parcelas
@@ -480,6 +495,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                   ))}
                 </select>
                 {erros.mensagem("categoria")}
+                {ehReembolsoEmReceita && <AvisoReembolso />}
               </div>
             )}
 
@@ -569,7 +585,21 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
               </div>
             )}
 
-            {!ehParcelada && (
+            {tipoSelecionado === "despesa" && (
+              <CaixaDevolucao
+                marcada={ehDevolucao}
+                noCartao={usaCartao}
+                onMudar={(marcada) => {
+                  setDevolucao(marcada);
+                  if (marcada) {
+                    setQuantidadeParcelas("1");
+                    setRepetir(false);
+                  }
+                }}
+              />
+            )}
+
+            {!ehParcelada && !ehDevolucao && (
               <div className={`md:col-span-2 rounded-2xl border p-4 transition ${ehRecorrente ? "border-tinta bg-tinta/5" : "border-borda bg-superficie"}`}>
                 <label className="flex cursor-pointer items-center justify-between gap-4">
                   <span className="text-sm font-semibold text-texto">Repetir todo mês</span>

@@ -465,3 +465,99 @@ describe("ModalNovaTransacao: duplicar", () => {
     expect(criarTransacao).not.toHaveBeenCalled();
   });
 });
+
+describe("ModalNovaTransacao: dinheiro devolvido", () => {
+  const caixa = () => within(modal()!).getByRole("switch", { name: "Dinheiro devolvido (estorno ou reembolso)" });
+
+  it("só aparece em despesa e, marcada, tira parcelas e repetir e grava a devolução no cartão", async () => {
+    const sucesso = vi.spyOn(toast, "success");
+    const user = await abrir();
+    const dentro = within(modal()!);
+    expect(dentro.queryByRole("switch", { name: /Dinheiro devolvido/ })).not.toBeInTheDocument();
+
+    await user.type(dentro.getByLabelText("Descrição"), "Estorno tênis");
+    await user.type(dentro.getByLabelText("Valor"), "6000");
+    await user.clear(dentro.getByLabelText(/Data/));
+    await user.type(dentro.getByLabelText(/Data/), "2026-11-20");
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(dentro.getByRole("button", { name: "Cartão de crédito" }));
+    await dentro.findByRole("option", { name: "Nubank" });
+    await user.selectOptions(dentro.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "2");
+    await user.click(caixa());
+
+    expect(caixa()).toBeChecked();
+    expect(dentro.queryByLabelText("Parcelas")).not.toBeInTheDocument();
+    expect(dentro.queryByRole("switch", { name: "Repetir todo mês" })).not.toBeInTheDocument();
+    expect(dentro.getByLabelText("Data em que o dinheiro voltou")).toHaveValue("2026-11-20");
+    expect(dentro.getByRole("group", { name: "Onde o dinheiro voltou?" })).toBeInTheDocument();
+    await user.click(dentro.getByRole("button", { name: "Salvar transação" }));
+
+    await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
+    expect(criarTransacao).toHaveBeenCalledWith({
+      descricao: "Estorno tênis",
+      valor: 60,
+      tipo: 2,
+      categoriaId: 2,
+      data: "2026-11-20",
+      cartaoId: 10,
+      devolucao: true,
+    });
+    expect(sucesso).toHaveBeenCalledWith("Devolução salva.");
+  });
+
+  it("trocar para receita desmarca a devolução", async () => {
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+    await user.click(caixa());
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "receita");
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "despesa");
+
+    expect(caixa()).not.toBeChecked();
+  });
+
+  it("abre marcada pelo Registrar devolução, com os dados da compra", async () => {
+    const user = userEvent.setup();
+    function Registrar() {
+      const [aberto, setAberto] = useState(false);
+      return (
+        <>
+          <button onClick={() => setAberto(true)}>Registrar</button>
+          <ModalNovaTransacao
+            aberto={aberto}
+            modelo={{ descricao: "Tênis", valor: 150, tipo: 2, categoriaId: 2, cartaoId: 10, devolucao: true }}
+            onFechar={() => setAberto(false)}
+            onCriou={onCriou}
+          />
+        </>
+      );
+    }
+    render(<Registrar />);
+    await user.click(screen.getByRole("button", { name: "Registrar" }));
+    const dentro = within(modal()!);
+    await dentro.findByRole("option", { name: "Nubank" });
+
+    expect(caixa()).toBeChecked();
+    expect(dentro.getByLabelText("Descrição")).toHaveValue("Tênis");
+    expect(dentro.getByLabelText("Valor")).toHaveValue("R$ 150,00");
+    expect(dentro.getByLabelText("Cartão de crédito", { selector: "select" })).toHaveValue("10");
+  });
+
+  it("na receita de Reembolsos, avisa que a devolução vai em despesa, sem impedir o cadastro", async () => {
+    vi.mocked(consultarCategoria).mockResolvedValue([
+      { id: 1, descricao: "Salário", finalidade: Finalidade.Receita },
+      { id: 5, descricao: "Reembolsos", finalidade: Finalidade.Receita },
+    ]);
+    const user = await abrir();
+    const dentro = within(modal()!);
+    await user.selectOptions(dentro.getByLabelText("Tipo"), "receita");
+    await dentro.findByRole("option", { name: "Reembolsos" });
+    expect(dentro.queryByTestId("aviso-reembolso")).not.toBeInTheDocument();
+
+    await user.selectOptions(dentro.getByLabelText("Categoria"), "5");
+
+    expect(dentro.getByTestId("aviso-reembolso")).toHaveTextContent("Dinheiro devolvido");
+    expect(dentro.getByRole("button", { name: "Salvar transação" })).toBeEnabled();
+  });
+});

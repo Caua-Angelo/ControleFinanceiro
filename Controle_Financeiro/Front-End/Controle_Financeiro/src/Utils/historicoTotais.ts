@@ -5,7 +5,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { sobraDoMes } from "./barraReceita";
 import { lerData, type TransacaoComCartao } from "./mesesLancamento";
-import { despesasDoPeriodo } from "./orcamento";
+import { despesasDoPeriodo, somarGastos } from "./orcamento";
 import { valorNosTotais } from "./valorNosTotais";
 
 export interface TotaisDoMes {
@@ -61,7 +61,7 @@ export function totaisDoMes(
   }
 
   const contaDespesas = tipo === "todos" || tipo === TipoTransacao.Despesa;
-  const despesas = contaDespesas ? despesasDoPeriodo(transacoes, compras, cartoes, chave).reduce((total, d) => total + d.valor, 0) : 0;
+  const despesas = contaDespesas ? somarGastos(despesasDoPeriodo(transacoes, compras, cartoes, chave)) : 0;
 
   return {
     chave,

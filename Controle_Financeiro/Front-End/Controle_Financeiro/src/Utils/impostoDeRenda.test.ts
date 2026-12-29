@@ -68,6 +68,16 @@ describe("gastosMarcados", () => {
   });
 });
 
+describe("devoluções nos gastos dedutíveis", () => {
+  it("entram como linha negativa no grupo e diminuem o total", () => {
+    const reembolso = { ...lancamento("2026-06-02", "Saúde", "Reembolso consulta", 200), devolucao: true };
+    const { gastos } = montarResumoImposto({ ...DADOS_IMPOSTO, transacoes: [...DADOS_IMPOSTO.transacoes, reembolso] }, CATEGORIAS_IMPOSTO, "2026");
+
+    expect(gastos.find((gasto) => gasto.descricao === "Reembolso consulta")).toMatchObject({ grupo: "Saúde", valor: -200 });
+    expect(gastosMarcados(gastos, new Set())).toMatchObject({ saude: 130, educacao: 4100, total: 4230 });
+  });
+});
+
 describe("anoInicial", () => {
   const anos = ["2027", "2026", "2024"];
   it.each([

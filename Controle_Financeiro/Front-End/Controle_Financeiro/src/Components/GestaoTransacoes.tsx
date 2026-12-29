@@ -17,6 +17,8 @@ import type { CartaoResponse } from "../Services/CartaoService";
 import type { CategoriaResponse } from "../Types/CategoriaResponse";
 
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
 import { classeTextoDoTipo, grupoDoLancamento } from "../theme/coresDoTipo";
 import { criarBusca } from "../Utils/busca";
 import { formatarValor as formatarMoedaComum } from "../Utils/formatarValor";
@@ -25,7 +27,7 @@ import { comprasDasFaturas, faturasPagas } from "../Utils/fatura";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { valorNaLista, valorNosTotais } from "../Utils/valorNosTotais";
+import { valorDaDespesa, valorNaLista, valorNosTotais } from "../Utils/valorNosTotais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
@@ -81,7 +83,7 @@ interface GestaoTransacoesProps {
 
 const SEM_PAGAMENTOS: PagamentoFaturaResponse[] = [];
 
-const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_250px] gap-3";
+const COLUNAS_DA_LISTA = "grid-cols-[2fr_1fr_1fr_1fr_1fr_290px] gap-3";
 
 /** "15 transações e 3 parceladas": as mesmas contas do rodapé de cada lista. */
 function contarLancamentos(transacoes: number, parceladas: number) {
@@ -90,6 +92,16 @@ function contarLancamentos(transacoes: number, parceladas: number) {
     parceladas > 0 && `${parceladas} ${parceladas === 1 ? "parcelada" : "parceladas"}`,
   ].filter(Boolean);
   return partes.join(" e ") || "Nenhuma transação";
+}
+
+function EtiquetaDevolucao() {
+  return <span className="ml-2 inline-block rounded-full align-middle bg-receita/10 px-2.5 py-0.5 text-xs font-semibold text-receita">Devolução</span>;
+}
+
+/** Os dados de uma transação para abrir a nova transação com eles ("Duplicar" e "Registrar devolução"). */
+function modeloDaTransacao(t: TransacaoResponse): ModeloDeTransacao {
+  const comCartao = t as TransacaoComCartao;
+  return { descricao: t.descricao, valor: t.valor, tipo: t.tipo, categoriaId: t.categoriaId, cartaoId: comCartao.cartaoId ?? comCartao.cartao?.id, quantidade: t.quantidade };
 }
 
 function EtiquetaRecorrente() {
@@ -134,7 +146,7 @@ export function GestaoTransacoes({
   const [modelo, setModelo] = useState<ModeloDeTransacao | null>(null);
 
   const duplicar = (t: TransacaoResponse) => {
-    setModelo({ descricao: t.descricao, valor: t.valor, tipo: t.tipo, categoriaId: t.categoriaId, cartaoId: (t as TransacaoComCartao).cartaoId ?? (t as TransacaoComCartao).cartao?.id, quantidade: t.quantidade });
+    setModelo({ ...modeloDaTransacao(t), devolucao: t.devolucao });
     setCadastroAberto(true);
   };
 
@@ -143,6 +155,26 @@ export function GestaoTransacoes({
       {ICONES.duplicar}
     </button>
   );
+
+  // Abre a nova transação com a devolução marcada e os dados da despesa, na data de hoje.
+  const registrarDevolucao = (t: TransacaoResponse) => {
+    setModelo({ ...modeloDaTransacao(t), devolucao: true });
+    setCadastroAberto(true);
+  };
+
+  // Só em despesa que não é ela mesma uma devolução.
+  const botaoDevolucao = (t: TransacaoResponse) =>
+    t.tipo === TipoTransacao.Despesa && t.finalidadeCategoria !== Finalidade.Investimento && !t.devolucao ? (
+      <button
+        type="button"
+        onClick={() => registrarDevolucao(t)}
+        aria-label={`Registrar devolução de "${t.descricao}"`}
+        title="Registrar devolução"
+        className={CLASSE_ACAO.replace("px-3", "w-9 shrink-0").replace("border-tinta", "border-receita").replace("text-tinta", "text-receita").replace("hover:bg-tinta/5", "hover:bg-receita/10")}
+      >
+        {ICONES.devolucao}
+      </button>
+    ) : null;
   const [importacaoAberta, setImportacaoAberta] = useState(false);
 
   const verRecorrentes = tipoLancamento === "recorrentes";
@@ -186,9 +218,10 @@ export function GestaoTransacoes({
   const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
 
   // Despesa antiga com categoria de investimento aparece como Investimento, como nos totais do Resumo.
-  function obterDescricaoTipo(tipoTransacao: number, finalidadeCategoria?: number) {
+  function obterDescricaoTipo(t: TransacaoResponse) {
+    if (t.devolucao) return "Devolução";
     const rotulos = { receita: "Receita", despesa: "Despesa", investimento: "Investimento" } as const;
-    return rotulos[grupoDoLancamento(tipoTransacao, finalidadeCategoria)];
+    return rotulos[grupoDoLancamento(t.tipo, t.finalidadeCategoria)];
   }
 
   const classeCampo =
@@ -237,16 +270,17 @@ export function GestaoTransacoes({
   }
 
   // A lista e as compras parceladas respeitam o olhinho.
-  function formatarValor(valor: number, tipo: number) {
-    const sinal = tipo === 1 && valor >= 0 ? "+ " : "- ";
+  function formatarValor(valor: number, entra: boolean) {
+    const sinal = entra && valor >= 0 ? "+ " : "- ";
     return sinal + formatarMoedaComum(Math.abs(valor), { oculto });
   }
 
   // Venda com custo calculado mostra o lucro, ou o prejuízo em vermelho; o valor vendido vai embaixo.
+  // A devolução é dinheiro que entra: verde e com "+".
   function valorDaLinha(t: TransacaoResponse) {
     const valor = valorNaLista(t);
-    const classe = valor < 0 ? "text-despesa" : classeTextoDoTipo(t.tipo, t.finalidadeCategoria);
-    return <span className={`font-semibold ${classe}`}>{formatarValor(valor, t.tipo)}</span>;
+    const classe = t.devolucao ? "text-receita" : valor < 0 ? "text-despesa" : classeTextoDoTipo(t.tipo, t.finalidadeCategoria);
+    return <span className={`font-semibold ${classe}`}>{formatarValor(valor, t.tipo === TipoTransacao.Receita || Boolean(t.devolucao))}</span>;
   }
 
   function vendidoPor(t: TransacaoResponse) {
@@ -333,7 +367,7 @@ export function GestaoTransacoes({
   const totaisDaBusca = { receita: 0, despesa: 0, investimento: 0 };
   transacoesFiltradas.forEach((t) => {
     const grupo = grupoDoLancamento(t.tipo, t.finalidadeCategoria);
-    if (grupo === "despesa") totaisDaBusca.despesa += t.valor;
+    if (grupo === "despesa") totaisDaBusca.despesa += valorDaDespesa(t);
     else {
       const parte = valorNosTotais(t);
       totaisDaBusca.receita += parte.receita;
@@ -573,6 +607,7 @@ export function GestaoTransacoes({
                 {selecionando && caixinha(t, "md")}
                 {t.descricao}
                 {t.recorrenciaId != null && <EtiquetaRecorrente />}
+                {t.devolucao && <EtiquetaDevolucao />}
                 <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
                 <span className="block text-sm font-normal text-texto-suave">{t.categoriaDescricao}</span>
               </div>
@@ -584,7 +619,7 @@ export function GestaoTransacoes({
 
               <div>{formatarData(t.data)}</div>
 
-              <div>{obterDescricaoTipo(t.tipo, t.finalidadeCategoria)}</div>
+              <div>{obterDescricaoTipo(t)}</div>
 
               <div className="min-w-0 truncate" title={`Cartão: ${obterNomeCartao(t)}`} data-testid="celula-cartao">
                 {obterNomeCartao(t)}
@@ -594,6 +629,8 @@ export function GestaoTransacoes({
                 <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
 
                 {botaoDuplicar(t)}
+
+                {botaoDevolucao(t)}
 
                 <BotaoSegurar aoSegurar={() => onExcluir([t.id])} pergunta={`Excluir a transação "${t.descricao}"?`} />
               </div>
@@ -605,6 +642,7 @@ export function GestaoTransacoes({
                   {selecionando && caixinha(t, "celular")}
                   {t.descricao}
                   {t.recorrenciaId != null && <EtiquetaRecorrente />}
+                  {t.devolucao && <EtiquetaDevolucao />}
                   <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
                 </div>
 
@@ -612,13 +650,15 @@ export function GestaoTransacoes({
               </div>
 
               <p className="mt-0.5 text-sm text-texto-suave">
-                {[formatarData(t.data), t.categoriaDescricao, obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t), vendidoPor(t)].filter(Boolean).join(" · ")}
+                {[formatarData(t.data), t.categoriaDescricao, obterDescricaoTipo(t), cartaoDaTransacao(t), vendidoPor(t)].filter(Boolean).join(" · ")}
               </p>
 
               <div className="mt-2.5 flex gap-2">
                 <Button onClick={() => setEmEdicao({ transacao: t })} label="Editar" variant="acao" icone="editar" />
 
                 {botaoDuplicar(t)}
+
+                {botaoDevolucao(t)}
 
                 <BotaoSegurar aoSegurar={() => onExcluir([t.id])} pergunta={`Excluir a transação "${t.descricao}"?`} />
               </div>

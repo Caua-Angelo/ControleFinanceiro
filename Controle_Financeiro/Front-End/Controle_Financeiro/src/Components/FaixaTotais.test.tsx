@@ -26,6 +26,13 @@ describe("FaixaTotais", () => {
     expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
   });
 
+  it("mostra as despesas já com as devoluções descontadas, sem nenhum texto sobre elas", () => {
+    render(<FaixaTotais {...dezembro} despesas={3180.1} saldo={2519.9} />);
+
+    expect(texto("valor-despesas")).toBe("R$ 3.180,10");
+    expect(screen.queryByText(/devolvid|devolução|estorno/i)).not.toBeInTheDocument();
+  });
+
   it("mostra o investimento negativo do mês como resgatado, sem parte na barra", () => {
     render(<FaixaTotais {...dezembro} receitas={50} despesas={0} investimentos={-200} saldo={250} />);
 
