@@ -122,6 +122,17 @@ describe("etiquetasDoDia e valorCurto", () => {
     expect(etiquetasDoDia([item(1)])).toMatchObject({ visiveis: [item(1)], restantes: 0 });
   });
 
+  it("mostra os lançamentos de maior valor, entrada ou saída, sem mudar a lista recebida", () => {
+    const cafe: LancamentoDoDia = { chave: "t-cafe", descricao: "Café", valor: 12, tipo: "saida", data: "2026-11-12" };
+    const salario: LancamentoDoDia = { chave: "t-salario", descricao: "Salário", valor: 6200, tipo: "entrada", data: "2026-11-12" };
+    const aluguel: LancamentoDoDia = { chave: "t-aluguel", descricao: "Aluguel", valor: 1800, tipo: "saida", data: "2026-11-12" };
+    const lancamentos = [cafe, salario, aluguel];
+
+    expect(etiquetasDoDia(lancamentos)).toEqual({ faturas: [], visiveis: [salario, aluguel], restantes: 1 });
+    expect(etiquetasDoDia(lancamentos, ["nubank"])).toEqual({ faturas: ["nubank"], visiveis: [salario], restantes: 2 });
+    expect(lancamentos).toEqual([cafe, salario, aluguel]);
+  });
+
   it("põe as faturas antes dos lançamentos, dentro do mesmo limite de 2", () => {
     expect(etiquetasDoDia([item(1), item(2)], ["nubank"])).toEqual({ faturas: ["nubank"], visiveis: [item(1)], restantes: 1 });
     expect(etiquetasDoDia([item(1)], ["nubank", "inter", "itau"])).toEqual({ faturas: ["nubank", "inter"], visiveis: [], restantes: 2 });
