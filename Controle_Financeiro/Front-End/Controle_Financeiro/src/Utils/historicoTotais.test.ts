@@ -68,4 +68,13 @@ describe("historicoTotais", () => {
   it("não tem histórico em todos os meses", () => {
     expect(historicoTotais(transacoes, compras, cartoes, "todos", "todos")).toEqual([]);
   });
+
+  it("conta só o lucro da venda calculada e mantém a sobra do mês", () => {
+    const venda = { ...base, id: 20, valor: 250, tipo: 1, finalidadeCategoria: Finalidade.Receita, categoriaDescricao: "Vendas", data: "2027-01-10T00:00:00" };
+    const comCusto = totaisDoMes([{ ...venda, custoDaVenda: 200 }], [], cartoes, "todos", "2027-01");
+    const semCusto = totaisDoMes([venda], [], cartoes, "todos", "2027-01");
+
+    expect(comCusto).toMatchObject({ receitas: 50, investimentos: -200, saldo: 250 });
+    expect(semCusto).toMatchObject({ receitas: 250, investimentos: 0, saldo: 250 });
+  });
 });

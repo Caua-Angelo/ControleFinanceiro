@@ -199,6 +199,7 @@ const ESTILO: Record<IdTotal, { rotulo: string; texto: string; marca: string }> 
 function Total({ id, valor }: { id: IdTotal; valor: number }) {
   const { oculto } = useValoresVisiveis();
   const estilo = ESTILO[id];
+  const resgatado = id === "investimentos" && valor < 0;
 
   return (
     <div data-testid={`indicador-${id}`}>
@@ -207,7 +208,9 @@ function Total({ id, valor }: { id: IdTotal; valor: number }) {
         {estilo.rotulo}
       </p>
       <div data-testid={`valor-${id}`} className={`whitespace-nowrap text-base font-bold tabular-nums ${estilo.texto}`}>
-        <ValorAnimado valor={valor} oculto={oculto} />
+        {/* Mês com mais vendas do que compras: o custo das ações vendidas voltou para a conta. */}
+        <ValorAnimado valor={resgatado ? -valor : valor} oculto={oculto} />
+        {resgatado && <span className="text-sm font-semibold">{" resgatado"}</span>}
       </div>
     </div>
   );

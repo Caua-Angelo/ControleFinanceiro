@@ -73,7 +73,9 @@ export function anosDoImposto(dados: DadosDoResumo): string[] {
 }
 
 export function montarResumoImposto(dados: DadosDoResumo, categorias: CategoriaResponse[], ano: string): ResumoImposto {
-  const linhas = linhasDoRelatorio(dados, categorias)
+  // A isenção das ações é sobre o valor vendido: aqui a venda entra inteira, mesmo com o custo calculado.
+  const semCustoDasVendas = { ...dados, transacoes: dados.transacoes.map((t) => (t.custoDaVenda == null ? t : { ...t, custoDaVenda: null })) };
+  const linhas = linhasDoRelatorio(semCustoDasVendas, categorias)
     .filter((linha) => linha.mes.startsWith(ano))
     .sort((a, b) => a.data.localeCompare(b.data) || a.descricao.localeCompare(b.descricao, "pt-BR"));
   const { limites, anoDosLimites } = limitesDoAno(ano);

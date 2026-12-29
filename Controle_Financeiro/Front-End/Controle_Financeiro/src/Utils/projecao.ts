@@ -3,6 +3,7 @@ import type dayjs from "dayjs";
 import { Finalidade } from "../Types/Finalidade";
 import { ehProvento } from "./proventos";
 import { lerData, type TransacaoComCartao } from "./mesesLancamento";
+import { ehVenda } from "./precoMedio";
 
 export interface Simulacao {
   /** Quanto já está investido, em reais. */
@@ -33,14 +34,18 @@ export const dividendosEm = (simulacao: Simulacao, aporte: number, mes: number) 
 export const proventosDoAno = (simulacao: Simulacao, aporte: number, ano: number) =>
   Array.from({ length: 12 }, (_, i) => dividendosEm(simulacao, aporte, (ano - 1) * 12 + i)).reduce((soma, valor) => soma + valor, 0);
 
-/** Investimentos até hoje menos as vendas. A reserva de emergência fica fora: não é dinheiro posto para render dividendos. */
+/**
+ * Investimentos até hoje menos as vendas: o custo da venda calculada, ou o valor vendido quando falta quantidade.
+ * A reserva de emergência fica fora: não é dinheiro posto para render dividendos.
+ */
 export function totalInvestido(transacoes: TransacaoComCartao[], hoje: dayjs.Dayjs): number {
   const centavos = transacoes.reduce((soma, t) => {
     const data = lerData(t.data);
     if (!data || data.isAfter(hoje, "day")) return soma;
     const valor = Math.round(t.valor * 100);
     if (t.finalidadeCategoria === Finalidade.Investimento) return t.categoriaDescricao === "Reserva de emergência" ? soma : soma + valor;
-    return t.finalidadeCategoria === Finalidade.Receita && t.categoriaDescricao === "Vendas" ? soma - valor : soma;
+    if (!ehVenda(t)) return soma;
+    return soma - (t.custoDaVenda != null ? Math.round(t.custoDaVenda * 100) : valor);
   }, 0);
   return Math.max(0, centavos) / 100;
 }

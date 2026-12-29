@@ -68,6 +68,12 @@ describe("total já investido", () => {
   it("nunca fica negativo", () => {
     expect(total(lancamento(300, "Vendas", Finalidade.Receita))).toBe(0);
   });
+
+  it("desconta o custo da venda calculada, e não o valor vendido", () => {
+    expect(
+      total(lancamento(1000, "Ações e fundos", Finalidade.Investimento), { ...lancamento(300, "Vendas", Finalidade.Receita), tipo: 1, custoDaVenda: 200 }),
+    ).toBe(800);
+  });
 });
 
 describe("taxa de proventos", () => {

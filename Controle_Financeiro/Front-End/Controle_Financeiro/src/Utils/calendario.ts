@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { grupoDoLancamento } from "../theme/coresDoTipo";
 import { cartaoIdDaTransacao, lerData, type TransacaoComCartao } from "./mesesLancamento";
+import { valorNaLista } from "./valorNosTotais";
 
 /** Tipo da etiqueta no calendário: cada um tem a sua cor. */
 export type TipoEtiqueta = "entrada" | "saida" | "investimento" | "cartao";
@@ -70,11 +71,13 @@ export function lancamentosDoMes(
   transacoes.forEach((transacao) => {
     const data = lerData(transacao.data);
     if (!data || data.format("YYYY-MM") !== chaveMes) return;
+    // Venda com custo calculado mostra o lucro, ou o prejuízo como saída.
+    const valor = valorNaLista(transacao);
     itens.push({
       chave: chaveDaTransacao(transacao.id),
       descricao: transacao.descricao,
-      valor: Number(transacao.valor) || 0,
-      tipo: tipoDaEtiqueta(transacao),
+      valor,
+      tipo: valor < 0 ? "saida" : tipoDaEtiqueta(transacao),
       data: data.format("YYYY-MM-DD"),
     });
   });

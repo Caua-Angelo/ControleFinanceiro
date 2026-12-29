@@ -46,6 +46,8 @@ interface CardEvolucaoProps {
 /** Card Evolução financeira: receita com a parte gasta, investimento ao lado; clicar num mês escolhe o Período. */
 export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherMesDoGrafico, mesDisponivel, telaPequena }: CardEvolucaoProps) {
   const { cores } = useCores();
+  // Mês com mais vendas do que compras tem investimento negativo: a coluna fica em zero, e a dica mostra o resgate.
+  const dadosDasBarras = dadosPorMes.map((item) => ({ ...item, investimentoNaBarra: Math.max(0, item.investimento) }));
   // No celular o gráfico rola na horizontal: mostra o mês escolhido no meio (ou, sem mês escolhido, os mais recentes).
   const rolagemEvolucaoRef = useRef<HTMLDivElement>(null);
   const indiceMesNoGrafico = dadosPorMes.findIndex((item) => item.chave === mesSelecionado);
@@ -89,7 +91,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
           <div data-testid="area-evolucao" className="relative mx-auto flex w-full" style={{ maxWidth: LARGURA_EIXO_EVOLUCAO + dadosPorMes.length * LARGURA_MAXIMA_MES }}>
             <div data-testid="eixo-evolucao" className="h-72 w-15 shrink-0 sm:h-80" aria-hidden="true">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dadosPorMes} barGap={4} barCategoryGap="12%" margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                <BarChart data={dadosDasBarras} barGap={4} barCategoryGap="12%" margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                   <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "transparent", fontSize: 11 }} />
                   <YAxis
                     width={60}
@@ -99,7 +101,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
                   />
                   <Bar dataKey="gasto" stackId="mes" fill="transparent" isAnimationActive={false} />
                   <Bar dataKey="sobra" stackId="mes" fill="transparent" isAnimationActive={false} />
-                  <Bar dataKey="investimento" fill="transparent" isAnimationActive={false} />
+                  <Bar dataKey="investimentoNaBarra" fill="transparent" isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -107,7 +109,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
               <div data-testid="grafico-evolucao" className="h-72 w-full sm:h-80 [&_:focus:not(:focus-visible)]:outline-none" style={{ minWidth: dadosPorMes.length * LARGURA_MINIMA_MES }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={dadosPorMes}
+                    data={dadosDasBarras}
                     barGap={4}
                     barCategoryGap="12%"
                     margin={{ top: 8, right: 10, left: 0, bottom: 0 }}
@@ -141,7 +143,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
                       ))}
                     </Bar>
                     {/* Investimento: barra azul ao lado, com a mesma largura da coluna de receita e despesa. */}
-                    <Bar dataKey="investimento" name="Investimentos" fill={cores["barra-investimento"]} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
+                    <Bar dataKey="investimentoNaBarra" name="Investimentos" fill={cores["barra-investimento"]} radius={[5, 5, 0, 0]} maxBarSize={LARGURA_MAXIMA_BARRA}>
                       {dadosPorMes.map((item) => (
                         <Cell key={item.chave} fillOpacity={opacidadeDoMes(item.chave, mesSelecionado === TODOS_OS_MESES ? null : mesSelecionado)} />
                       ))}

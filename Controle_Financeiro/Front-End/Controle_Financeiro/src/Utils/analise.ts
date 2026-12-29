@@ -135,10 +135,13 @@ export function analisar(
           .filter((mudanca) => mudanca.diferenca !== 0)
           .sort((a, b) => Math.abs(b.diferenca) - Math.abs(a.diferenca));
 
-  // Investimento previsto para depois de hoje ainda não foi feito.
-  const investimentos = transacoes.filter((t) => {
+  // Investimento previsto para depois de hoje ainda não foi feito. A venda calculada tira o custo do ativo e da categoria em que ele foi comprado.
+  const investimentos = transacoes.flatMap((t) => {
     const data = lerData(t.data);
-    return t.finalidadeCategoria === Finalidade.Investimento && data && !data.isAfter(hoje, "day") && doPeriodo.includes(data.format("YYYY-MM"));
+    if (!data || data.isAfter(hoje, "day") || !doPeriodo.includes(data.format("YYYY-MM"))) return [];
+    if (t.finalidadeCategoria === Finalidade.Investimento) return [{ descricao: t.descricao, categoriaDescricao: t.categoriaDescricao, valor: t.valor }];
+    if (t.custoDaVenda != null && t.categoriaDaCompra) return [{ descricao: t.descricao, categoriaDescricao: t.categoriaDaCompra, valor: -t.custoDaVenda }];
+    return [];
   });
 
   return {

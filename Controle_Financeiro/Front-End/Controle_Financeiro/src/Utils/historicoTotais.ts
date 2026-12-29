@@ -2,11 +2,11 @@ import dayjs from "dayjs";
 
 import type { CartaoResponse } from "../Services/CartaoService";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
-import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { sobraDoMes } from "./barraReceita";
 import { lerData, type TransacaoComCartao } from "./mesesLancamento";
 import { despesasDoPeriodo } from "./orcamento";
+import { valorNosTotais } from "./valorNosTotais";
 
 export interface TotaisDoMes {
   /** "YYYY-MM" */
@@ -55,8 +55,9 @@ export function totaisDoMes(
   for (const t of transacoes) {
     if (tipo !== "todos" && t.tipo !== tipo) continue;
     if (lerData(t.data)?.format("YYYY-MM") !== chave) continue;
-    if (t.finalidadeCategoria === Finalidade.Investimento) investimentos += t.valor;
-    else if (t.tipo === TipoTransacao.Receita) receitas += t.valor;
+    const parte = valorNosTotais(t);
+    receitas += parte.receita;
+    investimentos += parte.investimento;
   }
 
   const contaDespesas = tipo === "todos" || tipo === TipoTransacao.Despesa;

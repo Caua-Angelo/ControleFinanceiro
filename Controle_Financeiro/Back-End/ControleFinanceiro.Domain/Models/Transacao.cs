@@ -9,6 +9,9 @@ namespace ControleFinanceiro.Domain.Models
     {
         private const int AnosAFrente = 5;
 
+        /// <summary>Categoria de receita das vendas de ativos, a única receita que aceita quantidade.</summary>
+        public const string CategoriaVendas = "Vendas";
+
         public int Id { get; private set; }
 
         public string Descricao { get; private set; } = null!;
@@ -35,11 +38,14 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Preenchido quando a transação veio de um extrato. Impede importar a mesma linha duas vezes.</summary>
         public string? IdentificadorImportacao { get; private set; }
 
+        /// <summary>Quantas cotas, ações ou frações foram compradas ou vendidas. Vazia nos lançamentos antigos.</summary>
+        public decimal? Quantidade { get; private set; }
+
         protected Transacao() { }
 
-        public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
+        public Transacao(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null)
         {
-            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao);
+            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade);
         }
 
         /// <summary>Transação de uma recorrência no dia marcado.</summary>
@@ -63,10 +69,15 @@ namespace ControleFinanceiro.Domain.Models
             };
         }
 
-        public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null)
+        public void Update(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao = null,decimal? quantidade = null)
         {
-            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao);
+            ValidateDomain(descricao,valor,tipo,categoria,usuario,data,cartao,quantidade);
         }
+
+        /// <summary>Só compras de investimento e vendas guardam quantidade: é com ela que o site calcula o preço médio.</summary>
+        public static bool AceitaQuantidade(TipoTransacao tipo, Categoria? categoria) =>
+            tipo == TipoTransacao.Investimento
+            || (tipo == TipoTransacao.Receita && categoria?.Descricao == CategoriaVendas);
 
         /// <summary>Regras que valem para a transação e para a recorrência que a lança. Devolve a descrição sem espaços nas pontas.</summary>
         internal static string ValidarDados(string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Usuario usuario, Cartao? cartao)
@@ -134,9 +145,25 @@ namespace ControleFinanceiro.Domain.Models
             return descricao;
         }
 
-        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao)
+        private void ValidateDomain(string descricao,decimal valor,TipoTransacao tipo,Categoria categoria,Usuario usuario,DateOnly data,Cartao? cartao,decimal? quantidade)
         {
             descricao = ValidarDados(descricao, valor, tipo, categoria, usuario, cartao);
+
+            DomainExceptionValidation.When(
+                quantidade is not null && !AceitaQuantidade(tipo, categoria),
+                "Só investimentos e vendas têm quantidade.");
+
+            DomainExceptionValidation.When(
+                quantidade is <= 0,
+                "A quantidade deve ser maior que zero.");
+
+            DomainExceptionValidation.When(
+                quantidade is not null && quantidade != Math.Round(quantidade.Value, 8),
+                "Use até 8 casas decimais na quantidade.");
+
+            DomainExceptionValidation.When(
+                quantidade >= 1_000_000_000_000m,
+                "A quantidade é grande demais.");
 
             DomainExceptionValidation.When(
                 data == default,
@@ -162,6 +189,8 @@ namespace ControleFinanceiro.Domain.Models
 
             Cartao = cartao;
             CartaoId = cartao?.Id;
+
+            Quantidade = quantidade;
         }
     }
 }

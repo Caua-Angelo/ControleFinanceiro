@@ -7,9 +7,10 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { valorNosTotais } from "./valorNosTotais";
 
 export interface LinhaRelatorio {
-  /** Identifica o lançamento: "t-1" é uma transação e "p-1", uma parcela. */
+  /** Identifica o lançamento: "t-1" é uma transação, "p-1", uma parcela, e "c-1", o custo da venda "t-1". */
   chave: string;
   /** Mês em que o lançamento conta ("YYYY-MM"): na compra no cartão, o da fatura. */
   mes: string;
@@ -97,17 +98,29 @@ export function linhasDoRelatorio({ transacoes, compras, cartoes }: DadosDoResum
     // Só a despesa segue a fatura, como nos totais do Resumo.
     const competencia = tipo === "Despesa" ? mesCompetenciaTransacao(transacao, cartoes) : data;
     if (!data || !competencia) return [];
+    const linha: LinhaRelatorio = {
+      chave: `t-${transacao.id}`,
+      mes: competencia.format("YYYY-MM"),
+      data: data.format("YYYY-MM-DD"),
+      dataCompra: data.format("YYYY-MM-DD"),
+      descricao: transacao.descricao,
+      tipo,
+      categoria: transacao.categoriaDescricao,
+      cartao: nomeDoCartao(cartaoIdDaTransacao(transacao)),
+      valor: Number(transacao.valor) || 0,
+    };
+    // Venda com custo calculado: o lucro é receita e o custo volta dos investimentos, como nos totais do Resumo.
+    if (tipo !== "Receita" || transacao.custoDaVenda == null) return [linha];
+    const parte = valorNosTotais(transacao);
     return [
+      { ...linha, descricao: `${transacao.descricao} (${parte.receita < 0 ? "prejuízo" : "lucro"} da venda)`, valor: parte.receita },
       {
-        chave: `t-${transacao.id}`,
-        mes: competencia.format("YYYY-MM"),
-        data: data.format("YYYY-MM-DD"),
-        dataCompra: data.format("YYYY-MM-DD"),
-        descricao: transacao.descricao,
-        tipo,
-        categoria: transacao.categoriaDescricao,
-        cartao: nomeDoCartao(cartaoIdDaTransacao(transacao)),
-        valor: Number(transacao.valor) || 0,
+        ...linha,
+        chave: `c-${transacao.id}`,
+        descricao: `${transacao.descricao} (custo da venda)`,
+        tipo: "Investimento",
+        categoria: transacao.categoriaDaCompra ?? transacao.categoriaDescricao,
+        valor: parte.investimento,
       },
     ];
   });

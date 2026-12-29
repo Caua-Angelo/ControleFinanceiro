@@ -31,6 +31,7 @@
     <EmbeddedResource Include="Migrations\Scripts\PagamentoDeFatura.sql" LogicalName="PagamentoDeFatura.sql" />
     <EmbeddedResource Include="Migrations\Scripts\LembreteDeVencimento.sql" LogicalName="LembreteDeVencimento.sql" />
     <EmbeddedResource Include="Migrations\Scripts\MoedaNaConta.sql" LogicalName="MoedaNaConta.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\QuantidadeNosInvestimentos.sql" LogicalName="QuantidadeNosInvestimentos.sql" />
   </ItemGroup>
 
 </Project>

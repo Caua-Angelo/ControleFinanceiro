@@ -5,6 +5,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import type { CartaoResponse } from "../Services/CartaoService";
 import { partesDaBarra } from "./barraReceita";
 import { mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { valorNosTotais } from "./valorNosTotais";
 
 export interface DadosEvolucaoDoMes {
   /** Rótulo curto do eixo ("MM/YY"). */
@@ -54,9 +55,10 @@ export function evolucaoPorMes({ transacoes, compras, cartoes, tipo, de, ate }: 
     if (!competencia || foraDoPeriodo(competencia)) return;
 
     const item = garantirMes(competencia);
-    if (transacao.finalidadeCategoria === Finalidade.Investimento) item.investimento += transacao.valor;
-    else if (transacao.tipo === 1) item.receita += transacao.valor;
-    else if (transacao.tipo === 2) item.despesa += transacao.valor;
+    const parte = valorNosTotais(transacao);
+    item.receita += parte.receita;
+    item.investimento += parte.investimento;
+    if (transacao.finalidadeCategoria !== Finalidade.Investimento && transacao.tipo === 2) item.despesa += transacao.valor;
   });
 
   // Parcela é despesa: fica fora quando o filtro é de receitas ou de investimentos.

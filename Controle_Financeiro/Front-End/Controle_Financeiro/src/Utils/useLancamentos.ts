@@ -13,6 +13,7 @@ import { enviarExclusaoPendente, excluirComDesfazer } from "./exclusaoComDesfaze
 import { mensagemErroCarregar } from "./mensagemErroApi";
 import { contaAberta } from "./token";
 import { guardarUltimosDados, lerUltimosDados } from "./ultimosDados";
+import { comCustoDasVendas } from "./precoMedio";
 
 export interface Lancamentos {
   transacoes: TransacaoResponse[];
@@ -161,7 +162,8 @@ export function useLancamentos(): Lancamentos {
   );
 
   const transacoesVisiveis = useMemo(
-    () => (escondidas.size === 0 ? transacoes : transacoes.filter((transacao) => !escondidas.has(transacao.id))),
+    // O custo de cada venda depende de todas as compras do ativo, então é calculado depois de tirar as excluídas.
+    () => comCustoDasVendas(escondidas.size === 0 ? transacoes : transacoes.filter((transacao) => !escondidas.has(transacao.id))),
     [transacoes, escondidas],
   );
 

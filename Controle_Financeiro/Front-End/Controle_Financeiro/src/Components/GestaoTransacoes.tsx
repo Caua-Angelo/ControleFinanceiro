@@ -25,6 +25,7 @@ import { comprasDasFaturas, faturasPagas } from "../Utils/fatura";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { valorNaLista, valorNosTotais } from "../Utils/valorNosTotais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import type { TipoLancamento } from "../Types/TipoLancamento";
 
@@ -133,7 +134,7 @@ export function GestaoTransacoes({
   const [modelo, setModelo] = useState<ModeloDeTransacao | null>(null);
 
   const duplicar = (t: TransacaoResponse) => {
-    setModelo({ descricao: t.descricao, valor: t.valor, tipo: t.tipo, categoriaId: t.categoriaId, cartaoId: (t as TransacaoComCartao).cartaoId ?? (t as TransacaoComCartao).cartao?.id });
+    setModelo({ descricao: t.descricao, valor: t.valor, tipo: t.tipo, categoriaId: t.categoriaId, cartaoId: (t as TransacaoComCartao).cartaoId ?? (t as TransacaoComCartao).cartao?.id, quantidade: t.quantidade });
     setCadastroAberto(true);
   };
 
@@ -237,8 +238,20 @@ export function GestaoTransacoes({
 
   // A lista e as compras parceladas respeitam o olhinho.
   function formatarValor(valor: number, tipo: number) {
-    const sinal = tipo === 1 ? "+ " : "- ";
-    return sinal + formatarMoedaComum(valor, { oculto });
+    const sinal = tipo === 1 && valor >= 0 ? "+ " : "- ";
+    return sinal + formatarMoedaComum(Math.abs(valor), { oculto });
+  }
+
+  // Venda com custo calculado mostra o lucro, ou o prejuízo em vermelho; o valor vendido vai embaixo.
+  function valorDaLinha(t: TransacaoResponse) {
+    const valor = valorNaLista(t);
+    const classe = valor < 0 ? "text-despesa" : classeTextoDoTipo(t.tipo, t.finalidadeCategoria);
+    return <span className={`font-semibold ${classe}`}>{formatarValor(valor, t.tipo)}</span>;
+  }
+
+  function vendidoPor(t: TransacaoResponse) {
+    if (t.custoDaVenda == null) return null;
+    return `${valorNaLista(t) < 0 ? "Prejuízo" : "Lucro"} da venda de ${formatarMoedaComum(t.valor, { oculto })}`;
   }
 
   function formatarData(dataISO: string) {
@@ -318,7 +331,15 @@ export function GestaoTransacoes({
 
   // Soma do que a busca achou. No mês, a compra parcelada entra só com a parcela dele.
   const totaisDaBusca = { receita: 0, despesa: 0, investimento: 0 };
-  transacoesFiltradas.forEach((t) => (totaisDaBusca[grupoDoLancamento(t.tipo, t.finalidadeCategoria)] += t.valor));
+  transacoesFiltradas.forEach((t) => {
+    const grupo = grupoDoLancamento(t.tipo, t.finalidadeCategoria);
+    if (grupo === "despesa") totaisDaBusca.despesa += t.valor;
+    else {
+      const parte = valorNosTotais(t);
+      totaisDaBusca.receita += parte.receita;
+      totaisDaBusca.investimento += parte.investimento;
+    }
+  });
   comprasParceladasFiltradas.forEach((compra) => {
     totaisDaBusca.despesa +=
       mesDaLista === "todos"
@@ -556,7 +577,10 @@ export function GestaoTransacoes({
                 <span className="block text-sm font-normal text-texto-suave">{t.categoriaDescricao}</span>
               </div>
 
-              <div className={`font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</div>
+              <div>
+                {valorDaLinha(t)}
+                {vendidoPor(t) && <span className="block text-sm font-normal text-texto-suave">{vendidoPor(t)}</span>}
+              </div>
 
               <div>{formatarData(t.data)}</div>
 
@@ -584,11 +608,11 @@ export function GestaoTransacoes({
                   <EtiquetaPrevisto data={t.data} hoje={hoje} className="ml-2 align-middle" />
                 </div>
 
-                <span className={`shrink-0 whitespace-nowrap font-semibold ${classeTextoDoTipo(t.tipo, t.finalidadeCategoria)}`}>{formatarValor(t.valor, t.tipo)}</span>
+                <span className="shrink-0 whitespace-nowrap">{valorDaLinha(t)}</span>
               </div>
 
               <p className="mt-0.5 text-sm text-texto-suave">
-                {[formatarData(t.data), t.categoriaDescricao, obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t)].filter(Boolean).join(" · ")}
+                {[formatarData(t.data), t.categoriaDescricao, obterDescricaoTipo(t.tipo, t.finalidadeCategoria), cartaoDaTransacao(t), vendidoPor(t)].filter(Boolean).join(" · ")}
               </p>
 
               <div className="mt-2.5 flex gap-2">
@@ -648,7 +672,7 @@ export function GestaoTransacoes({
       </CardSecao>
 
       {emEdicao && (
-        <ModalEditarLancamento lancamento={emEdicao} categorias={categorias} cartoes={cartoes} onFechar={() => setEmEdicao(null)} onAlterou={onAlterou} />
+        <ModalEditarLancamento lancamento={emEdicao} categorias={categorias} cartoes={cartoes} transacoes={transacoes} onFechar={() => setEmEdicao(null)} onAlterou={onAlterou} />
       )}
       {compraExcluindo && (
         <ModalExcluir
@@ -659,7 +683,7 @@ export function GestaoTransacoes({
           A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
         </ModalExcluir>
       )}
-      <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
+      <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} transacoes={transacoes} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />
       {importacaoAberta && <ModalImportar onFechar={() => setImportacaoAberta(false)} onImportou={onAlterou} />}
     </>
   );

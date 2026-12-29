@@ -12,12 +12,15 @@ import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
+import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
+import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 
 import { Button } from "./Button";
+import { CampoQuantidade } from "./CampoQuantidade";
 import { CampoValor } from "./CampoValor";
 
 type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
@@ -31,10 +34,12 @@ interface ModalEditarLancamentoProps {
   onFechar: () => void;
   /** Busca os dados de novo; a janela só fecha com a tela já atualizada. */
   onAlterou: () => Promise<void>;
+  /** Transações já lançadas, para a venda mostrar o preço médio e o lucro. */
+  transacoes?: readonly TransacaoResponse[];
 }
 
 /** Edição de transação ou compra parcelada em modal, usada na aba Transações e no calendário. Monte só quando for abrir. */
-export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFechar, onAlterou }: ModalEditarLancamentoProps) {
+export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFechar, onAlterou, transacoes = [] }: ModalEditarLancamentoProps) {
   const { transacao, compra } = lancamento;
   // Mudar valor, parcelas, data ou cartão refaz as parcelas, e a API recusa isso depois do primeiro pagamento.
   const temParcelaPaga = compra?.parcelas.some((parcela) => parcela.paga) ?? false;
@@ -51,10 +56,11 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
   const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">(
     !compra && transacao.tipo !== TipoTransacao.Despesa ? "" : cartaoAtual ? "cartao" : "dinheiro",
   );
+  const [quantidade, setQuantidade] = useState(quantidadeParaCampo(compra ? null : transacao.quantidade));
   const [salvando, setSalvando] = useState(false);
 
   const erros = useErrosDosCampos();
-  const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento };
+  const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento, quantidade };
   const [iniciais] = useState(campos);
   const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
   const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado });
@@ -79,6 +85,12 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
     return false;
   });
+
+  // Quantidade só em compra de investimento e em venda.
+  const ehVendaEscolhida =
+    tipo === TipoTransacao.Receita && categoriasDoTipo.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_VENDAS);
+  const mostraQuantidade = !compra && (tipo === TipoTransacao.Investimento || ehVendaEscolhida);
+  const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
 
   const campoCategoria = (
     <div className="mb-4">
@@ -120,6 +132,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
       ["parcelas-edit", compra && (Number(quantidadeParcelas) < 2 || Number(quantidadeParcelas) > 60) && "Escolha de 2 a 60 parcelas."],
       ["forma-pagamento-edit-grupo", !compra && tipo === TipoTransacao.Despesa && formaPagamento === "" && "Escolha como você pagou."],
       ["cartao-edit", (compra || despesaNoCartao) && cartaoId === "" && "Escolha o cartão."],
+      ["quantidade-edit", mostraQuantidade && quantidade.trim() !== "" && quantidadeLida === null && QUANTIDADE_INVALIDA],
     ]);
 
     if (comErro || valorNumerico === null) return;
@@ -212,6 +225,9 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
         data: dayjs(data).format("YYYY-MM-DD"),
 
         cartaoId: Number(tipo) === 2 && formaPagamento === "cartao" && cartaoId !== "" ? Number(cartaoId) : null,
+
+        // Só investimento e venda levam quantidade; sem o campo, a API grava vazia.
+        ...(mostraQuantidade && { quantidade: quantidadeLida }),
       };
 
       await alterarTransacao(transacao.id, payload);
@@ -382,6 +398,19 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             </div>
 
             {campoCategoria}
+
+            {mostraQuantidade && (
+              <div className="mb-4">
+                <CampoQuantidade
+                  id="quantidade-edit"
+                  className={classeCampo}
+                  valor={quantidade}
+                  onMudar={setQuantidade}
+                  erros={erros}
+                  venda={ehVendaEscolhida ? { transacoes, id: transacao?.id, descricao, data, valor: lerValor(valor) } : null}
+                />
+              </div>
+            )}
 
             {tipo === 2 && (
               <div className="mb-4">

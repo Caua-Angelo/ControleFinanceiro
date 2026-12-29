@@ -27,5 +27,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
 
         /// <summary>Preenchido quando a transação veio de um extrato importado.</summary>
         public string? IdentificadorImportacao { get; set; }
+
+        /// <summary>Quantidade comprada ou vendida, em investimentos e vendas. Vazia nos lançamentos antigos.</summary>
+        public decimal? Quantidade { get; set; }
     }
 }
