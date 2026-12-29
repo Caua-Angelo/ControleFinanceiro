@@ -16,7 +16,7 @@ A pessoa SHALL poder definir quanto já tem investido, quanto investe por mês, 
 - **THEN** "Já tenho investido" começa com R$ 800,00
 
 ### Requirement: No que você investe
-A aba SHALL mostrar uma rosca com o total investido nos meses fechados do período, a % de cada categoria de investimento e os 3 ativos com mais dinheiro aplicado, com o valor. Os ativos são agrupados pela descrição sem diferenciar maiúsculas e acentos. O custo de uma venda SHALL sair do ativo de mesma descrição e da categoria "Ações e fundos". Ativo que ficar com zero ou menos MUST NOT aparecer.
+A aba SHALL mostrar uma rosca com o total investido nos meses fechados do período, a % de cada categoria de investimento e os 3 ativos com mais dinheiro aplicado, com o valor. Os ativos são agrupados pela descrição sem diferenciar maiúsculas e acentos. O custo de uma venda SHALL sair do ativo de mesma descrição e da categoria em que ele foi comprado. Ativo que ficar com zero ou menos MUST NOT aparecer.
 
 #### Scenario: Mesmo ativo em dois meses
 - **WHEN** há R$ 300,00 em "MXRF11" em outubro e R$ 200,00 em "mxrf11" em novembro
