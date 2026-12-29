@@ -9,6 +9,7 @@ import { sincronizarTema } from "../Utils/temaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
 import { limparSessao } from "../Utils/sessao";
 import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
+import { LugarNoCabecalho } from "../Utils/lugarNoCabecalho";
 
 // O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
 const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
@@ -16,6 +17,8 @@ const DESTINOS_DO_DONO = [{ para: "/versao", rotulo: "Versão" }, ...DESTINOS];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Onde o Resumo põe as abas e os filtros, para o cabeçalho e a barra serem uma faixa só.
+  const [lugarDaBarra, setLugarDaBarra] = useState<HTMLDivElement | null>(null);
   const destinos = useEhDono() ? DESTINOS_DO_DONO : DESTINOS;
 
   useEffect(() => {
@@ -42,16 +45,29 @@ export default function Layout() {
         Pular para o conteúdo
       </a>
       <FundoOndas />
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md">
+      {/*
+        Cabeçalho. No Resumo, ele também leva as abas e os filtros:
+        numa linha só a partir de 1800px; abaixo disso, logo e menu em cima e a barra embaixo.
+        Abaixo de 1280px, com a barra, ele rola junto com a página, para não tomar a tela do celular.
+      */}
+      <header
+        data-testid="cabecalho"
+        className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md max-xl:has-[[data-barra-do-resumo]]:relative"
+      >
         <nav className="px-4 md:px-8 py-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             {/* Logo / Nome */}
-            <Link to="/" onClick={closeMenu} className="text-white">
+            <Link to="/" onClick={closeMenu} className="order-1 shrink-0 text-white">
               <Marca />
             </Link>
 
-            <div className="flex items-center gap-2">
+            <div
+              ref={setLugarDaBarra}
+              data-testid="lugar-da-barra"
+              className="order-3 basis-full empty:hidden min-[1800px]:order-2 min-[1800px]:min-w-0 min-[1800px]:flex-1 min-[1800px]:basis-auto"
+            />
+
+            <div className="order-2 flex items-center gap-2 min-[1800px]:order-3">
               {/* Menu desktop */}
               <div className="hidden md:flex items-center gap-2">
                 {destinos.map((d) => (
@@ -74,9 +90,9 @@ export default function Layout() {
             </div>
           </div>
 
-          {/* Menu mobile */}
+          {/* Menu mobile: abre logo abaixo do logo, antes das abas do Resumo. */}
           {menuOpen && (
-            <div className="md:hidden mt-4 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
+            <div className="md:hidden mt-3 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
               {destinos.map((d) => (
                 <Link key={d.para} to={d.para} onClick={closeMenu} className={menuLink}>
                   {d.rotulo}
@@ -93,9 +109,11 @@ export default function Layout() {
 
       {/* Conteúdo */}
       <main id="conteudo" tabIndex={-1} className="outline-none flex-1 p-4 md:p-6">
-        <Suspense fallback={<div className="min-h-screen" />}>
-          <Outlet />
-        </Suspense>
+        <LugarNoCabecalho.Provider value={{ elemento: lugarDaBarra }}>
+          <Suspense fallback={<div className="min-h-screen" />}>
+            <Outlet />
+          </Suspense>
+        </LugarNoCabecalho.Provider>
       </main>
 
       {/* Footer */}

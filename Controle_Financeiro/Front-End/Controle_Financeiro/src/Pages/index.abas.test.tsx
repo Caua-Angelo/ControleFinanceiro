@@ -5,6 +5,7 @@ import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
+import Layout from "../Components/layout";
 import { alterarTransacao, criarTransacao, excluirTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
@@ -55,6 +56,7 @@ vi.mock("../Services/RecorrenciaService", () => ({
   ]),
 }));
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
+vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn().mockRejectedValue(new Error("404")) }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 1 }]) }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test" }) }));
 
@@ -136,6 +138,40 @@ afterEach(() => {
 });
 
 describe("Resumo com abas", () => {
+  it("põe as abas e os filtros dentro do cabeçalho, com as cores do modo escuro também no modo claro", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<RelatorioFinanceiro />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("tab", { name: /^Cartões · / });
+    await esperarGraficos();
+
+    const cabecalho = screen.getByRole("banner");
+    const barra = screen.getByTestId("barra-do-resumo");
+    expect(cabecalho).toContainElement(barra);
+    expect(within(barra).getByRole("tablist", { name: "Seções do resumo" })).toBeInTheDocument();
+    expect(within(barra).getByRole("button", { name: "Esconder valores" })).toBeInTheDocument();
+    expect(within(barra).getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+    expect(within(cabecalho).getByRole("link", { name: "Perfil" })).toBeInTheDocument();
+    // O conteúdo da aba continua no main, e a aba aponta para ele.
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("tabpanel"));
+    expect(screen.getByRole("main")).not.toContainElement(barra);
+    expect(barra).toHaveAttribute("data-tema", "escuro");
+    expect(document.documentElement).not.toHaveAttribute("data-tema", "escuro");
+
+    // Trocar de aba pelo cabeçalho troca o conteúdo da página.
+    await user.click(within(barra).getByRole("tab", { name: "Análise" }));
+    // A troca espera a aba baixar, por isso o find.
+    expect(await within(barra).findByRole("tab", { name: "Análise", selected: true })).toBeInTheDocument();
+    expect(await screen.findByRole("tabpanel")).toHaveAttribute("id", within(barra).getByRole("tab", { name: "Análise" }).getAttribute("aria-controls"));
+  });
+
   it("abre a Análise pela URL, com o botão de período no lugar dos filtros", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([
       ...transacoes,
