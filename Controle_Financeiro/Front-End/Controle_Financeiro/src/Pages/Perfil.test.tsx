@@ -5,14 +5,15 @@ import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarSimulacao, lerSimulacao, PADRAO } from "../Utils/simulacao";
-import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarLembreteVencimento, salvarMostrarProximaFatura } from "../Services/UsuarioService";
+import { atualizarUsuario, excluirConta, getUsuarioLogado, pedirTrocaDeEmail, trocarSenha, salvarLembreteVencimento, salvarMoeda, salvarMostrarProximaFatura } from "../Services/UsuarioService";
+import { definirMoeda, moedaAtual } from "../Utils/moeda";
 import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
 import { lerUltimosDados } from "../Utils/ultimosDados";
 import { Perfil } from "./Perfil";
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), salvarLembreteVencimento: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), salvarLembreteVencimento: vi.fn(), salvarMoeda: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
 
 const ANA = { id: 1, nome: "Ana Souza", dataNascimento: "1998-05-10", email: "ana@exemplo.test", emailConfirmado: true };
 
@@ -223,6 +224,41 @@ describe("Perfil: próxima fatura", () => {
     await act(async () => terminar());
 
     expect(salvarMostrarProximaFatura).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Perfil: moeda", () => {
+  const campoMoeda = () => screen.getByRole("combobox", { name: "Moeda" });
+
+  it("começa no real e, ao escolher outra, grava na conta e troca a tela", async () => {
+    vi.mocked(salvarMoeda).mockResolvedValue();
+    await renderizar("/perfil?secao=moeda");
+    expect(campoMoeda()).toHaveValue("BRL");
+    expect(screen.getByText(/Muda só o símbolo\. Os valores lançados não são convertidos\./)).toBeInTheDocument();
+
+    await userEvent.selectOptions(campoMoeda(), "Dólar americano (USD)");
+
+    expect(salvarMoeda).toHaveBeenCalledExactlyOnceWith("USD");
+    expect(moedaAtual()).toBe("USD");
+    await vi.waitFor(() => expect(campoMoeda()).toHaveValue("USD"));
+  });
+
+  it("mostra a moeda da tela", async () => {
+    definirMoeda("EUR");
+    await renderizar("/perfil?secao=moeda");
+
+    expect(campoMoeda()).toHaveValue("EUR");
+  });
+
+  it("volta ao que era e avisa se não gravar", async () => {
+    vi.mocked(salvarMoeda).mockRejectedValue(new Error("fora do ar"));
+    await renderizar("/perfil?secao=moeda");
+
+    await userEvent.selectOptions(campoMoeda(), "Euro (EUR)");
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível salvar. Tente de novo."));
+    expect(campoMoeda()).toHaveValue("BRL");
+    expect(moedaAtual()).toBe("BRL");
   });
 });
 

@@ -29,6 +29,13 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>"claro" ou "escuro". Nulo enquanto a pessoa não escolhe: vale o modo do aparelho.</summary>
         public string? Tema { get; private set; }
 
+        /// <summary>Código ISO 4217 da moeda em que os valores aparecem. Nulo enquanto a pessoa não escolhe: vale o real.</summary>
+        /// <remarks>Muda só a exibição: nenhum valor é convertido.</remarks>
+        public string? Moeda { get; private set; }
+
+        /// <summary>Moedas que a pessoa pode escolher. A primeira é a de quem nunca escolheu.</summary>
+        public static readonly IReadOnlyList<string> MoedasAceitas = ["BRL", "USD", "EUR", "GBP"];
+
         /// <summary>Abre o site no mês seguinte depois que as faturas do mês vencem.</summary>
         public bool MostrarProximaFatura { get; private set; }
 
@@ -81,6 +88,14 @@ namespace ControleFinanceiro.Domain.Models
                 "O tema deve ser claro ou escuro.");
 
             Tema = tema;
+        }
+
+        public void DefinirMoeda(string moeda)
+        {
+            DomainExceptionValidation.When(moeda is null || !MoedasAceitas.Contains(moeda),
+                "Escolha uma das moedas da lista.");
+
+            Moeda = moeda;
         }
 
         public void DefinirMostrarProximaFatura(bool mostrar) => MostrarProximaFatura = mostrar;

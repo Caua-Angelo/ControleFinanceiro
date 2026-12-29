@@ -515,6 +515,10 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("LembreteVencimento")
                     .HasColumnType("boolean");
 
+                b.Property<string>("Moeda")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
                 b.Property<bool>("MostrarProximaFatura")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")

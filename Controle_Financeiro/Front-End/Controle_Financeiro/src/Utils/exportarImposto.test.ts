@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIAS_IMPOSTO, DADOS_IMPOSTO } from "../test/dadosDoImposto";
 import { abrirExcel, serie, textosDo } from "../test/lerExportados";
 import { montarResumoImposto } from "./impostoDeRenda";
+import { definirMoeda } from "./moeda";
 import { gerarImpostoExcel } from "./impostoExcel";
 import { gerarImpostoPdf, montarImpostoPdf } from "./impostoPdf";
 
@@ -45,6 +46,14 @@ describe("PDF do imposto de renda", () => {
     expect(textos.join(" ")).toMatch(/Não substitui os informes/);
     expect(textos.join(" ")).toMatch(/Passou de R\$ 20\.000/);
     expect(textos).not.toContain("Farmácia");
+  });
+
+  it("fica em reais, qualquer que seja a moeda da conta", () => {
+    definirMoeda("USD");
+    const textos = textosDo(montarImpostoPdf(de2026, semFarmacia));
+
+    expect(textos).toContain("R$ 34,60");
+    expect(textos.join(" ")).not.toMatch(/US\$/);
   });
 
   it("gera o arquivo de um ano quase vazio", () => {

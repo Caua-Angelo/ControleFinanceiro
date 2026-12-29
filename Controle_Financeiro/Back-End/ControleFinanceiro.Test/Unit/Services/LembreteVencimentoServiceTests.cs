@@ -112,6 +112,20 @@ public class LembreteVencimentoServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Lembrete_LevaAMoedaDaConta()
+    {
+        var ana = Conta("ana@teste.local");
+        ana.DefinirMoeda("EUR");
+        _context.SaveChanges();
+        var nubank = Cartao(ana);
+        Compra(ana, nubank, 100m, new DateOnly(2027, 1, 2));
+
+        (await Servico().EnviarAsync()).Should().Be(1);
+
+        _email.Lembretes.Single().Lembrete.Moeda.Should().Be("EUR");
+    }
+
+    [Fact]
     public async Task MesmaFatura_NuncaRecebeDoisLembretes_MesmoComCompraNova()
     {
         var ana = Conta("ana@teste.local");

@@ -235,6 +235,20 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Fact]
+        public void DefinirMoeda_NasceVazia_ESoAceitaAsDaLista()
+        {
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+            usuario.Moeda.Should().BeNull();
+
+            foreach (var moeda in new[] { "BRL", "USD", "EUR", "GBP" })
+                usuario.DefinirMoeda(moeda);
+            foreach (var invalida in new[] { "usd", "JPY", "", "R$", null })
+                usuario.Invoking(u => u.DefinirMoeda(invalida!)).Should().Throw<DomainExceptionValidation>();
+
+            usuario.Moeda.Should().Be("GBP");
+        }
+
+        [Fact]
         public void RedefinirSenha_HashVazio_NaoMudaVersao()
         {
             var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");

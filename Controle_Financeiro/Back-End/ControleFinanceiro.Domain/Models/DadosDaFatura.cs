@@ -18,5 +18,5 @@ namespace ControleFinanceiro.Domain.Models
         IReadOnlyList<PagamentoDaFatura> Pagamentos);
 
     /// <summary>Conta que recebe o lembrete de vencimento.</summary>
-    public record ContaDoLembrete(int Id, string Nome, string Email);
+    public record ContaDoLembrete(int Id, string Nome, string Email, string? Moeda = null);
 }

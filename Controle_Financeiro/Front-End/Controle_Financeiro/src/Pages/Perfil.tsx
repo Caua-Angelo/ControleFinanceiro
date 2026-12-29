@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
 import { CampoSenha } from "../Components/CampoSenha";
 import { CardSecao } from "../Components/CardSecao";
-import { IconeCadeado, IconeEnvelope, IconeFatura, IconeLixeira, IconePessoa } from "../Components/IconesSecao";
+import { IconeCadeado, IconeEnvelope, IconeFatura, IconeLixeira, IconeMoeda, IconePessoa } from "../Components/IconesSecao";
 import { FormTrocarSenha } from "../Components/FormTrocarSenha";
 import { ModalExcluirConta } from "../Components/ModalExcluirConta";
 import { Pagina } from "../Components/Pagina";
@@ -14,6 +14,8 @@ import { SecoesEmAbas } from "../Components/SecoesEmAbas";
 import { atualizarUsuario, getUsuarioLogado, pedirTrocaDeEmail, salvarLembreteVencimento } from "../Services/UsuarioService";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { ehMoeda, MOEDAS, useMoeda } from "../Utils/moeda";
+import { escolherMoeda } from "../Utils/moedaDaConta";
 import { definirProximaFatura } from "../Utils/proximaFatura";
 
 const CAMPO =
@@ -23,10 +25,10 @@ const FORMULARIO = "grid grid-cols-1 items-end gap-4 sm:grid-cols-2";
 const BOTAO =
   "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
-const SECOES = ["dados", "cartoes", "email", "senha", "excluir"] as const;
+const SECOES = ["dados", "moeda", "cartoes", "email", "senha", "excluir"] as const;
 type IdSecao = (typeof SECOES)[number];
 
-/** Dados da própria conta: nome, data de nascimento, e-mail, senha e exclusão. */
+/** Dados da própria conta: nome, data de nascimento, moeda, e-mail, senha e exclusão. */
 export function Perfil() {
   useTitulo("Perfil");
   const [parametros, setParametros] = useSearchParams();
@@ -42,6 +44,9 @@ export function Perfil() {
   const [salvandoProxima, setSalvandoProxima] = useState(false);
   const [lembrete, setLembrete] = useState(true);
   const [salvandoLembrete, setSalvandoLembrete] = useState(false);
+
+  const moeda = useMoeda();
+  const [salvandoMoeda, setSalvandoMoeda] = useState(false);
 
   const [excluirAberto, setExcluirAberto] = useState(false);
 
@@ -120,6 +125,18 @@ export function Perfil() {
       toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     } finally {
       setSalvandoLembrete(false);
+    }
+  }
+
+  async function aoTrocarMoeda(escolhida: string) {
+    if (salvandoMoeda || !ehMoeda(escolhida)) return;
+    setSalvandoMoeda(true);
+    try {
+      await escolherMoeda(escolhida);
+    } catch (erro) {
+      toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
+    } finally {
+      setSalvandoMoeda(false);
     }
   }
 
@@ -202,6 +219,37 @@ export function Perfil() {
                     {salvando ? "Salvando..." : "Salvar"}
                   </button>
                 </form>
+              </CardSecao>
+            ),
+          },
+          {
+            id: "moeda",
+            titulo: "Moeda",
+            curto: "Moeda",
+            resumo: "O símbolo dos valores no site",
+            icone: <IconeMoeda />,
+            conteudo: (
+              <CardSecao titulo="Moeda" descricao="A moeda em que os valores aparecem." icone={<IconeMoeda />}>
+                <label htmlFor="perfil-moeda" className={ROTULO}>
+                  Moeda
+                </label>
+                <select
+                  id="perfil-moeda"
+                  value={moeda}
+                  onChange={(e) => void aoTrocarMoeda(e.target.value)}
+                  disabled={!carregado || salvandoMoeda}
+                  aria-describedby="ajuda-moeda"
+                  className={`${CAMPO} sm:max-w-xs`}
+                >
+                  {MOEDAS.map(({ codigo, nome: nomeDaMoeda }) => (
+                    <option key={codigo} value={codigo}>
+                      {nomeDaMoeda} ({codigo})
+                    </option>
+                  ))}
+                </select>
+                <p id="ajuda-moeda" className="mt-1 max-w-prose text-sm text-texto-suave">
+                  Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais.
+                </p>
               </CardSecao>
             ),
           },

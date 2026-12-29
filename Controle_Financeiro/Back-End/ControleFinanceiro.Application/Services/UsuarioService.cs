@@ -77,6 +77,17 @@ namespace ControleFinanceiro.Application.Services
             await _usuarioRepository.SaveAsync();
         }
 
+        public async Task SalvarMoedaAsync(int id, string moeda)
+        {
+            var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);
+            if (usuario == null)
+                throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
+
+            usuario.DefinirMoeda(moeda);
+
+            await _usuarioRepository.SaveAsync();
+        }
+
         public async Task SalvarProximaFaturaAsync(int id, bool mostrar)
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);

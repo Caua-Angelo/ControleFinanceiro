@@ -21,7 +21,7 @@ describe("criarBusca: descrição", () => {
 });
 
 describe("criarBusca: valor", () => {
-  it.each(["45,90", "45.90", "R$ 45,90", "r$45,90", " 45,90 "])("%s acha só 45,90", (texto) => {
+  it.each(["45,90", "45.90", "R$ 45,90", "r$45,90", " 45,90 ", "US$ 45,90", "€45,90", "£ 45,90"])("%s acha só 45,90", (texto) => {
     expect(acha(texto, "Mercado", 45.9)).toBe(true);
     expect(acha(texto, "Mercado", 45)).toBe(false);
     expect(acha(texto, "Mercado", 145.9)).toBe(false);

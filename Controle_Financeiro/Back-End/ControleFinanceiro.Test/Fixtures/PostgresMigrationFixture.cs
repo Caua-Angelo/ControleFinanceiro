@@ -36,6 +36,7 @@ public sealed class PostgresMigrationFixture
     public const string NascimentoOpcionalMigration = "20261227190000_NascimentoOpcional";
     public const string PagamentoDeFaturaMigration = "20261228180000_PagamentoDeFatura";
     public const string LembreteDeVencimentoMigration = "20261228220000_LembreteDeVencimento";
+    public const string MoedaMigration = "20261229130000_MoedaNaConta";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 

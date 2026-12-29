@@ -20,7 +20,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .AsNoTracking()
                 .Where(u => u.LembreteVencimento && u.EmailConfirmadoEm != null && _context.Cartao.Any(c => c.UsuarioId == u.Id))
                 .OrderBy(u => u.Id)
-                .Select(u => new ContaDoLembrete(u.Id, u.Nome, u.Email))
+                .Select(u => new ContaDoLembrete(u.Id, u.Nome, u.Email, u.Moeda))
                 .ToListAsync(cancellationToken);
 
         public async Task<DadosDaFatura> CarregarFaturasAsync(int usuarioId, DateOnly primeiroMes, DateOnly ultimoMes, CancellationToken cancellationToken = default)

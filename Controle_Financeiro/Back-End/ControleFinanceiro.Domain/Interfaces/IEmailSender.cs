@@ -16,6 +16,6 @@ namespace ControleFinanceiro.Domain.Interfaces
     /// <summary>Uma fatura do lembrete: o nome do cartão e quanto falta pagar.</summary>
     public record FaturaDoLembrete(string Cartao, decimal Falta);
 
-    /// <summary>Faturas que se pagam no mesmo dia, com o link da aba Cartões e o de desligar o lembrete.</summary>
-    public record LembreteDeVencimento(DateOnly Pagamento, IReadOnlyList<FaturaDoLembrete> Faturas, string LinkCartoes, string LinkDesligar);
+    /// <summary>Faturas que se pagam no mesmo dia, com o link da aba Cartões e o de desligar o lembrete. <c>Moeda</c> é a da conta; nula vale real.</summary>
+    public record LembreteDeVencimento(DateOnly Pagamento, IReadOnlyList<FaturaDoLembrete> Faturas, string LinkCartoes, string LinkDesligar, string? Moeda = null);
 }

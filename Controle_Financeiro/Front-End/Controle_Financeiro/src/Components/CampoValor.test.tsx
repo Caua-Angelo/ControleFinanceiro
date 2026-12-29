@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { lerValor } from "../Utils/lerValor";
+import { definirMoeda } from "../Utils/moeda";
 import { CampoValor } from "./CampoValor";
 
 function Tela({ inicial = "" }: { inicial?: string }) {
@@ -55,6 +56,20 @@ describe("CampoValor", () => {
     await userEvent.clear(campo());
     await userEvent.type(campo(), "9999999999999");
     expect(campo()).toHaveValue("R$ 999.999.999,99");
+  });
+
+  it("mostra o símbolo da moeda da conta e lê o valor colado com ele", async () => {
+    definirMoeda("EUR");
+    render(<Tela />);
+    expect(campo()).toHaveAttribute("placeholder", "€ 0,00");
+
+    await userEvent.type(campo(), "123456");
+    expect(campo()).toHaveValue("€ 1.234,56");
+    expect(screen.getByRole("status")).toHaveTextContent("1234.56");
+
+    await userEvent.clear(campo());
+    await userEvent.paste("US$ 99,90");
+    expect(campo()).toHaveValue("€ 99,90");
   });
 
   it("abre o teclado numérico no celular", () => {

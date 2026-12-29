@@ -81,7 +81,20 @@ namespace ControleFinanceiro.Infra.Data.Services
         // Montado à mão porque a imagem da API pode rodar sem os dados de cultura do sistema.
         private static readonly NumberFormatInfo Real = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
 
-        public static string Reais(decimal valor) => $"R$ {valor.ToString("N2", Real)}";
+        public static string Reais(decimal valor) => Valor(valor, null);
+
+        // Mesmos símbolos que o site mostra com Intl.NumberFormat("pt-BR").
+        private static readonly Dictionary<string, string> Simbolos = new()
+        {
+            ["BRL"] = "R$",
+            ["USD"] = "US$",
+            ["EUR"] = "€",
+            ["GBP"] = "£",
+        };
+
+        /// <summary>Valor na moeda da conta, no formato brasileiro: "US$ 1.234,56". Moeda nula ou desconhecida vale real.</summary>
+        public static string Valor(decimal valor, string? moeda) =>
+            $"{Simbolos.GetValueOrDefault(moeda ?? "BRL", "R$")} {valor.ToString("N2", Real)}";
 
         public static string Dia(DateOnly data) => $"{DiasDaSemana[(int)data.DayOfWeek]}, {data:dd/MM}";
 
@@ -94,12 +107,12 @@ namespace ControleFinanceiro.Infra.Data.Services
             if (faturas.Count == 1)
             {
                 assunto = $"Fatura do {faturas[0].Cartao} para pagar em {data} – Octapod";
-                mensagem = $"A fatura do {faturas[0].Cartao} se paga na {dia}, e faltam {Reais(faturas[0].Falta)}.";
+                mensagem = $"A fatura do {faturas[0].Cartao} se paga na {dia}, e faltam {Valor(faturas[0].Falta, lembrete.Moeda)}.";
             }
             else
             {
                 assunto = $"{faturas.Count} faturas para pagar em {data} – Octapod";
-                var partes = faturas.Select(f => $"{f.Cartao}, faltam {Reais(f.Falta)}").ToList();
+                var partes = faturas.Select(f => $"{f.Cartao}, faltam {Valor(f.Falta, lembrete.Moeda)}").ToList();
                 mensagem = $"Estas faturas se pagam na {dia}: {string.Join("; ", partes.Take(partes.Count - 1))}; e {partes[^1]}.";
             }
 

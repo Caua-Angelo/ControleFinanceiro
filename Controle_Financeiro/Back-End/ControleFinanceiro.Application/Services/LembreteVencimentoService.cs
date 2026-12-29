@@ -114,7 +114,8 @@ namespace ControleFinanceiro.Application.Services
                 pagamento,
                 faturas.Select(f => new FaturaDoLembrete(f.CartaoNome, f.Falta)).ToList(),
                 $"{site}/?aba=cartoes&fatura={faturas[0].Mes:yyyy-MM}",
-                $"{site}/desligar-lembrete#token={Uri.EscapeDataString(CodigoDesligarLembrete.Gerar(conta.Id, _opcoes.ChaveDoLink))}");
+                $"{site}/desligar-lembrete#token={Uri.EscapeDataString(CodigoDesligarLembrete.Gerar(conta.Id, _opcoes.ChaveDoLink))}",
+                conta.Moeda);
 
             try
             {

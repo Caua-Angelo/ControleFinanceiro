@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CATEGORIAS, DADOS } from "../test/dadosDoRelatorio";
 import { textosDo } from "../test/lerExportados";
+import { definirMoeda } from "./moeda";
 import { gerarPdf, montarPdf } from "./exportarPdf";
 import { montarRelatorio } from "./relatorio";
 
@@ -13,6 +14,15 @@ describe("gerarPdf", () => {
     for (const esperado of ["R$ 6.200,00", "R$ 560,45", "R$ 5.139,55", "Despesas por categoria", "Eletrônicos", "12/11/2026", "Notebook (1/2)", "Pão", "Página 1 de 1"]) {
       expect(textos).toContain(esperado);
     }
+  });
+
+  it("usa a moeda da conta, e o euro, fora das fontes do PDF, sai como EUR", () => {
+    definirMoeda("USD");
+    expect(textosDo(montarPdf(montarRelatorio(DADOS, CATEGORIAS, "2026-12")))).toContain("US$ 6.200,00");
+
+    definirMoeda("EUR");
+    const textos = textosDo(montarPdf(montarRelatorio(DADOS, CATEGORIAS, "2026-12")));
+    expect(textos).toContain("EUR 6.200,00");
   });
 
   it("no ano, mostra cada mês e o total", () => {

@@ -1,18 +1,19 @@
 import type { InputHTMLAttributes, Ref } from "react";
+import { simboloDaMoeda } from "../Utils/moeda";
 import { atributosDoValor } from "../Utils/valorEmReais";
 
 type Propriedades = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "inputMode"> & {
   id: string;
   ref?: Ref<HTMLInputElement>;
-  /** O valor sem o "R$", como "1.234,56", ou vazio. É o que o `lerValor` lê. */
+  /** O valor sem o símbolo da moeda, como "1.234,56", ou vazio. É o que o `lerValor` lê. */
   valor: string;
   onMudar: (valor: string) => void;
 };
 
 /**
- * Campo em reais que se formata ao digitar, como nos apps de banco: os dois últimos algarismos são os centavos, e
+ * Campo de valor, na moeda da conta, que se formata ao digitar, como nos apps de banco: os dois últimos algarismos são os centavos, e
  * 1, 2, 0, 0, 0 e 0 vira "R$ 1.200,00". Um valor colado é lido como está escrito. No celular, abre o teclado numérico.
  */
-export function CampoValor({ valor, onMudar, placeholder = "R$ 0,00", ...resto }: Propriedades) {
-  return <input {...resto} placeholder={placeholder} {...atributosDoValor(valor, onMudar)} />;
+export function CampoValor({ valor, onMudar, placeholder, ...resto }: Propriedades) {
+  return <input {...resto} placeholder={placeholder ?? `${simboloDaMoeda()} 0,00`} {...atributosDoValor(valor, onMudar)} />;
 }

@@ -2,6 +2,9 @@ import type { jsPDF } from "jspdf";
 
 import { alinhar, criarDocumento, dataCurta, paraPdf } from "./exportarPdf";
 import { formatarValor } from "./formatarValor";
+
+/** A declaração é em reais, qualquer que seja a moeda da conta. */
+const reais = (valor: number) => formatarValor(valor, { moeda: "BRL" });
 import { avisoDaCompra, avisosDoImposto, gastosMarcados, type ResumoImposto } from "./impostoDeRenda";
 
 /** Resumo do ano em A4, só com os gastos marcados. */
@@ -27,12 +30,12 @@ export function montarImpostoPdf(resumo: ResumoImposto, desmarcados: ReadonlySet
   tabela({
     head: [["Resumo do ano", "Valor"]],
     body: linhas([
-      ["Proventos", formatarValor(proventos.total)],
-      ["Vendas", formatarValor(vendas.total)],
-      ["Saúde", formatarValor(saude)],
-      ["Educação", formatarValor(educacao)],
-      ["Total dedutível", formatarValor(total)],
-      ...resumo.outros.map(({ nome, valor }) => [nome === "Salário" ? `Salário (${avisos.salario})` : nome, formatarValor(valor)]),
+      ["Proventos", reais(proventos.total)],
+      ["Vendas", reais(vendas.total)],
+      ["Saúde", reais(saude)],
+      ["Educação", reais(educacao)],
+      ["Total dedutível", reais(total)],
+      ...resumo.outros.map(({ nome, valor }) => [nome === "Salário" ? `Salário (${avisos.salario})` : nome, reais(valor)]),
     ]),
     ...alinhar([1]),
   });
@@ -40,8 +43,8 @@ export function montarImpostoPdf(resumo: ResumoImposto, desmarcados: ReadonlySet
   if (proventos.ativos.length > 0) {
     tabela({
       head: [["Proventos por ativo", "Pagamentos", "Valor"]],
-      body: linhas(proventos.ativos.map((ativo) => [ativo.nome, String(ativo.pagamentos), formatarValor(ativo.valor)])),
-      foot: [["Total", "", formatarValor(proventos.total)].map(paraPdf)],
+      body: linhas(proventos.ativos.map((ativo) => [ativo.nome, String(ativo.pagamentos), reais(ativo.valor)])),
+      foot: [["Total", "", reais(proventos.total)].map(paraPdf)],
       ...alinhar([1, 2]),
     });
   }
@@ -52,12 +55,12 @@ export function montarImpostoPdf(resumo: ResumoImposto, desmarcados: ReadonlySet
       body: linhas(
         vendas.meses.map((mes) => [
           mes.nome,
-          mes.itens.map((item) => `${item.descricao} (${dataCurta(item.data)}, ${formatarValor(item.valor)})`).join("; ") +
+          mes.itens.map((item) => `${item.descricao} (${dataCurta(item.data)}, ${reais(item.valor)})`).join("; ") +
             (mes.acimaDoLimite ? `. ${avisos.vendasNoMes}` : ""),
-          formatarValor(mes.total),
+          reais(mes.total),
         ]),
       ),
-      foot: [["Total", "", formatarValor(vendas.total)].map(paraPdf)],
+      foot: [["Total", "", reais(vendas.total)].map(paraPdf)],
       columnStyles: { 0: { cellWidth: 30 }, 2: { cellWidth: 29 } },
       ...alinhar([2]),
     });
@@ -72,10 +75,10 @@ export function montarImpostoPdf(resumo: ResumoImposto, desmarcados: ReadonlySet
           [gasto.descricao, avisoDaCompra(gasto)].filter(Boolean).join(". "),
           gasto.grupo,
           gasto.cartao,
-          formatarValor(gasto.valor),
+          reais(gasto.valor),
         ]),
       ),
-      foot: [["Total", "", "", "", formatarValor(total)].map(paraPdf)],
+      foot: [["Total", "", "", "", reais(total)].map(paraPdf)],
       columnStyles: { 0: { cellWidth: 21 }, 4: { cellWidth: 29 } },
       ...alinhar([4]),
     });

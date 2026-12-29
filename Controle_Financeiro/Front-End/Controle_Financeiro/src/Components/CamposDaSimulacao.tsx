@@ -1,11 +1,12 @@
 import { useId, useState } from "react";
 
-import { formatarPercentual, VALOR_OCULTO } from "../Utils/formatarValor";
+import { formatarPercentual } from "../Utils/formatarValor";
+import { simboloDaMoeda } from "../Utils/moeda";
 import { lerCampo, LIMITES, PADRAO, type CampoDaSimulacao, type EscolhasDaSimulacao } from "../Utils/simulacao";
 
 const CAMPOS: { campo: CampoDaSimulacao; rotulo: string; unidade: string }[] = [
-  { campo: "carteira", rotulo: "Já tenho investido", unidade: "R$" },
-  { campo: "aporte", rotulo: "Investir por mês", unidade: "R$" },
+  { campo: "carteira", rotulo: "Já tenho investido", unidade: "dinheiro" },
+  { campo: "aporte", rotulo: "Investir por mês", unidade: "dinheiro" },
   { campo: "variacao", rotulo: "Variação anual", unidade: "%" },
   { campo: "taxa", rotulo: "Dividendos por ano", unidade: "%" },
   { campo: "anos", rotulo: "Tempo", unidade: "anos" },
@@ -59,7 +60,7 @@ function Campo({ campo, rotulo, unidade, valor, escondido, ajuda, onMudar }: Cam
       <div
         className={`mt-1.5 flex h-11 items-center gap-2 rounded-xl border bg-oceano px-3 text-white focus-within:ring-4 focus-within:ring-white/40 ${invalido ? "border-despesa-clara" : "border-white/20"}`}
       >
-        {unidade === "R$" && <span aria-hidden="true">R$</span>}
+        {unidade === "dinheiro" && <span aria-hidden="true">{simboloDaMoeda()}</span>}
         <input
           id={id}
           inputMode={campo === "variacao" ? "text" : "decimal"}
@@ -71,7 +72,7 @@ function Campo({ campo, rotulo, unidade, valor, escondido, ajuda, onMudar }: Cam
           }}
           autoComplete="off"
           readOnly={escondido}
-          value={escondido ? (unidade === "%" ? "••" : VALOR_OCULTO.replace("R$", "").trim()) : (texto ?? escrever(valor))}
+          value={escondido ? (unidade === "%" ? "••" : "••••") : (texto ?? escrever(valor))}
           aria-invalid={invalido}
           aria-describedby={invalido ? `${id}-aviso` : ajuda ? `${id}-ajuda` : undefined}
           onChange={(evento) => {
@@ -86,7 +87,7 @@ function Campo({ campo, rotulo, unidade, valor, escondido, ajuda, onMudar }: Cam
           }}
           className="w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none"
         />
-        {unidade !== "R$" && <span aria-hidden="true">{unidade}</span>}
+        {unidade !== "dinheiro" && <span aria-hidden="true">{unidade}</span>}
       </div>
       {ajuda && (
         <p

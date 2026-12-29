@@ -15,8 +15,9 @@ import { useDialogo } from "../Utils/useDialogo";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos, type ProblemasDosCampos } from "../Utils/useErrosDosCampos";
 import { atributosDoValor, valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { simboloDaMoeda } from "../Utils/moeda";
 
-type Unidade = "%" | "R$";
+type Unidade = "%" | "dinheiro";
 interface Campo {
   texto: string;
   unidade: Unidade;
@@ -27,7 +28,7 @@ const TOTAL = 0;
 const VAZIO: Campo = { texto: "", unidade: "%" };
 const comVirgula = (texto: string) => texto.replace(".", ",");
 const campoDo = ({ valor, percentual }: Orcamento): Campo =>
-  percentual != null ? { texto: comVirgula(String(percentual)), unidade: "%" } : { texto: valorParaCampo(valor ?? 0), unidade: "R$" };
+  percentual != null ? { texto: comVirgula(String(percentual)), unidade: "%" } : { texto: valorParaCampo(valor ?? 0), unidade: "dinheiro" };
 
 /** Os campos com algo escrito, para saber se a pessoa mudou alguma coisa. */
 const preenchidos = (campos: Record<number, Campo>) =>
@@ -191,7 +192,7 @@ function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimi
         )}
       </div>
       <div role="group" aria-label={`Unidade de ${nome}`} className="flex shrink-0 overflow-hidden rounded-xl border border-borda bg-superficie">
-        {(["%", "R$"] as const).map((unidade) => (
+        {(["%", "dinheiro"] as const).map((unidade) => (
           <button
             key={unidade}
             type="button"
@@ -205,14 +206,14 @@ function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimi
               campo.unidade === unidade ? "bg-marcado text-white" : "text-texto-suave hover:bg-espuma"
             }`}
           >
-            {unidade}
+            {unidade === "dinheiro" ? simboloDaMoeda() : unidade}
           </button>
         ))}
       </div>
       {/* Um campo só nas duas unidades, para o foco ficar nele ao trocar. */}
       <input
         {...atributos}
-        {...(campo.unidade === "R$"
+        {...(campo.unidade === "dinheiro"
           ? atributosDoValor(campo.texto, (texto) => onMudar({ ...campo, texto }))
           : { inputMode: "decimal" as const, value: campo.texto, onChange: (e: ChangeEvent<HTMLInputElement>) => onMudar({ ...campo, texto: e.target.value }) })}
       />

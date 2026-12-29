@@ -6,6 +6,7 @@ import { FundoOndas } from "./FundoOndas";
 import { Marca } from "./Marca";
 import { NOME_MARCA } from "../theme/marca";
 import { sincronizarTema } from "../Utils/temaDaConta";
+import { sincronizarMoeda } from "../Utils/moedaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
 import { limparSessao } from "../Utils/sessao";
 import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
@@ -21,8 +22,14 @@ export default function Layout() {
   const [lugarDaBarra, setLugarDaBarra] = useState<HTMLDivElement | null>(null);
   const destinos = useEhDono() ? DESTINOS_DO_DONO : DESTINOS;
 
+  // Quando a moeda da conta é outra que a deste navegador, a tela é montada de novo, para os valores trocarem de símbolo.
+  const [montagem, setMontagem] = useState(0);
+
   useEffect(() => {
     void sincronizarTema();
+    void sincronizarMoeda().then((mudou) => {
+      if (mudou) setMontagem((n) => n + 1);
+    });
   }, []);
 
   async function logout() {
@@ -110,7 +117,7 @@ export default function Layout() {
       {/* Conteúdo */}
       <main id="conteudo" tabIndex={-1} className="outline-none flex-1 p-4 md:p-6">
         <LugarNoCabecalho.Provider value={{ elemento: lugarDaBarra }}>
-          <Suspense fallback={<div className="min-h-screen" />}>
+          <Suspense key={montagem} fallback={<div className="min-h-screen" />}>
             <Outlet />
           </Suspense>
         </LugarNoCabecalho.Provider>

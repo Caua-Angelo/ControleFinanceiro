@@ -93,7 +93,8 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
   const { saude, educacao, total } = gastosMarcados(resumo.gastos, desmarcados);
   const avisos = avisosDoImposto(resumo);
   const { proventos, vendas } = resumo;
-  const dinheiro = (valor: number) => formatarValor(valor, { oculto });
+  // A declaração é em reais, qualquer que seja a moeda da conta.
+  const dinheiro = (valor: number) => formatarValor(valor, { oculto, moeda: "BRL" });
 
   function marcar(gastos: GastoDedutivel[], marcado: boolean) {
     const novos = new Set(desmarcados);
@@ -237,7 +238,7 @@ function Card({ titulo, total, cor, descricao, children }: { titulo: string; tot
           <h2 className="titulo-degrade text-lg font-bold tracking-tight">{titulo}</h2>
           {total !== undefined && (
             <p data-testid="total" className={`whitespace-nowrap text-xl font-bold tabular-nums tracking-tight ${cor}`}>
-              <ValorAnimado valor={total} oculto={oculto} />
+              <ValorAnimado valor={total} oculto={oculto} moeda="BRL" />
             </p>
           )}
         </div>

@@ -204,6 +204,20 @@ public class EmailSenderTests
             "Estas faturas se pagam na segunda-feira, 11/01: Inter, faltam R$ 89,90; e Nubank, faltam R$ 1.234.567,80.");
     }
 
+    [Theory]
+    [InlineData(null, "R$ 1.234,50")]
+    [InlineData("BRL", "R$ 1.234,50")]
+    [InlineData("USD", "US$ 1.234,50")]
+    [InlineData("EUR", "€ 1.234,50")]
+    [InlineData("GBP", "£ 1.234,50")]
+    public void Lembrete_UsaAMoedaDaConta(string? moeda, string valor)
+    {
+        var conteudo = EmailLembreteVencimento.Montar("Fulano",
+            Lembrete(new FaturaDoLembrete("Nubank", 1234.5m)) with { Moeda = moeda });
+
+        conteudo.Texto().Should().Contain($"e faltam {valor}.");
+    }
+
     [Fact]
     public void OutrosEmails_NaoTemLinkDeDesligar()
     {

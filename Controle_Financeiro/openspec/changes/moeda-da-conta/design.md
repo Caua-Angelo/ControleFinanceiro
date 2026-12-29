@@ -23,7 +23,9 @@
 3. **Moeda guardada num módulo do site (`Utils/moeda.ts`), lida por `formatarValor` e pelos demais formatadores.** Os componentes não recebem a moeda por parâmetro: trocar 30 assinaturas abriria espaço para esquecer um valor. Uma cópia fica no `localStorage`, para a tela abrir já na moeda certa.
 4. **Formato `pt-BR` com a moeda escolhida** (`Intl.NumberFormat("pt-BR", { currency })`), o que dá "US$ 1.234,56" e "€ 1.234,56". O símbolo dos campos e do eixo vem do mesmo `Intl`, sem tabela à mão.
 5. **Imposto de Renda e telas sem login fixam `BRL`,** passando a moeda direto ao formatador.
-6. **Trocar a moeda recarrega os dados da tela,** para os gráficos e os totais já desenhados mudarem de símbolo.
+6. **Quando a moeda da conta chega diferente da cópia do navegador, a tela é montada de novo,** para os gráficos e os totais já desenhados mudarem de símbolo. Isso só acontece no primeiro acesso de um aparelho. A troca no Perfil não monta o Perfil de novo: as outras telas já abrem com a moeda nova.
+7. **No PDF, o euro sai como "EUR".** As fontes padrão do jsPDF só têm o Latin-1, e o "€" fica fora dele. Real, dólar e libra saem com o símbolo.
+8. **A cópia do navegador sai junto com o login** (`limparSessao`), para a próxima conta não abrir com a moeda da anterior.
 
 ## Risks / Trade-offs
 

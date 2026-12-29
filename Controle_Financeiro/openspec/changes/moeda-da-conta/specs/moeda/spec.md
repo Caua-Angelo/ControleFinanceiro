@@ -35,6 +35,10 @@ Todo valor em dinheiro das telas com login, dos gráficos, dos campos de valor, 
 - **WHEN** a moeda da conta é libra e os valores estão escondidos
 - **THEN** o valor aparece como "£ ••••"
 
+#### Scenario: PDF em euro
+- **WHEN** a moeda da conta é euro e a pessoa baixa o PDF das transações
+- **THEN** os valores aparecem como "EUR 1.234,56"
+
 #### Scenario: Imposto de Renda
 - **WHEN** a moeda da conta é dólar e a pessoa abre o Imposto de Renda
 - **THEN** os valores aparecem em real
