@@ -57,15 +57,16 @@ describe("CalendarioMes", () => {
     expect(within(dia("2026-11-12")).getByText("Jantar").closest("[data-tipo]")).toHaveClass("text-tinta-escura");
   });
 
-  it("mostra no máximo 2 etiquetas por dia e +N para o resto", () => {
+  it("mostra no máximo 2 etiquetas por dia, as de maior valor, e +N para o resto", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
 
     const doze = dia("2026-11-12");
     expect(within(doze).getByText("Jantar")).toBeInTheDocument();
-    expect(within(doze).getByText("Farmácia")).toBeInTheDocument();
+    expect(within(doze).getByText("Feira")).toBeInTheDocument();
+    expect(within(doze).queryByText("Farmácia")).not.toBeInTheDocument();
     expect(within(doze).queryByText("Uber")).not.toBeInTheDocument();
     expect(within(doze).getByText("+2")).toBeInTheDocument();
-    expect(doze).toHaveAccessibleName(/^12 de novembro: 4 transações\..*Jantar.*Farmácia/);
+    expect(doze).toHaveAccessibleName(/^12 de novembro: 4 transações\..*Jantar.*Feira/);
   });
 
   it("marca como previsto, na lista do dia, só o que é depois de hoje, e nada na grade", async () => {

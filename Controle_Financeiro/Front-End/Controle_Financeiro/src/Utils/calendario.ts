@@ -109,12 +109,12 @@ export function agruparPorDia<T extends { data: string }>(itens: T[]): Map<strin
   return mapa;
 }
 
-/** No quadrinho do dia cabem `maximo` etiquetas, as faturas a pagar primeiro; o resto vira "+N". */
+/** No quadrinho do dia cabem `maximo` etiquetas: as faturas a pagar primeiro, depois os lançamentos de maior valor, entrada ou saída; o resto vira "+N". */
 export function etiquetasDoDia<P>(lancamentos: LancamentoDoDia[], pagamentos: P[] = [], maximo = 2) {
   const faturas = pagamentos.slice(0, maximo);
   return {
     faturas,
-    visiveis: lancamentos.slice(0, maximo - faturas.length),
+    visiveis: [...lancamentos].sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor)).slice(0, maximo - faturas.length),
     restantes: Math.max(pagamentos.length + lancamentos.length - maximo, 0),
   };
 }
