@@ -138,7 +138,8 @@ describe("montarLinhas", () => {
       transacao({ id: 2, descricao: "Loja X", categoriaId: 2, data: "2026-10-01T00:00:00" }),
     ];
 
-    const [estorno] = await montar([linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
+    // Na fatura, a maioria das linhas são compras: é por elas que o site sabe de que lado está o sinal.
+    const [, , estorno] = await montar([linha("Jantar", -60), linha("Padaria", -12), linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
 
     expect(estorno).toMatchObject({ tipo: TipoTransacao.Despesa, devolucao: true, categoriaId: 3, escolhida: true, aviso: null });
   });
@@ -146,7 +147,7 @@ describe("montarLinhas", () => {
   it("o estorno de uma compra já lançada, com o mesmo valor, não vira aviso de lançamento parecido", async () => {
     const transacoes = [transacao({ descricao: "Loja X", valor: 90, data: "2026-12-08T00:00:00", cartaoId: NUBANK })];
 
-    const [estorno] = await montar([linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
+    const [, , estorno] = await montar([linha("Jantar", -60), linha("Padaria", -12), linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
 
     expect(estorno).toMatchObject({ devolucao: true, escolhida: true, aviso: null });
   });
