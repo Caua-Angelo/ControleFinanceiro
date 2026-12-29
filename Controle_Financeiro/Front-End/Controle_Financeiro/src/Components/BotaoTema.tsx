@@ -1,17 +1,9 @@
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { animacoesLigadas } from "../Utils/animacoes";
+import { animacoesLigadas, DURACAO_TROCA_DE_TEMA, raioAteOCanto } from "../Utils/animacoes";
 import { useTema } from "../Utils/tema";
 import { enviarTema } from "../Utils/temaDaConta";
-
-/** Quanto dura o círculo que espalha o modo novo pela tela, em milissegundos. */
-export const DURACAO_TROCA = 400;
-
-/** Raio que cobre a tela inteira a partir do ponto (x, y): a distância até o canto mais longe. */
-export function raioAteOCanto(x: number, y: number, largura: number, altura: number) {
-  return Math.hypot(Math.max(x, largura - x), Math.max(y, altura - y));
-}
 
 /**
  * Botão do cabeçalho que troca entre o modo claro e o escuro e salva na conta. A lua leva ao escuro, e o sol, ao claro.
@@ -41,7 +33,7 @@ export function BotaoTema() {
       .then(() => {
         document.documentElement.animate(
           { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
-          { duration: DURACAO_TROCA, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+          { duration: DURACAO_TROCA_DE_TEMA, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
         );
       })
       .catch(() => {});

@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { CHAVE_TEMA } from "../Utils/tema";
 import { salvarTema } from "../Services/UsuarioService";
 import { simularTela } from "../test/tela";
-import { BotaoTema, DURACAO_TROCA, raioAteOCanto } from "./BotaoTema";
+import { DURACAO_TROCA_DE_TEMA, raioAteOCanto } from "../Utils/animacoes";
+import { BotaoTema } from "./BotaoTema";
 
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), salvarTema: vi.fn().mockResolvedValue(undefined) }));
 
@@ -63,7 +64,7 @@ it("espalha o modo novo num círculo que sai do centro do botão e cobre a tela 
   const raio = Math.hypot(920, 770);
   expect(animar).toHaveBeenCalledWith(
     { clipPath: ["circle(0px at 920px 30px)", `circle(${raio}px at 920px 30px)`] },
-    { duration: DURACAO_TROCA, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+    { duration: DURACAO_TROCA_DE_TEMA, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
   );
 });
 
