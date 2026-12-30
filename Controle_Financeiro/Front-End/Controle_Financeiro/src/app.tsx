@@ -21,6 +21,9 @@ const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx"))
 const PrivacidadePage = lazy(async () => ({ default: (await import("./Pages/PrivacidadePage.tsx")).PrivacidadePage }));
 const ConhecaPage = lazy(async () => ({ default: (await import("./Pages/ConhecaPage.tsx")).ConhecaPage }));
 const VersaoPage = lazy(async () => ({ default: (await import("./Pages/VersaoPage.tsx")).VersaoPage }));
+const PrevisualizacaoAnimacoesBarraPage = import.meta.env.DEV
+  ? lazy(async () => ({ default: (await import("./Pages/PrevisualizacaoAnimacoesBarraPage.tsx")).PrevisualizacaoAnimacoesBarraPage }))
+  : null;
 
 // Espaço do topo até logo abaixo do cabeçalho no celular.
 const ABAIXO_DO_CABECALHO = 72;
@@ -32,6 +35,9 @@ function App() {
     <Router>
       <Suspense fallback={null}>
       <Routes>
+        {PrevisualizacaoAnimacoesBarraPage && (
+          <Route path="/dev/animacoes-barra" element={<PrevisualizacaoAnimacoesBarraPage />} />
+        )}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />

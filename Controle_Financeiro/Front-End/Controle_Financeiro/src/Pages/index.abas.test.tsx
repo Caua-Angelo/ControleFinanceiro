@@ -5,6 +5,7 @@ import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
+import Layout from "../Components/layout";
 import { alterarTransacao, criarTransacao, excluirTransacoes, listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCategoria } from "../Services/CategoriaService";
@@ -57,6 +58,7 @@ vi.mock("../Services/RecorrenciaService", () => ({
 vi.mock("../Services/CartaoService", () => ({ consultarCartoes: vi.fn() }));
 vi.mock("../Services/CategoriaService", () => ({ consultarCategoria: vi.fn().mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: 1 }]) }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test" }) }));
+vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn().mockRejectedValue(new Error("404")) }));
 
 type Transacao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -107,8 +109,10 @@ async function renderizar(rota = "/") {
   render(
     <MemoryRouter initialEntries={[rota]}>
       <Routes>
-        <Route path="/" element={<RelatorioFinanceiro />} />
-        <Route path="/cartao" element={<p>Tela de Cartões</p>} />
+        <Route path="/" element={<Layout />}>
+          <Route index element={<RelatorioFinanceiro />} />
+          <Route path="cartao" element={<p>Tela de Cartões</p>} />
+        </Route>
       </Routes>
       <Endereco />
     </MemoryRouter>,
@@ -202,6 +206,8 @@ describe("Resumo com abas", () => {
     await renderizar();
 
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+    expect(within(screen.getByRole("banner")).getByRole("tablist", { name: "Seções do resumo" })).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByRole("combobox", { name: "Tipo de transação" })).toBeInTheDocument();
     // Fatura de dezembro: Jantar 210,15 + parcela do notebook 1.000.
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "aba-visao-geral");

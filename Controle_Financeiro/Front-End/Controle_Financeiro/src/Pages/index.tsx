@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import toast from "react-hot-toast";
 
@@ -65,6 +66,7 @@ import { PrimeirosPassos } from "../Components/PrimeirosPassos";
 import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
+import { useSlotCabecalhoResumo } from "../Utils/useSlotCabecalhoResumo";
 
 dayjs.extend(customParseFormat);
 
@@ -104,6 +106,7 @@ export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
 
   const [parametros, setParametros] = useSearchParams();
+  const cabecalhoResumoTarget = useSlotCabecalhoResumo();
 
   const aba = abaDaUrl(parametros.get("aba"));
 
@@ -514,32 +517,26 @@ export default function RelatorioFinanceiro() {
     </button>
   );
 
-  return (
-    <Pagina className="relative text-texto">
-      <h1 className="sr-only text-white">Resumo financeiro</h1>
-      <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
+  const controlesResumo = (
+    <>
+      <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
 
-      {/* Barra de abas e filtros */}
-      <section className={`flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 xl:flex-row xl:items-center xl:justify-between ${abriuNoProximo ? "xl:flex-wrap" : ""}`}>
-        <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
-
-        {temPeriodoProprio ? (
-          <div className="flex items-center gap-2 xl:justify-end">
-            <BotaoOcultarValores />
-            {aba === "analise" ? (
-              <SeletorPeriodo rotulo="Período da análise" painel="barra" {...analiseEscolhivel} />
-            ) : (
-              <SeletorPeriodo rotulo="Período dos investimentos" painel="barra" {...investimentosEscolhivel} />
-            )}
-          </div>
-        ) : aba === "cartoes" ? (
-          // O mês da fatura é escolhido no próprio card.
-          <div className="flex items-center xl:justify-end">
-            <BotaoOcultarValores />
-          </div>
-        ) : (
-        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-          {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
+      {temPeriodoProprio ? (
+        <div className="flex items-center gap-2 2xl:justify-end">
+          <BotaoOcultarValores />
+          {aba === "analise" ? (
+            <SeletorPeriodo rotulo="Período da análise" painel="barra" {...analiseEscolhivel} />
+          ) : (
+            <SeletorPeriodo rotulo="Período dos investimentos" painel="barra" {...investimentosEscolhivel} />
+          )}
+        </div>
+      ) : aba === "cartoes" ? (
+        // O mês da fatura é escolhido no próprio card.
+        <div className="flex items-center 2xl:justify-end">
+          <BotaoOcultarValores />
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 2xl:flex-nowrap 2xl:justify-end">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <BotaoOcultarValores />
             <span id="rotulo-periodo" className="sr-only">
@@ -558,18 +555,28 @@ export default function RelatorioFinanceiro() {
           <button
             onClick={limparFiltros}
             disabled={!filtrosAtivos}
-            className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-texto transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
+            className="botao-contorno whitespace-nowrap rounded-lg border border-borda px-3 py-2 text-sm font-bold text-texto transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
           >
             Limpar filtros
           </button>
         </div>
-        )}
-        {abriuNoProximo && (
-          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave xl:basis-full">
-            As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
-          </p>
-        )}
-      </section>
+      )}
+    </>
+  );
+
+  return (
+    <Pagina className="relative text-texto">
+      <h1 className="sr-only text-white">Resumo financeiro</h1>
+      <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
+
+      {cabecalhoResumoTarget
+        ? createPortal(<div className="flex min-w-0 flex-col gap-2 2xl:flex-row 2xl:items-center 2xl:justify-between">{controlesResumo}</div>, cabecalhoResumoTarget)
+        : <section className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3 shadow-lg shadow-abismo/25 xl:flex-row xl:items-center xl:justify-between">{controlesResumo}</section>}
+      {abriuNoProximo && (
+        <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave">
+          As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
+        </p>
+      )}
 
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
         {aba === "visao-geral" && (

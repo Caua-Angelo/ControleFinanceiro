@@ -156,11 +156,15 @@ describe("FaixaTotais", () => {
     });
   });
 
-  it("a barra enche uma parte depois da outra e não recomeça ao trocar de mês", () => {
+  it("a barra enche na ordem certa, mantém os balões ativos e não recomeça ao trocar de mês", async () => {
+    const user = userEvent.setup();
     const { rerender } = render(<FaixaTotais {...dezembro} />);
     const partes = ["gasto", "investido", "sobrou"].map((id) => screen.getByTestId(`parte-${id}`));
     expect(partes.map((parte) => parte.style.getPropertyValue("--ordem"))).toEqual(["0", "1", "2"]);
     for (const parte of partes) expect(parte).toHaveClass("enche-parte");
+
+    await user.hover(partes[0]);
+    expect(screen.getByTestId("balao-da-barra")).toHaveTextContent("gastoR$ 2.900,00");
 
     rerender(<FaixaTotais {...dezembro} mes="2026-11" despesas={3000} saldo={2700} />);
     expect(["gasto", "investido", "sobrou"].map((id) => screen.getByTestId(`parte-${id}`))).toEqual(partes);

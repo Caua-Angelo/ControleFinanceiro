@@ -1,10 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createPortal } from "react-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { buscarCommitDaApi } from "../Services/VersaoService";
 import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
+import { useSlotCabecalhoResumo } from "../Utils/useSlotCabecalhoResumo";
 import Layout from "./layout";
 
 vi.mock("../Services/VersaoService", () => ({ buscarCommitDaApi: vi.fn() }));
@@ -21,12 +23,31 @@ function renderizar(rota = "/perfil") {
     <MemoryRouter initialEntries={[rota]}>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<p>Tela do Resumo</p>} />
+          <Route index element={<ResumoTeste />} />
           <Route path="perfil" element={<p>Tela de Perfil</p>} />
           <Route path="cartao" element={<p>Tela de Cartões</p>} />
         </Route>
       </Routes>
     </MemoryRouter>,
+  );
+}
+
+function ResumoTeste() {
+  const slot = useSlotCabecalhoResumo();
+
+  return (
+    <>
+      <p>Tela do Resumo</p>
+      {slot && createPortal(
+        <div>
+          <div role="tablist" aria-label="Abas do Resumo">
+            <button role="tab" aria-selected="true">Visão geral</button>
+          </div>
+          <button>Filtro de período</button>
+        </div>,
+        slot,
+      )}
+    </>
   );
 }
 
@@ -76,6 +97,20 @@ describe("Layout", () => {
 
     expect(container.firstElementChild).toHaveClass("bg-oceano");
     expect(screen.getByRole("banner")).toHaveClass("bg-abismo");
+    expect(screen.queryByTestId("cabecalho-integrado")).not.toBeInTheDocument();
+  });
+
+  it("integra as abas e filtros no cabeçalho do Resumo", async () => {
+    renderizar("/");
+
+    const cabecalho = await screen.findByTestId("cabecalho-integrado");
+    expect(cabecalho).toHaveClass("grid", "2xl:flex");
+    expect(within(cabecalho).getByRole("img", { name: "Octapod" })).toBeInTheDocument();
+    expect(within(cabecalho).getByRole("tablist", { name: "Abas do Resumo" })).toBeInTheDocument();
+    expect(within(cabecalho).getByRole("button", { name: "Filtro de período" })).toBeInTheDocument();
+    expect(within(cabecalho).getByRole("link", { name: "Perfil" })).toBeInTheDocument();
+    expect(document.getElementById("cabecalho-resumo-slot")).toHaveClass("min-w-0");
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
   });
 
   it("leva ao Resumo ao clicar no logo", async () => {

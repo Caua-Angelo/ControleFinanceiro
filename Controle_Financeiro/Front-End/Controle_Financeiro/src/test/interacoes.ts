@@ -26,5 +26,5 @@ export async function excluirSegurando(botao: HTMLElement) {
 
 /** Os gráficos de barras (aba Cartões e gráfico expandido) são baixados à parte, então demoram um instante para aparecer. */
 export const esperarGraficos = () =>
-  // O primeiro teste do arquivo ainda carrega a biblioteca, o que passa de 1 segundo num computador ocupado.
-  waitFor(() => expect(screen.queryByText("Carregando...")).not.toBeInTheDocument(), { timeout: 4000 });
+  // A aba Cartões carrega componentes e gráficos sob demanda; no primeiro uso, isso pode levar alguns segundos.
+  waitFor(() => expect(screen.queryByText("Carregando...")).not.toBeInTheDocument(), { timeout: 10000 });

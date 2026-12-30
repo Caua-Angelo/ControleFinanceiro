@@ -256,16 +256,10 @@ input::-ms-reveal {
 /* Parte de uma barra que enche ao aparecer. --ordem é a posição dela: cada uma começa um pouco depois da anterior. */
 @utility enche-parte {
   @media (prefers-reduced-motion: no-preference) {
-    animation: encher 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) calc(0.15s + var(--ordem) * 0.38s) backwards;
-
-    /* A última quica de leve ao chegar na ponta. */
-    &:last-child {
-      animation-name: encher-e-quicar;
-      animation-duration: 0.8s;
-    }
+    animation: encher 0.72s cubic-bezier(0.22, 1, 0.36, 1) calc(0.08s + var(--ordem) * 0.3s) backwards;
 
     & > * {
-      animation: surgir 0.3s ease-out calc(0.5s + var(--ordem) * 0.38s) backwards;
+      animation: surgir 0.22s ease-out calc(0.28s + var(--ordem) * 0.3s) backwards;
     }
   }
 }
@@ -279,22 +273,76 @@ input::-ms-reveal {
   }
 }
 
-@keyframes encher-e-quicar {
-  0% {
-    clip-path: inset(0 100% 0 0);
-  }
-  62%,
-  100% {
-    clip-path: inset(0);
-  }
-  80% {
-    clip-path: inset(0 2.5% 0 0);
-  }
-}
-
 @keyframes surgir {
   from {
     opacity: 0;
+  }
+}
+
+/* Variantes temporárias da página local de comparação da barra do Resumo. */
+@media (prefers-reduced-motion: no-preference) {
+  .previsualizacao-sequencial .previsualizacao-parte {
+    clip-path: inset(0 100% 0 0);
+    animation: previsualizacao-revelar 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .previsualizacao-sequencial .previsualizacao-parte:nth-child(2) {
+    animation-delay: 0.3s;
+  }
+  .previsualizacao-sequencial .previsualizacao-parte:nth-child(3) {
+    animation-delay: 0.6s;
+  }
+
+  .previsualizacao-continua .previsualizacao-segmentos {
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: previsualizacao-expandir 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .previsualizacao-mascara {
+    clip-path: inset(0 100% 0 0);
+    animation: previsualizacao-revelar 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .previsualizacao-entrada .previsualizacao-parte {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+    animation: previsualizacao-entrar 0.34s ease-out both;
+  }
+  .previsualizacao-entrada .previsualizacao-parte:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .previsualizacao-entrada .previsualizacao-parte:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .previsualizacao-legenda {
+    opacity: 0;
+    animation: previsualizacao-legenda 0.28s ease-out 0.12s both;
+  }
+}
+
+@keyframes previsualizacao-revelar {
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes previsualizacao-expandir {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes previsualizacao-entrar {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes previsualizacao-legenda {
+  to {
+    opacity: 1;
   }
 }
 
