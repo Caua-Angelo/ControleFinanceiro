@@ -76,6 +76,12 @@ describe("LinhaDosGastos", () => {
     expect(screen.getByTestId("meses-da-linha").querySelector(".bg-marcado")).toBeNull();
   });
 
+  it("em todos os meses, com o próximo na linha, o teclado parte do mês atual", () => {
+    render(<LinhaDosGastos dados={MESES} selecionado="todos" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />);
+    expect(valores()).toEqual(["2.000", "2.900", "0"]);
+    expect(screen.getByRole("slider")).toHaveAccessibleName("Gastos de novembro de 2026");
+  });
+
   it("sem gastos no período, a linha fica embaixo e os valores são zero", () => {
     render(<LinhaDosGastos dados={MESES.map((mes) => ({ ...mes, despesa: 0 }))} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={semJaneiro} />);
     expect(valores()).toEqual(["0", "0"]);
