@@ -1,4 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { ligado, useAjuste } from "../previa/ajustes";
+import { useDialogo } from "../Utils/useDialogo";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -31,6 +35,8 @@ interface CalendarioMesProps {
   modoLista?: boolean;
   /** Botão mostrado ao lado do título. */
   acao?: ReactNode;
+  /** O filtro de tipo já está em outro lugar da página. */
+  semFiltro?: boolean;
   /** Cadastro de uma transação no dia escolhido, "YYYY-MM-DD". */
   onNovaNoDia: (data: string) => void;
   /** Edição de um lançamento do dia. */
@@ -53,6 +59,17 @@ const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; 
   investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-barra-investimento" },
   cartao: { rotulo: "Cartão", valor: "text-tinta-escura", texto: "text-tinta-escura", ponto: "bg-barra-tinta" },
 };
+
+const estiloDa = (tipo: TipoEtiqueta) => (tipo === "cartao" && ligado("cores") ? { ...ESTILO_DA_ETIQUETA.saida, rotulo: "Cartão" } : ESTILO_DA_ETIQUETA[tipo]);
+
+function MiniCartao() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true" className="mr-1 inline-block size-3 shrink-0 -translate-y-px text-texto-suave">
+      <rect x="2" y="5" width="20" height="14" rx="3" />
+      <path d="M2 10h20" />
+    </svg>
+  );
+}
 
 function descreverQuantidade(quantidade: number) {
   return `${quantidade} ${quantidade === 1 ? "transação" : "transações"}`;
@@ -82,6 +99,15 @@ function ValorDaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
 }
 
 function EtiquetaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
+  if (ligado("cores"))
+    return (
+      <span data-tipo="fatura" title={`Fatura ${pagamento.cartaoNome}`} className="block w-full min-w-0 rounded-md bg-barra-tinta/15 px-1.5 py-0.5 text-left text-[11px] leading-snug text-texto">
+        <span className="block truncate font-medium">Fatura {pagamento.cartaoNome}</span>
+        <span className="block truncate font-bold tabular-nums">
+          <ValorDaFatura pagamento={pagamento} />
+        </span>
+      </span>
+    );
   return (
     <span data-tipo="fatura" className="block min-w-0 rounded-md border border-tinta px-1.5 py-1 text-left text-[11px] leading-tight font-semibold text-tinta-escura">
       <span className="block truncate text-texto">Fatura {pagamento.cartaoNome}</span>
@@ -113,18 +139,28 @@ function LinhaFatura({ pagamento }: { pagamento: PagamentoDeFatura }) {
 }
 
 function Etiqueta({ item }: { item: LancamentoDoDia }) {
-  const estilo = ESTILO_DA_ETIQUETA[item.tipo];
+  const estilo = estiloDa(item.tipo);
   const { oculto } = useValoresVisiveis();
+  const cartao = item.tipo === "cartao" && ligado("cores") && <MiniCartao />;
+  if (ligado("celulas"))
+    return (
+      <span data-tipo={item.tipo} title={item.descricao} className="@container block w-full text-[11px] leading-tight">
+        <span className="flex flex-col px-1 py-px @min-[104px]:flex-row @min-[104px]:items-baseline @min-[104px]:justify-between @min-[104px]:gap-1.5">
+          <span className="min-w-0 truncate font-medium text-texto">{cartao}{item.descricao}</span>
+          <span className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${estilo.valor}`}>{valorCurto(item, { oculto })}</span>
+        </span>
+      </span>
+    );
   return (
     <span data-tipo={item.tipo} className={`block min-w-0 px-1 py-0.5 text-left text-[11px] leading-tight font-semibold ${estilo.valor}`}>
-      <span className="block truncate text-texto">{item.descricao}</span>
+      <span className="block truncate text-texto">{cartao}{item.descricao}</span>
       <span className="block whitespace-nowrap tabular-nums font-bold">{valorCurto(item, { oculto })}</span>
     </span>
   );
 }
 
 function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje: string; onEditar: (item: LancamentoDoDia) => void }) {
-  const estilo = ESTILO_DA_ETIQUETA[item.tipo];
+  const estilo = estiloDa(item.tipo);
   const { oculto } = useValoresVisiveis();
   return (
     <li data-tipo={item.tipo}>
@@ -149,10 +185,31 @@ function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje
   );
 }
 
+function JanelaDoDia({ titulo, onFechar, children }: { titulo: string; onFechar: () => void; children: ReactNode }) {
+  const { dialogo, fechar } = useDialogo({ onFechar });
+  return createPortal(
+    <div ref={dialogo} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-4 outline-none backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-2xl bg-superficie p-5 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-texto">{titulo}</h2>
+          <button type="button" aria-label="Fechar" onClick={fechar} className="alvo-toque flex size-8 items-center justify-center rounded-md text-xl text-texto-suave hover:bg-espuma hover:text-texto">×</button>
+        </div>
+        <ul className="divide-y divide-borda/50">{children}</ul>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 const SEM_PAGAMENTOS: PagamentoDeFatura[] = [];
 
-export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao, onNovaNoDia, onEditar }: CalendarioMesProps) {
-  const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
+export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, acao, semFiltro = false, onNovaNoDia, onEditar }: CalendarioMesProps) {
+  const [filtroEscolhido, setFiltro] = useState<FiltroCalendario>("todos");
+  const filtro = semFiltro ? "todos" : filtroEscolhido;
+  const compacto = useAjuste("celulas");
+  const coresUnicas = useAjuste("cores");
+  useAjuste("centavos");
+  const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
   const semanas = useMemo(() => semanasDoMes(mes), [mes]);
@@ -193,13 +250,13 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
         </div>
         {acao}
       </div>
-      {chips}
+      {!semFiltro && chips}
     </div>
   );
 
   const explicacaoDoCartao = filtrados.some((item) => item.tipo === "cartao") && (
     <p className="mt-3 flex items-baseline gap-2 text-sm text-texto-suave">
-      <span className={`h-2 w-2 shrink-0 rounded-full ${ESTILO_DA_ETIQUETA.cartao.ponto}`} aria-hidden="true" />
+      {coresUnicas ? <MiniCartao /> : <span className={`h-2 w-2 shrink-0 rounded-full ${ESTILO_DA_ETIQUETA.cartao.ponto}`} aria-hidden="true" />}
       Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura.
     </p>
   );
@@ -252,7 +309,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           {semanas.map((semana, indiceSemana) => (
             <div key={indiceSemana} role="row" data-testid="semana" className="grid grid-cols-7 gap-1.5">
               {semana.map((data, indiceDia) => {
-                if (!data) return <span key={`vazio-${indiceDia}`} role="cell" aria-hidden="true" data-testid="dia-vazio" className="min-h-24" />;
+                if (!data) return <span key={`vazio-${indiceDia}`} role="cell" aria-hidden="true" data-testid="dia-vazio" className={compacto ? "min-h-20" : "min-h-24"} />;
 
                 const doDia = porDia.get(data) ?? [];
                 const faturasDoDia = faturasPorDia.get(data) ?? [];
@@ -263,7 +320,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 const numero = Number(data.slice(8));
 
                 return (
-                  <div key={data} role="cell">
+                  <div key={data} role="cell" className="relative">
                     <button
                       type="button"
                       data-testid="dia"
@@ -271,7 +328,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       aria-pressed={selecionado}
                       aria-current={ehHoje ? "date" : undefined}
                       onClick={() => setDiaSelecionado(data)}
-                      className={`flex h-full min-h-24 w-full flex-col gap-1 rounded-xl border bg-superficie p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 xl:min-h-28 xl:p-2 ${
+                      className={`flex h-full w-full flex-col rounded-xl border bg-superficie p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${compacto ? "min-h-20 gap-0.5" : "min-h-24 gap-1 xl:min-h-28 xl:p-2"} ${
                         selecionado ? "border-tinta ring-1 ring-tinta" : "border-borda hover:bg-espuma"
                       }`}
                     >
@@ -291,8 +348,19 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       {visiveis.map((item) => (
                         <Etiqueta key={item.chave} item={item} />
                       ))}
-                      {restantes > 0 && <span className="px-1 text-[11px] font-bold text-texto-suave">+{restantes}</span>}
+                      {restantes > 0 && !compacto && <span className="px-1 text-[11px] font-bold text-texto-suave">+{restantes}</span>}
                     </button>
+                    {restantes > 0 && compacto && (
+                      <button
+                        type="button"
+                        aria-label={`Ver tudo de ${dataExtensa(data)}, mais ${restantes}`}
+                        aria-haspopup="dialog"
+                        onClick={() => setDiaAberto(data)}
+                        className="absolute top-1.5 right-1.5 min-h-6 min-w-7 rounded-full bg-espuma px-1.5 text-[11px] font-bold text-texto transition hover:bg-tinta hover:text-white focus:outline-none focus-visible:ring-3 focus-visible:ring-tinta"
+                      >
+                        +{restantes}
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -302,6 +370,12 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       </div>
 
       {explicacaoDoCartao}
+      {diaAberto && (
+        <JanelaDoDia titulo={`Transações de ${dataExtensa(diaAberto)}`} onFechar={() => setDiaAberto(null)}>
+          {faturasPorDia.get(diaAberto)?.map((pagamento) => <LinhaFatura key={pagamento.chave} pagamento={pagamento} />)}
+          {porDia.get(diaAberto)?.map((item) => <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={(escolhido) => { setDiaAberto(null); onEditar(escolhido); }} />)}
+        </JanelaDoDia>
+      )}
 
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl border border-borda p-3">

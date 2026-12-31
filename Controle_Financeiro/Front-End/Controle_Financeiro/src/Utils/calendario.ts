@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { ligado } from "../previa/ajustes";
 
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { grupoDoLancamento } from "../theme/coresDoTipo";
@@ -132,6 +133,6 @@ export function sinalDoTipo(tipo: TipoEtiqueta) {
 export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">, { oculto = false }: { oculto?: boolean } = {}) {
   if (oculto) return `${sinalDoTipo(item.tipo)}••••`;
   const valor = Math.abs(item.valor);
-  const casas = Number.isInteger(valor) ? 0 : 2;
+  const casas = Number.isInteger(valor) && !ligado("centavos") ? 0 : 2;
   return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
 }

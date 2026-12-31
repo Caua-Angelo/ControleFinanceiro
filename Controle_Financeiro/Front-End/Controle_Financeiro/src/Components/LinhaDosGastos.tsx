@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
+import { useAjuste } from "../previa/ajustes";
 import { formatarValor } from "../Utils/formatarValor";
 import { valorSemCentavos } from "../Utils/resumo";
 import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
@@ -35,7 +36,8 @@ interface LinhaDosGastosProps {
 }
 
 /** Em px. */
-const ALTURA = 56;
+const ALTURA_NORMAL = 56;
+const ALTURA_NA_COLUNA = 120;
 /** Espaço para as bolinhas não serem cortadas em cima e embaixo. */
 const MARGEM = 7;
 
@@ -57,6 +59,8 @@ function useLargura() {
 /** Linha dos gastos por mês do card "Resumo", com o valor de cada mês em cima. Clicar, tocar ou usar as setas escolhe o mês. */
 export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDisponivel, onExpandir }: LinhaDosGastosProps) {
   const { oculto } = useValoresVisiveis();
+  const naColuna = useAjuste("grade");
+  const ALTURA = naColuna ? ALTURA_NA_COLUNA : ALTURA_NORMAL;
   const degrade = useId();
   const { ref, largura } = useLargura();
   // Mês marcado enquanto a pessoa passa o mouse ou arrasta; só vira o Período ao soltar.
@@ -105,7 +109,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
   return (
     <div data-testid="linha-dos-gastos" ref={ref} className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-texto-suave">Gastos por mês</h3>
+        <h3 className={naColuna ? "titulo-degrade text-base font-bold" : "text-xs font-medium text-texto-suave"}>Gastos por mês</h3>
         <div className="flex items-center gap-1">
           <SeletorPeriodo rotulo="Período da linha dos gastos" pequeno {...periodo} />
           {onExpandir && (

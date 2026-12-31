@@ -1,4 +1,7 @@
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useAjuste } from "../previa/ajustes";
+import { MenuSuspenso } from "../previa/Menus";
+import { BotaoOcultarValores } from "./BotaoOcultarValores";
 import { Suspense, useEffect, useState } from "react";
 
 import { BotaoTema } from "./BotaoTema";
@@ -17,6 +20,9 @@ const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
 const DESTINOS_DO_DONO = [{ para: "/versao", rotulo: "Versão" }, ...DESTINOS];
 
 export default function Layout() {
+  const navigate = useNavigate();
+  const menuUnico = useAjuste("menu");
+  const topoLimpo = useAjuste("mes");
   const [menuOpen, setMenuOpen] = useState(false);
   // Onde o Resumo põe as abas e os filtros, para o cabeçalho e a barra serem uma faixa só.
   const [lugarDaBarra, setLugarDaBarra] = useState<HTMLDivElement | null>(null);
@@ -71,12 +77,13 @@ export default function Layout() {
             <div
               ref={setLugarDaBarra}
               data-testid="lugar-da-barra"
-              className="order-3 basis-full empty:hidden min-[1800px]:order-2 min-[1800px]:min-w-0 min-[1800px]:flex-1 min-[1800px]:basis-auto"
+              className={`order-3 basis-full empty:hidden min-[1800px]:order-2 min-[1800px]:min-w-0 min-[1800px]:flex-1 min-[1800px]:basis-auto ${topoLimpo ? "xl:order-2 xl:min-w-0 xl:flex-1 xl:basis-auto" : ""}`}
             />
 
-            <div className="order-2 flex items-center gap-2 min-[1800px]:order-3">
+            <div className={`order-2 flex items-center gap-2 min-[1800px]:order-3 ${topoLimpo ? "xl:order-3" : ""}`}>
+              {menuUnico && <div data-tema="escuro" className="[&>button]:border-transparent [&>button]:bg-transparent"><BotaoOcultarValores /></div>}
               {/* Menu desktop */}
-              <div className="hidden md:flex items-center gap-2">
+              {!menuUnico && <div className="hidden md:flex items-center gap-2">
                 {destinos.map((d) => (
                   <Link key={d.para} to={d.para} className={menuLink}>
                     {d.rotulo}
@@ -86,19 +93,27 @@ export default function Layout() {
                 <button onClick={logout} className={menuLink}>
                   Sair
                 </button>
-              </div>
+              </div>}
 
               <BotaoTema />
+              {menuUnico && (
+                <MenuSuspenso
+                  rotulo="Sua conta"
+                  botao={<span aria-hidden="true">AT</span>}
+                  classeDoBotao="flex size-9 items-center justify-center rounded-full bg-tinta text-xs font-bold text-white transition hover:bg-tinta-escura"
+                  itens={[{ rotulo: "Perfil", onAbrir: () => navigate("/perfil") }, ...destinos.filter((d) => d.para === "/versao").map((d) => ({ rotulo: d.rotulo, onAbrir: () => navigate(d.para) })), { rotulo: "Sair", onAbrir: () => void logout() }]}
+                />
+              )}
 
               {/* Botão mobile */}
-              <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen}>
+              {!menuUnico && <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen}>
                 ☰
-              </button>
+              </button>}
             </div>
           </div>
 
           {/* Menu mobile: abre logo abaixo do logo, antes das abas do Resumo. */}
-          {menuOpen && (
+          {menuOpen && !menuUnico && (
             <div className="md:hidden mt-3 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
               {destinos.map((d) => (
                 <Link key={d.para} to={d.para} onClick={closeMenu} className={menuLink}>

@@ -7,6 +7,8 @@ import { formatarPercentual, formatarValor, PERCENTUAL_OCULTO } from "../Utils/f
 import { escreverPercentual, type LimiteDoTotal } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { useAjuste } from "../previa/ajustes";
+import { MenuDeAcoes } from "../previa/Menus";
 import { Button } from "./Button";
 import { ValorAnimado } from "./ValorAnimado";
 
@@ -18,6 +20,8 @@ interface FaixaTotaisProps {
   investimentos: number;
   saldo: number;
   quantidadeLancamentos: number;
+  /** Na estrutura nova, os números e a barra ficam em cards separados. */
+  parte?: "tudo" | "numeros" | "barra";
   /** Mês do Período ("YYYY-MM") ou "todos". */
   mes: string;
   /** Linha dos gastos por mês, à direita dos totais. */
@@ -48,6 +52,7 @@ const PARTE_ESTREITA = 13;
 /** Quanto da receita foi gasto, investido e sobrou. Se as saídas passam da receita, elas ocupam a barra toda. */
 function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal | "saldo", number> & { limite: LimiteDoTotal | null }) {
   const { oculto } = useValoresVisiveis();
+  const fina = useAjuste("barra");
   const ref = useRef<HTMLDivElement>(null);
   // "x" é onde o mouse ou o dedo está, em % da barra; pelo teclado é nulo, e o balão fica no meio da parte.
   const [balao, setBalao] = useState<{ id: string; x: number | null } | null>(null);
@@ -101,7 +106,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
 
   const barra = (
     <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setBalao(null)}>
-      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl bg-espuma">
+      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className={`flex overflow-hidden bg-espuma ${fina ? "h-3.5 rounded-full" : "h-10 rounded-xl"}`}>
         {partes.map(({ id, rotulo, valor, cor }, indice) => {
           const parte = (valor / total) * 100;
           const percentual = textoDoPercentual((valor / receitas) * 100);
@@ -121,7 +126,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
               // Cada parte passa 1px por cima da anterior, para não aparecer uma linha clara na emenda.
               style={{ flex: `${valor} 0 0px`, "--ordem": indice } as CSSProperties}
             >
-              {parte >= 3 && (
+              {parte >= 3 && !fina && (
                 <span className={`min-w-0 overflow-hidden ${parte < 8 ? "hidden md:inline" : ""} ${parte < 20 ? "flex-1 text-center" : "px-3"}`}>
                   {percentual}
                   {parte >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
@@ -147,7 +152,18 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
     </div>
   );
 
-  if (!comMarca) return <div className="mt-4">{barra}</div>;
+  const legenda = fina && (
+    <ul data-testid="legenda-da-barra" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texto-suave">
+      {partes.map(({ id, rotulo, valor, cor }) => (
+        <li key={id} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`size-2.5 rounded-full ${cor}`} />
+          <strong className="text-texto tabular-nums">{textoDoPercentual((valor / receitas) * 100)}</strong> {rotulo}
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (!comMarca) return <div className="mt-4">{barra}{legenda}</div>;
   return (
     <div className="relative mt-1.5 pt-6">
       {barra}
@@ -163,6 +179,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
       >
         limite{limite.percentual != null && !limite.receita.doMesAnterior && ` ${escreverPercentual(limite.percentual)}`}
       </span>
+      {legenda}
     </div>
   );
 }
@@ -216,6 +233,30 @@ function Total({ id, valor }: { id: IdTotal; valor: number }) {
   );
 }
 
+const COR_DO_NUMERO = { receitas: "text-resumo-receita", despesas: "text-resumo-despesa", investimentos: "text-resumo-investimento", saldo: "text-texto" } as const;
+
+/** Os quatro números grandes: dentro do card ou, na estrutura nova, cada um no seu. */
+function Numeros({ emCards, filtrado, ...valores }: Record<IdTotal | "saldo", number> & { emCards: boolean; filtrado: boolean }) {
+  const { oculto } = useValoresVisiveis();
+  return (
+    <div data-testid={emCards ? "indicadores" : "grade-totais"} className={emCards ? "grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" : "mt-5 grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-4 xl:gap-x-4"}>
+      {(["receitas", "despesas", "investimentos", "saldo"] as const).map((id) => {
+        const resgatado = id === "investimentos" && valores[id] < 0;
+        const Caixa = emCards ? "section" : "div";
+        return (
+          <Caixa key={id} data-testid={`indicador-${id}`} className={emCards ? "rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:px-6 sm:py-5" : ""}>
+            <p className="text-sm font-medium text-texto-suave">{id === "saldo" ? "Saldo" : ESTILO[id].rotulo}</p>
+            <div className={`mt-1 font-bold tracking-tight whitespace-nowrap tabular-nums ${emCards ? "text-lg sm:text-2xl min-[1400px]:text-[28px]" : "text-lg sm:text-xl min-[1400px]:text-2xl"} ${id === "saldo" && valores.saldo < 0 ? "text-despesa" : COR_DO_NUMERO[id]}`}>
+              {id === "saldo" && filtrado ? <span title="Escolha Todos para ver o saldo">–</span> : <ValorAnimado valor={resgatado ? -valores[id] : valores[id]} oculto={oculto} />}
+              {resgatado && <span className="text-sm font-semibold"> resgatado</span>}
+            </div>
+          </Caixa>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Card "Resumo" da Visão geral: os totais do mês, a linha dos gastos e para onde foi a receita. */
 export function FaixaTotais({
   receitas,
@@ -232,12 +273,64 @@ export function FaixaTotais({
   onDefinirLimites,
   onExportar,
   onImposto,
+  parte = "tudo",
 }: FaixaTotaisProps) {
+  const grandes = useAjuste("kpis");
+  const comMenu = useAjuste("acoes");
   const { oculto } = useValoresVisiveis();
   const comBarra = !carregando && receitas > 0 && !filtrado;
   const passou = Math.round(-saldo * 100) / 100;
   const esperandoApi = carregando || atualizando;
   const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "transação" : "transações"}`;
+
+  const numeros = { receitas, despesas, investimentos, saldo };
+  const totais = grandes ? (
+    <Numeros {...numeros} emCards={parte === "numeros"} filtrado={filtrado} />
+  ) : (
+    <div data-testid="grade-totais" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:flex-wrap xl:gap-x-10">
+      <Total id="receitas" valor={receitas} />
+      <Total id="despesas" valor={despesas} />
+      <Total id="investimentos" valor={investimentos} />
+    </div>
+  );
+  const CARD = "rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6";
+  if (parte === "numeros") return grandes ? totais : <section data-testid="indicadores" aria-label="Totais do mês" className={`${CARD} [&>div]:mt-0`}>{totais}</section>;
+
+  const botoes = (esperandoApi || onDefinirLimites || onExportar || onImposto) && (
+    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      {comMenu ? (
+        <>
+          <button type="button" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} className="alvo-toque rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:opacity-50">
+            Definir limites
+          </button>
+          {parte === "tudo" && <MenuDeAcoes itens={[{ rotulo: "Baixar Excel ou PDF", onAbrir: onExportar }, { rotulo: "Imposto de renda", onAbrir: onImposto }]} />}
+        </>
+      ) : (
+        <>
+          <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />
+          <Button label="Baixar Excel ou PDF" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />
+          {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
+        </>
+      )}
+    </div>
+  );
+  const avisoPassou = comBarra && passou > 0 && (
+    <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
+      Você gastou e investiu {formatarValor(passou, { oculto })} a mais do que recebeu.
+    </p>
+  );
+  if (parte === "barra")
+    return (
+      <section aria-label="Limite do mês" className={CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="titulo-degrade text-lg font-bold tracking-tight">Para onde foi a receita</h2>
+          {botoes}
+        </div>
+        {limite && <div className="[&>p]:mt-1"><FraseDoLimite limite={limite} /></div>}
+        {comBarra ? <BarraDaReceita {...numeros} limite={limite} /> : <p className="mt-2 text-sm text-texto-suave">{filtrado ? "Escolha Todos para ver a barra do mês inteiro." : "A barra aparece quando houver uma receita no mês."}</p>}
+        {avisoPassou}
+      </section>
+    );
 
   return (
     <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
@@ -249,21 +342,11 @@ export function FaixaTotais({
           <p data-testid="resumo-lancamentos" className="mt-0.5 text-sm text-texto-suave">
             {comBarra ? `${lancamentos}. Para onde foi o dinheiro que entrou:` : lancamentos}
           </p>
-          <div data-testid="grade-totais" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:flex-wrap xl:gap-x-10">
-            <Total id="receitas" valor={receitas} />
-            <Total id="despesas" valor={despesas} />
-            <Total id="investimentos" valor={investimentos} />
-          </div>
+          {totais}
         </div>
 
         <div className="mt-4 min-w-0 space-y-3 lg:row-span-2 lg:mt-0">
-          {(esperandoApi || onDefinirLimites || onExportar || onImposto) && (
-            <div className="flex flex-wrap gap-2 lg:justify-end">
-              {(esperandoApi || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
-              {(esperandoApi || onExportar) && <Button label="Baixar Excel ou PDF" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
-              {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
-            </div>
-          )}
+          {botoes}
           {carregando ? <div data-testid="lugar-da-linha" aria-hidden="true" className="h-31 rounded-xl bg-espuma" /> : grafico}
         </div>
 
@@ -273,11 +356,7 @@ export function FaixaTotais({
 
       {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-7.5 h-10 rounded-xl bg-espuma" />}
       {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
-      {comBarra && passou > 0 && (
-        <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
-          Você gastou e investiu {formatarValor(passou, { oculto })} a mais do que recebeu.
-        </p>
-      )}
+      {avisoPassou}
     </section>
   );
 }
