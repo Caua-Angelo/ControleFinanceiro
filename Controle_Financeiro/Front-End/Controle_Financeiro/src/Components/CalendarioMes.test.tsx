@@ -46,15 +46,47 @@ describe("CalendarioMes", () => {
 
     const salario = within(dia("2026-11-05")).getByText("Salário").closest("[data-tipo]") as HTMLElement;
     expect(salario).toHaveAttribute("data-tipo", "entrada");
-    expect(salario).toHaveClass("text-receita-escura");
-    expect(within(salario).getByText("+6.200")).toBeInTheDocument();
+    expect(within(salario).getByText("+6.200,00")).toHaveClass("text-receita-escura");
     expect(within(salario).getByText("Salário")).toHaveClass("text-texto");
     for (const etiqueta of document.querySelectorAll("[data-tipo]")) expect(etiqueta.className).not.toMatch(/\bbg-/);
 
     const tesouro = within(dia("2026-11-20")).getByText("Tesouro Selic").closest("[data-tipo]") as HTMLElement;
-    expect(tesouro).toHaveClass("text-investimento-escuro");
-    expect(within(dia("2026-11-09")).getByText("Mercado").closest("[data-tipo]")).toHaveClass("text-despesa-escura");
-    expect(within(dia("2026-11-12")).getByText("Jantar").closest("[data-tipo]")).toHaveClass("text-tinta-escura");
+    expect(within(tesouro).getByText("−500,00")).toHaveClass("text-investimento-escuro");
+    expect(within(dia("2026-11-09")).getByText("−700,00")).toHaveClass("text-despesa-escura");
+  });
+
+  it("a compra no cartão usa o vermelho das despesas, com o ícone de cartão", () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+
+    expect(within(dia("2026-11-12")).getByText("180,00")).toHaveClass("text-despesa-escura");
+    expect(within(dia("2026-11-12")).getByText("Jantar").querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(within(dia("2026-11-09")).getByText("Mercado").querySelector("svg")).toBeNull();
+  });
+
+  it("não tem caixa em volta dos dias, só uma linha entre as semanas", () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+
+    for (const cada of screen.getAllByTestId("dia")) expect(cada.className).not.toMatch(/\bborder\b/);
+    for (const semana of screen.getAllByTestId("semana")) expect(semana).toHaveClass("border-t");
+  });
+
+  it("o +N abre uma janela com tudo do dia, que fecha com Esc e leva à edição", async () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
+    const mais = screen.getByRole("button", { name: "Ver tudo de 12 de novembro, mais 2" });
+
+    await userEvent.click(mais);
+    const janela = screen.getByRole("dialog", { name: "Transações de 12 de novembro" });
+    for (const nome of ["Jantar", "Farmácia", "Uber", "Feira"]) expect(within(janela).getByText(nome)).toBeInTheDocument();
+    expect(dia("2026-11-12")).toHaveAttribute("aria-pressed", "false");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mais).toHaveFocus();
+
+    await userEvent.click(mais);
+    await userEvent.click(screen.getByRole("button", { name: /^Editar\s*Uber/ }));
+    expect(onEditar).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Uber" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("mostra no máximo 2 etiquetas por dia, as de maior valor, e +N para o resto", () => {
@@ -65,7 +97,7 @@ describe("CalendarioMes", () => {
     expect(within(doze).getByText("Feira")).toBeInTheDocument();
     expect(within(doze).queryByText("Farmácia")).not.toBeInTheDocument();
     expect(within(doze).queryByText("Uber")).not.toBeInTheDocument();
-    expect(within(doze).getByText("+2")).toBeInTheDocument();
+    expect(within(doze.parentElement!).getByText("+2")).toBeInTheDocument();
     expect(doze).toHaveAccessibleName(/^12 de novembro: 4 transações\..*Jantar.*Feira/);
   });
 
@@ -87,22 +119,6 @@ describe("CalendarioMes", () => {
     expect(previstos).toEqual([screen.getByText("Tesouro Selic").closest("[data-tipo]")]);
   });
 
-  it("filtra pelos chips", async () => {
-    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Cartão" }));
-
-    expect(screen.getByRole("button", { name: "Cartão" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(dia("2026-11-12")).getByText("Jantar")).toBeInTheDocument();
-    expect(within(dia("2026-11-12")).getByText("Feira")).toBeInTheDocument();
-    expect(within(dia("2026-11-12")).queryByText("+2")).not.toBeInTheDocument();
-    expect(within(dia("2026-11-05")).queryByText("Salário")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Receitas" }));
-    expect(within(dia("2026-11-05")).getByText("Salário")).toBeInTheDocument();
-    expect(within(dia("2026-11-12")).queryByText("Jantar")).not.toBeInTheDocument();
-  });
-
   it("marca o dia de hoje, já selecionado, e ao clicar num dia mostra a lista completa dele", async () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-20" />);
 
@@ -113,7 +129,7 @@ describe("CalendarioMes", () => {
     await userEvent.click(dia("2026-11-12"));
 
     expect(dia("2026-11-12")).toHaveAttribute("aria-pressed", "true");
-    expect(dia("2026-11-12")).toHaveClass("border-tinta");
+    expect(dia("2026-11-12")).toHaveClass("bg-barra-tinta/16");
     expect(dia("2026-11-20")).toHaveAttribute("aria-pressed", "false");
     const lista = screen.getByTestId("lista-do-dia");
     expect(lista).toHaveTextContent("Transações de 12 de novembro");
@@ -145,12 +161,6 @@ describe("CalendarioMes", () => {
 
     expect(screen.getByText("Nenhuma transação neste mês.")).toBeInTheDocument();
   });
-
-  it.each([false, true])("mostra a ação ao lado do título (modoLista: %s)", (modoLista) => {
-    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" modoLista={modoLista} acao={<button type="button">Ação</button>} />);
-    const titulo = screen.getByRole("heading", { name: "Calendário de transações" });
-    expect(titulo.parentElement!.nextElementSibling).toBe(screen.getByRole("button", { name: "Ação" }));
-  });
 });
 
 describe("CalendarioMes: feriados e faturas", () => {
@@ -169,7 +179,7 @@ describe("CalendarioMes: feriados e faturas", () => {
     expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toBeInTheDocument();
     expect(dia("2026-10-12")).toHaveAccessibleName(/^12 de outubro, feriado \(N\. Sra\. Aparecida\): sem transações\./);
     expect(within(dia("2026-10-12")).getByText("N. Sra. Aparecida")).toHaveClass("text-aviso");
-    for (const data of ["2026-10-10", "2026-10-12", "2026-10-13"]) expect(dia(data)).toHaveClass("bg-superficie", "border-borda");
+    for (const data of ["2026-10-10", "2026-10-12", "2026-10-13"]) expect(dia(data).className).toBe(dia("2026-10-01").className);
   });
 
   it("mostra a fatura no dia de pagar, antes dos lançamentos, e explica a mudança ao clicar", async () => {
@@ -179,8 +189,7 @@ describe("CalendarioMes: feriados e faturas", () => {
     const etiquetas = [...dia("2026-10-13").querySelectorAll<HTMLElement>("[data-tipo]")].map((e) => e.dataset.tipo);
     expect(etiquetas).toEqual(["fatura", "saida"]);
     const fatura = dia("2026-10-13").querySelector("[data-tipo=fatura]") as HTMLElement;
-    expect(fatura).toHaveClass("border-tinta", "text-tinta-escura");
-    expect(fatura.className).not.toMatch(/\bbg-/);
+    expect(fatura).toHaveClass("bg-barra-tinta/15", "text-texto");
     expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura, 1 transação\..*Fatura Nubank.*Mercado/);
 
     await userEvent.click(dia("2026-10-13"));
@@ -202,17 +211,6 @@ describe("CalendarioMes: feriados e faturas", () => {
 
     expect(within(dia("2026-10-13")).getByText(/Faltam R\$\s180,00/)).toBeInTheDocument();
     expect(dia("2026-10-13")).toHaveAccessibleName(/^13 de outubro: 1 fatura para pagar\./);
-  });
-
-  it("a fatura aparece em Todos e Cartão, e some nos outros filtros", async () => {
-    outubro();
-
-    await userEvent.click(screen.getByRole("button", { name: "Cartão" }));
-    expect(within(dia("2026-10-13")).getByText("Fatura Nubank")).toBeInTheDocument();
-    for (const filtro of ["Receitas", "Despesas", "Investimentos"]) {
-      await userEvent.click(screen.getByRole("button", { name: filtro }));
-      expect(screen.queryByText("Fatura Nubank")).not.toBeInTheDocument();
-    }
   });
 
   it("o olhinho esconde o valor da fatura", () => {
@@ -251,25 +249,21 @@ describe("Compra no cartão no calendário", () => {
   it("aparece sem sinal na grade e na lista do dia, com a explicação", async () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
 
-    expect(within(dia("2026-11-12")).getByText("180")).toBeInTheDocument();
+    expect(within(dia("2026-11-12")).getByText("180,00")).toBeInTheDocument();
     await userEvent.click(dia("2026-11-12"));
-    expect(within(screen.getByTestId("lista-do-dia")).getByText("120")).toBeInTheDocument();
+    expect(within(screen.getByTestId("lista-do-dia")).getByText("120,00")).toBeInTheDocument();
     expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
   });
 
   it("no celular também aparece sem sinal, com a explicação", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" modoLista />);
 
-    expect(screen.getByText("180")).toBeInTheDocument();
+    expect(screen.getByText("180,00")).toBeInTheDocument();
     expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
   });
 
-  it("a explicação some no filtro Saídas e em mês sem compra no cartão", async () => {
+  it("a explicação some em mês sem compra no cartão", () => {
     const { rerender } = render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-12-20" />);
-    await userEvent.click(screen.getByRole("button", { name: "Despesas" }));
-    expect(screen.queryByText(EXPLICACAO)).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Todos" }));
     expect(screen.getByText(EXPLICACAO)).toBeInTheDocument();
     rerender(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS.filter((l) => l.tipo !== "cartao")} hoje="2026-12-20" />);
     expect(screen.queryByText(EXPLICACAO)).not.toBeInTheDocument();

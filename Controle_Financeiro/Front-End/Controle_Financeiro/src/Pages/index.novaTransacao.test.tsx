@@ -81,7 +81,17 @@ async function renderizar(rota = "/") {
 }
 
 const texto = (elemento: HTMLElement) => (elemento.textContent ?? "").replace(/\s/g, " ");
-const botaoNova = () => screen.queryByRole("button", { name: "+ Nova transação" });
+/** Na Visão geral há dois no código (computador e celular) e o CSS mostra um de cada vez. */
+const botoesNova = () => screen.queryAllByRole("button", { name: "+ Nova transação" });
+const botaoNova = () => botoesNova()[0] ?? null;
+
+function esperarBotaoNaLinhaDoMes() {
+  const [noComputador, noCelular] = botoesNova();
+  expect(botoesNova()).toHaveLength(2);
+  expect(screen.getByTestId("faixa-do-mes")).toContainElement(noComputador);
+  expect(noComputador.closest(".max-sm\\:hidden")).not.toBeNull();
+  expect(noCelular.closest(".sm\\:hidden")).not.toBeNull();
+}
 
 async function preencherDespesa(user: ReturnType<typeof userEvent.setup>, descricao: string, valor: string) {
   await user.click(botaoNova()!);
@@ -155,24 +165,23 @@ describe("Nova transação pela Visão geral", () => {
     expect(screen.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("o botão fica no calendário, fora da barra, e aparece mesmo num mês sem transações", async () => {
+  it("o botão fica na linha do mês, fora do calendário, e aparece mesmo num mês sem transações", async () => {
     vi.mocked(listarTransacoes).mockResolvedValue([]);
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     await renderizar();
 
     expect(await screen.findByTestId("primeiros-passos")).toBeInTheDocument();
-    expect(await screen.findAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
-    expect(screen.getByTestId("calendario")).toContainElement(botaoNova());
+    esperarBotaoNaLinhaDoMes();
   });
 
-  it("com Todos os meses, o botão vai para o card que pede para escolher um mês e abre o cadastro", async () => {
+  it("com Todos os meses, o botão continua na linha do mês e abre o cadastro", async () => {
     const user = await renderizar();
     await user.click(document.getElementById("select-mes")!);
     await user.click(screen.getByRole("button", { name: "Todos os meses" }));
 
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
-    expect(await screen.findAllByRole("button", { name: "+ Nova transação" })).toHaveLength(1);
-    expect(screen.getByTestId("calendario-sem-mes")).toContainElement(botaoNova());
+    expect(screen.getByTestId("calendario-sem-mes")).toBeInTheDocument();
+    esperarBotaoNaLinhaDoMes();
 
     await user.click(botaoNova()!);
     expect(await screen.findByRole("dialog", { name: "Nova transação" })).toBeInTheDocument();

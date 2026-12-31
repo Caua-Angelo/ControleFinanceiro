@@ -92,7 +92,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
       <CardSecao
         titulo="Metas"
         icone={<IconeBandeira />}
-        acoes={pronto && <Button label="Nova meta" variant="acao" onClick={() => setModal("nova")} />}
+        acoes={pronto && <Button label="Nova meta" variant="acaoSuave" onClick={() => setModal("nova")} />}
       >
         {falhou ? (
           <p className="text-sm text-texto-suave">
@@ -133,14 +133,14 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
 
 function Sobra({ mesPassado, mesAtual }: SobraDoCard) {
   return (
-    <div data-testid="sobra-das-metas" className="mb-5 rounded-xl bg-espuma px-3.5 py-3 text-[13px] text-texto-suave">
+    <div data-testid="sobra-das-metas" className="mb-7 text-xs leading-relaxed text-texto-suave">
       {mesPassado !== null && (
         <p>
-          {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="text-texto">{formatarValor(Math.abs(mesPassado))}</strong>
+          {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="font-semibold">{formatarValor(Math.abs(mesPassado))}</strong>
         </p>
       )}
       <p>
-        {mesAtual < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(0)} até agora: <strong className="text-texto">{formatarValor(Math.abs(mesAtual))}</strong>.{" "}
+        {mesAtual < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(0)} até agora: <strong className="font-semibold">{formatarValor(Math.abs(mesAtual))}</strong>.{" "}
         {mesAtual < 0 ? "Sai" : "Entra"} {mesAtual < 0 ? "das" : "nas"} metas quando o mês acabar.
       </p>
     </div>
@@ -184,7 +184,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
           <strong>{formatarValor(meta.guardado, { oculto })}</strong> de {formatarValor(meta.valor, { oculto })}
         </span>
       </div>
-      <div className="my-1.5 flex h-2.5 overflow-hidden rounded-full bg-borda/60" aria-hidden="true">
+      <div className="my-1.5 flex h-3 overflow-hidden rounded-full bg-trilho" aria-hidden="true">
         {!oculto && (
           <>
             <div data-testid="barra-meta" className={`h-full ${concluida ? "bg-barra-receita" : "bg-barra-tinta"}`} style={{ width: `${percentual}%` }} />
@@ -205,7 +205,7 @@ function Linha({ meta, posicao, oculto, onEditar }: LinhaProps) {
             </p>
           )}
         </div>
-        <Button label="Editar" variant="acao" onClick={onEditar} />
+        <Button label="Editar" variant="acaoSuave" onClick={onEditar} />
       </div>
       </div>
     </li>

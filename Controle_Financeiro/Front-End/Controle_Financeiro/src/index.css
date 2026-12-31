@@ -12,15 +12,15 @@
 /*
  * Paleta Octapod: manter igual a src/theme/cores.ts. Os valores do modo escuro estão logo abaixo.
  * Cores com papel, que mudam de um modo para o outro: superficie (fundo de card, janela e campo), texto, marcado (opção escolhida), aviso,
- * barra-* (barras, pontos e contornos sobre o card), na-barra (letra dentro de uma barra),
- * resumo-* (valores e barra do card "Resumo" da Visão geral), balao (o balão dessa barra, igual nos dois modos)
+ * barra-* (barras, pontos e contornos sobre o card), na-barra (letra dentro de uma barra), trilho (a parte vazia dela),
+ * resumo-* (totais e barra da receita da Visão geral), balao (o balão dessa barra, igual nos dois modos)
  * e fatia-* (roscas da Análise).
  */
 @theme {
   --font-sans: "Sora", system-ui, sans-serif;
 
   --color-abismo: #0B1D33;
-  --color-oceano: #13385E;
+  --color-oceano: #0F2C4B;
   --color-tinta: #6D4AFF;
   --color-tinta-escura: #5A38E6;
   --color-tinta-clara: #B9A8FF;
@@ -45,6 +45,7 @@
   --color-barra-investimento: #2563A8;
   --color-barra-tinta: #6D4AFF;
   --color-barra-prevista: #B9A8FF;
+  --color-trilho: #C5D1DE;
   --color-na-barra: #FFFFFF;
   --color-balao: #0B1D33;
   --color-resumo-receita: #187A4F;
@@ -81,8 +82,8 @@
 [data-tema="escuro"] {
   color-scheme: dark;
 
-  --color-abismo: #1B3759;
-  --color-oceano: #152C4A;
+  --color-abismo: #0D1F36;
+  --color-oceano: #0D1F36;
   --color-espuma: #315480;
   --color-borda: #4A6B96;
   --color-texto-suave: #C6D4E4;
@@ -98,13 +99,14 @@
   --color-barra-investimento: #72ABF0;
   --color-barra-tinta: #A794FF;
   --color-barra-prevista: #E2DBFF;
+  --color-trilho: #10253F;
   --color-na-barra: #0B1D33;
-  --color-resumo-receita: #86EFAC;
-  --color-resumo-receita-forte: #52D68A;
-  --color-resumo-despesa: #FCA5A5;
-  --color-resumo-despesa-forte: #F47F7F;
-  --color-resumo-investimento: #93C5FD;
-  --color-resumo-investimento-forte: #64A6F5;
+  --color-resumo-receita: #7CC4A0;
+  --color-resumo-receita-forte: #7CC4A0;
+  --color-resumo-despesa: #E6A3A3;
+  --color-resumo-despesa-forte: #E6A3A3;
+  --color-resumo-investimento: #8DB6E0;
+  --color-resumo-investimento-forte: #8DB6E0;
   --color-fatia-verde: #2CC4AE;
   --color-fatia-laranja: #EDA04F;
   --color-fatia-rosa: #F07FBC;
@@ -270,10 +272,6 @@ input::-ms-reveal {
       animation-name: encher-e-quicar;
       animation-duration: 0.8s;
     }
-
-    & > * {
-      animation: surgir 0.3s ease-out calc(0.5s + var(--ordem) * 0.38s) backwards;
-    }
   }
 }
 
@@ -296,12 +294,6 @@ input::-ms-reveal {
   }
   80% {
     clip-path: inset(0 2.5% 0 0);
-  }
-}
-
-@keyframes surgir {
-  from {
-    opacity: 0;
   }
 }
 

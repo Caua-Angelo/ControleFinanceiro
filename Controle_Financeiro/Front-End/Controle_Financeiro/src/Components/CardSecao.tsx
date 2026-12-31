@@ -52,7 +52,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
   if (escura) {
     // overflow-clip, e não hidden, para o que há dentro poder ficar preso no topo da tela (sticky).
     return (
-      <section data-variante="escura" className={`flex flex-col overflow-clip rounded-2xl border border-borda bg-superficie ${SOMBRA} ${className}`}>
+      <section data-variante="escura" className={`flex flex-col overflow-clip rounded-2xl bg-superficie ${SOMBRA} ${className}`}>
         <div className="bg-linear-to-br from-abismo to-oceano px-4 py-3 sm:px-6">{cabecalho}</div>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
@@ -62,7 +62,7 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
   const faixa = variante === "formulario" ? "border-t-4 border-t-tinta" : "";
 
   return (
-    <section data-variante={variante} className={`flex flex-col rounded-2xl border border-borda bg-superficie p-4 sm:p-6 ${faixa} ${SOMBRA} ${className}`}>
+    <section data-variante={variante} className={`flex flex-col rounded-2xl bg-superficie p-4 sm:p-6 ${faixa} ${SOMBRA} ${className}`}>
       {cabecalho}
       {children}
     </section>

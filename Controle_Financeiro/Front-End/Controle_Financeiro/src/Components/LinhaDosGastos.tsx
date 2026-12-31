@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 
-import { useAjuste } from "../previa/ajustes";
 import { formatarValor } from "../Utils/formatarValor";
 import { valorSemCentavos } from "../Utils/resumo";
 import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
@@ -36,8 +35,7 @@ interface LinhaDosGastosProps {
 }
 
 /** Em px. */
-const ALTURA_NORMAL = 56;
-const ALTURA_NA_COLUNA = 120;
+const ALTURA = 120;
 /** Espaço para as bolinhas não serem cortadas em cima e embaixo. */
 const MARGEM = 7;
 
@@ -56,11 +54,9 @@ function useLargura() {
   return { ref, largura };
 }
 
-/** Linha dos gastos por mês do card "Resumo", com o valor de cada mês em cima. Clicar, tocar ou usar as setas escolhe o mês. */
+/** Linha dos gastos por mês, com o valor de cada mês em cima. Clicar, tocar ou usar as setas escolhe o mês. */
 export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDisponivel, onExpandir }: LinhaDosGastosProps) {
   const { oculto } = useValoresVisiveis();
-  const naColuna = useAjuste("grade");
-  const ALTURA = naColuna ? ALTURA_NA_COLUNA : ALTURA_NORMAL;
   const degrade = useId();
   const { ref, largura } = useLargura();
   // Mês marcado enquanto a pessoa passa o mouse ou arrasta; só vira o Período ao soltar.
@@ -109,7 +105,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
   return (
     <div data-testid="linha-dos-gastos" ref={ref} className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className={naColuna ? "titulo-degrade text-base font-bold" : "text-xs font-medium text-texto-suave"}>Gastos por mês</h3>
+        <h2 className="titulo-degrade text-base font-bold">Gastos por mês</h2>
         <div className="flex items-center gap-1">
           <SeletorPeriodo rotulo="Período da linha dos gastos" pequeno {...periodo} />
           {onExpandir && (
@@ -160,13 +156,13 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
             <div data-testid="valores-da-linha" className="flex h-4 text-[11px] leading-4 tabular-nums">
               {!oculto &&
                 meses.map(({ chave }, i) => (
-                  <span key={chave} className={`flex min-w-0 flex-1 justify-center whitespace-nowrap ${i === destaque ? "font-bold text-despesa" : "text-texto-suave"}`}>
+                  <span key={chave} className={`flex min-w-0 flex-1 justify-center whitespace-nowrap ${i === destaque ? "font-bold text-tinta-escura" : "text-texto-suave"}`}>
                     {cabem[i] && textos[i]}
                   </span>
                 ))}
             </div>
 
-            <div className="relative text-barra-despesa" style={{ height: ALTURA }}>
+            <div className="relative text-barra-tinta" style={{ height: ALTURA }}>
               <svg viewBox={`0 0 100 ${ALTURA}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
                 <defs>
                   <linearGradient id={degrade} x1="0" y1="0" x2="0" y2="1">
@@ -184,7 +180,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
               {meses.map(({ chave }, i) => (meses.length <= MESES_COM_BOLINHA || i === indice) && (
                 <span
                   key={chave}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-barra-despesa ${i === destaque ? "size-3 ring-2 ring-superficie" : "size-1.5"}`}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-barra-tinta ${i === destaque ? "size-3 ring-2 ring-superficie" : "size-1.5"}`}
                   style={{ left: `${x(i)}%`, top: y(i) }}
                 />
               ))}

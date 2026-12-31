@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -98,51 +98,51 @@ describe("Layout", () => {
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
   });
 
-  it("mostra no menu do computador só Perfil e Sair, sem Versão, Resumo, Transações, Cartões e Categorias", () => {
-    renderizar();
-
-    const banner = screen.getByRole("banner");
-    expect(within(banner).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
-    expect(within(banner).getByRole("button", { name: "Sair" })).toBeInTheDocument();
-    for (const nome of ["Versão", "Resumo", "Transações", "Cartões", "Categorias"]) {
-      expect(within(banner).queryByRole("link", { name: nome })).not.toBeInTheDocument();
-    }
-  });
-
-  it("tem no menu do celular os mesmos destinos do menu do computador", async () => {
-    renderizar();
-
-    // Área de toque de 40px no botão do menu do celular.
-    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveClass("alvo-toque");
-    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    expect(screen.getByRole("button", { name: "Fechar menu" })).toHaveAttribute("aria-expanded", "true");
-    const menu = screen.getByTestId("menu-mobile");
-
-    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Perfil"]);
-    expect(within(menu).getByRole("button", { name: "Sair" })).toBeInTheDocument();
-  });
-
-  it("abre o perfil pelo menu do celular", async () => {
+  it("o botão da conta mostra as iniciais e abre Perfil e Sair, sem Versão nem as abas do Resumo", async () => {
+    vi.mocked(getUsuarioLogado).mockResolvedValue({ id: 1, nome: "Ana Maria Souza", dataNascimento: null, email: "ana@teste.com", emailConfirmado: true });
     renderizar("/");
 
-    await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    await userEvent.click(within(screen.getByTestId("menu-mobile")).getByRole("link", { name: "Perfil" }));
+    const conta = screen.getByRole("button", { name: "Sua conta" });
+    expect(await within(conta).findByText("AS")).toBeInTheDocument();
+    expect(conta).toHaveClass("alvo-toque");
+    expect(screen.queryByRole("link", { name: "Perfil" })).not.toBeInTheDocument();
 
+    await userEvent.click(conta);
+    const itens = within(screen.getByRole("banner")).getAllByRole("listitem");
+    expect(itens.map((item) => item.textContent)).toEqual(["Perfil", "Sair"]);
+
+    await userEvent.click(screen.getByRole("link", { name: "Perfil" }));
     expect(screen.getByText("Tela de Perfil")).toBeInTheDocument();
   });
 
-  it("para o dono, mostra Versão à esquerda de Perfil, no computador e no celular", async () => {
-    vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
+  it("se o nome não carregar, o botão da conta mostra um desenho e o menu continua funcionando", async () => {
+    vi.mocked(getUsuarioLogado).mockRejectedValue(new Error("fora do ar"));
     renderizar();
 
-    const versao = await screen.findByRole("link", { name: "Versão" });
-    expect(versao).toHaveAttribute("href", "/versao");
-    expect(versao.nextElementSibling).toBe(screen.getByRole("link", { name: "Perfil" }));
+    const conta = screen.getByRole("button", { name: "Sua conta" });
+    expect(conta.querySelector("svg")).toBeInTheDocument();
+    await userEvent.click(conta);
+    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    const menu = screen.getByTestId("menu-mobile");
-    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(["Versão", "Perfil"]);
+  it("para o dono, mostra Versão entre Perfil e Sair", async () => {
+    vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
+    renderizar();
+    await userEvent.click(screen.getByRole("button", { name: "Sua conta" }));
+
+    expect(await screen.findByRole("link", { name: "Versão" })).toHaveAttribute("href", "/versao");
+    expect(within(screen.getByRole("banner")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Perfil", "Versão", "Sair"]);
+  });
+
+  it("o olhinho fica no cabeçalho de todas as telas, à esquerda do botão de tema", () => {
+    renderizar();
+    const olho = within(screen.getByRole("banner")).getByRole("button", { name: "Esconder valores" });
+    expect(olho.nextElementSibling).toBe(screen.getByRole("button", { name: "Usar modo escuro" }));
+  });
+
+  it("as ondas do fundo ficam discretas", () => {
+    renderizar();
+    expect(screen.getByTestId("fundo-aurora").parentElement).toHaveClass("opacity-40", "-z-10");
   });
 
   it("Sair apaga o login e os últimos dados guardados", async () => {
@@ -151,6 +151,7 @@ describe("Layout", () => {
     entrarComDadosGuardados();
     renderizar();
 
+    await userEvent.click(screen.getByRole("button", { name: "Sua conta" }));
     await userEvent.click(screen.getByRole("button", { name: "Sair" }));
 
     expect(localStorage.getItem("token")).toBeNull();
@@ -158,7 +159,7 @@ describe("Layout", () => {
     noConsole.mockRestore();
   });
 
-  it("troca entre o modo claro e o escuro sem abrir o menu do celular", async () => {
+  it("troca entre o modo claro e o escuro sem abrir o menu da conta", async () => {
     renderizar();
     const banner = screen.getByRole("banner");
 
@@ -166,18 +167,19 @@ describe("Layout", () => {
 
     expect(document.documentElement).toHaveAttribute("data-tema", "escuro");
     expect(within(banner).getByRole("button", { name: "Usar modo claro" })).toBeInTheDocument();
-    expect(screen.queryByTestId("menu-mobile")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sua conta" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("consulta a API uma vez só ao trocar de tela", async () => {
     vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
     renderizar();
-    await screen.findByRole("link", { name: "Versão" });
+    await waitFor(() => expect(buscarCommitDaApi).toHaveBeenCalled());
 
     await userEvent.click(screen.getByRole("link", { name: "Octapod" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sua conta" }));
 
     expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Versão" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Versão" })).toBeInTheDocument();
     expect(buscarCommitDaApi).toHaveBeenCalledOnce();
   });
 
@@ -190,8 +192,8 @@ describe("Layout", () => {
     expect(lugar).toHaveTextContent("Barra da tela");
     expect(screen.getByRole("main")).toHaveTextContent("Conteúdo da tela");
     expect(screen.getByRole("main")).not.toHaveTextContent("Barra da tela");
-    // Numa linha só a partir de 1800px; abaixo, a barra vai para a linha de baixo do logo e do menu.
-    expect(lugar).toHaveClass("order-3", "basis-full", "min-[1800px]:order-2", "min-[1800px]:flex-1");
+    // Numa linha só a partir de 1280px; abaixo, a barra vai para a linha de baixo do logo e do menu.
+    expect(lugar).toHaveClass("order-3", "basis-full", "xl:order-2", "xl:flex-1");
     // Com a barra, o cabeçalho rola junto com a página abaixo de 1280px.
     expect(cabecalho).toHaveClass("sticky", "max-xl:has-[[data-barra-do-resumo]]:relative");
   });

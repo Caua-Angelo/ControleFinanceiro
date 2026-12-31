@@ -100,11 +100,11 @@ Com o mouse em cima, os botões SHALL mudar de um jeito fácil de notar e igual 
 - **THEN** o botão sobe um pouco, escurece e ganha uma sombra roxa
 
 #### Scenario: Botão de contorno
-- **WHEN** a pessoa passa o mouse na seta do mês ou no olhinho
+- **WHEN** a pessoa passa o mouse na seta do mês
 - **THEN** o botão sobe um pouco e o contorno fica roxo
 
 #### Scenario: Botão desligado
-- **WHEN** a pessoa passa o mouse em "Limpar filtros" sem nenhum filtro escolhido
+- **WHEN** a pessoa passa o mouse na seta › do mês quando o próximo não pode ser escolhido
 - **THEN** nada muda
 
 ### Requirement: Fundo de ondas nas telas logadas

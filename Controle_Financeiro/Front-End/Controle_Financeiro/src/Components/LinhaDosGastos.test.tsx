@@ -52,8 +52,8 @@ describe("LinhaDosGastos", () => {
     expect(screen.getByRole("heading", { name: "Gastos por mês" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "Gastos de novembro de 2026" })).toHaveAttribute("aria-valuetext", expect.stringMatching(/2\.900,00/));
     expect(valores()).toEqual(["2.000", "2.900"]);
-    expect(screen.getByText("2.900")).toHaveClass("text-despesa");
-    expect(screen.getByText("2.000")).not.toHaveClass("text-despesa");
+    expect(screen.getByText("2.900")).toHaveClass("text-tinta-escura");
+    expect(screen.getByText("2.000")).not.toHaveClass("text-tinta-escura");
   });
 
   it("passar o mouse marca o mês sem mudar o Período, e tirar volta ao mês escolhido", () => {
@@ -63,7 +63,7 @@ describe("LinhaDosGastos", () => {
     const linha = linhaDosGastos();
     fireEvent.pointerMove(linha, { pointerType: "mouse", clientX: 5 });
     expect(linha).toHaveAccessibleName("Gastos de outubro de 2026");
-    expect(screen.getByText("2.000")).toHaveClass("text-despesa");
+    expect(screen.getByText("2.000")).toHaveClass("text-tinta-escura");
 
     fireEvent.pointerOut(linha, { relatedTarget: document.body });
     expect(linha).toHaveAccessibleName("Gastos de novembro de 2026");
@@ -122,7 +122,7 @@ describe("LinhaDosGastos", () => {
     expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "35");
     const nomes = [...screen.getByTestId("meses-da-linha").children].map((mes) => mes.textContent).filter(Boolean);
     expect(nomes).toEqual(["mai/24", "nov/24", "mai/25", "nov/25", "mai/26", "nov/26"]);
-    expect(document.querySelectorAll(".bg-barra-despesa")).toHaveLength(1);
+    expect(document.querySelectorAll(".bg-barra-tinta")).toHaveLength(1);
   });
 
   it.each([6, 12, 16])("mostra o nome de todos os meses do gráfico, com o marcado em destaque (%i meses)", (quantidade) => {

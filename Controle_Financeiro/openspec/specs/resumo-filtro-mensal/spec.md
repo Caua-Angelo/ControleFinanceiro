@@ -81,12 +81,12 @@ O seletor SHALL manter a opção "Todos os meses", que remove o filtro de mês d
 - **THEN** os indicadores consideram lançamentos de qualquer mês
 
 ### Requirement: Limpar volta ao mês atual
-O botão "Limpar filtros" SHALL voltar o seletor para o mês em que a tela abre, que é o corrente ou, com a opção da próxima fatura, o seguinte, e o tipo de lançamento para "Todos os tipos".
+O botão "Limpar filtros", um × ao lado do mês que só aparece quando há filtro escolhido, SHALL voltar o seletor para o mês em que a tela abre, que é o corrente ou, com a opção da próxima fatura, o seguinte, e o tipo de lançamento para "Todos".
 
 #### Scenario: Limpar filtros
 - **GIVEN** o usuário escolheu março de 2024 e o tipo "Despesas"
 - **WHEN** ele clica em "Limpar filtros"
-- **THEN** o seletor mostra o mês corrente e o tipo volta para "Todos os tipos"
+- **THEN** o seletor mostra o mês corrente e o tipo volta para "Todos"
 
 #### Scenario: Limpar com a próxima fatura
 - **GIVEN** a tela abriu em janeiro de 2027 por causa da opção, e a pessoa escolheu dezembro de 2026
@@ -154,7 +154,7 @@ Nos dois gráficos, o mês escolhido SHALL ficar destacado, com os outros meses 
 - **THEN** o resultado é o mesmo de clicar na coluna de novembro de 2026
 
 ### Requirement: Um seletor de mês na aba Cartões
-Na aba Cartões, a barra de cima SHALL mostrar só as abas e o olhinho. O mês SHALL ser escolhido em "Mês da fatura". O Período escolhido antes MUST continuar valendo nas outras abas.
+Na aba Cartões, a faixa do mês MUST NOT aparecer. O mês SHALL ser escolhido em "Mês da fatura". O Período escolhido antes MUST continuar valendo nas outras abas.
 
 #### Scenario: Abrir a aba Cartões
 - **WHEN** a pessoa abre a aba Cartões
