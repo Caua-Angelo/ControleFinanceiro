@@ -166,7 +166,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
       onPointerMove={aoMover}
       onPointerUp={() => aoSoltar(false)}
       onPointerCancel={() => aoSoltar(true)}
-      className="relative flex w-full touch-pan-y rounded-[13px] bg-espuma p-1 shadow-[inset_0_0_0_1px_var(--color-borda)] select-none sm:w-fit"
+      className="relative flex w-full touch-pan-y rounded-[13px] bg-espuma p-1 select-none sm:w-fit"
     >
       {abas.map((aba, indice) => {
         const selecionada = aba.id === ativa;

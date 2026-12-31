@@ -56,7 +56,7 @@ As cores da interface (fundos, superfícies, textos, bordas, botões, foco e gr�
 - **THEN** cards, janelas, campos, gráficos e avisos têm fundo escuro
 
 ### Requirement: Cores com significado financeiro
-Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul em cards, listas, gráficos e saldos. No card de totais da Visão geral, cada valor SHALL ter a mesma cor da sua parte na barra, e o que sobrou SHALL usar o verde das receitas. No modo escuro, essas cores SHALL ser `#86EFAC`, `#FCA5A5` e `#93C5FD`; no claro, os tons fortes da paleta, para manter o contraste. Saldo negativo MUST aparecer em vermelho e saldo positivo em verde.
+Receitas SHALL aparecer em verde, despesas em vermelho e investimentos em azul em cards, listas, gráficos e saldos. Nos totais da Visão geral, cada valor SHALL ter a mesma cor da sua parte na barra, e o que sobrou SHALL usar o verde das receitas. No modo escuro, essas cores SHALL ser `#7CC4A0`, `#E6A3A3` e `#8DB6E0`; no claro, os tons fortes da paleta, para manter o contraste. Saldo negativo MUST aparecer em vermelho.
 
 #### Scenario: Card de saldo negativo
 - **WHEN** o saldo do período é negativo
@@ -80,14 +80,6 @@ Nos modos claro e escuro, todo texto da interface SHALL ter contraste de pelo me
 #### Scenario: Valor no calendário
 - **WHEN** o calendário mostra uma entrada, uma saída ou um investimento num dia comum, num fim de semana ou num feriado
 - **THEN** o valor tem contraste de pelo menos 4,5:1 com o fundo do dia
-
-### Requirement: Mesmos destinos no menu do computador e do celular
-O menu do celular SHALL oferecer os mesmos destinos do menu do computador: Perfil e Sair, e também Versão para a conta do dono. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo, nem Categorias, porque a tela não existe mais.
-
-#### Scenario: Cartões no celular
-- **WHEN** um usuário que não é o dono abre o menu em uma tela estreita
-- **THEN** aparecem "Perfil" e "Sair", e não aparecem "Versão", "Resumo", "Transações", "Cartões" nem "Categorias"
-- **AND** a tela de cartões é aberta pela aba "Cartões" do Resumo, no botão "Gerenciar cartões →"
 
 ### Requirement: Idioma da página
 A página SHALL declarar o idioma português do Brasil (`pt-BR`).
@@ -137,12 +129,27 @@ Nos modos claro e escuro, barras, colunas e contornos coloridos SHALL ter contra
 - **THEN** as barras de receita, despesa e investimento têm contraste de pelo menos 3:1 com o card
 
 #### Scenario: Porcentagem dentro da barra de totais
-- **WHEN** a barra de totais mostra "54% gasto" no modo escuro
-- **THEN** o texto é azul-marinho, com contraste de pelo menos 4,5:1 com a barra
+- **WHEN** a barra de totais tem 54% gasto
+- **THEN** a porcentagem aparece na legenda, fora da barra, com contraste de pelo menos 4,5:1 com o card
+
+#### Scenario: Trilho das barras
+- **WHEN** a pessoa vê "Gastos por categoria" ou "Metas"
+- **THEN** a parte cheia da barra tem contraste de pelo menos 3:1 com o trilho
 
 ### Requirement: Degradê na barra da receita
-Cada parte da barra da receita SHALL ir da sua cor para um tom mais forte da mesma cor, nos modos claro e escuro. O texto dentro dela MUST ter contraste de pelo menos 4,5:1 com as duas pontas do degradê.
+No modo claro, cada parte da barra da receita SHALL ir da sua cor para um tom mais forte da mesma cor. No modo escuro, cada parte SHALL ter uma cor só, para não brilhar demais sobre o fundo escuro.
 
 #### Scenario: Parte "sobrou"
-- **WHEN** a pessoa vê a barra no modo claro ou no escuro
-- **THEN** a parte "sobrou" vai do verde das receitas a um verde mais forte, com a porcentagem legível
+- **WHEN** a pessoa vê a barra no modo claro
+- **THEN** a parte "sobrou" vai do verde das receitas a um verde mais forte
+
+### Requirement: Menu da conta com as iniciais
+O cabeçalho SHALL ter um botão redondo com as iniciais da pessoa, igual no computador e no celular, que abre o menu da conta: Perfil, Versão (só para a conta do dono) e Sair. O menu SHALL fechar com Esc, devolvendo o foco ao botão, com clique fora e ao escolher. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo.
+
+#### Scenario: Abrir o menu
+- **WHEN** Ana Souza, que não é a dona do site, clica no botão "AS"
+- **THEN** aparecem "Perfil" e "Sair", e não aparece "Versão"
+
+#### Scenario: Nome ainda não carregou
+- **WHEN** a consulta da conta não respondeu ou falhou
+- **THEN** o botão mostra um desenho de pessoa e o menu funciona do mesmo jeito

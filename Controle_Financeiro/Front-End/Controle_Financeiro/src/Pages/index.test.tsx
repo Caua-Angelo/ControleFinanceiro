@@ -12,7 +12,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import { erroDaApi } from "../test/erroDaApi";
-import { esperarGraficos, escolherTipo } from "../test/interacoes";
+import { esperarGraficos, escolherTipo, filtroDeTipo } from "../test/interacoes";
 
 vi.mock("../Services/OrcamentoService", () => ({ listarOrcamentos: vi.fn().mockResolvedValue([]), definirOrcamentos: vi.fn() }));
 vi.mock("../Services/MetaService", () => ({ listarMetas: vi.fn().mockResolvedValue([]) }));
@@ -144,6 +144,8 @@ function valorIndicador(nome: keyof typeof ID_DO_INDICADOR) {
   return normalizar(elementoDoValor(nome).textContent);
 }
 
+const tipoMarcado = () => within(filtroDeTipo()!).getByRole("button", { pressed: true }).textContent;
+
 function totalFatura() {
   const rotulo = screen.getByText(/^Total das faturas de /);
 
@@ -238,11 +240,11 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
 
     await renderizarTela();
 
-    expect(screen.getByRole("combobox")).toHaveTextContent("Despesas");
+    expect(tipoMarcado()).toBe("Despesas");
     expect(valorIndicador("Receitas")).toBe(brl(0));
   });
 
-  it("Limpar volta ao mês corrente e a Todos os tipos", async () => {
+  it("Limpar volta ao mês corrente e a Todos, e some quando não há filtro", async () => {
     const user = await renderizarTela();
 
     await escolherMes(user, 2024, "março");
@@ -253,8 +255,8 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
-    expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
-    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeDisabled();
+    expect(tipoMarcado()).toBe("Todos");
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
   });
 });
 
@@ -269,13 +271,15 @@ describe("Resumo financeiro: carregamento", () => {
     );
 
     expect(screen.getByTestId("lugar-da-barra")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Baixar Excel ou PDF" })).toBeDisabled();
+    expect(screen.getByTestId("lugar-da-linha")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Definir limites" })).toBeDisabled();
 
     responder(transacoesPadrao);
 
     expect(await screen.findByTestId("barra-receita")).toBeInTheDocument();
     expect(screen.queryByTestId("lugar-da-barra")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Baixar Excel ou PDF" })).toBeEnabled();
+    expect(screen.queryByTestId("lugar-da-linha")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Definir limites" })).toBeEnabled();
   });
 });
 
@@ -310,8 +314,29 @@ describe("Resumo financeiro: filtro de investimentos", () => {
     await escolherTipo(user, "Investimentos");
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
-    expect(screen.getByRole("combobox")).toHaveTextContent("Todos os tipos");
+    expect(tipoMarcado()).toBe("Todos");
     expect(valorIndicador("Despesas")).toBe(brl(650));
+  });
+});
+
+describe("Resumo financeiro: filtro Cartão", () => {
+  it("mostra só as despesas pagas com cartão, nos totais, na linha dos gastos e no calendário", async () => {
+    const user = await renderizarTela();
+
+    await escolherTipo(user, "Cartão");
+
+    // 200 (cartão de novembro após o fechamento) + 150 (parcela), sem os 300 do Mercado.
+    expect(valorIndicador("Despesas")).toBe(brl(350));
+    expect(valorIndicador("Receitas")).toBe(brl(0));
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/350,00/);
+    expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
+    expect(JSON.parse(localStorage.getItem("filtros-dashboard") ?? "{}")).toEqual({ tipo: "cartao" });
+
+    // Transações não separa o cartão: lá ele vale como Despesas.
+    await abrirAba(user, "Transações");
+    expect(within(filtroDeTipo()!).queryByRole("button", { name: "Cartão" })).not.toBeInTheDocument();
+    expect(tipoMarcado()).toBe("Despesas");
+    expect((await screen.findAllByText("Mercado")).length).toBeGreaterThan(0);
   });
 });
 
@@ -476,7 +501,7 @@ describe("Resumo financeiro: layout dos cards", () => {
   it("mostra os totais dois por linha no celular e lado a lado no computador", async () => {
     await renderizarTela();
 
-    expect(screen.getByTestId("grade-totais")).toHaveClass("grid-cols-2", "md:flex");
+    expect(screen.getByTestId("indicadores")).toHaveClass("grid-cols-2", "xl:grid-cols-4");
   });
 
   it("dá selo de ícone aos cards de Evolução, Transações e Fatura, cabeçalho escuro à Fatura e linhas em espuma na lista", async () => {

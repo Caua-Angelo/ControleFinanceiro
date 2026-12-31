@@ -15,7 +15,7 @@ describe("index.html", () => {
   it("escolhe o modo claro ou escuro antes de mostrar a página", () => {
     expect(html).toMatch(/<meta name="theme-color"[\s\S]*<script src="\/tema\.js"><\/script>[\s\S]*<\/head>/);
     expect(existe("public/tema.js")).toBe(true);
-    expect(html).toContain("background: var(--color-oceano, #13385e)");
+    expect(html).toContain("background: var(--color-oceano, #0f2c4b)");
   });
 
   it("aponta o favicon para um SVG que existe em public/", () => {

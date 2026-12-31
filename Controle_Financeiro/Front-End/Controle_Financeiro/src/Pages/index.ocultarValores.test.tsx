@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
+import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
 import { listarTransacoes } from "../Services/TransacaoService";
 import { listarComprasParceladas } from "../Services/CompraParceladaService";
 import { consultarCartoes, type CartaoResponse } from "../Services/CartaoService";
@@ -68,6 +69,8 @@ async function renderizar(rota = "/") {
   const user = userEvent.setup();
   render(
     <MemoryRouter initialEntries={[rota]}>
+      {/* No site, o olhinho fica no cabeçalho (layout.test.tsx). */}
+      <BotaoOcultarValores />
       <Routes>
         <Route path="/" element={<RelatorioFinanceiro />} />
         <Route path="/cartao" element={<p>Tela de Cartões</p>} />
@@ -111,29 +114,12 @@ afterEach(() => {
 });
 
 describe("Resumo com o olhinho fechado", () => {
-  it("o olhinho fica ao lado do seletor de mês e começa aberto, com os valores visíveis", async () => {
+  it("o olhinho começa aberto, com os valores visíveis", async () => {
     await renderizar();
 
     const botao = screen.getByRole("button", { name: "Esconder valores" });
     expect(botao).toHaveAttribute("aria-pressed", "false");
-    expect(botao.parentElement?.contains(document.getElementById("select-mes"))).toBe(true);
     expect(screen.getByRole("tab", { name: /^Cartões/ }).textContent?.replace(/\s/g, " ")).toBe("Cartões · R$ 1.210");
-  });
-
-  it("o olhinho vem antes do seletor de mês nas abas que têm o Período", async () => {
-    const user = await renderizar();
-
-    for (const aba of ["Visão geral", "Transações"]) {
-      await user.click(screen.getByRole("tab", { name: aba }));
-      const botao = screen.getByRole("button", { name: "Esconder valores" });
-      const seletor = document.getElementById("select-mes")!;
-      expect(botao.compareDocumentPosition(seletor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // A seta de mês anterior também fica depois do olhinho.
-      expect(botao.parentElement?.querySelector("button")).toBe(botao);
-      // Os dois ficam num grupo que não quebra de linha no celular.
-      expect(botao.parentElement?.contains(seletor)).toBe(true);
-      expect(botao.parentElement).not.toHaveClass("flex-wrap");
-    }
   });
 
   it("esconde os valores em todas as abas e no gráfico expandido, e volta ao abrir o olho", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -7,36 +7,11 @@ import { formatarPercentual, formatarValor, PERCENTUAL_OCULTO } from "../Utils/f
 import { escreverPercentual, type LimiteDoTotal } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
-import { Button } from "./Button";
 import { ValorAnimado } from "./ValorAnimado";
 
 type IdTotal = "receitas" | "despesas" | "investimentos";
 
-interface FaixaTotaisProps {
-  receitas: number;
-  despesas: number;
-  investimentos: number;
-  saldo: number;
-  quantidadeLancamentos: number;
-  /** Mês do Período ("YYYY-MM") ou "todos". */
-  mes: string;
-  /** Linha dos gastos por mês, à direita dos totais. */
-  grafico?: ReactNode;
-  /** Com filtro de tipo faltam receitas ou saídas, e a barra da receita não aparece. */
-  filtrado?: boolean;
-  /** Antes de os dados chegarem, guarda o lugar da barra, da linha dos gastos e dos botões, para a tela não pular. */
-  carregando?: boolean;
-  /** Com os dados da última visita na tela, os botões que esperam a API aparecem desligados. */
-  atualizando?: boolean;
-  /** Limite do total de gastos do mês; nulo quando não foi definido ou não se aplica. */
-  limite?: LimiteDoTotal | null;
-  /** Abre a janela de limites; sem ele, o botão não aparece. */
-  onDefinirLimites?: () => void;
-  /** Abre a janela de exportar; sem ele, o botão não aparece. */
-  onExportar?: () => void;
-  /** Abre o resumo para o imposto de renda; sem ele, o botão não aparece. */
-  onImposto?: () => void;
-}
+type Totais = Record<IdTotal | "saldo", number>;
 
 const nomeCurto = (chave: string) => dayjs(`${chave}-01`).locale("pt-br").format("MMM");
 
@@ -46,7 +21,7 @@ const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual 
 const PARTE_ESTREITA = 13;
 
 /** Quanto da receita foi gasto, investido e sobrou. Se as saídas passam da receita, elas ocupam a barra toda. */
-function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Record<IdTotal | "saldo", number> & { limite: LimiteDoTotal | null }) {
+function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Totais & { limite: LimiteDoTotal | null }) {
   const { oculto } = useValoresVisiveis();
   const ref = useRef<HTMLDivElement>(null);
   // "x" é onde o mouse ou o dedo está, em % da barra; pelo teclado é nulo, e o balão fica no meio da parte.
@@ -77,7 +52,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
 
   if (oculto) {
     return (
-      <div data-testid="barra-receita" className="mt-4 flex h-10 items-center rounded-xl bg-borda px-3 text-sm font-bold text-texto-suave">
+      <div data-testid="barra-receita" className="mt-4 flex h-10 items-center rounded-xl bg-espuma px-3 text-sm font-bold text-texto-suave">
         {PERCENTUAL_OCULTO} da receita gasta
       </div>
     );
@@ -101,11 +76,10 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
 
   const barra = (
     <div ref={ref} className="relative" onPointerLeave={(evento) => evento.pointerType === "mouse" && setBalao(null)}>
-      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-10 overflow-hidden rounded-xl bg-espuma">
+      <div data-testid="barra-receita" role="group" aria-label="Para onde foi a receita" className="flex h-6">
         {partes.map(({ id, rotulo, valor, cor }, indice) => {
           const parte = (valor / total) * 100;
           const percentual = textoDoPercentual((valor / receitas) * 100);
-          // O texto só aparece quando cabe: abaixo de 8% some no celular, abaixo de 3% some em todas as telas.
           return (
             <button
               key={id}
@@ -117,16 +91,14 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
               onBlur={() => setBalao(null)}
               // Enter e Espaço também chegam como clique, mas sem posição na tela (detail 0).
               onClick={(evento) => (evento.detail > 0 ? abrirEm(id, evento.clientX) : setBalao({ id, x: null }))}
-              className={`alvo-toque enche-parte bg-linear-to-r not-first:-ml-px flex min-w-0 cursor-pointer items-center whitespace-nowrap text-xs font-bold text-na-barra focus:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-na-barra md:text-sm ${id === "sobrou" ? "justify-end" : ""} ${parte < PARTE_ESTREITA ? "z-10" : ""} ${cor}`}
+              // A barra tem 14px, mas a área do clique tem 24px, e 40px no toque.
+              className={`alvo-toque enche-parte group/parte flex min-w-0 cursor-pointer items-center not-first:-ml-px focus:outline-none ${parte < PARTE_ESTREITA ? "z-10" : ""}`}
               // Cada parte passa 1px por cima da anterior, para não aparecer uma linha clara na emenda.
               style={{ flex: `${valor} 0 0px`, "--ordem": indice } as CSSProperties}
             >
-              {parte >= 3 && (
-                <span className={`min-w-0 overflow-hidden ${parte < 8 ? "hidden md:inline" : ""} ${parte < 20 ? "flex-1 text-center" : "px-3"}`}>
-                  {percentual}
-                  {parte >= 20 && <span className="hidden md:inline"> {rotulo}</span>}
-                </span>
-              )}
+              <span
+                className={`h-3.5 w-full bg-linear-to-r group-first/parte:rounded-l-full group-last/parte:rounded-r-full group-focus-visible/parte:ring-3 group-focus-visible/parte:ring-inset group-focus-visible/parte:ring-na-barra ${cor}`}
+              />
             </button>
           );
         })}
@@ -147,9 +119,20 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
     </div>
   );
 
-  if (!comMarca) return <div className="mt-4">{barra}</div>;
+  const legenda = (
+    <ul data-testid="legenda-da-barra" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texto-suave">
+      {partes.map(({ id, rotulo, valor, cor }) => (
+        <li key={id} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`size-2.5 rounded-full ${cor}`} />
+          <strong className="text-texto tabular-nums">{textoDoPercentual((valor / receitas) * 100)}</strong> {rotulo}
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (!comMarca) return <div className="mt-3">{barra}{legenda}</div>;
   return (
-    <div className="relative mt-1.5 pt-6">
+    <div className="relative mt-1.5 pt-[19px]">
       {barra}
       {/* A marca fica em cima da barra, sem cortá-la. */}
       <svg data-testid="marca-limite" aria-hidden="true" viewBox="0 0 10 6" style={{ left: `${posicao}%` }} className="absolute top-4 h-1.5 w-2.5 -translate-x-1/2 fill-texto">
@@ -163,6 +146,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: Re
       >
         limite{limite.percentual != null && !limite.receita.doMesAnterior && ` ${escreverPercentual(limite.percentual)}`}
       </span>
+      {legenda}
     </div>
   );
 }
@@ -175,7 +159,7 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
   const daReceita = percentual != null && `${oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentual)} da receita`;
 
   return (
-    <p data-testid="limite-total" className="mt-4 self-end text-sm text-texto-suave lg:mt-3">
+    <p data-testid="limite-total" className="mt-1 text-sm text-texto-suave">
       Seu limite de gastos é <strong className="text-texto">{daReceita || emReais}</strong>
       {daReceita && emReais && ` (${emReais})`}.
       {limite === null && " O valor em reais aparece quando você adicionar uma receita."}
@@ -190,90 +174,79 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
   );
 }
 
-const ESTILO: Record<IdTotal, { rotulo: string; texto: string; marca: string }> = {
-  receitas: { rotulo: "Receitas", texto: "text-resumo-receita", marca: "bg-resumo-receita" },
-  despesas: { rotulo: "Despesas", texto: "text-resumo-despesa", marca: "bg-resumo-despesa" },
-  investimentos: { rotulo: "Investimentos", texto: "text-resumo-investimento", marca: "bg-resumo-investimento" },
-};
+const TOTAIS = [
+  { id: "receitas", rotulo: "Receitas", cor: "text-resumo-receita" },
+  { id: "despesas", rotulo: "Despesas", cor: "text-resumo-despesa" },
+  { id: "investimentos", rotulo: "Investimentos", cor: "text-resumo-investimento" },
+  { id: "saldo", rotulo: "Saldo", cor: "text-texto" },
+] as const;
 
-function Total({ id, valor }: { id: IdTotal; valor: number }) {
+const CLASSE_CARD = "rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25";
+
+/** Os quatro números do mês, no topo da Visão geral. Com filtro de tipo falta uma parte da conta, e o saldo não aparece. */
+export function FaixaTotais({ filtrado = false, ...valores }: Totais & { filtrado?: boolean }) {
   const { oculto } = useValoresVisiveis();
-  const estilo = ESTILO[id];
-  const resgatado = id === "investimentos" && valor < 0;
 
   return (
-    <div data-testid={`indicador-${id}`}>
-      <p className="flex items-center gap-1.5 text-xs font-medium text-texto-suave">
-        <span className={`size-2 rounded-xs ${estilo.marca}`} aria-hidden="true" />
-        {estilo.rotulo}
-      </p>
-      <div data-testid={`valor-${id}`} className={`whitespace-nowrap text-base font-bold tabular-nums ${estilo.texto}`}>
-        {/* Mês com mais vendas do que compras: o custo das ações vendidas voltou para a conta. */}
-        <ValorAnimado valor={resgatado ? -valor : valor} oculto={oculto} />
-        {resgatado && <span className="text-sm font-semibold">{" resgatado"}</span>}
-      </div>
-    </div>
+    <section data-testid="indicadores" aria-label="Totais do mês" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {TOTAIS.map(({ id, rotulo, cor }) => {
+        const valor = valores[id];
+        // Mês com mais vendas do que compras: o custo das ações vendidas voltou para a conta.
+        const resgatado = id === "investimentos" && valor < 0;
+        return (
+          <div key={id} data-testid={`indicador-${id}`} className={`${CLASSE_CARD} sm:px-6 sm:py-5`}>
+            <p className="text-sm font-medium text-texto-suave">{rotulo}</p>
+            <div
+              data-testid={`valor-${id}`}
+              className={`mt-1 text-lg font-bold tracking-tight whitespace-nowrap tabular-nums sm:text-2xl min-[1400px]:text-[28px] ${id === "saldo" && valor < 0 && !filtrado && !oculto ? "text-despesa" : cor}`}
+            >
+              {id === "saldo" && filtrado ? <span title="Escolha Todos para ver o saldo">–</span> : <ValorAnimado valor={resgatado ? -valor : valor} oculto={oculto} />}
+              {resgatado && <span className="text-sm font-semibold">{" resgatado"}</span>}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
-/** Card "Resumo" da Visão geral: os totais do mês, a linha dos gastos e para onde foi a receita. */
-export function FaixaTotais({
-  receitas,
-  despesas,
-  investimentos,
-  saldo,
-  quantidadeLancamentos,
-  mes,
-  grafico,
-  filtrado = false,
-  carregando = false,
-  atualizando = false,
-  limite = null,
-  onDefinirLimites,
-  onExportar,
-  onImposto,
-}: FaixaTotaisProps) {
+interface CardDaReceitaProps extends Totais {
+  /** Com filtro de tipo faltam receitas ou saídas, e a barra não aparece. */
+  filtrado?: boolean;
+  /** Antes de os dados chegarem, guarda o lugar da barra, para a tela não pular. */
+  carregando?: boolean;
+  /** Limite do total de gastos do mês; nulo quando não foi definido ou não se aplica. */
+  limite?: LimiteDoTotal | null;
+  /** Abre a janela de limites; sem ele, o link aparece desligado. */
+  onDefinirLimites?: () => void;
+}
+
+/** Quanto da receita do mês foi gasto, investido e sobrou, com o limite de gastos. */
+export function CardDaReceita({ filtrado = false, carregando = false, limite = null, onDefinirLimites, ...totais }: CardDaReceitaProps) {
   const { oculto } = useValoresVisiveis();
-  const comBarra = !carregando && receitas > 0 && !filtrado;
-  const passou = Math.round(-saldo * 100) / 100;
-  const esperandoApi = carregando || atualizando;
-  const lancamentos = `${quantidadeLancamentos} ${quantidadeLancamentos === 1 ? "transação" : "transações"}`;
+  const comBarra = totais.receitas > 0 && !filtrado;
+  const passou = Math.round(-totais.saldo * 100) / 100;
+
+  let conteudo = <p className="mt-2 text-sm text-texto-suave">{filtrado ? "Escolha Todos para ver a barra do mês inteiro." : "A barra aparece quando houver uma receita no mês."}</p>;
+  if (carregando) conteudo = <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-3 h-13 rounded-xl bg-espuma" />;
+  else if (comBarra) conteudo = <BarraDaReceita {...totais} limite={limite} />;
 
   return (
-    <section data-testid="indicadores" aria-label="Totais do mês" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr]">
-        <div>
-          <h2 className="titulo-degrade text-lg font-bold tracking-tight">
-            Resumo de {mes === "todos" ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMMM")}
-          </h2>
-          <p data-testid="resumo-lancamentos" className="mt-0.5 text-sm text-texto-suave">
-            {comBarra ? `${lancamentos}. Para onde foi o dinheiro que entrou:` : lancamentos}
-          </p>
-          <div data-testid="grade-totais" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:flex-wrap xl:gap-x-10">
-            <Total id="receitas" valor={receitas} />
-            <Total id="despesas" valor={despesas} />
-            <Total id="investimentos" valor={investimentos} />
-          </div>
-        </div>
-
-        <div className="mt-4 min-w-0 space-y-3 lg:row-span-2 lg:mt-0">
-          {(esperandoApi || onDefinirLimites || onExportar || onImposto) && (
-            <div className="flex flex-wrap gap-2 lg:justify-end">
-              {(esperandoApi || onDefinirLimites) && <Button label="Definir limites" variant="acao" disabled={!onDefinirLimites} onClick={() => onDefinirLimites?.()} />}
-              {(esperandoApi || onExportar) && <Button label="Baixar Excel ou PDF" variant="acao" disabled={!onExportar} onClick={() => onExportar?.()} />}
-              {onImposto && <Button label="Imposto de renda" variant="acao" onClick={onImposto} />}
-            </div>
-          )}
-          {carregando ? <div data-testid="lugar-da-linha" aria-hidden="true" className="h-31 rounded-xl bg-espuma" /> : grafico}
-        </div>
-
-        {limite && <FraseDoLimite limite={limite} />}
-        {carregando && !filtrado && <div aria-hidden="true" className="mt-4 h-5 lg:hidden" />}
+    <section data-testid="para-onde-foi" aria-label="Para onde foi a receita" className={`${CLASSE_CARD} sm:p-6`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="titulo-degrade text-lg font-bold tracking-tight">Para onde foi a receita</h2>
+        <button
+          type="button"
+          disabled={!onDefinirLimites}
+          onClick={onDefinirLimites}
+          className="alvo-toque rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+        >
+          Definir limites
+        </button>
       </div>
-
-      {carregando && !filtrado && <div data-testid="lugar-da-barra" aria-hidden="true" className="mt-7.5 h-10 rounded-xl bg-espuma" />}
-      {comBarra && <BarraDaReceita receitas={receitas} despesas={despesas} investimentos={investimentos} saldo={saldo} limite={limite} />}
-      {comBarra && passou > 0 && (
+      {limite && <FraseDoLimite limite={limite} />}
+      {conteudo}
+      {comBarra && !carregando && passou > 0 && (
         <p data-testid="aviso-passou" className="mt-2 text-sm font-semibold text-despesa">
           Você gastou e investiu {formatarValor(passou, { oculto })} a mais do que recebeu.
         </p>

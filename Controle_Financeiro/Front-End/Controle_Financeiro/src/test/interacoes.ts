@@ -1,14 +1,22 @@
 import { enviarExclusaoPendente, temExclusaoPendente } from "../Utils/exclusaoComDesfazer";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect } from "vitest";
 
-/** Escolhe um tipo no filtro do Resumo pelo teclado: abre, digita a primeira letra e confirma. */
-export async function escolherTipo(user: UserEvent, nome: "Todos os tipos" | "Receitas" | "Despesas" | "Investimentos") {
-  const filtro = screen.getByRole("combobox", { name: "Tipo de transação" });
-  filtro.focus();
-  await user.keyboard(`{ArrowDown}${nome[0].toLowerCase()}{Enter}`);
-  await waitFor(() => expect(filtro).toHaveTextContent(nome));
+/** O filtro de tipo da página. */
+export const filtroDeTipo = () => screen.queryByRole("group", { name: "Filtrar a página por tipo" });
+
+/** Escolhe um tipo no filtro do Resumo. */
+export async function escolherTipo(user: UserEvent, nome: "Todos" | "Receitas" | "Despesas" | "Investimentos" | "Cartão") {
+  const opcao = within(filtroDeTipo()!).getByRole("button", { name: nome });
+  await user.click(opcao);
+  expect(opcao).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Escolhe uma opção do ⋯ da Visão geral. */
+export async function escolherEmMaisAcoes(user: UserEvent, nome: string) {
+  await user.click(screen.getAllByRole("button", { name: "Mais ações" })[0]);
+  await user.click(screen.getByText(nome));
 }
 
 /** Segura o botão até ele encher (1,2 segundo) e solta. */

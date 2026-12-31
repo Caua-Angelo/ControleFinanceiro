@@ -33,7 +33,8 @@ describe("CardSecao", () => {
     render(<CardSecao titulo="Cartões" />);
 
     const secao = screen.getByRole("heading", { name: "Cartões" }).closest("section");
-    expect(secao).toHaveClass("bg-superficie", "border-borda", "rounded-2xl");
+    expect(secao).toHaveClass("bg-superficie", "rounded-2xl", "shadow-lg");
+    expect(secao).not.toHaveClass("border-borda");
     expect(secao).not.toHaveClass("bg-espuma");
   });
 

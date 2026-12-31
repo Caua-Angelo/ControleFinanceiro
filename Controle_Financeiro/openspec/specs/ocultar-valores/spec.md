@@ -7,7 +7,7 @@ Permitir que a pessoa esconda e mostre todos os valores em dinheiro do Octapod c
 ## Requirements
 
 ### Requirement: Botão de mostrar e esconder valores
-O Resumo SHALL exibir, na barra de abas e filtros, um botão com ícone de olho que alterna entre valores visíveis e valores escondidos. O botão MUST ter `aria-label` e `title` que descrevem a ação do próximo clique ("Esconder valores" quando visíveis, "Mostrar valores" quando escondidos) e MUST indicar o estado com `aria-pressed`.
+O cabeçalho das telas logadas SHALL exibir um botão com ícone de olho que alterna entre valores visíveis e valores escondidos. O botão MUST ter `aria-label` e `title` que descrevem a ação do próximo clique ("Esconder valores" quando visíveis, "Mostrar valores" quando escondidos) e MUST indicar o estado com `aria-pressed`.
 
 #### Scenario: Esconder valores
 - **WHEN** os valores estão visíveis e a pessoa clica no botão "Esconder valores"
@@ -77,14 +77,6 @@ Os formulários de cadastro e edição SHALL continuar mostrando o valor que a p
 - **THEN** o campo mostra o valor digitado
 - **AND** a prévia de valor total e de cada parcela aparece em reais
 
-### Requirement: Posição do olhinho na barra
-O botão de mostrar e esconder valores SHALL ficar imediatamente à esquerda do seletor de mês, na barra de abas e filtros do Resumo, em todas as abas. A ordem de foco do teclado MUST seguir a ordem visual.
-
-#### Scenario: Olhinho antes do seletor de mês
-- **WHEN** a pessoa abre o Resumo em qualquer aba
-- **THEN** o botão "Esconder valores" aparece à esquerda do seletor de mês
-- **AND** pelo teclado, o foco chega ao botão antes de chegar ao seletor de mês
-
 ### Requirement: Barra e histórico dos totais escondidos
 Com os valores escondidos, a barra da receita SHALL aparecer inteira numa cor neutra, sem as partes. A linha dos gastos SHALL continuar desenhada, sem os números.
 
@@ -98,3 +90,10 @@ Com os valores escondidos, a marca do limite na barra da receita MUST NOT aparec
 #### Scenario: Limite escondido
 - **WHEN** os valores estão escondidos e existe limite para o total
 - **THEN** o card não mostra a marca nem se o gasto está dentro do limite
+
+### Requirement: Olhinho no cabeçalho
+O botão de mostrar e esconder valores SHALL ficar no cabeçalho, à esquerda do botão de tema, em todas as telas logadas. A ordem de foco do teclado MUST seguir a ordem visual.
+
+#### Scenario: Olhinho no cabeçalho
+- **WHEN** a pessoa abre qualquer tela logada
+- **THEN** o botão "Esconder valores" aparece à esquerda do botão de tema

@@ -39,21 +39,13 @@ A página `/versao` SHALL mostrar o ícone do Octapod como um link que abre a Vi
 - **WHEN** o dono clica no ícone do Octapod em `/versao`
 - **THEN** a Visão geral é aberta
 
-### Requirement: Botão da versão na barra de cima
-A barra de cima SHALL mostrar "Versão" à esquerda de "Perfil" em todas as telas logadas que têm a barra, e o menu do celular SHALL mostrá-lo acima de "Perfil". Ele abre `/versao` e só aparece para a conta cujo e-mail está em `Admin:Email`. Para as outras contas, ou se a consulta falhar, "Versão" MUST NOT aparecer, e nenhum aviso de erro é mostrado.
+### Requirement: Versão no menu da conta
+O menu da conta, no cabeçalho, SHALL mostrar "Versão" entre "Perfil" e "Sair" em todas as telas logadas. Ele abre `/versao` e só aparece para a conta cujo e-mail está em `Admin:Email`. Para as outras contas, ou se a consulta falhar, "Versão" MUST NOT aparecer, e nenhum aviso de erro é mostrado.
 
-#### Scenario: Dono no computador
-- **WHEN** a conta do dono abre o Resumo, Cartões ou Perfil e clica em "Versão" na barra de cima
+#### Scenario: Dono
+- **WHEN** a conta do dono abre o menu da conta e clica em "Versão"
 - **THEN** a página `/versao` é aberta
 
-#### Scenario: Dono no celular
-- **WHEN** a conta do dono abre o menu ☰
-- **THEN** aparecem "Versão", "Perfil" e "Sair", nessa ordem
-
 #### Scenario: Outra conta
-- **WHEN** outra conta abre qualquer tela logada
-- **THEN** "Versão" não aparece na barra nem no menu do celular
-
-#### Scenario: Barra da Visão geral
-- **WHEN** a conta do dono abre a Visão geral
-- **THEN** "Versão" não aparece entre os filtros
+- **WHEN** outra conta abre o menu da conta
+- **THEN** aparecem só "Perfil" e "Sair"

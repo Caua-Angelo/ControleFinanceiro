@@ -8,8 +8,6 @@ import { valorNaLista } from "./valorNosTotais";
 /** Tipo da etiqueta no calendário: cada um tem a sua cor. */
 export type TipoEtiqueta = "entrada" | "saida" | "investimento" | "cartao";
 
-/** Filtro dos chips do calendário. */
-export type FiltroCalendario = "todos" | TipoEtiqueta;
 
 export interface LancamentoDoDia {
   /** Chave única (transações e compras parceladas podem ter o mesmo id). */
@@ -97,10 +95,6 @@ export function lancamentosDoMes(
   return itens.sort((a, b) => a.data.localeCompare(b.data));
 }
 
-export function filtrarLancamentos(lancamentos: LancamentoDoDia[], filtro: FiltroCalendario): LancamentoDoDia[] {
-  return filtro === "todos" ? lancamentos : lancamentos.filter((item) => item.tipo === filtro);
-}
-
 /** Itens agrupados pela data "YYYY-MM-DD", na ordem em que vieram. */
 export function agruparPorDia<T extends { data: string }>(itens: T[]): Map<string, T[]> {
   const mapa = new Map<string, T[]>();
@@ -132,6 +126,5 @@ export function sinalDoTipo(tipo: TipoEtiqueta) {
 export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">, { oculto = false }: { oculto?: boolean } = {}) {
   if (oculto) return `${sinalDoTipo(item.tipo)}••••`;
   const valor = Math.abs(item.valor);
-  const casas = Number.isInteger(valor) ? 0 : 2;
-  return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
+  return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
