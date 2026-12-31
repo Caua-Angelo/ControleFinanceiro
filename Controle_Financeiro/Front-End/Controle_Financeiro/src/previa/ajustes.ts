@@ -1,3 +1,5 @@
+declare const __PREVIA_CORES__: boolean | undefined;
+
 import { useSyncExternalStore } from "react";
 
 /** Os ajustes que a prévia liga e desliga. `onde` é o pedaço da tela para onde a página rola ao mexer nele. */
@@ -40,6 +42,7 @@ const CHAVE_ANTIGA = "previa-ajustes";
 interface Estado { ligados: Ajuste[]; antes: boolean }
 
 function ler(): Ajuste[] {
+  if (typeof __PREVIA_CORES__ !== "undefined" && __PREVIA_CORES__) return TODOS;
   try {
     const antigos = JSON.parse(localStorage.getItem(CHAVE_ANTIGA) ?? "null");
     const lidos = JSON.parse(localStorage.getItem(CHAVE) ?? "null") ?? (Array.isArray(antigos) ? [...antigos, "preso"] : null);
