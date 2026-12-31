@@ -86,7 +86,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda." : "Nenhum gasto neste mês.";
 
   return (
-    <section data-testid="gastos-por-categoria" className="rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
+    <section data-testid="gastos-por-categoria" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
         <span className="shrink-0 text-xs text-texto-suave">
@@ -122,12 +122,12 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                         <strong className="min-w-9 text-right text-texto">{textoDoPercentual(percentual)}</strong>
                       </span>
                     </span>
-                    <span className="relative mt-1 block h-2" aria-hidden="true">
-                      <span className="block h-full overflow-hidden rounded-r bg-borda/60">
+                    <span className="relative mt-1.5 block h-3" aria-hidden="true">
+                      <span className="block h-full overflow-hidden rounded-full bg-trilho">
                         {!oculto && (
                           <span
                             data-testid="barra-categoria"
-                            className={`block h-full rounded-r ${linha?.situacao === "passou" ? "bg-barra-despesa" : "bg-barra-tinta"}`}
+                            className={`block h-full rounded-full ${linha?.situacao === "passou" ? "bg-barra-despesa" : "bg-barra-tinta"}`}
                             style={{ width: `${largura}%` }}
                           />
                         )}

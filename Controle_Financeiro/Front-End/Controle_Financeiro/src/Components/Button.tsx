@@ -8,13 +8,16 @@ export const CLASSE_ACAO =
   "botao-contorno inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-tinta bg-superficie px-3 text-sm font-medium text-tinta transition hover:bg-tinta/5 disabled:cursor-not-allowed disabled:opacity-50";
 export const CLASSE_ACAO_PERIGO =
   "botao-contorno [--contorno:var(--color-despesa)] inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-superficie px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
+/** Ação de um card sem contorno: só um fundo roxo leve. */
+export const CLASSE_ACAO_SUAVE =
+  "botao-contorno alvo-toque inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-barra-tinta/15 px-3 text-sm font-semibold text-tinta-escura transition hover:bg-barra-tinta/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:opacity-50";
 interface ButtonProps {
   label: string;
   /** Dispensado no botão que envia o formulário. */
   onClick?: () => void;
   tipo?: "button" | "submit";
   className?: string;
-  variant?: "primary" | "acao" | "acaoPerigo" | "saveModal" | "cancelModal" | "paginacao";
+  variant?: "primary" | "acao" | "acaoPerigo" | "acaoSuave" | "saveModal" | "cancelModal" | "paginacao";
   icone?: keyof typeof ICONES;
   // Props específicas para paginação
   totalPaginas?: number;
@@ -26,9 +29,9 @@ interface ButtonProps {
 export function Button({ label, onClick, tipo = "button", className = "", variant = "primary", icone, totalPaginas, paginaAtual, setPaginaAtual, disabled }: ButtonProps) {
   const iconeDoBotao: ReactNode = icone ? ICONES[icone] : null;
 
-  if (variant === "acao" || variant === "acaoPerigo") {
+  if (variant === "acao" || variant === "acaoPerigo" || variant === "acaoSuave") {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={`${variant === "acao" ? CLASSE_ACAO : CLASSE_ACAO_PERIGO} ${className}`}>
+      <button type="button" onClick={onClick} disabled={disabled} className={`${{ acao: CLASSE_ACAO, acaoPerigo: CLASSE_ACAO_PERIGO, acaoSuave: CLASSE_ACAO_SUAVE }[variant]} ${className}`}>
         {iconeDoBotao}
         {label}
       </button>

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { lerArquivo } from "./arquivos";
 import { Button } from "../Components/Button";
-import { CalendarioMes } from "../Components/CalendarioMes";
+import { FiltroDeTipo } from "../Components/FiltroDeTipo";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { TickEixoMoeda } from "../Components/TickEixoMoeda";
 import { RegisterPage } from "../Pages/RegisterPage";
@@ -35,17 +35,16 @@ describe("Celular: área de toque", () => {
     expect(bloco).toContain("height: max(100%, 40px)");
   });
 
-  it("usa alvo-toque nos botões pequenos da Visão geral, com espaço entre as linhas de chips", () => {
+  it("usa alvo-toque nos botões pequenos da Visão geral", () => {
     render(
       <>
-        <CalendarioMes onNovaNoDia={vi.fn()} onEditar={vi.fn()} mes="2026-11" lancamentos={[]} hoje="2026-11-10" modoLista={false} />
+        <FiltroDeTipo valor="todos" onTrocar={vi.fn()} comCartao />
         <LinhaDosGastos dados={MESES} selecionado="2026-11" periodo={periodo} onEscolher={vi.fn()} mesDisponivel={() => true} />
       </>,
     );
 
-    const chips = screen.getByRole("group", { name: "Filtrar calendário" });
-    expect(chips).toHaveClass("gap-y-3");
-    for (const chip of within(chips).getAllByRole("button")) expect(chip).toHaveClass("alvo-toque");
+    const tipos = screen.getByRole("group", { name: "Filtrar a página por tipo" });
+    for (const tipo of within(tipos).getAllByRole("button")) expect(tipo).toHaveClass("alvo-toque");
 
     expect(screen.getByRole("button", { name: /^Período da linha dos gastos/ })).toHaveClass("alvo-toque");
   });

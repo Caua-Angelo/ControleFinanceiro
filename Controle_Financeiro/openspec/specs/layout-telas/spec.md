@@ -19,7 +19,7 @@ Um valor em reais (por exemplo "R$ 7.700,00") MUST aparecer inteiro numa só lin
 
 #### Scenario: Indicadores do Resumo no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** Receitas, Despesas e Investimentos aparecem com cada valor inteiro numa linha
+- **THEN** Receitas, Despesas, Investimentos e Saldo aparecem com cada valor inteiro numa linha
 
 #### Scenario: Total da fatura no celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px com fatura de R$ 464,00
@@ -27,7 +27,7 @@ Um valor em reais (por exemplo "R$ 7.700,00") MUST aparecer inteiro numa só lin
 
 #### Scenario: Indicadores do Resumo no computador
 - **WHEN** o usuário abre o Resumo numa tela de 1440px
-- **THEN** os três indicadores aparecem lado a lado numa linha
+- **THEN** os quatro indicadores aparecem lado a lado numa linha
 
 ### Requirement: Nomes longos legíveis
 Um nome longo (cartão ou transação) SHALL quebrar apenas entre palavras ou ser cortado com reticências; quando cortado, o nome completo MUST estar disponível ao passar o mouse e para leitores de tela.
@@ -115,16 +115,16 @@ Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o
 - **AND** os botões Editar e Excluir da lista têm fundo branco com contorno roxo e vermelho
 
 ### Requirement: Mesmo card de seção nas telas logadas
-Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, borda, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
+Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, sem borda, com sombra, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
 
 #### Scenario: Cada tipo de card com identidade própria
 - **WHEN** o usuário abre o Resumo, Transações ou Cartões
-- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm fundo levemente tingido e faixa na cor de Receitas, Despesas e Investimentos
+- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm o valor na cor de Receitas, Despesas e Investimentos
 - **AND** todo texto continua com contraste de pelo menos 4,5:1
 
 #### Scenario: Cartões com o mesmo card do Resumo
 - **WHEN** o usuário abre Cartões
-- **THEN** os blocos têm o mesmo fundo branco, borda e tamanho de título dos blocos do Resumo e de Transações
+- **THEN** os blocos têm o mesmo fundo branco, sem borda, e o mesmo tamanho de título dos blocos do Resumo e de Transações
 
 ### Requirement: Uso por teclado e leitor de tela
 Nas telas logadas, o primeiro Tab SHALL chegar em "Pular para o conteúdo". Toda tela SHALL ter um título principal. Todo campo SHALL ter um nome para o leitor de tela, e o nome de um botão MUST conter o texto que aparece nele. Botões e links pequenos SHALL ter pelo menos 24px de altura.
@@ -163,30 +163,26 @@ Na Visão geral, nenhuma letra SHALL ter 10px ou menos, os valores grandes dos t
 - **WHEN** a pessoa abre o endereço do Imposto de renda e clica em "← Voltar"
 - **THEN** a Visão geral abre
 
-### Requirement: Cabeçalho e barra do Resumo numa faixa só
-No Resumo, as abas e os filtros SHALL ficar dentro do cabeçalho do site, sem um card separado abaixo dele. A partir de 1800px de largura, logo, abas, filtros e menu SHALL ficar numa linha só. Abaixo disso, logo e menu SHALL ficar em cima, e abas e filtros embaixo, dentro do mesmo cabeçalho. Sobre o fundo escuro do cabeçalho, as abas, os filtros e as listas que eles abrem SHALL usar as cores do modo escuro, também no modo claro. As outras telas logadas MUST NOT mudar.
+### Requirement: Cabeçalho só com navegação e conta
+O cabeçalho das telas logadas SHALL ter o logo à esquerda e, à direita, o olhinho, o botão de tema e o menu da conta. No Resumo, as abas SHALL ficar dentro dele: a partir de 1280px, na mesma linha; abaixo disso, embaixo do logo. O mês e os filtros MUST NOT ficar no cabeçalho. Sobre o fundo escuro, as abas, a faixa do mês e as listas que eles abrem SHALL usar as cores do modo escuro, também no modo claro.
 
-#### Scenario: Tela larga
-- **WHEN** o usuário abre o Resumo numa janela de 1920px
-- **THEN** o logo, as cinco abas, o olhinho, o seletor de mês, o filtro de tipo, "Limpar filtros", Perfil, Sair e o botão de tema aparecem numa linha só, no cabeçalho
-
-#### Scenario: Notebook
-- **WHEN** o usuário abre o Resumo numa janela de 1440px
-- **THEN** o logo e o menu ficam na linha de cima do cabeçalho, e as abas e os filtros na de baixo, sem card separado
+#### Scenario: Computador
+- **WHEN** o usuário abre o Resumo numa janela de 1280px ou mais
+- **THEN** o logo, as cinco abas, o olhinho, o botão de tema e o menu da conta aparecem numa linha só
 
 #### Scenario: Celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** o cabeçalho mostra o logo, o botão de tema e o menu em cima, as cinco abas numa linha e os filtros embaixo
+- **THEN** o cabeçalho mostra o logo, o olhinho, o botão de tema e o menu da conta em cima e as cinco abas numa linha embaixo
 - **AND** ao rolar a página, o cabeçalho sobe junto com ela
 
 #### Scenario: Rolar no computador
 - **WHEN** o usuário rola o Resumo numa janela de 1440px
-- **THEN** o cabeçalho, com as abas e os filtros, continua preso no topo da tela
+- **THEN** o cabeçalho, com as abas, continua preso no topo da tela
 
 #### Scenario: Modo claro
 - **WHEN** o usuário abre o Resumo no modo claro
-- **THEN** o cabeçalho continua escuro, e as abas e os filtros dentro dele aparecem com as cores do modo escuro
+- **THEN** o cabeçalho continua escuro, e as abas e a faixa do mês aparecem com as cores do modo escuro
 
 #### Scenario: Outra tela
 - **WHEN** o usuário abre o Perfil
-- **THEN** o cabeçalho tem só o logo e o menu, como antes
+- **THEN** o cabeçalho tem o logo, o olhinho, o botão de tema e o menu da conta, sem abas

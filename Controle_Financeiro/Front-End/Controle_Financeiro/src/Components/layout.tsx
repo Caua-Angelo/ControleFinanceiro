@@ -1,10 +1,14 @@
 import { Link, Outlet } from "react-router-dom";
 import { Suspense, useEffect, useState } from "react";
 
+import { BotaoOcultarValores } from "./BotaoOcultarValores";
 import { BotaoTema } from "./BotaoTema";
 import { FundoOndas } from "./FundoOndas";
 import { Marca } from "./Marca";
+import { MenuSuspenso } from "./MenuSuspenso";
+import { getUsuarioLogado } from "../Services/UsuarioService";
 import { NOME_MARCA } from "../theme/marca";
+import { iniciais } from "../Utils/iniciais";
 import { sincronizarTema } from "../Utils/temaDaConta";
 import { sincronizarMoeda } from "../Utils/moedaDaConta";
 import { useEhDono } from "../Utils/useEhDono";
@@ -12,15 +16,11 @@ import { limparSessao } from "../Utils/sessao";
 import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 import { LugarNoCabecalho } from "../Utils/lugarNoCabecalho";
 
-// O logo leva ao Resumo; Transações e Cartões são abertos pelas abas do Resumo.
-const DESTINOS = [{ para: "/perfil", rotulo: "Perfil" }];
-const DESTINOS_DO_DONO = [{ para: "/versao", rotulo: "Versão" }, ...DESTINOS];
-
 export default function Layout() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  // Onde o Resumo põe as abas e os filtros, para o cabeçalho e a barra serem uma faixa só.
+  const [nome, setNome] = useState("");
+  // Onde o Resumo põe as abas, para elas ficarem na mesma faixa do logo.
   const [lugarDaBarra, setLugarDaBarra] = useState<HTMLDivElement | null>(null);
-  const destinos = useEhDono() ? DESTINOS_DO_DONO : DESTINOS;
+  const ehDono = useEhDono();
 
   // Quando a moeda da conta é outra que a deste navegador, a tela é montada de novo, para os valores trocarem de símbolo.
   const [montagem, setMontagem] = useState(0);
@@ -32,15 +32,28 @@ export default function Layout() {
     });
   }, []);
 
+  // As iniciais do botão da conta. Se a consulta falhar, fica o desenho de uma pessoa.
+  useEffect(() => {
+    let saiu = false;
+    async function buscarNome() {
+      try {
+        const usuario = await getUsuarioLogado();
+        if (!saiu) setNome(usuario.nome);
+      } catch {
+        // O menu funciona sem o nome.
+      }
+    }
+    void buscarNome();
+    return () => {
+      saiu = true;
+    };
+  }, []);
+
   async function logout() {
     // A exclusão que esperava o "Desfazer" vai antes de o login sumir.
     await enviarExclusaoPendente();
     limparSessao();
     window.location.href = "/login";
-  }
-
-  function closeMenu() {
-    setMenuOpen(false);
   }
 
   return (
@@ -51,71 +64,50 @@ export default function Layout() {
       >
         Pular para o conteúdo
       </a>
-      <FundoOndas />
+      {/* Discreto, para o conteúdo aparecer mais que o fundo. */}
+      <div className="absolute inset-0 -z-10 opacity-40">
+        <FundoOndas />
+      </div>
       {/*
-        Cabeçalho. No Resumo, ele também leva as abas e os filtros:
-        numa linha só a partir de 1800px; abaixo disso, logo e menu em cima e a barra embaixo.
-        Abaixo de 1280px, com a barra, ele rola junto com a página, para não tomar a tela do celular.
+        Cabeçalho. No Resumo, ele também leva as abas: na mesma linha a partir de 1280px e embaixo do logo antes disso.
+        Abaixo de 1280px, com as abas, ele rola junto com a página, para não tomar a tela do celular.
+        A FaixaDoMes para logo abaixo dele, então a altura (68px) precisa ser a mesma lá.
       */}
-      <header
-        data-testid="cabecalho"
-        className="sticky top-0 z-50 bg-abismo border-b border-white/10 shadow-md max-xl:has-[[data-barra-do-resumo]]:relative"
-      >
-        <nav className="px-4 md:px-8 py-3">
+      <header data-testid="cabecalho" className="sticky top-0 z-50 bg-abismo shadow-md max-xl:has-[[data-barra-do-resumo]]:relative xl:h-17">
+        <nav className="px-4 py-3 md:px-8 xl:flex xl:h-full xl:flex-col xl:justify-center xl:py-0">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            {/* Logo / Nome */}
-            <Link to="/" onClick={closeMenu} className="order-1 shrink-0 text-white">
+            <Link to="/" className="order-1 shrink-0 text-white">
               <Marca />
             </Link>
 
-            <div
-              ref={setLugarDaBarra}
-              data-testid="lugar-da-barra"
-              className="order-3 basis-full empty:hidden min-[1800px]:order-2 min-[1800px]:min-w-0 min-[1800px]:flex-1 min-[1800px]:basis-auto"
-            />
+            <div ref={setLugarDaBarra} data-testid="lugar-da-barra" className="order-3 basis-full empty:hidden xl:order-2 xl:min-w-0 xl:flex-1 xl:basis-auto" />
 
-            <div className="order-2 flex items-center gap-2 min-[1800px]:order-3">
-              {/* Menu desktop */}
-              <div className="hidden md:flex items-center gap-2">
-                {destinos.map((d) => (
-                  <Link key={d.para} to={d.para} className={menuLink}>
-                    {d.rotulo}
-                  </Link>
-                ))}
-
-                <button onClick={logout} className={menuLink}>
-                  Sair
-                </button>
-              </div>
-
+            <div className="order-2 flex items-center gap-2 xl:order-3">
+              <BotaoOcultarValores />
               <BotaoTema />
-
-              {/* Botão mobile */}
-              <button onClick={() => setMenuOpen(!menuOpen)} className="alvo-toque md:hidden text-white text-2xl px-2" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen}>
-                ☰
-              </button>
+              <div data-tema="escuro">
+                <MenuSuspenso
+                  rotulo="Sua conta"
+                  classeDoBotao="botao-cheio flex size-9 items-center justify-center rounded-full bg-tinta text-xs font-bold text-white transition hover:bg-tinta-escura"
+                  itens={[{ rotulo: "Perfil", para: "/perfil" }, ...(ehDono ? [{ rotulo: "Versão", para: "/versao" }] : []), { rotulo: "Sair", onAbrir: () => void logout() }]}
+                >
+                  {iniciais(nome) ? (
+                    <span aria-hidden="true">{iniciais(nome)}</span>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="size-5">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+                    </svg>
+                  )}
+                </MenuSuspenso>
+              </div>
             </div>
           </div>
-
-          {/* Menu mobile: abre logo abaixo do logo, antes das abas do Resumo. */}
-          {menuOpen && (
-            <div className="md:hidden mt-3 flex flex-col gap-2 border-t border-white/20 pt-3" data-testid="menu-mobile">
-              {destinos.map((d) => (
-                <Link key={d.para} to={d.para} onClick={closeMenu} className={menuLink}>
-                  {d.rotulo}
-                </Link>
-              ))}
-
-              <button onClick={logout} className={`${menuLink} text-left`}>
-                Sair
-              </button>
-            </div>
-          )}
         </nav>
       </header>
 
       {/* Conteúdo */}
-      <main id="conteudo" tabIndex={-1} className="outline-none flex-1 p-4 md:p-6">
+      <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-clip p-4 outline-none md:p-6">
         <LugarNoCabecalho.Provider value={{ elemento: lugarDaBarra }}>
           <Suspense key={montagem} fallback={<div className="min-h-screen" />}>
             <Outlet />
@@ -133,5 +125,3 @@ export default function Layout() {
     </div>
   );
 }
-
-const menuLink = "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white/85 hover:bg-tinta hover:text-white transition-colors";

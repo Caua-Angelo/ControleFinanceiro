@@ -9,8 +9,6 @@ import { valorNaLista } from "./valorNosTotais";
 /** Tipo da etiqueta no calendário: cada um tem a sua cor. A devolução é o dinheiro de uma despesa que voltou. */
 export type TipoEtiqueta = "entrada" | "saida" | "investimento" | "cartao" | "devolucao";
 
-/** Filtro dos chips do calendário. A devolução não tem chip: aparece com as despesas e, se for no cartão, com o cartão. */
-export type FiltroCalendario = "todos" | Exclude<TipoEtiqueta, "devolucao">;
 
 export interface LancamentoDoDia {
   /** Chave única (transações e compras parceladas podem ter o mesmo id). */
@@ -22,8 +20,6 @@ export interface LancamentoDoDia {
   data: string;
   /** Despesa que pode receber uma devolução ("Registrar devolução"). */
   podeDevolver?: boolean;
-  /** Devolução que caiu num cartão. */
-  noCartao?: boolean;
 }
 
 export const chaveDaTransacao = (id: number) => `t-${id}`;
@@ -86,7 +82,6 @@ export function lancamentosDoMes(
       tipo,
       data: data.format("YYYY-MM-DD"),
       ...((tipo === "saida" || tipo === "cartao") && transacao.tipo === TipoTransacao.Despesa && { podeDevolver: true }),
-      ...(tipo === "devolucao" && cartaoIdDaTransacao(transacao as TransacaoComCartao) != null && { noCartao: true }),
     });
   });
 
@@ -103,13 +98,6 @@ export function lancamentosDoMes(
   });
 
   return itens.sort((a, b) => a.data.localeCompare(b.data));
-}
-
-export function filtrarLancamentos(lancamentos: LancamentoDoDia[], filtro: FiltroCalendario): LancamentoDoDia[] {
-  if (filtro === "todos") return lancamentos;
-  return lancamentos.filter(
-    (item) => item.tipo === filtro || (item.tipo === "devolucao" && (filtro === "saida" || (filtro === "cartao" && Boolean(item.noCartao)))),
-  );
 }
 
 /** Itens agrupados pela data "YYYY-MM-DD", na ordem em que vieram. */
@@ -143,6 +131,5 @@ export function sinalDoTipo(tipo: TipoEtiqueta) {
 export function valorCurto(item: Pick<LancamentoDoDia, "valor" | "tipo">, { oculto = false }: { oculto?: boolean } = {}) {
   if (oculto) return `${sinalDoTipo(item.tipo)}••••`;
   const valor = Math.abs(item.valor);
-  const casas = Number.isInteger(valor) ? 0 : 2;
-  return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
+  return `${sinalDoTipo(item.tipo)}${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

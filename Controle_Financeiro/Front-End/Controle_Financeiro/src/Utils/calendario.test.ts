@@ -5,7 +5,6 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import {
   agruparPorDia,
   etiquetasDoDia,
-  filtrarLancamentos,
   lancamentosDoMes,
   semanasDoMes,
   tipoDaEtiqueta,
@@ -102,16 +101,6 @@ describe("lancamentosDoMes e agruparPorDia", () => {
     expect(porDia.get("2026-11-05")).toHaveLength(1);
     expect(porDia.has("2026-11-10")).toBe(false);
   });
-
-  it("filtra pelos chips do calendário", () => {
-    const itens = lancamentosDoMes(transacoes, compras, "2026-11");
-
-    expect(filtrarLancamentos(itens, "todos")).toHaveLength(5);
-    expect(filtrarLancamentos(itens, "entrada").map((i) => i.descricao)).toEqual(["Salário"]);
-    expect(filtrarLancamentos(itens, "saida").map((i) => i.descricao)).toEqual(["Mercado", "Aluguel"]);
-    expect(filtrarLancamentos(itens, "cartao").map((i) => i.descricao)).toEqual(["Notebook (6x)", "Jantar"]);
-    expect(filtrarLancamentos(itens, "investimento")).toEqual([]);
-  });
 });
 
 describe("etiquetasDoDia e valorCurto", () => {
@@ -138,17 +127,17 @@ describe("etiquetasDoDia e valorCurto", () => {
     expect(etiquetasDoDia([item(1)], ["nubank", "inter", "itau"])).toEqual({ faturas: ["nubank", "inter"], visiveis: [], restantes: 2 });
   });
 
-  it("escreve o valor curto com sinal e centavos só quando há", () => {
-    expect(valorCurto({ valor: 6200, tipo: "entrada" })).toBe("+6.200");
-    expect(valorCurto({ valor: 1800, tipo: "saida" })).toBe("−1.800");
+  it("escreve o valor curto com sinal e sempre com centavos", () => {
+    expect(valorCurto({ valor: 6200, tipo: "entrada" })).toBe("+6.200,00");
+    expect(valorCurto({ valor: 1800, tipo: "saida" })).toBe("−1.800,00");
     expect(valorCurto({ valor: 6200, tipo: "entrada" }, { oculto: true })).toBe("+••••");
     expect(valorCurto({ valor: 95.5, tipo: "saida" }, { oculto: true })).toBe("−••••");
     expect(valorCurto({ valor: 95.5, tipo: "saida" })).toBe("−95,50");
-    expect(valorCurto({ valor: 500, tipo: "investimento" })).toBe("−500");
+    expect(valorCurto({ valor: 500, tipo: "investimento" })).toBe("−500,00");
   });
 
   it("a compra no cartão fica sem sinal, à mostra ou escondida", () => {
-    expect(valorCurto({ valor: 350, tipo: "cartao" })).toBe("350");
+    expect(valorCurto({ valor: 350, tipo: "cartao" })).toBe("350,00");
     expect(valorCurto({ valor: 95.5, tipo: "cartao" })).toBe("95,50");
     expect(valorCurto({ valor: 95.5, tipo: "cartao" }, { oculto: true })).toBe("••••");
   });
@@ -184,16 +173,8 @@ describe("devolução no calendário", () => {
       ["Estorno tênis", "devolucao"],
       ["Reembolso consulta", "devolucao"],
     ]);
-    expect(valorCurto(itens[1])).toBe("+60");
+    expect(valorCurto(itens[1])).toBe("+60,00");
     expect(valorCurto(itens[1], { oculto: true })).toBe("+••••");
-  });
-
-  it("aparece com as despesas e, se caiu no cartão, também no filtro do cartão", () => {
-    const itens = lancamentosDoMes([compra, estorno, reembolso], [], "2026-11");
-
-    expect(filtrarLancamentos(itens, "saida").map((item) => item.descricao)).toEqual(["Estorno tênis", "Reembolso consulta"]);
-    expect(filtrarLancamentos(itens, "cartao").map((item) => item.descricao)).toEqual(["Tênis", "Estorno tênis"]);
-    expect(filtrarLancamentos(itens, "entrada")).toEqual([]);
   });
 
   it("só a despesa que não é devolução pode receber uma", () => {

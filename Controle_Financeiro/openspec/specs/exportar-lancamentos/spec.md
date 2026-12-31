@@ -7,7 +7,7 @@ Permitir que a pessoa baixe os lançamentos de um mês ou de um ano em Excel ou 
 ## Requirements
 
 ### Requirement: Escolher o que exportar
-A aba "Visão geral" SHALL ter o botão "Baixar Excel ou PDF", que abre uma janela para escolher mês ou ano e Excel ou PDF. A janela SHALL começar no mês que está na tela. Só períodos com lançamento SHALL aparecer nas opções.
+A aba "Visão geral" SHALL ter, em "Mais ações" (⋯), a opção "Baixar Excel ou PDF", que abre uma janela para escolher mês ou ano e Excel ou PDF. A janela SHALL começar no mês que está na tela. Só períodos com lançamento SHALL aparecer nas opções.
 
 #### Scenario: Mês da tela
 - **WHEN** a pessoa está vendo novembro de 2026 e toca em "Baixar Excel ou PDF"
@@ -18,7 +18,7 @@ A aba "Visão geral" SHALL ter o botão "Baixar Excel ou PDF", que abre uma jane
 - **THEN** a janela explica que ainda não há o que exportar e não oferece baixar
 
 ### Requirement: Mesmos números da tela
-O arquivo SHALL incluir todos os lançamentos do período, inclusive compras no cartão e parcelas, pelas mesmas regras de mês do Resumo. Os totais de Receitas, Despesas, Investimentos e Saldo MUST ser iguais aos da tela com "Todos os tipos". O filtro de tipo da tela MUST NOT tirar lançamentos do arquivo.
+O arquivo SHALL incluir todos os lançamentos do período, inclusive compras no cartão e parcelas, pelas mesmas regras de mês do Resumo. Os totais de Receitas, Despesas, Investimentos e Saldo MUST ser iguais aos da tela com "Todos". O filtro de tipo da tela MUST NOT tirar lançamentos do arquivo.
 
 #### Scenario: Compra depois do fechamento
 - **WHEN** uma compra no cartão foi feita em novembro, depois do fechamento

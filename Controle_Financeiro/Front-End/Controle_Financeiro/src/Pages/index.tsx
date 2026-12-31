@@ -19,8 +19,9 @@ import { cartaoIdDaTransacao, isMesDisponivel, mesesComLancamento, temLancamento
 import type { ModeloDeTransacao } from "../Components/ModalNovaTransacao";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
-import { BotaoOcultarValores } from "../Components/BotaoOcultarValores";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { FaixaDoMes } from "../Components/FaixaDoMes";
+import { MenuSuspenso } from "../Components/MenuSuspenso";
 import { Pagina } from "../Components/Pagina";
 import { AvisoDeAtualizacao } from "../Components/AvisoDeAtualizacao";
 import { evolucaoPorMes } from "../Utils/evolucaoPorMes";
@@ -57,8 +58,8 @@ import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "
 import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { Entrada } from "../Components/Entrada";
-import { FiltroTipo } from "../Components/FiltroTipo";
-import { FaixaTotais } from "../Components/FaixaTotais";
+import { FiltroDeTipo, type TipoEscolhido } from "../Components/FiltroDeTipo";
+import { CardDaReceita, FaixaTotais } from "../Components/FaixaTotais";
 import { CardMetas } from "../Components/CardMetas";
 import { TIPOS_DE_LANCAMENTO, type TipoLancamento } from "../Types/TipoLancamento";
 import type { LancamentoEmEdicao } from "../Components/ModalEditarLancamento";
@@ -236,7 +237,11 @@ export default function RelatorioFinanceiro() {
   const mesSelecionado = mesEscolhido ?? mesInicial;
   const mesFaturaSelecionado = mesFaturaEscolhido ?? mesInicial;
 
-  const [tipoSelecionado, setTipoSelecionado] = useState<number | "todos">(filtrosSalvos.tipo ?? "todos");
+  const [tipoEscolhido, setTipoEscolhido] = useState<TipoEscolhido>(filtrosSalvos.tipo ?? "todos");
+  // "Cartão" são as despesas pagas com cartão. Só a Visão geral separa essas; nas outras abas vale como Despesas.
+  const soCartao = tipoEscolhido === "cartao";
+  const tipoSelecionado = soCartao ? 2 : tipoEscolhido;
+  const transacoesDaVisao = useMemo(() => (soCartao ? transacoes.filter((t) => cartaoIdDaTransacao(t) != null) : transacoes), [soCartao, transacoes]);
 
   // Quem abre o site direto numa destas abas baixa o código dela junto com os dados, sem esperar por eles.
   useEffect(() => {
@@ -255,7 +260,7 @@ export default function RelatorioFinanceiro() {
   const telaPequena = useTelaPequena();
 
   const transacoesFiltradas = useMemo(() => {
-    let resultados = [...transacoes];
+    let resultados = [...transacoesDaVisao];
 
     if (mesSelecionado !== "todos") {
       resultados = resultados.filter((t) => {
@@ -270,17 +275,17 @@ export default function RelatorioFinanceiro() {
     }
 
     return resultados;
-  }, [mesSelecionado, tipoSelecionado, transacoes]);
+  }, [mesSelecionado, tipoSelecionado, transacoesDaVisao]);
 
   useEffect(() => {
     localStorage.setItem(
       "filtros-dashboard",
 
       JSON.stringify({
-        tipo: tipoSelecionado,
+        tipo: tipoEscolhido,
       }),
     );
-  }, [tipoSelecionado]);
+  }, [tipoEscolhido]);
 
   const resumoPorUsuario = useMemo(() => {
     const usuariosMap = new Map<
@@ -339,7 +344,7 @@ export default function RelatorioFinanceiro() {
   const limparFiltros = () => {
     guardarMeses({ mes: null });
 
-    setTipoSelecionado("todos");
+    setTipoEscolhido("todos");
   };
 
   const totalGeralReceitas = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalReceitas, 0), [resumoPorUsuario]);
@@ -350,9 +355,12 @@ export default function RelatorioFinanceiro() {
     [transacoes, comprasParceladas, cartoes, mesSelecionado],
   );
 
+  const despesasFiltradas = useMemo(
+    () => (soCartao ? despesasDoPeriodo(transacoesDaVisao, comprasParceladas, cartoes, mesSelecionado) : despesasDoMes),
+    [soCartao, transacoesDaVisao, comprasParceladas, cartoes, mesSelecionado, despesasDoMes],
+  );
   // Receitas e investimentos não têm despesas; as parcelas também são despesas.
-  const totalGeralDespesas =
-    tipoSelecionado === "todos" || tipoSelecionado === 2 ? somarGastos(despesasDoMes) : 0;
+  const totalGeralDespesas = tipoSelecionado === "todos" || tipoSelecionado === 2 ? somarGastos(despesasFiltradas) : 0;
 
   const totalGeralInvestimentos = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalInvestimentos, 0), [resumoPorUsuario]);
 
@@ -435,14 +443,14 @@ export default function RelatorioFinanceiro() {
   const abrirEvolucaoExpandida = () => setPeriodoExpandido(periodoDaExpansao(gastosEscolhivel.periodo, dayjs(hoje), mesDisponivel));
 
   const dadosExpandidos = useMemo(
-    () => (periodoExpandido ? evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoExpandido }) : []),
-    [transacoes, comprasParceladas, cartoes, tipoSelecionado, periodoExpandido],
+    () => (periodoExpandido ? evolucaoPorMes({ transacoes: transacoesDaVisao, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoExpandido }) : []),
+    [transacoesDaVisao, comprasParceladas, cartoes, tipoSelecionado, periodoExpandido],
   );
 
   const mesesDaLinha = gastosEscolhivel.periodo;
   const dadosPorMes = useMemo(
-    () => evolucaoPorMes({ transacoes, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoDaLinha(mesesDaLinha, mesSelecionado, dayjs(hoje)) }),
-    [transacoes, comprasParceladas, cartoes, mesesDaLinha, mesSelecionado, tipoSelecionado, hoje],
+    () => evolucaoPorMes({ transacoes: transacoesDaVisao, compras: comprasParceladas, cartoes, tipo: tipoSelecionado, ...periodoDaLinha(mesesDaLinha, mesSelecionado, dayjs(hoje)) }),
+    [transacoesDaVisao, comprasParceladas, cartoes, mesesDaLinha, mesSelecionado, tipoSelecionado, hoje],
   );
 
   const faturasPorCartao = useMemo(
@@ -468,10 +476,10 @@ export default function RelatorioFinanceiro() {
   // Lançamentos do calendário: o filtro de tipo da barra vale aqui também; compras parceladas são despesas no cartão.
   const lancamentosCalendario = useMemo(() => {
     if (mesSelecionado === TODOS_OS_MESES) return [];
-    const transacoesDoTipo = tipoSelecionado === "todos" ? transacoes : transacoes.filter((t) => t.tipo === Number(tipoSelecionado));
+    const transacoesDoTipo = tipoSelecionado === "todos" ? transacoesDaVisao : transacoesDaVisao.filter((t) => t.tipo === Number(tipoSelecionado));
     const comprasDoTipo = tipoSelecionado === "todos" || tipoSelecionado === 2 ? comprasParceladas : [];
     return lancamentosDoMes(transacoesDoTipo, comprasDoTipo, mesSelecionado);
-  }, [transacoes, comprasParceladas, mesSelecionado, tipoSelecionado]);
+  }, [transacoesDaVisao, comprasParceladas, mesSelecionado, tipoSelecionado]);
 
   // As faturas aparecem no dia de pagar; como são despesas, somem quando a barra filtra outro tipo.
   const pagamentosCalendario = useMemo(() => {
@@ -522,81 +530,99 @@ export default function RelatorioFinanceiro() {
     { id: "investimentos", rotulo: telaPequena ? "Invest." : "Investimentos" },
   ];
 
-  // Fica ao lado do título do calendário; com "Todos os meses" não há calendário e o botão vai para o card do aviso.
-  const botaoNovaTransacao = (
-    <button
-      type="button"
-      onClick={() => setCadastro({})}
-      className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 sm:px-4"
-    >
-      + Nova transação
-    </button>
+  const naVisaoGeral = aba === "visao-geral";
+  const acoes = (
+    <div className="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => setCadastro({})}
+        className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta-clara/60 sm:px-4"
+      >
+        + Nova transação
+      </button>
+      <MenuSuspenso
+        rotulo="Mais ações"
+        classeDoBotao="flex size-9 items-center justify-center rounded-lg bg-espuma text-xl leading-none font-bold text-texto transition hover:bg-borda/60"
+        itens={[
+          { rotulo: "Baixar Excel ou PDF", onAbrir: dadosCompletos === null ? undefined : () => setExportarAberto(true) },
+          { rotulo: "Imposto de renda", para: "/imposto-de-renda" },
+        ]}
+      >
+        <span aria-hidden="true">⋯</span>
+      </MenuSuspenso>
+    </div>
   );
 
-  return (
-    <Pagina className="relative text-texto">
-      <h1 className="sr-only text-white">Resumo financeiro</h1>
-      <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
-
-      {/* Barra de abas e filtros: fica dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. */}
-      <NoCabecalho>
-      <RegiaoEscura
-        data-barra-do-resumo=""
-        data-testid="barra-do-resumo"
-        className="flex flex-col gap-3 text-texto xl:flex-row xl:flex-wrap xl:items-center xl:justify-between"
-      >
-        <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
-
-        {temPeriodoProprio ? (
-          <div className="flex items-center gap-2 xl:justify-end">
-            <BotaoOcultarValores />
-            {aba === "analise" ? (
-              <SeletorPeriodo rotulo="Período da análise" painel="barra" {...analiseEscolhivel} />
-            ) : (
-              <SeletorPeriodo rotulo="Período dos investimentos" painel="barra" {...investimentosEscolhivel} />
-            )}
-          </div>
-        ) : aba === "cartoes" ? (
-          // O mês da fatura é escolhido no próprio card.
-          <div className="flex items-center xl:justify-end">
-            <BotaoOcultarValores />
-          </div>
-        ) : (
-        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-          {/* Grupo sem quebra de linha: o olhinho fica à esquerda do seletor de mês também no celular de 360px. */}
+  // O mês e os filtros. Na aba Cartões, o mês é escolhido no próprio card da fatura.
+  const faixaDoMes = temPeriodoProprio ? (
+    <FaixaDoMes className="flex xl:justify-end">
+      {aba === "analise" ? (
+        <SeletorPeriodo rotulo="Período da análise" painel="barra" {...analiseEscolhivel} />
+      ) : (
+        <SeletorPeriodo rotulo="Período dos investimentos" painel="barra" {...investimentosEscolhivel} />
+      )}
+    </FaixaDoMes>
+  ) : aba === "cartoes" ? null : (
+    <>
+      <FaixaDoMes className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <BotaoOcultarValores />
-            <span id="rotulo-periodo" className="sr-only">
-              Período
-            </span>
+            <span id="rotulo-periodo" className="sr-only">Período</span>
             <MonthPicker
               id="select-mes"
               value={mesSelecionado}
               onChange={escolherMes}
               isMesDisponivel={mesDisponivel}
               permiteAnoSeguinte={permiteAnoSeguinte}
-              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
+              centralizado
+              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
             />
+            {filtrosAtivos && (
+              <button
+                type="button"
+                onClick={limparFiltros}
+                aria-label="Limpar filtros"
+                title="Limpar filtros"
+                className="alvo-toque flex size-8 shrink-0 items-center justify-center rounded-lg text-lg text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
           </div>
-          <FiltroTipo valor={tipoSelecionado} onTrocar={setTipoSelecionado} />
-          <button
-            onClick={limparFiltros}
-            disabled={!filtrosAtivos}
-            className="botao-contorno rounded-lg border border-borda px-3 py-2 text-sm font-bold text-texto transition enabled:hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Limpar filtros
-          </button>
+          <FiltroDeTipo valor={naVisaoGeral ? tipoEscolhido : tipoSelecionado} onTrocar={setTipoEscolhido} comCartao={naVisaoGeral} />
         </div>
-        )}
-        {abriuNoProximo && (
-          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-texto-suave xl:basis-full">
-            As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
-          </p>
-        )}
+        {naVisaoGeral && <div className="max-sm:hidden">{acoes}</div>}
+      </FaixaDoMes>
+      {/* No celular, os botões não ficam presos, para a linha não tomar a tela. */}
+      {naVisaoGeral && <RegiaoEscura className="relative z-20 text-texto sm:hidden">{acoes}</RegiaoEscura>}
+    </>
+  );
+
+  const totais = { receitas: totalGeralReceitas, despesas: totalGeralDespesas, investimentos: totalGeralInvestimentos, saldo: saldoGeralFinal, filtrado: tipoSelecionado !== "todos" };
+
+  return (
+    <Pagina className="relative text-texto">
+      <h1 className="sr-only text-white">Resumo financeiro</h1>
+      <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
+
+      {/* Abas: ficam dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. */}
+      <NoCabecalho>
+      <RegiaoEscura
+        data-barra-do-resumo=""
+        data-testid="barra-do-resumo"
+        className="text-texto"
+      >
+        <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
       </RegiaoEscura>
       </NoCabecalho>
 
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
+        {abriuNoProximo && (
+          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-white">
+            As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
+          </p>
+        )}
+        {faixaDoMes}
         {aba === "visao-geral" && (
           <>
             {mostrarGuia && (
@@ -619,43 +645,26 @@ export default function RelatorioFinanceiro() {
               </Entrada>
             )}
             <Entrada carregando={loading}>
-              <FaixaTotais
-                receitas={totalGeralReceitas}
-                despesas={totalGeralDespesas}
-                investimentos={totalGeralInvestimentos}
-                saldo={saldoGeralFinal}
-                quantidadeLancamentos={transacoesFiltradas.length}
-                mes={mesSelecionado}
-                grafico={
-                  <LinhaDosGastos
-                    dados={dadosPorMes}
-                    selecionado={mesSelecionado}
-                    periodo={gastosEscolhivel}
-                    onEscolher={escolherMesDoGrafico}
-                    mesDisponivel={mesDisponivel}
-                    onExpandir={abrirEvolucaoExpandida}
-                  />
-                }
-                filtrado={tipoSelecionado !== "todos"}
-                carregando={loading || limites.estado === "carregando"}
-                atualizando={atualizando || (limites.estado === "pronto" && !limites.atualizados)}
-                limite={limiteDoMes}
-                onDefinirLimites={limites.atualizados ? () => setLimitesAbertos(true) : undefined}
-                onExportar={dadosCompletos === null ? undefined : () => setExportarAberto(true)}
-                onImposto={() => navigate("/imposto-de-renda")}
-              />
+              <FaixaTotais {...totais} />
             </Entrada>
 
-            <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+            <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
               <div className="flex min-w-0 flex-col gap-4">
+                <Entrada carregando={loading}>
+                  <CardDaReceita
+                    {...totais}
+                    carregando={loading || limites.estado === "carregando"}
+                    limite={limiteDoMes}
+                    onDefinirLimites={limites.atualizados ? () => setLimitesAbertos(true) : undefined}
+                  />
+                </Entrada>
                 <Entrada carregando={loading}>
                   {mesSelecionado === TODOS_OS_MESES ? (
                     <section
                       data-testid="calendario-sem-mes"
-                      className="flex flex-col items-center gap-3 rounded-2xl border border-borda bg-superficie p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
+                      className="flex flex-col items-center gap-3 rounded-2xl bg-superficie p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
                     >
                       <p>Escolha um mês para ver o calendário de transações.</p>
-                      {botaoNovaTransacao}
                     </section>
                   ) : (
                     <CalendarioMes
@@ -665,7 +674,6 @@ export default function RelatorioFinanceiro() {
                       pagamentos={pagamentosCalendario}
                       hoje={hoje}
                       modoLista={telaCelular}
-                      acao={botaoNovaTransacao}
                       onNovaNoDia={(dia) => setCadastro({ dia })}
                       onEditar={editarDoCalendario}
                       onRegistrarDevolucao={registrarDevolucaoDoCalendario}
@@ -675,6 +683,22 @@ export default function RelatorioFinanceiro() {
               </div>
 
               <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
+                <Entrada carregando={loading}>
+                  <section aria-label="Gastos por mês" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
+                    {loading ? (
+                      <div data-testid="lugar-da-linha" aria-hidden="true" className="h-49 rounded-xl bg-espuma" />
+                    ) : (
+                      <LinhaDosGastos
+                        dados={dadosPorMes}
+                        selecionado={mesSelecionado}
+                        periodo={gastosEscolhivel}
+                        onEscolher={escolherMesDoGrafico}
+                        mesDisponivel={mesDisponivel}
+                        onExpandir={abrirEvolucaoExpandida}
+                      />
+                    )}
+                  </section>
+                </Entrada>
                 <Entrada carregando={loading}>
                   <GastosPorCategoria
                     mes={mesSelecionado}

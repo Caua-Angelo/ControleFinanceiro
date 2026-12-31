@@ -108,6 +108,14 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["barra-tinta", "barra-receita", "barra-despesa"] as NomeCor[])("%s aparece sobre o trilho da barra (3:1)", (cor) => {
+    expect(contraste(paleta[cor], paleta.trilho)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("letra roxa no botão suave (15% e 20% de roxo)", () => {
+    for (const parte of [0.15, 0.2]) expect(contraste(letra("tinta-escura"), mistura(paleta["barra-tinta"], paleta.superficie, parte))).toBeGreaterThanOrEqual(4.5);
+  });
+
   const fatias: NomeCor[] = ["fatia-verde", "fatia-laranja", "fatia-rosa", "fatia-azul", "fatia-azul-clara", "fatia-cinza"];
 
   it.each(fatias)("%s, usada nas roscas da Análise, aparece no card (3:1)", (cor) => {
@@ -127,7 +135,11 @@ describe.each(modos)("contraste no modo %s", (_, paleta, letras) => {
     expect(contraste(paleta["na-barra"], paleta[cor])).toBeGreaterThanOrEqual(4.5);
   });
 
-  const dias = { parado: paleta.superficie, "com o mouse em cima": paleta.espuma };
+  const dias = {
+    parado: paleta.superficie,
+    "com o mouse em cima": mistura(paleta.espuma, paleta.superficie, 0.6),
+    escolhido: mistura(paleta["barra-tinta"], paleta.superficie, 0.16),
+  };
 
   it.each(Object.entries(dias))("letras do calendário, dia %s", (_dia, fundo) => {
     for (const cor of ["texto", "texto-suave", "receita-escura", "despesa-escura", "investimento-escuro", "tinta-escura", "aviso"] as const)

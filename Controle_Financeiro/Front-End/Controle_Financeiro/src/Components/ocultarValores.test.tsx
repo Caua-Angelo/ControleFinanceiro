@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaixaDoMes } from "./CaixaDoMes";
 import { CalendarioMes } from "./CalendarioMes";
 import { CustomTooltip, DadosDoMes } from "./CustomTooltip";
-import { FaixaTotais } from "./FaixaTotais";
+import { CardDaReceita, FaixaTotais } from "./FaixaTotais";
 import { LinhaDosGastos } from "./LinhaDosGastos";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -35,12 +35,15 @@ describe("valores escondidos nas telas de consulta", () => {
     despesas: 2900,
     investimentos: 500,
     saldo: 2800,
-    quantidadeLancamentos: 4,
-    mes: "2026-12",
   };
 
   it("FaixaTotais esconde totais, partes da barra e porcentagens", () => {
-    const { container } = render(<FaixaTotais {...totais} />);
+    const { container } = render(
+      <>
+        <FaixaTotais {...totais} />
+        <CardDaReceita {...totais} />
+      </>,
+    );
     semValoresNaTela(container);
     container.querySelectorAll("[title]").forEach((el) => expect(el.getAttribute("title")).not.toMatch(TEM_REAIS));
     expect(container.textContent).not.toMatch(/\d%/);
@@ -52,14 +55,19 @@ describe("valores escondidos nas telas de consulta", () => {
 
   it("FaixaTotais esconde o limite do total e se o gasto está dentro dele", () => {
     const receita = { mes: "2026-12", valor: 6200, doMesAnterior: false };
-    const { container } = render(<FaixaTotais {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
+    const { container } = render(<CardDaReceita {...totais} limite={{ percentual: 60, limite: 3720, gasto: 2900, situacao: "folga", receita }} />);
     semValoresNaTela(container);
     expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
     expect(screen.getByTestId("limite-total")).toHaveTextContent(/^Seu limite de gastos é ••% da receita \(R\$ ••••\)\.$/);
   });
 
   it("FaixaTotais volta a mostrar os valores quando o olhinho abre", () => {
-    render(<FaixaTotais {...totais} />);
+    render(
+      <>
+        <FaixaTotais {...totais} />
+        <CardDaReceita {...totais} />
+      </>,
+    );
     act(() => definirValoresVisiveis(true));
     expect(screen.getByTestId("valor-receitas").textContent).toMatch(/R\$\s6\.200,00/);
     expect(screen.getByRole("button", { name: /45% sobrou: R\$\s2\.800,00/ })).toBeInTheDocument();

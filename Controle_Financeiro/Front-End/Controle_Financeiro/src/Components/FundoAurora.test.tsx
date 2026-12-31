@@ -24,7 +24,7 @@ describe("FundoAurora", () => {
     ["no login", <LoginPage />],
   ])("aparece %s, sobre o azul da paleta", (_, tela) => {
     render(<MemoryRouter>{tela}</MemoryRouter>);
-    expect(screen.getByTestId("fundo-aurora").parentElement).toHaveClass("relative", "isolate", "bg-oceano");
+    expect(screen.getByTestId("fundo-aurora").closest(".bg-oceano")).toHaveClass("relative", "isolate");
   });
 
   it("guarda a licença do React Bits junto do código copiado", () => {

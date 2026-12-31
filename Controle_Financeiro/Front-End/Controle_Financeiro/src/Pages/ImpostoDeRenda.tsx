@@ -30,7 +30,7 @@ import {
 import type { DadosDoResumo } from "../Utils/relatorio";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
-const CLASSE_CARD = "min-w-0 rounded-2xl border border-borda bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6";
+const CLASSE_CARD = "min-w-0 rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6";
 const CLASSE_BOTAO = "h-11 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 interface Conta {
