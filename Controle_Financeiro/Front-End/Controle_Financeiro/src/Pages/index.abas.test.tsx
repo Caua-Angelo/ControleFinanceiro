@@ -332,7 +332,7 @@ describe("Resumo com abas", () => {
 
   it("o período do gráfico expandido é livre e não muda a linha dos gastos", async () => {
     const user = await renderizar();
-    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a jan/27" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Ver o gráfico maior" }));
     await esperarGraficos();
@@ -363,7 +363,7 @@ describe("Resumo com abas", () => {
     expect(colunas()).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "Fechar gráfico expandido" }));
-    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a dez/26" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Período da linha dos gastos: jul/26 a jan/27" })).toBeInTheDocument();
   });
 
   it("mostra na Visão geral os totais com o % da receita, o calendário e a coluna lateral", async () => {
@@ -706,12 +706,16 @@ describe("Resumo com abas", () => {
 
   it("a linha dos gastos aceita um período antigo, e o gráfico expandido abre nele", async () => {
     const user = await renderizar();
-    const linha = () => within(screen.getByTestId("linha-dos-gastos")).getByRole("slider");
-    expect(linha()).toHaveAttribute("aria-valuemax", "5");
+    const linha = () => within(screen.getByTestId("linha-dos-gastos")).getByRole("slider", { name: /^Gastos de/ });
+    // Os 6 meses até dezembro, que segue em destaque, e janeiro, que já tem parcela.
+    expect(linha()).toHaveAttribute("aria-valuemax", "6");
+    expect(linha()).toHaveAccessibleName("Gastos de dezembro de 2026");
 
     await user.click(screen.getByRole("button", { name: /^Período da linha dos gastos/ }));
     for (const [campo, mes] of [["de", "janeiro de 2026"], ["ate", "março de 2026"]]) {
       await user.click(document.getElementById(`gastos-${campo}`)!);
+      // O Até estava em janeiro/2027: volta um ano no painel.
+      if (campo === "ate") await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: "Ano anterior" }));
       await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: mes }));
     }
     expect(linha()).toHaveAttribute("aria-valuemax", "2");

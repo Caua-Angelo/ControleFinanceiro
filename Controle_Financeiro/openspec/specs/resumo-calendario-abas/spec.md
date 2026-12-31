@@ -696,15 +696,23 @@ Clicar num dia SHALL destacá-lo e mostrar abaixo do calendário a lista complet
 - **THEN** abre a janela "Transações de 10 de novembro" com os 4
 
 ### Requirement: Gastos por mês na coluna lateral
-O card "Gastos por mês" SHALL ser o primeiro da coluna lateral, com uma linha no roxo da marca e o botão de período, que aceita qualquer intervalo e abre nos últimos 6 meses. Os atalhos SHALL terminar no mês atual. Quando o período terminar no mês atual e o mês escolhido for futuro, a linha SHALL ir até o escolhido. O valor de cada mês SHALL aparecer em cima da linha, sem centavos, seguindo o olhinho, com o mês escolhido em destaque. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
+O card "Gastos por mês" SHALL ser o primeiro da coluna lateral, com uma linha no roxo da marca e o botão de período, que aceita qualquer intervalo e abre nos últimos 6 meses mais o próximo. O próximo mês SHALL entrar só quando já tiver lançamento. Os atalhos SHALL terminar no mesmo mês que o período de abertura. Quando o período terminar no mês atual ou depois e o mês escolhido for ainda mais à frente, a linha SHALL ir até o escolhido. O valor de cada mês SHALL aparecer em cima da linha, sem centavos, seguindo o olhinho, com o mês escolhido em destaque. Clicar, soltar o dedo ou usar as setas do teclado SHALL escolher o mês. Mês futuro sem lançamento MUST NOT ser escolhido.
 
 #### Scenario: Valores à vista
 - **WHEN** dezembro está escolhido, em 6 meses, e novembro teve R$ 2.273,25 de gastos
-- **THEN** a linha mostra os seis valores, com 2.273 em cima de novembro e dezembro em destaque
+- **THEN** a linha mostra o valor de cada mês, com 2.273 em cima de novembro e dezembro em destaque
+
+#### Scenario: Próximo mês
+- **WHEN** hoje é dezembro de 2026, há parcela em janeiro de 2027 e a pessoa abre a Visão geral
+- **THEN** a linha vai de julho de 2026 a janeiro de 2027 e dezembro continua em destaque
+
+#### Scenario: Próximo mês sem lançamento
+- **WHEN** hoje é dezembro de 2026 e não há lançamento em janeiro de 2027
+- **THEN** a linha vai de julho a dezembro de 2026
 
 #### Scenario: Doze meses no celular
 - **WHEN** a pessoa escolhe 12m num celular de 360px
-- **THEN** o nome dos doze meses aparece e nenhum valor encosta em outro
+- **THEN** o nome de todos os meses aparece e nenhum valor encosta em outro
 - **AND** o valor que não couber some, menos o do mês escolhido
 
 #### Scenario: Escolher o mês

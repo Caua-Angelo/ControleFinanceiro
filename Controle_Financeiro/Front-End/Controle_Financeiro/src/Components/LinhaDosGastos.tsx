@@ -68,7 +68,9 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
   const posicao = (chave: string | null) => meses.findIndex((mes) => mes.chave === chave);
   // -1 em "Todos os meses" ou num mês fora do período: nenhum mês fica em destaque.
   const destaque = marcado === null ? posicao(selecionado) : posicao(marcado);
-  const indice = destaque < 0 ? meses.length - 1 : destaque;
+  // Sem destaque, o teclado parte do mês atual, e não do próximo.
+  const atual = posicao(mesAtual);
+  const indice = destaque >= 0 ? destaque : atual >= 0 ? atual : meses.length - 1;
   const mes = meses[indice];
 
   const maior = Math.max(1, ...meses.map(({ despesa }) => despesa));

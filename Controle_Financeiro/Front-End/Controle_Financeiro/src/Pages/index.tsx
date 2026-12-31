@@ -30,8 +30,8 @@ import {
   MESES_AO_ABRIR,
   mesesDoPeriodo,
   montarAtalhos,
-  periodoAteHoje,
   periodoDaExpansao,
+  periodoComProximo,
   periodoDaLinha,
   periodoDoAtalho,
   periodoDosProventos,
@@ -414,11 +414,15 @@ export default function RelatorioFinanceiro() {
     dicaIndisponivel: "Vai até 5 anos à frente",
     permiteAnoSeguinte: (ano) => ateOLimite(`${ano + 1}-01`, dayjs(hoje)),
   };
+  const comProximo = useCallback(
+    (quantidade: number) => periodoComProximo(quantidade, dayjs(hoje), (chave) => isMesDisponivel(chave, dayjs(hoje), mesesComLancamentos)),
+    [hoje, mesesComLancamentos],
+  );
   const gastosEscolhivel: PeriodoEscolhivel = {
     id: "gastos",
-    periodo: useMemo(() => periodoDosGastos ?? periodoAteHoje(MESES_AO_ABRIR, dayjs(hoje)), [periodoDosGastos, hoje]),
+    periodo: useMemo(() => periodoDosGastos ?? comProximo(MESES_AO_ABRIR), [periodoDosGastos, comProximo]),
     onPeriodo: setPeriodoDosGastos,
-    atalhos: montarAtalhos((quantidade) => periodoAteHoje(quantidade, dayjs(hoje)), periodoTudoAte(mesAtual, mesesComLancamentos)),
+    atalhos: montarAtalhos(comProximo, periodoTudoAte(comProximo(1).ate, mesesComLancamentos)),
     mesDisponivel,
     permiteAnoSeguinte,
   };
