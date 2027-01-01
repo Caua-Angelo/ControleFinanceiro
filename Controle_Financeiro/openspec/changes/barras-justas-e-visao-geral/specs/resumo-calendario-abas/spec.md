@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Card Gastos por categoria
-O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Período, da maior para a menor, cada uma com o nome, o valor, a % do total de despesas e uma barra de 12px sobre um trilho visível. Com ou sem limites, a barra SHALL ocupar do trilho a mesma parte que a categoria tem no total de despesas, sem arredondar, e a soma das barras de todas as categorias MUST dar 100%. A soma das categorias MUST ser igual ao total de Despesas sem filtro de tipo. O filtro de tipo MUST NOT mudar o card.
+O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Período, da maior para a menor, cada uma com o nome, o valor, a % do total de despesas e uma barra de 12px sobre um trilho visível. A soma das categorias MUST ser igual ao total de Despesas sem filtro de tipo. O filtro de tipo MUST NOT mudar o card.
 
 #### Scenario: Parte de cada categoria
 - **WHEN** o mês tem R$ 750,00 de despesas em "Moradia" e R$ 250,00 em "Mercado"
@@ -30,14 +30,6 @@ O card "Gastos por categoria" SHALL mostrar as categorias com despesa no Períod
 #### Scenario: Valores escondidos
 - **WHEN** o olhinho está fechado
 - **THEN** os valores, as porcentagens e o tamanho das barras não aparecem
-
-#### Scenario: Barra do tamanho da parte
-- **WHEN** "Moradia" é 20% das despesas do mês e há limites definidos
-- **THEN** a barra de "Moradia" ocupa 20% do trilho, mesmo sendo o maior gasto
-
-#### Scenario: Soma das barras
-- **WHEN** a pessoa abre "Ver mais" e vê todas as categorias
-- **THEN** as barras somadas ocupam 100% de um trilho
 
 ### Requirement: Limites em Gastos por categoria
 Cada categoria com limite SHALL mostrar no card "Gastos por categoria" um risco na barra, na posição do limite em relação ao total de despesas do mês, e o texto com o limite e quanto resta ou quanto passou. Acima do limite, a barra e o texto SHALL ficar vermelhos; acima de 80% até 100%, o que resta SHALL aparecer na cor de aviso. Limite maior que o total de despesas do mês MUST NOT ter risco, e o texto continua.
@@ -109,6 +101,16 @@ Na lista do dia escolhido, na janela com tudo de um dia e na lista por dia do ce
 - **THEN** a etiqueta aparece ao lado da data, sem causar rolagem horizontal
 
 ## ADDED Requirements
+
+### Requirement: Barra justa por categoria
+Em "Gastos por categoria", com ou sem limites, cada barra SHALL ocupar do trilho a mesma parte que a categoria tem no total de despesas, sem arredondar. A soma das barras de todas as categorias MUST dar 100%.
+#### Scenario: Barra do tamanho da parte
+- **WHEN** "Moradia" é 20% das despesas do mês e há limites definidos
+- **THEN** a barra de "Moradia" ocupa 20% do trilho, mesmo sendo o maior gasto
+
+#### Scenario: Soma das barras
+- **WHEN** a pessoa abre "Ver mais" e vê todas as categorias
+- **THEN** as barras somadas ocupam 100% de um trilho
 
 ### Requirement: Título do calendário sem frase de apoio
 O card do calendário SHALL ter só o título "Calendário de transações" e o "i", sem frase acima dele.
