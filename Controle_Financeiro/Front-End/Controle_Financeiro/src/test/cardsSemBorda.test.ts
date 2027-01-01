@@ -9,6 +9,7 @@ const CARDS = [
   "src/Components/CalendarioMes.tsx",
   "src/Components/FaixaTotais.tsx",
   "src/Components/GastosPorCategoria.tsx",
+  "src/Components/SuaCarteira.tsx",
   "src/Pages/index.tsx",
   "src/Pages/ImpostoDeRenda.tsx",
 ];

@@ -24,12 +24,14 @@
 3. **Falha da brapi devolve o último preço guardado, com a hora dele.** Sem nenhum guardado, a lista vem vazia, e a carteira mostra só o que foi pago. Depois de uma falha, a API espera 5 minutos para tentar de novo.
 4. **A chave é opcional e vai no cabeçalho `Authorization`, lida de `Brapi__Chave`.** Hoje a lista responde sem chave; com ela, o site continua funcionando se isso mudar.
 5. **A rota devolve todos os preços, e não só os da pessoa,** em formato curto (`{ "PETR4": 41.8 }`), para os nomes dos ativos não irem no endereço. A resposta é comprimida e guardada pelo navegador por 10 minutos.
-6. **Ativo sem quantidade completa** não mostra preço médio, valor de hoje nem ganho. O card diz que falta a quantidade e conta pelo valor pago.
+6. **Ativo sem quantidade completa** não mostra preço médio, valor de hoje nem ganho. O "i" ao lado da hora dos preços diz que falta a quantidade, e o ativo conta pelo valor pago.
 7. **Conta em outra moeda** não mostra preço atual, porque a brapi cota em real e o site não converte.
 
-8. **Variação e rentabilidade.** Variação é o valor de hoje contra o valor pago. Rentabilidade soma ao valor de hoje os proventos recebidos desde que a pessoa começou a posição atual. As vendas ficam de fora, no card delas; por isso o número pode ser menor que o do Investidor 10, que parece somar o lucro de vendas antigas.
+8. **Variação e rentabilidade.** Variação é o valor de hoje contra o valor pago. Rentabilidade soma ao ganho do preço todos os proventos recebidos e o lucro das vendas do mesmo ativo, em % do que foi pago pelo que a pessoa ainda tem. Foi a escolha do Cauã. O Investidor 10 não publica a conta dele, e o número pode ser diferente. Ativo todo vendido não entra: o lucro dele aparece no card "Vendas".
 9. **Logos pela API do Octapod.** Carregar direto de `icons.brapi.dev` contaria à brapi quais ativos cada visitante tem. A API busca o logo de um código que existe na lista, guarda em memória e o entrega como imagem, com `Content-Security-Policy` que impede script no SVG. A rota não exige login, porque a tag de imagem não manda o token. Sem logo, aparecem as duas primeiras letras do nome.
 10. **Uma linha por ativo vira cartão abaixo de 1280 px**, porque as 9 colunas não cabem.
+11. **Explicações só no "i".** O Cauã quer a tela sem textos explicativos sempre à vista. O que cada número quer dizer fica num balão que abre no mouse, no toque ou no foco. Falha ao buscar os preços continua escrita na tela, porque é um aviso, e não uma explicação.
+12. **Reserva de emergência fica fora da carteira,** como já fica da taxa de proventos da Simulação.
 
 ## Risks / Trade-offs
 

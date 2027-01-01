@@ -76,6 +76,10 @@ builder.Services.AddScoped<IConfirmacaoEmailService, ConfirmacaoEmailService>();
 
 builder.Services.AddHostedService<ProcessadorEmail>();
 
+// Preço atual dos ativos da bolsa. Um serviço só, para todas as contas usarem os mesmos preços guardados.
+builder.Services.AddSingleton<IFonteDeCotacoes>(_ => new BrapiCliente(BrapiCliente.CriarHttp(), builder.Configuration["Brapi:Chave"]));
+builder.Services.AddSingleton<ICotacaoService, CotacaoService>();
+
 // Lembrete de vencimento das faturas
 var lembretes = builder.Configuration.GetSection(LembreteVencimentoOpcoes.Secao).Get<LembreteVencimentoOpcoes>() ?? new LembreteVencimentoOpcoes();
 lembretes.FrontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? lembretes.FrontendBaseUrl;

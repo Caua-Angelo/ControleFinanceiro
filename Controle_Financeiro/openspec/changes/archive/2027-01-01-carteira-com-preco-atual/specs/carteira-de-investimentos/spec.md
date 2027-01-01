@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Carteira por ativo
-O card "Sua carteira" SHALL ter uma linha por ativo que a pessoa ainda tem, com o logo, quantidade, preço médio, preço atual, variação, rentabilidade, proventos recebidos até hoje, saldo e % da carteira. A variação SHALL comparar o valor de hoje com o valor pago. A rentabilidade SHALL somar também os proventos recebidos na posição atual. Ativo todo vendido e lançamento com data futura MUST NOT contar.
+O card "Sua carteira" SHALL ter uma linha por ativo que a pessoa ainda tem, com o logo, quantidade, preço médio, preço atual, variação, rentabilidade, proventos recebidos até hoje, saldo e % da carteira. A variação SHALL comparar o valor de hoje com o valor pago. A rentabilidade SHALL somar também todos os proventos já recebidos do ativo e o lucro ou o prejuízo das vendas dele, em % do valor pago. Ativo todo vendido, reserva de emergência e lançamento com data futura MUST NOT contar.
 
 #### Scenario: Ativo com ganho
-- **WHEN** a pessoa tem 300 ITSA4 pelas quais pagou R$ 3.220,00, recebeu R$ 59,80 de proventos, e o preço atual é R$ 12,94
-- **THEN** a linha mostra saldo de R$ 3.882,00, variação de 20,56% e rentabilidade de 22,42%
+- **WHEN** a pessoa tem 300 ITSA4 pelas quais pagou R$ 3.220,00, recebeu R$ 59,80 de proventos, lucrou R$ 100,00 numa venda de ITSA4, e o preço atual é R$ 12,94
+- **THEN** a linha mostra saldo de R$ 3.882,00, variação de 20,56% e rentabilidade de 25,52%
 
 #### Scenario: Ativo todo vendido
 - **WHEN** a pessoa vendeu todas as VALE3
@@ -32,16 +32,27 @@ O alto do card SHALL mostrar quantos ativos a pessoa tem, o valor total, a varia
 - **WHEN** a pessoa clica em "Rentabilidade"
 - **THEN** as linhas ficam da maior para a menor, e outro clique inverte
 
+### Requirement: Explicação no "i"
+O card SHALL explicar o que são variação, rentabilidade e proventos em 12 meses num "i" ao lado de cada um. A explicação MUST NOT ficar sempre à vista: ela SHALL aparecer com o mouse em cima, no toque ou no foco do teclado, e SHALL fechar ao sair, ao tocar fora e no Esc.
+
+#### Scenario: Mouse no "i" da rentabilidade
+- **WHEN** a pessoa coloca o mouse em cima do "i" de "Rentabilidade"
+- **THEN** aparece que ela soma a variação do preço, os proventos recebidos e o lucro das vendas
+
+#### Scenario: Leitor de tela
+- **WHEN** o foco chega ao "i"
+- **THEN** o leitor lê o nome e a explicação
+
 ### Requirement: Ativo sem preço ou sem quantidade
-Ativo sem preço atual, ou com alguma compra ou venda sem quantidade, SHALL mostrar "–" no que não dá para calcular e SHALL contar nos totais pelo valor pago. O card MUST dizer quais ativos estão nesse caso e o motivo.
+Ativo sem preço atual, ou com alguma compra ou venda sem quantidade, SHALL mostrar "–" no que não dá para calcular e SHALL contar nos totais pelo valor pago. O "i" ao lado da hora dos preços MUST dizer quais ativos estão nesse caso e o motivo.
 
 #### Scenario: Bitcoin
 - **WHEN** a pessoa tem Bitcoin, que não tem preço na brapi
-- **THEN** a linha mostra o valor pago, e o card diz que Bitcoin não tem preço atual e conta pelo valor pago
+- **THEN** a linha mostra o valor pago, e o "i" diz que Bitcoin não tem preço atual e conta pelo valor pago
 
 #### Scenario: Compra sem quantidade
 - **WHEN** uma compra de PETR4 não tem quantidade
-- **THEN** a linha não mostra preço médio nem ganho, e o card diz que falta a quantidade de PETR4
+- **THEN** a linha não mostra preço médio nem ganho, e o "i" diz que falta a quantidade de PETR4
 
 ### Requirement: Preço atual
 A API SHALL buscar os preços na brapi e guardá-los por 30 minutos durante o pregão, servindo todas as contas com a mesma busca. Fora do pregão, o preço guardado SHALL valer até o próximo. A rota MUST exigir login, e nenhum dado da pessoa MUST ir para a brapi. O card SHALL dizer o dia e a hora dos preços.

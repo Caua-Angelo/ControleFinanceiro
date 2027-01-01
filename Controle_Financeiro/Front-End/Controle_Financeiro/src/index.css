@@ -258,6 +258,15 @@ input::-ms-reveal {
 }
 
 /* Para fundo escuro, junto com titulo-degrade. */
+/* Painel de fundo escuro nos dois modos. No escuro, tem a cor dos outros cards. */
+@utility painel-escuro {
+  background-color: var(--color-abismo);
+
+  [data-tema="escuro"] & {
+    background-color: var(--color-superficie);
+  }
+}
+
 @utility degrade-claro {
   background-image: linear-gradient(90deg, var(--color-white), var(--color-tinta-clara), var(--color-white));
 }

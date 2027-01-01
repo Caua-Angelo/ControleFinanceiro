@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Finalidade } from "../Types/Finalidade";
 import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
+import { api } from "../Services/ApiService";
+import { descartarRespostas } from "../Services/respostasRecentes";
+import { compra, venda } from "../test/operacoes";
 import { AbaInvestimentos } from "./AbaInvestimentos";
 
 let id = 1;
@@ -17,6 +20,8 @@ const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " 
 const investe = () => screen.getByRole("heading", { level: 2, name: "No que você investe" }).closest("section")!;
 
 beforeEach(() => {
+  descartarRespostas();
+  vi.spyOn(api, "get").mockResolvedValue({ data: { buscadosEm: "2026-12-23T17:00:00", precos: { ITSA4: 12.94 }, semLogo: [] } });
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 25, 12) });
 });
 afterEach(() => {
@@ -70,5 +75,30 @@ describe("AbaInvestimentos", () => {
     abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40)], false);
     expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+  });
+
+  it("reúne a carteira com o preço atual, o painel, as vendas e onde investiu, nesta ordem", async () => {
+    abrir([compra("ITSA4", "2026-10-07", 3220, 300), compra("VALE3", "2026-10-07", 600, 10), venda("VALE3", "2026-11-07", 700, 10), provento("2026-11-10", 40)]);
+    expect(await screen.findByText(/Preços de 23\/12, 17:00/)).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 }).map(texto)).toEqual(["Sua carteira", "Seus proventos desde setembro de 2026", "Vendas", "No que você investe"]);
+    expect(texto(screen.getByTestId("sua-carteira"))).toContain("R$ 3.882,00");
+  });
+
+  it("sem venda nem ativo, não mostra esses cards, e sem os preços a aba abre igual", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("fora do ar"));
+    const { unmount } = abrir([provento("2026-11-10", 40)]);
+    expect(screen.queryByTestId("sua-carteira")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Vendas" })).not.toBeInTheDocument();
+    unmount();
+
+    abrir([aporte("2026-11-07", 600)]);
+    expect(await screen.findByText("Os preços não carregaram. Valores pagos.")).toBeInTheDocument();
+    expect(investe()).toBeInTheDocument();
+  });
+
+  it("o título do painel tem o tamanho dos outros, e a cor dele acompanha os cards no escuro", () => {
+    abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40)]);
+    expect(screen.getByRole("heading", { level: 2, name: /^Seus proventos/ })).toHaveClass("text-lg");
+    expect(screen.getByTestId("painel-dos-proventos")).toHaveClass("painel-escuro");
   });
 });

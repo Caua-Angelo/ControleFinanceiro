@@ -7,6 +7,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { noPeriodo } from "../Utils/periodoEvolucao";
 import type { MesDeProventos, Proventos } from "../Utils/proventos";
 import { AreaArrastavel } from "./AreaArrastavel";
+import { Informacao } from "./Informacao";
 import { ValorAnimado } from "./ValorAnimado";
 
 const PROXIMOS = 3;
@@ -48,18 +49,19 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
 
   return (
     <>
-      <div className="px-4 text-center">
-        <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-6xl">
-          Seus proventos
-          <br />
-          {temFuturos ? `até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}` : recebidoQuando}
-        </h2>
-        <p className="mx-auto mt-4 max-w-lg text-base text-tinta-clara sm:text-lg">
+      <div className="px-5 sm:px-6 sm:pr-64">
+        <div className="flex items-center gap-1 text-tinta-clara">
+          <h2 className="titulo-degrade degrade-claro text-lg font-bold">
+            Seus proventos{" "}
+            {temFuturos ? `até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}` : recebidoQuando}
+          </h2>
+          <Informacao sobre="proventos">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</Informacao>
+        </div>
+        <p className="text-sm text-tinta-clara">
           {temFuturos ? "Faltam " : "Você recebeu "}
           <ValorAnimado valor={temFuturos ? proventos.aReceber : proventos.recebido} oculto={oculto} />
           {temFuturos ? ` para receber.${jaRecebido}` : " nesse período."}
         </p>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-tinta-clara">Proventos são os dividendos, juros e rendimentos que os seus investimentos pagam.</p>
       </div>
 
       <ul className="sr-only text-white">

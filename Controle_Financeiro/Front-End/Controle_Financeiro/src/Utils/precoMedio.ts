@@ -45,6 +45,17 @@ export interface VendaSemCalculo {
 
 export type ResultadoDaVenda = VendaCalculada | VendaSemCalculo;
 
+/** O que sobrou de um ativo depois de todas as compras e vendas. */
+export interface Posicao {
+  /** Como a pessoa escreveu na última compra. */
+  nome: string;
+  categoria: string;
+  /** Nulo quando falta a quantidade de algum lançamento, e não dá para saber quantas a pessoa tem. */
+  quantidade: number | null;
+  /** Quanto custou o que ela ainda tem. Sem a quantidade, são as compras menos o que saiu nas vendas. */
+  pago: number;
+}
+
 const dataDe = (t: Lancamento) => /^\d{4}-\d{2}-\d{2}/.exec(t.data ?? "")?.[0] ?? "";
 
 /**
@@ -53,7 +64,12 @@ const dataDe = (t: Lancamento) => /^\d{4}-\d{2}-\d{2}/.exec(t.data ?? "")?.[0] ?
  * custo dela, sem mudar o preço médio. Vender tudo zera o ativo. Uma quantidade que falta deixa sem cálculo
  * aquela venda e as seguintes do mesmo ativo, porque não dá mais para saber a posição.
  */
-export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, ResultadoDaVenda> {
+export const calcularVendas = (transacoes: readonly Lancamento[]) => percorrer(transacoes).vendas;
+
+/** O que a pessoa ainda tem, pela chave do ativo. Ativo todo vendido não entra. */
+export const calcularPosicoes = (transacoes: readonly Lancamento[]) => percorrer(transacoes).posicoes;
+
+function percorrer(transacoes: readonly Lancamento[]) {
   const porAtivo = new Map<string, Lancamento[]>();
   for (const t of transacoes) {
     if (!ehCompra(t) && !ehVenda(t)) continue;
@@ -61,8 +77,9 @@ export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, R
     porAtivo.set(chave, [...(porAtivo.get(chave) ?? []), t]);
   }
 
-  const resultados = new Map<number, ResultadoDaVenda>();
-  for (const lancamentos of porAtivo.values()) {
+  const vendas = new Map<number, ResultadoDaVenda>();
+  const posicoes = new Map<string, Posicao>();
+  for (const [chave, lancamentos] of porAtivo) {
     const emOrdem = [...lancamentos].sort(
       (a, b) => dataDe(a).localeCompare(dataDe(b)) || Number(ehVenda(a)) - Number(ehVenda(b)) || a.id - b.id,
     );
@@ -73,6 +90,9 @@ export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, R
     // Uma venda sem cálculo deixa a posição desconhecida dali em diante.
     let perdeuAPosicao = false;
     let categoria = "";
+    let nome = "";
+    // Continua valendo quando a posição se perde.
+    let pagoEmCentavos = 0;
 
     for (const t of emOrdem) {
       const quantidade = t.quantidade != null && t.quantidade > 0 ? Number(t.quantidade) : null;
@@ -84,6 +104,8 @@ export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, R
           custoEmCentavos += Math.round(Number(t.valor) * 100);
         }
         categoria = t.categoriaDescricao;
+        nome = t.descricao.trim();
+        pagoEmCentavos += Math.round(Number(t.valor) * 100);
         continue;
       }
 
@@ -100,14 +122,16 @@ export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, R
               : null;
 
       if (motivo || quantidade == null) {
-        resultados.set(t.id, { calculada: false, motivo: motivo ?? "venda-sem-quantidade", semQuantidade, posicao: conhecida ? posicao : null });
+        pagoEmCentavos -= Math.round(Number(t.valor) * 100);
+        vendas.set(t.id, { calculada: false, motivo: motivo ?? "venda-sem-quantidade", semQuantidade, posicao: conhecida ? posicao : null });
         if (quantidade == null) semQuantidade++;
         else perdeuAPosicao = true;
         continue;
       }
 
       const custo = Math.round((custoEmCentavos * quantidade) / posicao);
-      resultados.set(t.id, {
+      pagoEmCentavos -= custo;
+      vendas.set(t.id, {
         calculada: true,
         custo: custo / 100,
         precoMedio: custoEmCentavos / 100 / posicao,
@@ -121,8 +145,13 @@ export function calcularVendas(transacoes: readonly Lancamento[]): Map<number, R
         custoEmCentavos = 0;
       }
     }
+
+    const conhecida = semQuantidade === 0 && !perdeuAPosicao;
+    if (conhecida ? posicao > 0 : pagoEmCentavos > 0) {
+      posicoes.set(chave, { nome, categoria, quantidade: conhecida ? posicao : null, pago: (conhecida ? custoEmCentavos : pagoEmCentavos) / 100 });
+    }
   }
-  return resultados;
+  return { vendas, posicoes };
 }
 
 /** As transações com o custo de cada venda calculada. As outras voltam iguais. */

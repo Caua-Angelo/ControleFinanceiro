@@ -14,6 +14,7 @@ O Cauã quer aprimorar a aba e ver o preço atual dos ativos na carteira. Ele es
 - Card novo **Vendas**, com o lucro ou o prejuízo de cada venda e o total.
 - O painel de proventos fica com o título do tamanho dos outros cards e, no modo escuro, com a cor deles.
 - Ativo sem preço na brapi, como Bitcoin e Tesouro, conta pelo valor pago, e o card diz quais são.
+- A **rentabilidade** soma a variação do preço, os proventos e o lucro das vendas. Um **"i" de informação** explica cada número quando a pessoa passa o mouse, e o texto que dizia o que são proventos vai para um "i" também.
 
 ## Capabilities
 

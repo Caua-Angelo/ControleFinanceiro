@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Aba Investimentos
-A aba "Investimentos" SHALL reunir, nesta ordem, "Sua carteira", o painel com os proventos e a projeção de dividendos, "Vendas" e "No que você investe". O painel SHALL ter os botões "Proventos" e "Simulação" e abrir em "Proventos", com a explicação do que são proventos e o título do tamanho dos outros cards. Sem nenhum provento na conta, o painel SHALL mostrar a projeção, sem os botões. A aba MUST funcionar também em conta sem mês fechado.
+A aba "Investimentos" SHALL reunir, nesta ordem, "Sua carteira", o painel com os proventos e a projeção de dividendos, "Vendas" e "No que você investe". O painel SHALL ter os botões "Proventos" e "Simulação" e abrir em "Proventos", com o título do tamanho dos outros cards e, num "i", a explicação do que são proventos. Sem nenhum provento na conta, o painel SHALL mostrar a projeção, sem os botões. A aba MUST funcionar também em conta sem mês fechado.
 
 #### Scenario: Conta com proventos
 - **WHEN** a pessoa abre a aba "Investimentos" e tem Receitas na categoria "Rendimentos"
