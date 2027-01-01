@@ -26,6 +26,9 @@ public class FilaEmailTests
             return Task.CompletedTask;
         }
 
+        public Task<ResultadoEnvioSenha> EnviarParaContaAsync(int usuarioId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task RedefinirAsync(string token, string novaSenha) => Task.CompletedTask;
     }
 

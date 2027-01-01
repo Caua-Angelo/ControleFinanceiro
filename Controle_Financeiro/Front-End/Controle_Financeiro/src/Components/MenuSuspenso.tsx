@@ -73,6 +73,8 @@ export function MenuSuspenso({ rotulo, children, classeDoBotao, itens }: MenuSus
                   disabled={!onAbrir}
                   onClick={() => {
                     setAberto(false);
+                    // O item some: se ele abrir uma janela, é para o botão que o foco volta depois.
+                    gatilho.current?.focus();
                     onAbrir?.();
                   }}
                   className={CLASSE_ITEM}

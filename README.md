@@ -49,6 +49,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Página aberta que mostra o que o site faz, em [octapod.com.br/conheca](https://octapod.com.br/conheca).
 - Página de contato, aberta também para quem não tem conta, em [octapod.com.br/contato](https://octapod.com.br/contato).
 - Visão geral logo depois de entrar, com os primeiros passos para quem acabou de criar a conta.
+- Página Usuários, só para quem cuida do site, que lista as contas e envia o link de confirmação ou de nova senha, sem mostrar valores nem lançamentos.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 - Moeda escolhida no Perfil: real, dólar americano, euro ou libra esterlina. Muda só o símbolo, sem converter os valores, e o Imposto de Renda continua em reais.
@@ -66,7 +67,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
 - O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.
-- Cada conta só vê e altera os próprios dados.
+- Cada conta só vê e altera os próprios dados. Quem cuida do site vê também os dados de cadastro das contas e quantos lançamentos cada uma tem, mas não o que foi lançado.
+- O link enviado pela página Usuários vai só para o e-mail da conta e conta nos mesmos limites dos pedidos da pessoa.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. A primeira senha é criada pelo Perfil.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.

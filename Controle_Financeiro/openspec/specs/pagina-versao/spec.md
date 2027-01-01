@@ -40,7 +40,7 @@ A página `/versao` SHALL mostrar o ícone do Octapod como um link que abre a Vi
 - **THEN** a Visão geral é aberta
 
 ### Requirement: Versão no menu da conta
-O menu da conta, no cabeçalho, SHALL mostrar "Versão" entre "Contato" e "Sair" em todas as telas logadas. Ele abre `/versao` e só aparece para a conta cujo e-mail está em `Admin:Email`. Para as outras contas, ou se a consulta falhar, "Versão" MUST NOT aparecer, e nenhum aviso de erro é mostrado.
+O menu da conta, no cabeçalho, SHALL mostrar "Versão" entre "Usuários" e "Sair" em todas as telas logadas. Ele abre `/versao` e só aparece para a conta cujo e-mail está em `Admin:Email`. Para as outras contas, ou se a consulta falhar, "Versão" MUST NOT aparecer, e nenhum aviso de erro é mostrado.
 
 #### Scenario: Dono
 - **WHEN** a conta do dono abre o menu da conta e clica em "Versão"

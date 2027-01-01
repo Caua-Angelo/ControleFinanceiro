@@ -33,6 +33,7 @@ describe("MenuSuspenso", () => {
     await userEvent.click(screen.getByRole("button", { name: "Baixar" }));
     expect(onAbrir).toHaveBeenCalledOnce();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(botao).toHaveFocus();
   });
 
   it("fecha com Esc, devolvendo o foco ao botão, e com um clique fora", async () => {
