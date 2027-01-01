@@ -9,7 +9,7 @@ O Cauã quer aprimorar a aba e ver o preço atual dos ativos na carteira. Ele es
 ## What Changes
 
 - Card novo **Sua carteira**, no topo da aba, inspirado na tabela do Investidor 10 que o Cauã gosta: um ativo por linha, com o logo da empresa, quantidade, preço médio, preço atual, variação, rentabilidade, proventos recebidos, saldo e % da carteira. As colunas podem ser ordenadas.
-- O alto do card resume a carteira: quantos ativos, valor total, variação e rentabilidade.
+- O alto do card resume a carteira: quantos ativos, valor total, variação, rentabilidade e a % que os proventos renderam nos últimos 12 meses, a mesma taxa que a Simulação já usa.
 - O **preço atual** vem da brapi, buscado pela API do Octapod e guardado por 30 minutos para todas as contas. O navegador não fala com a brapi, e nenhum dado da pessoa sai do Octapod.
 - Card novo **Vendas**, com o lucro ou o prejuízo de cada venda e o total.
 - O painel de proventos fica com o título do tamanho dos outros cards e, no modo escuro, com a cor deles.

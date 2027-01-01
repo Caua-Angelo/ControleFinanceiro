@@ -18,11 +18,15 @@ O card "Sua carteira" SHALL ter uma linha por ativo que a pessoa ainda tem, com 
 - **THEN** aparecem as duas primeiras letras do nome no lugar
 
 ### Requirement: Resumo e ordem da carteira
-O alto do card SHALL mostrar quantos ativos a pessoa tem, o valor total, a variação e a rentabilidade da carteira. Eles MUST NOT mudar com o período escolhido. Cada coluna SHALL ordenar as linhas ao ser clicada, e a carteira SHALL abrir do maior saldo para o menor.
+O alto do card SHALL mostrar quantos ativos a pessoa tem, o valor total, a variação, a rentabilidade e "Proventos em 12 meses", em %, que é a mesma taxa da conta usada na Simulação. Sem histórico para a taxa, ela SHALL mostrar "–". Eles MUST NOT mudar com o período escolhido. Cada coluna SHALL ordenar as linhas ao ser clicada, e a carteira SHALL abrir do maior saldo para o menor.
 
 #### Scenario: Trocar o período
 - **WHEN** a pessoa troca o período da aba
 - **THEN** o gráfico muda e a carteira continua igual
+
+#### Scenario: Taxa dos proventos
+- **WHEN** a pessoa recebeu R$ 600,00 de proventos em 12 meses, com média de R$ 10.000,00 investidos neles
+- **THEN** o resumo mostra "Proventos em 12 meses" com 6,0%
 
 #### Scenario: Ordenar por rentabilidade
 - **WHEN** a pessoa clica em "Rentabilidade"
