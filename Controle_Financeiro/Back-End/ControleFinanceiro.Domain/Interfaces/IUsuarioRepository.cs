@@ -3,11 +3,12 @@
 namespace ControleFinanceiro.Domain.Interfaces
 {
     /// <summary>O que a API confere no banco a cada requisição com login.</summary>
-    public record SessaoUsuario(int Versao, bool EmailConfirmado);
+    public record SessaoUsuario(int Versao, bool EmailConfirmado, bool Bloqueada, DateOnly? UltimoAcesso);
 
     /// <summary>O que o dono do site vê de cada conta. Nada do que a pessoa lançou, só a quantidade.</summary>
     public record ContaResumo(
-        int Id, string Nome, string Email, DateTime? CriadoEm, bool EmailConfirmado, bool TemSenha, bool EntraComGoogle, int Lancamentos);
+        int Id, string Nome, string Email, DateTime? CriadoEm, bool EmailConfirmado, bool TemSenha, bool EntraComGoogle, int Lancamentos,
+        bool Bloqueada, DateOnly? UltimoAcesso);
 
     public interface IUsuarioRepository
     {
@@ -30,6 +31,8 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task<Usuario?> GetByGoogleIdAsync(string googleId);
 
         Task<SessaoUsuario?> GetSessaoAsync(int id);
-        
+
+        /// <summary>Guarda o dia de uso da conta, sem mexer no resto dela.</summary>
+        Task RegistrarAcessoAsync(int id, DateOnly dia);
     }
 }

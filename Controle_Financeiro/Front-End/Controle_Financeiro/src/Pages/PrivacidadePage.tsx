@@ -35,13 +35,15 @@ export function PrivacidadePage() {
             <li>Se você entra pelo Google: um código que identifica a sua conta do Google, além do nome e do e-mail dela. O Octapod não vê a sua senha do Google nem acessa mais nada dessa conta.</li>
             <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
             <li>O que você escreve na página de contato chega por e-mail a quem cuida do site, com o nome e o e-mail que você informar. A mensagem fica na caixa de entrada, e não no banco de dados.</li>
+            <li>O dia em que você usou o site pela última vez, sem a hora, o lugar nem o aparelho. Serve para quem cuida do site saber quais contas estão em uso.</li>
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
           <p>
-            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, a forma de entrar e a quantidade de lançamentos de cada conta, para ajudar
+            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, o dia do último acesso, a forma de entrar e a quantidade de lançamentos de cada conta, para ajudar
             quem não consegue entrar. Ela não mostra valores nem lançamentos.
           </p>
+          <p>Por essa página, quem cuida do site também pode desconectar, bloquear ou excluir uma conta. Uma conta bloqueada não entra no site, mas os dados continuam guardados.</p>
         </Parte>
 
         <Parte titulo="Para que serve">

@@ -511,6 +511,12 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("EmailConfirmadoEm")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTime?>("BloqueadoEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly?>("UltimoAcesso")
+                    .HasColumnType("date");
+
                 b.Property<string>("GoogleId")
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
