@@ -19,6 +19,8 @@ namespace ControleFinanceiro.Domain.Interfaces
 
         Task<Usuario?> GetByEmailAsync(string email);
 
+        Task<Usuario?> GetByGoogleIdAsync(string googleId);
+
         Task<SessaoUsuario?> GetSessaoAsync(int id);
         
     }

@@ -44,7 +44,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Conta e uso**
 
-- Confirmação de e-mail, recuperação e troca de senha, e login de 2 ou 30 dias.
+- Login com e-mail e senha ou pelo Google, com duração de 2 ou 30 dias.
+- Confirmação de e-mail, recuperação e troca de senha.
 - Página aberta que mostra o que o site faz, em [octapod.com.br/conheca](https://octapod.com.br/conheca).
 - Visão geral logo depois de entrar, com os primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
@@ -66,6 +67,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.
 - Cada conta só vê e altera os próprios dados.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
+- Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. A primeira senha é criada pelo Perfil.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
 - Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões, 20 metas e 2.000 pagamentos de fatura. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
 
@@ -215,6 +217,7 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - `LembretesVencimento:TetoDiario` (padrão `100`) limita os e-mails de lembrete da fatura por dia; o que passar fica para o dia seguinte. Ele só sai com SMTP configurado e, fora de produção, só com `LembretesVencimento:Ligado` igual a `true`, porque a API local pode apontar para o banco de produção; em produção, `false` desliga o envio. O link de desligar o lembrete é assinado com a chave `Jwt:Key`.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
+- O login pelo Google precisa de um cliente OAuth do tipo "Aplicativo da Web", com `<endereço do site>/entrar-google` como URI de redirecionamento. A API lê `Google:ClientId` e `Google:ClientSecret` (ou `Google__ClientId` e `Google__ClientSecret`), e o site lê `VITE_GOOGLE_CLIENT_ID` no build. Sem eles, o botão não aparece e o resto funciona igual. A chave secreta fica só na API.
 - A chave da brapi é opcional (`Brapi:Chave`, ou a variável `Brapi__Chave`). Hoje a lista de preços responde sem ela.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.

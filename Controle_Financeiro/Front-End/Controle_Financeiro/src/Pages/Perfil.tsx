@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import { CampoSenha } from "../Components/CampoSenha";
 import { CardSecao } from "../Components/CardSecao";
 import { IconeCadeado, IconeEnvelope, IconeFatura, IconeLixeira, IconeMoeda, IconePessoa } from "../Components/IconesSecao";
+import { CriarSenha } from "../Components/CriarSenha";
 import { FormTrocarSenha } from "../Components/FormTrocarSenha";
 import { ModalExcluirConta } from "../Components/ModalExcluirConta";
 import { Pagina } from "../Components/Pagina";
@@ -38,6 +39,7 @@ export function Perfil() {
   const [nomeSalvo, setNomeSalvo] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
+  const [temSenha, setTemSenha] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
   const [proximaFatura, setProximaFatura] = useState(false);
@@ -66,6 +68,7 @@ export function Perfil() {
         setNomeSalvo(usuario.nome);
         setDataNascimento(usuario.dataNascimento ?? "");
         setEmail(usuario.email);
+        setTemSenha(usuario.temSenha !== false);
         setProximaFatura(usuario.mostrarProximaFatura ?? false);
         setLembrete(usuario.lembreteVencimento ?? true);
         setCarregado(true);
@@ -310,51 +313,55 @@ export function Perfil() {
                 }
                 icone={<IconeEnvelope />}
               >
-                <form aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
-                  <div>
-                    <label htmlFor="perfil-novo-email" className={ROTULO}>
-                      Novo e-mail
-                    </label>
-                    <input
-                      id="perfil-novo-email"
-                      type="email"
-                      autoComplete="off"
-                      value={novoEmail}
-                      onChange={(e) => setNovoEmail(e.target.value)}
-                      disabled={!carregado}
-                      className={CAMPO}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="perfil-senha" className={ROTULO}>
-                      Senha atual
-                    </label>
-                    <CampoSenha
-                      id="perfil-senha"
-                      autoComplete="current-password"
-                      value={senha}
-                      onChange={(e) => setSenha(e.target.value)}
-                      disabled={!carregado}
-                      className={CAMPO}
-                      required
-                    />
-                  </div>
-                  <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
-                    {enviando ? "Enviando..." : "Enviar link de confirmação"}
-                  </button>
+                {temSenha ? (
+                  <form aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
+                    <div>
+                      <label htmlFor="perfil-novo-email" className={ROTULO}>
+                        Novo e-mail
+                      </label>
+                      <input
+                        id="perfil-novo-email"
+                        type="email"
+                        autoComplete="off"
+                        value={novoEmail}
+                        onChange={(e) => setNovoEmail(e.target.value)}
+                        disabled={!carregado}
+                        className={CAMPO}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="perfil-senha" className={ROTULO}>
+                        Senha atual
+                      </label>
+                      <CampoSenha
+                        id="perfil-senha"
+                        autoComplete="current-password"
+                        value={senha}
+                        onChange={(e) => setSenha(e.target.value)}
+                        disabled={!carregado}
+                        className={CAMPO}
+                        required
+                      />
+                    </div>
+                    <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
+                      {enviando ? "Enviando..." : "Enviar link de confirmação"}
+                    </button>
 
-                  {enviadoPara && (
-                    <p role="status" className="wrap-anywhere rounded-lg bg-receita/10 sm:col-span-2 px-3 py-2 text-sm text-receita">
-                      Enviamos um link para {enviadoPara}. O e-mail só muda depois que você abrir o link e confirmar. Ele vale por 24 horas.
-                    </p>
-                  )}
-                  {erroTroca && (
-                    <p role="alert" className="rounded-lg bg-despesa/10 sm:col-span-2 px-3 py-2 text-sm text-despesa">
-                      {erroTroca}
-                    </p>
-                  )}
-                </form>
+                    {enviadoPara && (
+                      <p role="status" className="wrap-anywhere rounded-lg bg-receita/10 sm:col-span-2 px-3 py-2 text-sm text-receita">
+                        Enviamos um link para {enviadoPara}. O e-mail só muda depois que você abrir o link e confirmar. Ele vale por 24 horas.
+                      </p>
+                    )}
+                    {erroTroca && (
+                      <p role="alert" className="rounded-lg bg-despesa/10 sm:col-span-2 px-3 py-2 text-sm text-despesa">
+                        {erroTroca}
+                      </p>
+                    )}
+                  </form>
+                ) : (
+                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Para trocar o e-mail, crie uma senha antes." />
+                )}
               </CardSecao>
             ),
           },
@@ -362,11 +369,15 @@ export function Perfil() {
             id: "senha",
             titulo: "Senha",
             curto: "Senha",
-            resumo: "Troque a senha da conta",
+            resumo: temSenha ? "Troque a senha da conta" : "Crie a senha da conta",
             icone: <IconeCadeado />,
             conteudo: (
-              <CardSecao titulo="Senha" informacao="Depois da troca, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova." icone={<IconeCadeado />}>
-                <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
+              <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`} icone={<IconeCadeado />}>
+                {temSenha ? (
+                  <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
+                ) : (
+                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Você entra pelo Google e ainda não tem senha." />
+                )}
               </CardSecao>
             ),
           },
@@ -378,13 +389,17 @@ export function Perfil() {
             icone: <IconeLixeira />,
             conteudo: (
               <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer." icone={<IconeLixeira />}>
-                <button
-                  type="button"
-                  onClick={() => setExcluirAberto(true)}
-                  className="botao-contorno alvo-toque self-start justify-self-start rounded-lg border border-despesa px-5 py-2 font-semibold text-despesa transition hover:bg-despesa/10"
-                >
-                  Excluir conta
-                </button>
+                {temSenha ? (
+                  <button
+                    type="button"
+                    onClick={() => setExcluirAberto(true)}
+                    className="botao-contorno alvo-toque self-start justify-self-start rounded-lg border border-despesa px-5 py-2 font-semibold text-despesa transition hover:bg-despesa/10"
+                  >
+                    Excluir conta
+                  </button>
+                ) : (
+                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Para excluir a conta, crie uma senha antes." />
+                )}
               </CardSecao>
             ),
           },

@@ -151,6 +151,19 @@ body {
   color: #ffffff;
 }
 
+/* Cores que o Google exige no botão dele, no modo claro e no escuro. */
+@utility botao-google {
+  background-color: #ffffff;
+  border-color: #747775;
+  color: #1f1f1f;
+
+  [data-tema="escuro"] & {
+    background-color: #131314;
+    border-color: #8e918f;
+    color: #e3e3e3;
+  }
+}
+
 /* Desenhos pretos em PNG: ficam brancos no modo escuro. */
 @utility icone-escuro {
   [data-tema="escuro"] & {

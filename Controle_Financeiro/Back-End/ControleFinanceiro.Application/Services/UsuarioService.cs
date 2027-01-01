@@ -136,8 +136,8 @@ namespace ControleFinanceiro.Application.Services
                 throw new NaoEncontradoException("Não encontramos a sua conta. Saia e entre de novo.");
 
             DomainExceptionValidation.When(
-                string.IsNullOrEmpty(senha) || !BCrypt.Net.BCrypt.Verify(senha, usuario.HashSenha),
-                ConfirmacaoEmailOpcoes.MensagemSenhaIncorreta);
+                !Senhas.Confere(senha, usuario),
+                Senhas.MensagemDeRecusa(usuario));
             return usuario;
         }
     }

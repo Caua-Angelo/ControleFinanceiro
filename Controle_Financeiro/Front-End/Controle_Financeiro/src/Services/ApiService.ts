@@ -26,7 +26,7 @@ function redirecionarParaLogin(): void {
   }
 }
 
-const ROTAS_PUBLICAS_DE_AUTH = ["/auth/login", "/auth/register", "/auth/esqueci-senha", "/auth/redefinir-senha", "/auth/confirmar-email", "/lembretes/desligar"];
+const ROTAS_PUBLICAS_DE_AUTH = ["/auth/login", "/auth/google", "/auth/register", "/auth/esqueci-senha", "/auth/redefinir-senha", "/auth/confirmar-email", "/lembretes/desligar"];
 
 // Rotas de autenticação que funcionam sem login: não levam o token salvo
 // e um erro nelas não manda para a tela de login.

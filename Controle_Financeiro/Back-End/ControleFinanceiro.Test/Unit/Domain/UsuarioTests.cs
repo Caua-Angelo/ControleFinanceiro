@@ -6,6 +6,27 @@ namespace ControleFinanceiro.Test.Unit.Domain
 {
     public class UsuarioTests
     {
+        [Theory]
+        [InlineData("Ana Souza", "Ana Souza")]
+        [InlineData("  Ana   2000 🐙 ", "Ana")]
+        [InlineData("D'Ávila-Sá", "D'Ávila-Sá")]
+        [InlineData("Jo", "Minha conta")]
+        [InlineData("123", "Minha conta")]
+        [InlineData(null, "Minha conta")]
+        public void PeloGoogle_AproveitaDoNomeSoOQueOOctapodAceita(string? doGoogle, string esperado)
+        {
+            var usuario = Usuario.PeloGoogle(doGoogle, " Ana@Gmail.com ", "1");
+
+            usuario.Nome.Should().Be(esperado);
+            usuario.Email.Should().Be("ana@gmail.com");
+            usuario.TemSenha.Should().BeFalse();
+            usuario.EmailConfirmadoEm.Should().BeNull();
+        }
+
+        [Fact]
+        public void PeloGoogle_NomeCompridoEhCortado() =>
+            Usuario.PeloGoogle(new string('a', 80), "ana@gmail.com", "1").Nome.Should().HaveLength(60);
+
         [Fact]
         public void InstanciarUsuario_DadosValidos_NaoDeveRetornarDomainExceptionValidation()
         {

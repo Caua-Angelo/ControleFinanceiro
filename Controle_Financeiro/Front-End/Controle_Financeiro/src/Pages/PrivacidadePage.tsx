@@ -25,13 +25,14 @@ export function PrivacidadePage() {
         <header>
           <Marca className="mb-6" />
           <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
-          <p className="mt-1 text-sm text-texto-suave">Última atualização: 29 de dezembro de 2026.</p>
+          <p className="mt-1 text-sm text-texto-suave">Última atualização: 1º de janeiro de 2027.</p>
         </header>
 
         <Parte titulo="O que o Octapod guarda">
           <ul className="list-disc space-y-1 pl-5">
             <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro e a moeda.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
+            <li>Se você entra pelo Google: um código que identifica a sua conta do Google, além do nome e do e-mail dela. O Octapod não vê a sua senha do Google nem acessa mais nada dessa conta.</li>
             <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
           </ul>
@@ -51,6 +52,7 @@ export function PrivacidadePage() {
             <li>Vercel: entrega as páginas do site.</li>
             <li>Render: roda o sistema que recebe e devolve os seus dados.</li>
             <li>Supabase: guarda o banco de dados.</li>
+            <li>Google: só se você usar “Continuar com o Google”. Ele confirma quem você é e fica sabendo que você entrou no Octapod.</li>
             <li>Brevo: envia os e-mails e recebe o seu nome e o seu e-mail para isso. No lembrete da fatura, recebe também o nome do cartão e quanto falta pagar.</li>
             <li>GitHub: guarda as cópias de segurança, criptografadas.</li>
           </ul>

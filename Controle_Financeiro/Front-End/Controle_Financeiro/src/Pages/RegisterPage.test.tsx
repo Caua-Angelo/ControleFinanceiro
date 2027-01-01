@@ -116,6 +116,18 @@ describe("RegisterPage", () => {
     expect(screen.getByRole("img", { name: "Octapod" }).closest(".min-h-screen")).toHaveClass("bg-oceano");
   });
 
+  it("deixa criar a conta pelo Google", () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "cliente-1");
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "Continuar com o Google" })).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
   it("leva à política de privacidade", () => {
     render(
       <MemoryRouter>

@@ -56,3 +56,7 @@ Ao ligar o Google a uma conta que nunca confirmou o e-mail, o sistema MUST apaga
 #### Scenario: Conta sem senha
 - **WHEN** alguém tenta entrar com senha numa conta criada pelo Google
 - **THEN** a API responde 401 com "E-mail ou senha incorretos."
+
+#### Scenario: E-mail de outro provedor confirmado por outra pessoa
+- **WHEN** a conta foi criada pelo Google sem confirmar o e-mail, e quem tem a caixa de entrada cria a senha pelo link
+- **THEN** a conta do Google deixa de entrar nela

@@ -16,7 +16,13 @@ namespace ControleFinanceiro.Domain.Models
 
         public string Email { get; private set; } = null!;
 
-        public string HashSenha { get; private set; } = null!;
+        /// <summary>Nulo em quem criou a conta pelo Google e ainda não criou uma senha.</summary>
+        public string? HashSenha { get; private set; }
+
+        public bool TemSenha => !string.IsNullOrEmpty(HashSenha);
+
+        /// <summary>O "sub" da conta do Google que entra nesta conta. Nulo em quem nunca entrou pelo Google.</summary>
+        public string? GoogleId { get; private set; }
 
         public int VersaoSessao { get; private set; }
 
@@ -52,6 +58,44 @@ namespace ControleFinanceiro.Domain.Models
             HashSenha = senhaHash;
         }
 
+        /// <summary>Conta nova de quem entra pelo Google: nasce sem senha.</summary>
+        public static Usuario PeloGoogle(string? nome, string email, string googleId)
+        {
+            var usuario = new Usuario { GoogleId = googleId };
+            usuario.ValidateDomain(NomeAceito(nome), null, email);
+            return usuario;
+        }
+
+        /// <summary>
+        /// Liga a conta do Google de quem provou ser dono do e-mail. Se ninguém tinha confirmado o e-mail,
+        /// outra pessoa pode ter feito o cadastro: a senha e os logins dela deixam de valer.
+        /// </summary>
+        public void LigarAoGoogle(string googleId, DateTime agora)
+        {
+            DomainExceptionValidation.When(GoogleId is not null && GoogleId != googleId,
+                "Esta conta já está ligada a outra conta do Google.");
+
+            if (EmailConfirmadoEm is null)
+            {
+                HashSenha = null;
+                VersaoSessao++;
+            }
+
+            GoogleId = googleId;
+            ConfirmarEmail(agora);
+        }
+
+        private const string NomePadrao = "Minha conta";
+
+        /// <summary>Tira do nome do Google o que o Octapod não aceita, como números e emojis.</summary>
+        private static string NomeAceito(string? nome)
+        {
+            var limpo = Regex.Replace(Regex.Replace(nome ?? string.Empty, @"[^\p{L}\s'-]", " "), @"\s+", " ").Trim();
+            if (limpo.Length > 60)
+                limpo = limpo[..60].Trim();
+            return limpo.Length < 3 ? NomePadrao : limpo;
+        }
+
         public void Update(string nome, DateOnly? dataNascimento)
         {
             ValidateDomain(nome, dataNascimento, Email);
@@ -62,6 +106,19 @@ namespace ControleFinanceiro.Domain.Models
                 "A senha não pode ser vazia.");
 
             HashSenha = novaSenhaHash;
+        }
+
+        /// <summary>
+        /// Troca a senha pelo link que foi ao e-mail. Se ninguém tinha confirmado o e-mail, a conta do Google
+        /// ligada pode ser de outra pessoa, e deixa de entrar.
+        /// </summary>
+        public void RedefinirSenhaPeloLink(string novaSenhaHash, DateTime agora)
+        {
+            if (EmailConfirmadoEm is null)
+                GoogleId = null;
+
+            RedefinirSenha(novaSenhaHash);
+            ConfirmarEmail(agora);
         }
 
         public void RedefinirSenha(string novaSenhaHash)

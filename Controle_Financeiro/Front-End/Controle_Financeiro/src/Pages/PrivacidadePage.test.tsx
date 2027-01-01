@@ -14,7 +14,7 @@ it("abre sem login e diz o que é guardado, com quem, por quanto tempo e o conta
   expect(screen.getByRole("heading", { level: 1, name: "Política de privacidade" })).toBeInTheDocument();
   expect(document.title).toBe("Política de privacidade · Octapod");
   const texto = document.body.textContent;
-  for (const trecho of ["data de nascimento, se você informar", "Vercel", "Render", "Supabase", "Brevo", "GitHub", "Excluir conta", "12 meses", "simulação de proventos", "o limite", "pagamentos das faturas", "lembrete 3 dias antes de pagar a fatura", "nome do cartão e quanto falta pagar", "Última atualização: 29 de dezembro de 2026", "modo escuro e a moeda", "a moeda escolhida", "a quantidade dos investimentos e das vendas"]) {
+  for (const trecho of ["data de nascimento, se você informar", "Vercel", "Render", "Supabase", "Brevo", "GitHub", "Excluir conta", "12 meses", "simulação de proventos", "o limite", "pagamentos das faturas", "lembrete 3 dias antes de pagar a fatura", "nome do cartão e quanto falta pagar", "Última atualização: 1º de janeiro de 2027", "Google: só se você usar", "não vê a sua senha do Google", "modo escuro e a moeda", "a moeda escolhida", "a quantidade dos investimentos e das vendas"]) {
     expect(texto).toContain(trecho);
   }
   expect(screen.getByRole("link", { name: "octapod.app@gmail.com" })).toHaveAttribute("href", "mailto:octapod.app@gmail.com");

@@ -81,7 +81,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException
             {
                 SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: "IX_Usuario_Email"
+                ConstraintName: "IX_Usuario_Email" or "IX_Usuario_GoogleId"
             })
             {
                 // Dois cadastros iguais no mesmo instante passam pela conferência; quem recusa o segundo é o banco.
@@ -100,6 +100,13 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
         }
     
+        public async Task<Usuario?> GetByGoogleIdAsync(string googleId)
+        {
+            return await _context.Usuario
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.GoogleId == googleId);
+        }
+
         public async Task<SessaoUsuario?> GetSessaoAsync(int id)
         {
             return await _context.Usuario

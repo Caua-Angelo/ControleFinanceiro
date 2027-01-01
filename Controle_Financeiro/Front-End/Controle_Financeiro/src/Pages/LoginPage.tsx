@@ -1,6 +1,7 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { BotaoGoogle } from "../Components/BotaoGoogle";
 import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
@@ -27,7 +28,7 @@ export function LoginPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const mensagem = (location.state as { mensagem?: string } | null)?.mensagem;
+  const { mensagem, aviso } = (location.state as { mensagem?: string; aviso?: string } | null) ?? {};
   const [guardada] = useState(lerTelaDepoisDoLogin);
   // Vale só o que a página achou ao abrir: depois do login o token já existe e quem decide a tela é o handleSubmit.
   const [jaConectado] = useState(() => contaAberta() !== null);
@@ -76,7 +77,13 @@ export function LoginPage() {
           </p>
         )}
 
-        {!mensagem && guardada?.loginTerminou && (
+        {aviso && (
+          <p role="alert" className="mb-4 rounded-lg bg-aviso-fundo px-3 py-2 text-sm text-aviso">
+            {aviso}
+          </p>
+        )}
+
+        {!mensagem && !aviso && guardada?.loginTerminou && (
           <p role="status" className="mb-4 rounded-lg bg-aviso-fundo px-3 py-2 text-sm text-aviso">
             Por segurança, seu acesso expirou. Entre de novo para continuar.
           </p>
@@ -138,6 +145,7 @@ export function LoginPage() {
           <button type="submit" className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}
           </button>
+          <BotaoGoogle manterConectado={manterConectado} />
           <div>
             {/* Botão de entrar */}
             <button

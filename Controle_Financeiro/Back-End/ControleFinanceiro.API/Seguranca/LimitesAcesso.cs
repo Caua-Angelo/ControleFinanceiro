@@ -15,6 +15,7 @@ namespace ControleFinanceiro.API.Seguranca
     public static class LimitesAcesso
     {
         public const string PoliticaLogin = "login";
+        public const string PoliticaGoogle = "login-google";
         public const string PoliticaCadastro = "cadastro";
         public const string PoliticaPedido = "recuperacao-pedido";
         public const string PoliticaTroca = "recuperacao-troca";
@@ -55,6 +56,7 @@ namespace ControleFinanceiro.API.Seguranca
                 };
 
                 options.AddPolicy(PoliticaLogin, http => Particao(http, logins, janelaAcesso));
+                options.AddPolicy(PoliticaGoogle, http => Particao(http, logins, janelaAcesso));
                 options.AddPolicy(PoliticaCadastro, http => Particao(http, cadastros, janelaAcesso));
                 options.AddPolicy(PoliticaPedido, http => Particao(http, pedidos, janela));
                 options.AddPolicy(PoliticaTroca, http => Particao(http, trocas, janela));
