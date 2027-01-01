@@ -92,9 +92,8 @@ namespace ControleFinanceiro.Application.Services
                 throw new DomainExceptionValidation(RecuperacaoSenhaOpcoes.MensagemLinkInvalido);
             }
 
-            registro.Usuario.RedefinirSenha(BCrypt.Net.BCrypt.HashPassword(novaSenha));
-            // O link prova o acesso à caixa de entrada.
-            registro.Usuario.ConfirmarEmail(agora);
+            // O link prova o acesso à caixa de entrada, então também confirma o e-mail.
+            registro.Usuario.RedefinirSenhaPeloLink(BCrypt.Net.BCrypt.HashPassword(novaSenha), agora);
             registro.MarcarComoUsado(agora);
             await _tokenRepository.SaveAsync();
 

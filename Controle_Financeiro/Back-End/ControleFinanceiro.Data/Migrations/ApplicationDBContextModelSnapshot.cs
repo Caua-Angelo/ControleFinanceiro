@@ -511,8 +511,11 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("EmailConfirmadoEm")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("GoogleId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
                 b.Property<string>("HashSenha")
-                    .IsRequired()
                     .HasColumnType("text");
 
                 b.Property<bool>("LembreteVencimento")
@@ -542,6 +545,9 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("Email")
+                    .IsUnique();
+
+                b.HasIndex("GoogleId")
                     .IsUnique();
 
                 b.ToTable("Usuario", "public");

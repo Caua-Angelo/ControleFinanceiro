@@ -42,6 +42,11 @@ namespace ControleFinanceiro.API.Controllers
                 return Ok(result);
         }
 
+        [HttpPost("google")]
+        [EnableRateLimiting(LimitesAcesso.PoliticaGoogle)]
+        public async Task<IActionResult> LoginGoogle([FromBody] LoginGoogleRequestDto dto, CancellationToken cancellationToken) =>
+            Ok(await _authService.LoginGoogleAsync(dto, cancellationToken));
+
         [HttpPost("register")]
         [EnableRateLimiting(LimitesAcesso.PoliticaCadastro)]
         public async Task<IActionResult> Register([FromBody] UsuarioIncluirDTO dto)

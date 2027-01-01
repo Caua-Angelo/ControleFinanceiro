@@ -174,6 +174,28 @@ describe("LoginPage", () => {
     expect(screen.getByRole("link", { name: "Conheça o Octapod" })).toHaveAttribute("href", "/conheca");
   });
 
+  it("mostra por que não entrou pelo Google", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { aviso: "Entre com a sua senha." } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Entre com a sua senha.");
+  });
+
+  it.each(["cliente-1", ""])("o botão do Google só aparece configurado (%s)", (cliente) => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", cliente);
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryAllByRole("button", { name: "Continuar com o Google" })).toHaveLength(cliente ? 1 : 0);
+    vi.unstubAllEnvs();
+  });
+
   it("leva à política de privacidade", () => {
     render(
       <MemoryRouter>

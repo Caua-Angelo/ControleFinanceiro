@@ -2,22 +2,28 @@ import { api } from "./ApiService";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { limparSessao } from "../Utils/sessao";
 import { esquecerTemaPendente } from "../Utils/temaDaConta";
+import type { VoltaDoGoogle } from "../Utils/loginGoogle";
+
+interface RespostaDoLogin {
+  token: string;
+  emailConfirmado?: boolean;
+}
 
 export async function login(email: string, senha: string, manterConectado = false) {
-  const response = await api.post("/auth/login", {
-    email,
-    senha,
-    manterConectado,
-  });
+  return guardarLogin((await api.post<RespostaDoLogin>("/auth/login", { email, senha, manterConectado })).data);
+}
 
-  const token = response.data.token;
+export async function loginGoogle(volta: VoltaDoGoogle) {
+  return guardarLogin((await api.post<RespostaDoLogin>("/auth/google", volta)).data);
+}
 
+function guardarLogin({ token, emailConfirmado }: RespostaDoLogin) {
   // Nada da conta anterior pode aparecer para a que está entrando.
   limparSessao();
   localStorage.setItem("token", token);
   esquecerTemaPendente();
   // Só o "false" explícito mostra o modal: a API antiga não manda o campo.
-  definirEmailPendente(response.data.emailConfirmado === false);
+  definirEmailPendente(emailConfirmado === false);
 
   return token;
 }

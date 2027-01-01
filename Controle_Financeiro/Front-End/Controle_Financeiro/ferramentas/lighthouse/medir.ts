@@ -55,7 +55,7 @@ const site = join(pasta, "site");
 let reprovado = false;
 
 try {
-  await node(["node_modules/vite/bin/vite.js", "build", "--outDir", site, "--logLevel", "error"], { VITE_API_URL: `${ENDERECO}/api` });
+  await node(["node_modules/vite/bin/vite.js", "build", "--outDir", site, "--logLevel", "error"], { VITE_API_URL: `${ENDERECO}/api`, VITE_GOOGLE_CLIENT_ID: "lighthouse" });
 
   const servidorApertado = await abrirServidor(site, dadosComMesesApertados(new Date()), PORTA);
   const sobrepostos = await conferirSobreposicoes({ analise: ENDERECO + TELAS.Análise, investimentos: ENDERECO + TELAS.Investimentos });

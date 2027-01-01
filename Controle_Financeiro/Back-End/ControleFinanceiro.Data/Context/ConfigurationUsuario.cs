@@ -20,6 +20,9 @@ namespace ControleFinanceiro.Infraestructure.Data
             builder.Property(u => u.VersaoSessao)
                    .IsRequired();
 
+            builder.Property(u => u.GoogleId)
+                   .HasMaxLength(255);
+
             builder.Property(u => u.Tema)
                    .HasMaxLength(10);
 
@@ -43,6 +46,8 @@ namespace ControleFinanceiro.Infraestructure.Data
 
             // O e-mail é gravado normalizado (Usuario.NormalizarEmail), então o índice comum basta.
             builder.HasIndex(u => u.Email).IsUnique();
+
+            builder.HasIndex(u => u.GoogleId).IsUnique();
         }
     }
 }
