@@ -23,6 +23,7 @@ const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx"))
 const PrivacidadePage = lazy(async () => ({ default: (await import("./Pages/PrivacidadePage.tsx")).PrivacidadePage }));
 const ConhecaPage = lazy(async () => ({ default: (await import("./Pages/ConhecaPage.tsx")).ConhecaPage }));
 const ContatoPage = lazy(async () => ({ default: (await import("./Pages/ContatoPage.tsx")).ContatoPage }));
+const UsuariosPage = lazy(async () => ({ default: (await import("./Pages/UsuariosPage.tsx")).UsuariosPage }));
 const VersaoPage = lazy(async () => ({ default: (await import("./Pages/VersaoPage.tsx")).VersaoPage }));
 
 // Espaço do topo até logo abaixo do cabeçalho no celular.
@@ -63,6 +64,8 @@ function App() {
           <Route path="cartao" element={<Cartao />} />
           <Route path="imposto-de-renda" element={<ImpostoDeRenda />} />
           <Route path="perfil" element={<Perfil />} />
+          {/* Só a conta do dono vê os usuários; a API responde 404 para as outras. */}
+          <Route path="usuarios" element={<UsuariosPage />} />
         </Route>
 
         {/* Só a conta do dono vê a versão; a API responde 404 para as outras. */}

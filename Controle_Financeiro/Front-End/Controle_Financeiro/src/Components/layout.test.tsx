@@ -126,13 +126,14 @@ describe("Layout", () => {
     expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
-  it("para o dono, mostra Versão entre Perfil e Sair", async () => {
+  it("para o dono, mostra Usuários e Versão antes de Sair", async () => {
     vi.mocked(buscarCommitDaApi).mockResolvedValue("abc");
     renderizar();
     await userEvent.click(screen.getByRole("button", { name: "Sua conta" }));
 
     expect(await screen.findByRole("link", { name: "Versão" })).toHaveAttribute("href", "/versao");
-    expect(within(screen.getByRole("banner")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Perfil", "Contato", "Versão", "Sair"]);
+    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute("href", "/usuarios");
+    expect(within(screen.getByRole("banner")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Perfil", "Contato", "Usuários", "Versão", "Sair"]);
   });
 
   it("o olhinho fica no cabeçalho de todas as telas, à esquerda do botão de tema", () => {

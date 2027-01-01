@@ -1,12 +1,12 @@
-using ControleFinanceiro.Domain.Models;
+using ControleFinanceiro.API.Seguranca;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
-using System.Security.Claims;
 
 namespace ControleFinanceiro.API.Controllers
 {
     [Authorize]
+    [SomenteDono]
     [ApiController]
     [Route("api/versao")]
     public class VersaoController : ControllerBase
@@ -26,12 +26,6 @@ namespace ControleFinanceiro.API.Controllers
             OperationId = "ConsultarVersao")]
         public IActionResult Get()
         {
-            var admin = Usuario.NormalizarEmail(_config["Admin:Email"]);
-            var email = Usuario.NormalizarEmail(User.FindFirstValue(ClaimTypes.Email));
-
-            if (admin.Length == 0 || email != admin)
-                return NotFound(new { mensagem = "Página não encontrada." });
-
             Response.Headers.CacheControl = "no-store";
 
             // O Render preenche RENDER_GIT_COMMIT sozinho. Fora dele, o commit fica nulo.

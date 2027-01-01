@@ -24,6 +24,20 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 .ToListAsync();
         }
 
+        public Task<List<ContaResumo>> ListarContasAsync(CancellationToken cancellationToken = default) =>
+            _context.Usuario
+                // No Postgres, as datas vazias viriam primeiro.
+                .OrderBy(u => u.CriadoEm == null)
+                .ThenByDescending(u => u.CriadoEm)
+                .ThenByDescending(u => u.Id)
+                .Select(u => new ContaResumo(
+                    u.Id, u.Nome, u.Email, u.CriadoEm,
+                    u.EmailConfirmadoEm != null,
+                    u.HashSenha != null && u.HashSenha != "",
+                    u.GoogleId != null,
+                    u.Transacao.Count()))
+                .ToListAsync(cancellationToken);
+
         public async Task<Usuario?> GetByIdAsync(int id)
         {
             return await _context.Usuario

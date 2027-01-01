@@ -89,7 +89,7 @@ export default function Layout() {
                 <MenuSuspenso
                   rotulo="Sua conta"
                   classeDoBotao="botao-cheio flex size-9 items-center justify-center rounded-full bg-tinta text-xs font-bold text-white transition hover:bg-tinta-escura"
-                  itens={[{ rotulo: "Perfil", para: "/perfil" }, { rotulo: "Contato", para: "/contato" }, ...(ehDono ? [{ rotulo: "Versão", para: "/versao" }] : []), { rotulo: "Sair", onAbrir: () => void logout() }]}
+                  itens={[{ rotulo: "Perfil", para: "/perfil" }, { rotulo: "Contato", para: "/contato" }, ...(ehDono ? [{ rotulo: "Usuários", para: "/usuarios" }, { rotulo: "Versão", para: "/versao" }] : []), { rotulo: "Sair", onAbrir: () => void logout() }]}
                 >
                   {iniciais(nome) ? (
                     <span aria-hidden="true">{iniciais(nome)}</span>
