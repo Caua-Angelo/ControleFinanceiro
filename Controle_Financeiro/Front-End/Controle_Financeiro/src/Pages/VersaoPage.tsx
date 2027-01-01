@@ -188,7 +188,7 @@ export function VersaoPage() {
           to="/"
           aria-label="Voltar para a Visão geral"
           title="Voltar para a Visão geral"
-          className="inline-block rounded-lg transition hover:opacity-80 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+          className="inline-block rounded-lg transition hover:opacity-80 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
         >
           <Marca tamanho={34} className="text-texto" textoClassName="text-lg" />
         </Link>

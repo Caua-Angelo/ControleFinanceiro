@@ -524,7 +524,7 @@ export default function RelatorioFinanceiro() {
       <button
         type="button"
         onClick={() => setCadastro({})}
-        className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta-clara/60 sm:px-4"
+        className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta-clara sm:px-4"
       >
         + Nova transação
       </button>
@@ -566,7 +566,7 @@ export default function RelatorioFinanceiro() {
               isMesDisponivel={mesDisponivel}
               permiteAnoSeguinte={permiteAnoSeguinte}
               centralizado
-              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
+              className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta sm:gap-2 sm:px-3"
             />
             {explicacaoDoMes && (
               <span className="flex text-texto">
@@ -579,7 +579,7 @@ export default function RelatorioFinanceiro() {
                 onClick={limparFiltros}
                 aria-label="Limpar filtros"
                 title="Limpar filtros"
-                className="alvo-toque flex size-8 shrink-0 items-center justify-center rounded-lg text-lg text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40"
+                className="alvo-toque flex size-8 shrink-0 items-center justify-center rounded-lg text-lg text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
               >
                 <span aria-hidden="true">×</span>
               </button>

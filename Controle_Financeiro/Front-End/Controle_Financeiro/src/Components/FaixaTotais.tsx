@@ -249,7 +249,7 @@ export function CardDaReceita({ filtrado = false, carregando = false, limite = n
           type="button"
           disabled={!onDefinirLimites}
           onClick={onDefinirLimites}
-          className="alvo-toque rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+          className="alvo-toque rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
         >
           Definir limites
         </button>

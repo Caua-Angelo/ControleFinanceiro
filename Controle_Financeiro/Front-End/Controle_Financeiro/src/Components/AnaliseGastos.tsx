@@ -145,7 +145,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
     </>
   );
   const classeDaLinha =
-    "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30";
+    "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta";
   const botaoDaCategoria = (c: CategoriaNaAnalise, circulo: string) => (
     <li key={c.categoriaId}>
       <button type="button" aria-haspopup="dialog" onClick={() => setAberta(c.categoriaId)} className={classeDaLinha}>

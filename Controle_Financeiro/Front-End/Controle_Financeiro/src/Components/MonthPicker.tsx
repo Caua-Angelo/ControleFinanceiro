@@ -110,7 +110,7 @@ export function MonthPicker({
   const proximoHabilitado = proximoMes !== null && isMesDisponivel(proximoMes);
   const dicaProximo = proximoMes !== null && !proximoHabilitado ? dicaDe(proximoMes) : undefined;
   const classeSeta =
-    "botao-contorno alvo-toque flex h-9 w-8 shrink-0 items-center justify-center rounded-lg border border-borda bg-superficie text-base font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-superficie";
+    "botao-contorno alvo-toque flex h-9 w-8 shrink-0 items-center justify-center rounded-lg border border-borda bg-superficie text-base font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-superficie";
 
   return (
     <div data-testid="seletor-com-setas" className="flex items-center gap-1.5">
@@ -135,7 +135,7 @@ export function MonthPicker({
           aria-labelledby={ariaLabelledby ? `${ariaLabelledby} ${id ?? ""}`.trim() : undefined}
           className={
             className ??
-            "botao-contorno flex min-w-40 items-center justify-between gap-2 rounded-lg border border-borda bg-espuma px-3 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+            "botao-contorno flex min-w-40 items-center justify-between gap-2 rounded-lg border border-borda bg-espuma px-3 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
           }
         >
           <span>{rotuloMes(value)}</span>

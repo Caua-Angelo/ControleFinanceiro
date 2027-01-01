@@ -29,7 +29,7 @@ export function FiltroDeTipo({ valor, onTrocar, comCartao }: FiltroDeTipoProps) 
           type="button"
           aria-pressed={valor === id}
           onClick={() => onTrocar(id)}
-          className={`alvo-toque shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40 sm:max-xl:px-2.5 sm:max-xl:text-xs ${
+          className={`alvo-toque shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta sm:max-xl:px-2.5 sm:max-xl:text-xs ${
             valor === id ? "bg-marcado text-white" : "bg-espuma/50 text-texto hover:bg-espuma"
           }`}
         >

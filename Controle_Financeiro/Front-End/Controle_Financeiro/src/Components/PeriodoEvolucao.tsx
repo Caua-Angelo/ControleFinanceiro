@@ -22,7 +22,7 @@ export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel
   const classeDoCampo = empilhado ? "flex flex-col items-center gap-1" : "flex items-center gap-1.5";
   // No painel estreito, o maior nome ("Novembro de 2026") cabe numa linha só.
   const classeDoMes = empilhado
-    ? "botao-contorno flex w-42 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+    ? "botao-contorno flex w-42 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
     : undefined;
   const classeDoRotulo = "text-xs font-bold uppercase tracking-wide text-texto-suave";
 

@@ -140,7 +140,7 @@ function LinhaLancamento({ item, onEditar }: { item: LancamentoDoDia; onEditar: 
       <button
         type="button"
         onClick={() => onEditar(item)}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
       >
         <span className="sr-only">Editar </span>
         <span className="min-w-0">

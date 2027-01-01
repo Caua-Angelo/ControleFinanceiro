@@ -33,7 +33,7 @@ export function ItensQueAcendem({ itens, escolhido, onEscolher, sobreOFundo = fa
               aria-pressed={acende}
               onClick={() => onEscolher(id)}
               className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-4 ${
-                sobreOFundo ? "focus-visible:ring-white/60" : "focus-visible:ring-tinta/30"
+                sobreOFundo ? "focus-visible:ring-white/60" : "focus-visible:ring-tinta"
               } ${acende ? aceso : apagado}`}
             >
               <span className={`mt-0.5 shrink-0 ${acende ? "text-tinta" : suave}`}>{icone}</span>

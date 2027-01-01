@@ -120,7 +120,7 @@ export function ContatoPage() {
                       type="button"
                       aria-pressed={opcao === assunto}
                       onClick={() => setAssunto(opcao)}
-                      className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40 ${
+                      className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
                         opcao === assunto ? "botao-cheio border-transparent bg-tinta text-white" : "border-borda text-texto hover:bg-espuma"
                       }`}
                     >
@@ -153,7 +153,7 @@ export function ContatoPage() {
               <button
                 type="submit"
                 disabled={enviando}
-                className="botao-cheio flex items-center justify-center gap-2 rounded-full bg-tinta px-6 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40 disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
+                className="botao-cheio flex items-center justify-center gap-2 rounded-full bg-tinta px-6 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
               >
                 {enviando ? "Enviando..." : "Enviar mensagem"}
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
