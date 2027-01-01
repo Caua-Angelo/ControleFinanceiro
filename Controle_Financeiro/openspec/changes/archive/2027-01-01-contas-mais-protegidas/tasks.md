@@ -3,7 +3,7 @@
 ## 1. Contas
 
 - [x] 1.1 Trocar a senha no Perfil ou pelo link cancela os links de troca de e-mail em aberto, e os links de outras contas não mudam. Verificação: `Integration/Controllers/TrocaEmailControllerTests.cs`.
-- [x] 1.2 A primeira ligação com o Google apaga a senha, encerra os outros logins e cancela a troca de e-mail em aberto; quem já tinha ligado não muda. Ajustar também a regra na change `login-google`, que ainda não foi arquivada. Verificação: `Integration/Controllers/LoginGoogleTests.cs`.
+- [x] 1.2 A primeira ligação com o Google apaga a senha, encerra os outros logins e cancela a troca de e-mail em aberto; quem já tinha ligado não muda. Verificação: `Integration/Controllers/LoginGoogleTests.cs`.
 - [x] 1.3 Limite de 5 e-mails de confirmação por conta e de 20 por IP em 24 horas, ajustáveis pelo ambiente. Verificação: `Unit/Services/ConfirmacaoEmailServiceTests.cs` e `Integration/Controllers/LimiteConfirmacaoTests.cs`.
 
 ## 2. Pedidos grandes

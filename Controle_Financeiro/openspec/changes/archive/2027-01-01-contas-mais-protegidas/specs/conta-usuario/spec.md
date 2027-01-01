@@ -25,3 +25,47 @@ Em 24 horas, o sistema SHALL enviar no máximo 5 e-mails de confirmação ou de 
 #### Scenario: Muitos pedidos do mesmo IP
 - **WHEN** o mesmo IP passa de 20 cadastros e pedidos de link em 24 horas
 - **THEN** a API responde 429, e quem usa outro IP continua se cadastrando
+
+## MODIFIED Requirements
+
+### Requirement: Uma conta só por pessoa
+O sistema SHALL reconhecer a conta pelo identificador do Google. Na primeira vez, SHALL ligar o Google à conta que já tem o mesmo e-mail, só quando o Google responde por esse e-mail. O sistema MUST NOT criar uma segunda conta para o mesmo e-mail.
+
+#### Scenario: Conta com senha
+- **WHEN** a pessoa tem conta confirmada com o seu Gmail e entra pelo Google
+- **THEN** ela entra na mesma conta, com os mesmos dados; a senha de antes deixa de valer, e os outros logins caem
+
+#### Scenario: Senha criada depois de ligar
+- **WHEN** a pessoa já entrou pelo Google, criou uma senha e entra pelo Google de novo
+- **THEN** a senha continua valendo
+
+#### Scenario: E-mail trocado no Octapod
+- **WHEN** a pessoa já entrou pelo Google e depois trocou o e-mail da conta
+- **THEN** o Google continua abrindo a mesma conta
+
+#### Scenario: E-mail de outro provedor com conta existente
+- **WHEN** a conta do Google usa um e-mail de outro provedor que já tem conta no Octapod
+- **THEN** nada é ligado, e a tela pede para entrar com a senha
+
+#### Scenario: E-mail de outro provedor sem conta
+- **WHEN** a conta do Google usa um e-mail de outro provedor sem conta no Octapod
+- **THEN** a conta é criada sem confirmação, e o link de confirmação é enviado
+
+### Requirement: Proteção contra conta tomada
+Ao ligar o Google a uma conta pela primeira vez, o sistema MUST apagar a senha, encerrar os logins abertos e cancelar a troca de e-mail em aberto dela, mesmo com o e-mail já confirmado. A API MUST recusar identidade com assinatura, destinatário, validade ou `nonce` errados, e endereço de volta fora da lista de sites do Octapod.
+
+#### Scenario: E-mail cadastrado por outra pessoa
+- **WHEN** alguém cadastrou o Gmail da Ana, com ou sem o e-mail confirmado, e a Ana entra pelo Google
+- **THEN** a Ana entra, a senha cadastrada deixa de valer e os logins anteriores caem
+
+#### Scenario: Volta sem pedido
+- **WHEN** a tela de volta recebe um código que não veio de um pedido feito naquele navegador
+- **THEN** ninguém entra, e a tela de entrar aparece
+
+#### Scenario: Conta sem senha
+- **WHEN** alguém tenta entrar com senha numa conta criada pelo Google
+- **THEN** a API responde 401 com "E-mail ou senha incorretos."
+
+#### Scenario: E-mail de outro provedor confirmado por outra pessoa
+- **WHEN** a conta foi criada pelo Google sem confirmar o e-mail, e quem tem a caixa de entrada cria a senha pelo link
+- **THEN** a conta do Google deixa de entrar nela

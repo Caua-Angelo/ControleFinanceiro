@@ -21,7 +21,7 @@
 5. **Ligação pelo e-mail só quando o Google responde por ele**: `@gmail.com`, ou `email_verified` com `hd` (Google Workspace). Nos outros e-mails, o dono pode ter mudado:
    - já existe conta: a API pede para entrar com a senha;
    - não existe: a conta é criada sem confirmação e passa pelo link de sempre.
-6. **Conta que já tinha senha**: ao ligar o Google pela primeira vez, a senha é apagada e os logins abertos caem, mesmo com o e-mail confirmado (regra mudada pela change `contas-mais-protegidas`). Confirmar o e-mail não prova quem criou a senha.
+6. **Conta que nunca confirmou o e-mail**: ao ligar o Google, a senha é apagada e os logins abertos caem. Sem isso, alguém poderia cadastrar o e-mail de outra pessoa, esperar ela entrar pelo Google e continuar com acesso pela senha.
 7. **Conta com outro `sub` já ligado** ao mesmo e-mail: recusada, sem trocar a ligação.
 8. **Sem senha, `HashSenha` fica vazio.** O login por senha responde o mesmo "E-mail ou senha incorretos.", e o link de recuperação cria a primeira senha.
 9. **Nome do Google fora das regras** (números, símbolos, tamanho): a API tira o que não é aceito e, se não sobrar o mínimo, usa "Minha conta". A pessoa muda no Perfil.
