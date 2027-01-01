@@ -624,6 +624,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                 tipo="submit"
                 label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
                 variant="primary"
+                className="rounded-lg text-sm font-medium"
                 disabled={loadingCriar}
               />
               <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={`${CLASSE_ACAO} h-11`}>
