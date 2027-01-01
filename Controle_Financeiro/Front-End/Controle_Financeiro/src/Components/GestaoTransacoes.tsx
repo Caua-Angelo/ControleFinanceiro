@@ -374,7 +374,8 @@ export function GestaoTransacoes({
         sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
         icone={<IconeLista />}
-        descricao={<span className="inline-block first-letter:uppercase">{verRecorrentes ? "Estas transações entram sozinhas todo mês" : nomeDoMes}</span>}
+        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{nomeDoMes}</span>}
+        informacao={verRecorrentes ? "As transações que se repetem entram sozinhas todo mês." : undefined}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
             {!verRecorrentes && (

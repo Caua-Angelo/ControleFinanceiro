@@ -188,7 +188,7 @@ async function escolherTodosOsMeses(user: ReturnType<typeof userEvent.setup>) {
 function cabecalhoFatura() {
   const titulo = screen.getByRole("heading", { name: "Fatura do mês" });
 
-  return titulo.nextElementSibling?.textContent;
+  return within(titulo.closest("section")!).getByTestId("mes-fatura-titulo").textContent;
 }
 
 beforeEach(() => {

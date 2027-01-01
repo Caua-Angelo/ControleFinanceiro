@@ -197,7 +197,7 @@ describe("Resumo com abas", () => {
     // Escolher dezembro, que ainda não acabou.
     await user.click(document.getElementById("analise-ate")!);
     await user.click(within(screen.getByRole("dialog", { name: "Escolher mês e ano" })).getByRole("button", { name: "dezembro de 2026" }));
-    expect(screen.getByTestId("mes-incompleto")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sobre o mês atual nas médias" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     expect(filtroDeTipo()).toBeInTheDocument();
@@ -1046,7 +1046,7 @@ describe("Próxima fatura depois do vencimento", () => {
   const CONTA = { id: 1, nome: "Cauã", dataNascimento: "1996-01-01", email: "teste@exemplo.test", emailConfirmado: true };
   const periodo = () => document.getElementById("select-mes");
   const mesDaFatura = () => screen.getByTestId("mes-fatura-titulo");
-  const explicacao = () => screen.queryByTestId("abriu-no-proximo");
+  const explicacao = () => screen.queryByText(/já venceram, por isso o site abriu/);
   const preferir = (mostrarProximaFatura?: boolean) => vi.mocked(getUsuarioLogado).mockResolvedValue({ ...CONTA, mostrarProximaFatura });
 
   beforeEach(() => entrarNaConta("1"));

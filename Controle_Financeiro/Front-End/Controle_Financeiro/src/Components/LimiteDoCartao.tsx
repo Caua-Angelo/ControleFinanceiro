@@ -1,6 +1,7 @@
 import type { LimiteDoCartao as Limite } from "../Utils/limiteDoCartao";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { Informacao } from "./Informacao";
 
 interface LimiteDoCartaoProps {
   cartaoNome: string;
@@ -28,7 +29,10 @@ export function LimiteDoCartao({ cartaoNome, limite, onInformar }: LimiteDoCarta
   return (
     <div data-testid="limite-do-cartao" className="rounded-lg bg-espuma px-3 py-3 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h4 className="font-bold text-texto">Limite do {cartaoNome}</h4>
+        <div className="flex items-center gap-1 text-texto-suave">
+          <h4 className="font-bold text-texto">Limite do {cartaoNome}</h4>
+          <Informacao sobre="o limite">Conta as compras lançadas aqui. Juros e anuidade não entram.</Informacao>
+        </div>
         <span className="tabular-nums text-texto">{formatarValor(limite.limite, { oculto })}</span>
       </div>
       {!oculto && (
@@ -49,7 +53,6 @@ export function LimiteDoCartao({ cartaoNome, limite, onInformar }: LimiteDoCarta
       {limite.passou > 0 && (
         <p className="mt-2 font-semibold text-despesa">Passou {formatarValor(limite.passou, { oculto })} do limite.</p>
       )}
-      <p className="mt-1 text-xs text-texto-suave">Pelas compras lançadas aqui. Juros e anuidade não entram.</p>
     </div>
   );
 }

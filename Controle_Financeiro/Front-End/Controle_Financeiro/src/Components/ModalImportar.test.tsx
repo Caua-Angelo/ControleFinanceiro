@@ -36,7 +36,7 @@ function renderizar() {
   return userEvent.setup();
 }
 const enviar = (user: ReturnType<typeof userEvent.setup>, conteudo: string, nome = "extrato.csv") =>
-  user.upload(screen.getByLabelText("Escolher arquivo"), new File([conteudo], nome));
+  user.upload(screen.getByLabelText("Escolher arquivo OFX ou CSV"), new File([conteudo], nome));
 const linha = (nome: string) => within(screen.getByRole("listitem", { name: nome }));
 
 beforeEach(() => {

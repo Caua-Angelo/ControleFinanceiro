@@ -21,6 +21,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const explicacao = () => screen.getByText(/Não é uma promessa/).textContent!;
+
 describe("ProjecaoDeDividendos", () => {
   it("mostra um gráfico por vez, com os mesmos dados", async () => {
     abrir();
@@ -51,11 +53,11 @@ describe("ProjecaoDeDividendos", () => {
   it("começa com o que a conta já tem investido e diz de onde vem a taxa", () => {
     const { unmount } = abrir();
     expect(screen.getByLabelText("Já tenho investido")).toHaveValue("16.806");
-    expect(screen.getByText(/É uma estimativa/)).toHaveTextContent("Ela conta 0% de variação e 12% de dividendos por ano, o que os seus investimentos pagaram nos últimos 12 meses.");
+    expect(explicacao()).toContain("Ela conta 0% de variação e 12% de dividendos por ano, o que os seus investimentos pagaram nos últimos 12 meses.");
     unmount();
 
     render(<ProjecaoDeDividendos investido={0} taxa={12} daConta={false} oculto={false} />);
-    expect(screen.getByText(/É uma estimativa/)).toHaveTextContent("12% de dividendos por ano, só como exemplo");
+    expect(explicacao()).toContain("12% de dividendos por ano, só como exemplo");
   });
 
   it("muda o valor inicial, o tempo, a variação e o reinvestimento", async () => {
@@ -81,7 +83,7 @@ describe("ProjecaoDeDividendos", () => {
     await digitar("Já tenho investido", "1.000");
     await digitar("Dividendos por ano", "6,5");
     await userEvent.click(screen.getByRole("checkbox", { name: "Reinvestir dividendos" }));
-    expect(screen.getByText(/É uma estimativa/)).toHaveTextContent("Ela conta 0% de variação e 6,5% de dividendos por ano.");
+    expect(explicacao()).toContain("Ela conta 0% de variação e 6,5% de dividendos por ano.");
     await ver("Proventos");
     expect(colunas()).toEqual(["1º ano Patrimônio total: R$ 1.000,00 R$ 5,42 média por mêsR$ 65,00 total no ano"]);
 
@@ -167,7 +169,7 @@ describe("ProjecaoDeDividendos", () => {
     expect(lida()).not.toMatch(/R\$\s*\d/);
     expect(screen.getByTestId("ficha").textContent).not.toMatch(/R\$\s*\d/);
     for (const marca of screen.getAllByTestId("mes-do-eixo")) expect(marca.textContent).not.toMatch(/R\$\s*\d/);
-    expect(screen.getByText(/É uma estimativa/)).toHaveTextContent("••% de dividendos por ano");
+    expect(explicacao()).toContain("••% de dividendos por ano");
     expect(screen.getByLabelText("Já tenho investido")).toHaveValue("••••");
     expect(screen.getByLabelText("Dividendos por ano")).toHaveValue("••");
     expect(screen.getByLabelText("Dividendos por ano")).toHaveAccessibleDescription(/recebeu ••% nos/);

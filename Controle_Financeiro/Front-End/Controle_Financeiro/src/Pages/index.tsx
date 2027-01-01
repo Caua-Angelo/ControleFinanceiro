@@ -67,6 +67,7 @@ import { GastosPorCategoria } from "../Components/GastosPorCategoria";
 import { mesesDosInvestimentos } from "../Utils/proventos";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { NoCabecalho } from "../Components/LugarNoCabecalho";
+import { Informacao } from "../Components/Informacao";
 import { RegiaoEscura } from "../theme/RegiaoEscura";
 import { valorNosTotais } from "../Utils/valorNosTotais";
 
@@ -541,6 +542,9 @@ export default function RelatorioFinanceiro() {
   );
 
   // O mês e os filtros. Na aba Cartões, o mês é escolhido no próprio card da fatura.
+  const explicacaoDoMes = abriuNoProximo
+    ? `As faturas de ${dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em ${dayjs(`${mesInicial}-01`).format("MMMM")}.`
+    : undefined;
   const faixaDoMes = temPeriodoProprio ? (
     <FaixaDoMes className="flex xl:justify-end">
       {aba === "analise" ? (
@@ -564,6 +568,11 @@ export default function RelatorioFinanceiro() {
               centralizado
               className="botao-contorno flex min-w-40 items-center justify-between gap-1 rounded-lg border bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20 sm:gap-2 sm:px-3"
             />
+            {explicacaoDoMes && (
+              <span className="flex text-texto">
+                <Informacao sobre="o mês que abriu">{explicacaoDoMes}</Informacao>
+              </span>
+            )}
             {filtrosAtivos && (
               <button
                 type="button"
@@ -604,11 +613,6 @@ export default function RelatorioFinanceiro() {
       </NoCabecalho>
 
       <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
-        {abriuNoProximo && (
-          <p data-testid="abriu-no-proximo" className="px-1 text-sm text-white">
-            As faturas de {dayjs(hoje).format("MMMM")} já venceram, por isso o site abriu em {dayjs(`${mesInicial}-01`).format("MMMM")}.
-          </p>
-        )}
         {faixaDoMes}
         {aba === "visao-geral" && (
           <>
@@ -744,6 +748,7 @@ export default function RelatorioFinanceiro() {
                 hoje={hoje}
                 onParceladas={abrirParceladas}
                 onGerenciarCartoes={() => navigate("/cartao")}
+                explicacaoDoMes={explicacaoDoMes}
                 comprasNasFaturas={comprasNasFaturas}
                 pagamentosFatura={pagamentosFatura}
                 onPagamentos={recarregar}

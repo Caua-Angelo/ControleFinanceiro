@@ -9,6 +9,7 @@ import { guardarSimulacao, lerSimulacao, type EscolhasDaSimulacao } from "../Uti
 import { AreaArrastavel } from "./AreaArrastavel";
 import { ColunasDosProventos } from "./ColunasDosProventos";
 import { CamposDaSimulacao } from "./CamposDaSimulacao";
+import { Informacao } from "./Informacao";
 
 const GRAFICOS = [
   { nome: "Patrimônio", titulo: "Seu patrimônio" },
@@ -62,6 +63,14 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
           <br />
           daqui a {duracao(meses)}
         </h2>
+        <div className="mt-2 flex items-center justify-center gap-1 text-white">
+          <p className="text-sm">Estimativa</p>
+          <Informacao sobre="a estimativa">
+            Não é uma promessa. Ela conta {formatarPercentual(escolhas.variacao, { casas: 2 })} de variação e{" "}
+            {formatarPercentual(simulacao.dividendos, { oculto: oculto && daConta && !escolheuTaxa, casas: 2 })} de dividendos por ano
+            {escolheuTaxa ? "" : daConta ? ", o que os seus investimentos pagaram nos últimos 12 meses" : ", só como exemplo, porque ainda não há proventos suficientes na sua conta"}.
+          </Informacao>
+        </div>
       </div>
 
       <div className="mt-7 mb-8">
@@ -90,11 +99,6 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
         />
       )}
 
-      <p className="mx-auto max-w-3xl px-4 pt-4 pb-6 text-center text-sm text-white">
-        É uma estimativa, não uma promessa. Ela conta {formatarPercentual(escolhas.variacao, { casas: 2 })} de variação e{" "}
-        {formatarPercentual(simulacao.dividendos, { oculto: oculto && daConta && !escolheuTaxa, casas: 2 })} de dividendos por ano
-        {escolheuTaxa ? "" : daConta ? ", o que os seus investimentos pagaram nos últimos 12 meses" : ", só como exemplo, porque ainda não há proventos suficientes na sua conta"}.
-      </p>
     </>
   );
 }
