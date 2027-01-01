@@ -73,8 +73,8 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   const iniciais = gastos.filter(({ categoriaId }, i) => i < QUANTIDADE_INICIAL || limiteDa(categoriaId)?.situacao === "passou");
   const visiveis = mostrarTodas ? gastos : iniciais;
   const restantes = gastos.length - iniciais.length;
-  // Com limites, a barra toda vale o maior gasto ou limite, para o risco de cada um caber nela.
-  const maior = Math.max(1, ...gastos.map(({ gasto }) => gasto), ...linhas.map(({ limite }) => limite ?? 0));
+  // A barra inteira vale todos os gastos do mês. Limite maior que isso não cabe nela e fica sem risco.
+  const total = gastos.reduce((soma, { gasto }) => soma + Math.round(gasto * 100), 0) / 100;
   const usaMesAnterior = receita?.doMesAnterior && linhas.some((linha) => linha.percentualDaReceita !== null);
   const nomeDa = (id: number) => categorias.find((categoria) => categoria.id === id)?.descricao ?? "Sem categoria";
   const textoDoPercentual = (percentual: number) => (percentual > 0 && percentual < 1 && !oculto ? "<1%" : formatarPercentual(percentual, { oculto }));
@@ -113,7 +113,6 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
               const limite = linha?.limite ?? null;
               // Sem gasto não há o que abrir.
               const Linha = gasto > 0 ? "button" : "div";
-              const largura = linhas.length > 0 ? (gasto / maior) * 100 : percentual;
               return (
               <li key={categoriaId} className="text-sm">
                 <Linha
@@ -137,15 +136,15 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                           <span
                             data-testid="barra-categoria"
                             className={`block h-full rounded-full ${linha?.situacao === "passou" ? "bg-barra-despesa" : "bg-barra-tinta"}`}
-                            style={{ width: `${largura}%` }}
+                            style={{ width: `${percentual}%` }}
                           />
                         )}
                       </span>
-                      {!oculto && limite !== null && (
+                      {!oculto && limite !== null && limite <= total && (
                         <span
                           data-testid="risco-categoria"
                           className="absolute -inset-y-1 w-[3px] -translate-x-1/2 rounded-full bg-texto ring-2 ring-superficie"
-                          style={{ left: `${Math.min((limite / maior) * 100, 99.5)}%` }}
+                          style={{ left: `${Math.min((limite / total) * 100, 99.5)}%` }}
                         />
                       )}
                     </span>

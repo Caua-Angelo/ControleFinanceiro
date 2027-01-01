@@ -157,7 +157,7 @@ const COR_DO_LIMITE = { folga: "text-receita", atencao: "text-aviso", passou: "t
 function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita } }: { limite: LimiteDoTotal }) {
   const { oculto } = useValoresVisiveis();
   const emReais = limite === null ? null : formatarValor(limite, { oculto });
-  const daReceita = percentual != null && `${oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentual)} da receita`;
+  const daReceita = percentual != null && `${oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentual)} da receita${receita.doMesAnterior ? ` de ${nomeCurto(receita.mes)}` : ""}`;
 
   const explicacao =
     limite === null

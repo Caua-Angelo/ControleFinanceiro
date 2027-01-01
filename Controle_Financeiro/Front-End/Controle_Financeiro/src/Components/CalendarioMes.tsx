@@ -132,7 +132,7 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   );
 }
 
-function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje: string; onEditar: (item: LancamentoDoDia) => void }) {
+function LinhaLancamento({ item, onEditar }: { item: LancamentoDoDia; onEditar: (item: LancamentoDoDia) => void }) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
@@ -149,8 +149,6 @@ function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje
             <span className="truncate text-texto">{item.descricao}</span>
             <span className={`shrink-0 text-xs font-medium ${estilo.texto}`}>{estilo.rotulo}</span>
           </span>
-          {/* Embaixo da descrição, para não espremê-la no celular. */}
-          <EtiquetaPrevisto data={item.data} hoje={hoje} className="ml-4 mt-1" />
         </span>
         <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
       </button>
@@ -159,13 +157,16 @@ function LinhaLancamento({ item, hoje, onEditar }: { item: LancamentoDoDia; hoje
 }
 
 /** Tudo de um dia que não coube no quadrinho dele. */
-function JanelaDoDia({ titulo, onFechar, children }: { titulo: string; onFechar: () => void; children: ReactNode }) {
+function JanelaDoDia({ titulo, etiqueta, onFechar, children }: { titulo: string; etiqueta: ReactNode; onFechar: () => void; children: ReactNode }) {
   const { dialogo, fechar } = useDialogo({ onFechar });
   return createPortal(
     <div ref={dialogo} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-4 outline-none backdrop-blur-sm">
       <div className="w-full max-w-md rounded-2xl bg-superficie p-5 shadow-2xl">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="titulo-degrade text-lg font-bold">{titulo}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="titulo-degrade text-lg font-bold">{titulo}</h2>
+            {etiqueta}
+          </div>
           <button type="button" aria-label="Fechar" onClick={fechar} className="alvo-toque flex size-8 items-center justify-center rounded-md text-xl text-texto-suave hover:bg-espuma hover:text-texto">×</button>
         </div>
         <ul className="divide-y divide-borda/50">{children}</ul>
@@ -191,9 +192,11 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   const faturasDoSelecionado = diaSelecionado ? faturasPorDia.get(diaSelecionado) ?? [] : [];
   const feriadoDoSelecionado = diaSelecionado ? nomeDoFeriado(diaSelecionado) : null;
 
+  // Uma vez por dia, ao lado da data. A fatura não é transação, então um dia só com ela não leva a etiqueta.
+  const previsto = (data: string) => porDia.has(data) && <EtiquetaPrevisto data={data} hoje={hoje} className="normal-case" />;
+
   const cabecalho = (
     <div className="mb-4">
-      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
       <div className="flex items-center gap-1 text-texto-suave">
         <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de transações</h2>
         {lancamentos.some((item) => item.tipo === "cartao") && (
@@ -218,13 +221,14 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                   {dayjs(data).locale("pt-br").format("ddd, DD/MM")}
                   {data === hoje && <span className="rounded-full bg-tinta px-2 py-0.5 text-[11px] font-bold uppercase text-white">Hoje</span>}
                   {nomeDoFeriado(data) && <span className="rounded-full bg-aviso-fundo px-2 py-0.5 text-[11px] font-semibold normal-case text-aviso">{nomeDoFeriado(data)}</span>}
+                  {previsto(data)}
                 </h3>
                 <ul className="divide-y divide-borda">
                   {faturasPorDia.get(data)?.map((pagamento) => (
                     <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
                   ))}
                   {porDia.get(data)?.map((item) => (
-                    <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
+                    <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} />
                   ))}
                 </ul>
               </li>
@@ -310,16 +314,19 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       </div>
 
       {diaAberto && (
-        <JanelaDoDia titulo={`Transações de ${dataExtensa(diaAberto)}`} onFechar={() => setDiaAberto(null)}>
+        <JanelaDoDia titulo={`Transações de ${dataExtensa(diaAberto)}`} etiqueta={previsto(diaAberto)} onFechar={() => setDiaAberto(null)}>
           {faturasPorDia.get(diaAberto)?.map((pagamento) => <LinhaFatura key={pagamento.chave} pagamento={pagamento} />)}
-          {porDia.get(diaAberto)?.map((item) => <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={(escolhido) => { setDiaAberto(null); onEditar(escolhido); }} />)}
+          {porDia.get(diaAberto)?.map((item) => <LinhaLancamento key={item.chave} item={item} onEditar={(escolhido) => { setDiaAberto(null); onEditar(escolhido); }} />)}
         </JanelaDoDia>
       )}
 
       {diaSelecionado && (
         <div data-testid="lista-do-dia" className="mt-4 rounded-xl bg-espuma/45 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-texto">Transações de {dataExtensa(diaSelecionado)}</h3>
+            <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-texto">
+              Transações de {dataExtensa(diaSelecionado)}
+              {previsto(diaSelecionado)}
+            </h3>
             <Button label="+ Nova transação neste dia" variant="acaoSuave" onClick={() => onNovaNoDia(diaSelecionado)} />
           </div>
           {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-aviso">Feriado: {feriadoDoSelecionado}</p>}
@@ -331,7 +338,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
               ))}
               {lancamentosDoSelecionado.map((item) => (
-                <LinhaLancamento key={item.chave} item={item} hoje={hoje} onEditar={onEditar} />
+                <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} />
               ))}
             </ul>
           )}
