@@ -10,7 +10,7 @@ export const CLASSE_ACAO_PERIGO =
   "botao-contorno [--contorno:var(--color-despesa)] inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-despesa bg-superficie px-3 text-sm font-medium text-despesa transition hover:bg-despesa/5 disabled:cursor-not-allowed disabled:opacity-50";
 /** Ação de um card sem contorno: só um fundo roxo leve. */
 export const CLASSE_ACAO_SUAVE =
-  "botao-contorno alvo-toque inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-barra-tinta/15 px-3 text-sm font-semibold text-tinta-escura transition hover:bg-barra-tinta/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-contorno alvo-toque inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-barra-tinta/15 px-3 text-sm font-semibold text-tinta-escura transition hover:bg-barra-tinta/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed disabled:opacity-50";
 interface ButtonProps {
   label: string;
   /** Dispensado no botão que envia o formulário. */

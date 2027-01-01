@@ -205,7 +205,7 @@ export function ComprasParceladas({
                   title={nome}
                   disabled={parcelasProcessando.includes(parcela.id)}
                   onClick={() => onAlternarPagamento(parcela.id, parcela.paga)}
-                  className={`alvo-toque text-[13px] font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/40 disabled:cursor-wait disabled:opacity-60 ${classes.botao}`}
+                  className={`alvo-toque text-[13px] font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-wait disabled:opacity-60 ${classes.botao}`}
                 >
                   {parcelasProcessando.includes(parcela.id) ? "Salvando" : parcela.paga ? "Pago" : "Pagar"}
                 </button>
@@ -250,7 +250,7 @@ export function ComprasParceladas({
                   aria-expanded={empilhado ? aberta : undefined}
                   aria-pressed={empilhado ? undefined : atual}
                   onClick={() => escolher(compra.id)}
-                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${aberta ? "" : "hover:bg-superficie/70"}`}
+                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${aberta ? "" : "hover:bg-superficie/70"}`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span

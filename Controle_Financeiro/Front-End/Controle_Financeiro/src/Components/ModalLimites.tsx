@@ -205,7 +205,7 @@ function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimi
               if (unidade !== campo.unidade) onMudar({ texto: "", unidade });
               entrada.current?.focus();
             }}
-            className={`h-10 w-10 text-sm font-bold outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-tinta/40 ${
+            className={`h-10 w-10 text-sm font-bold outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-tinta ${
               campo.unidade === unidade ? "bg-marcado text-white" : "text-texto-suave hover:bg-espuma"
             }`}
           >

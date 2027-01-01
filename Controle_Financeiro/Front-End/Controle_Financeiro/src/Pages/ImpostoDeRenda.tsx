@@ -155,7 +155,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
                 aria-label="Ano"
                 value={ano}
                 onChange={(e) => setAno(e.target.value)}
-                className="h-11 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/20"
+                className="h-11 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
               >
                 {anos.map((opcao) => (
                   <option key={opcao} value={opcao}>

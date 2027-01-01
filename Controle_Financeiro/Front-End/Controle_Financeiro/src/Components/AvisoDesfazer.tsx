@@ -9,7 +9,7 @@ export function AvisoDesfazer({ texto, onDesfazer }: { texto: string; onDesfazer
         type="button"
         onClick={onDesfazer}
         style={{ pointerEvents: "auto" }}
-        className="alvo-toque rounded-lg border border-tinta px-3 py-1 text-sm font-semibold text-tinta transition hover:bg-tinta/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        className="alvo-toque rounded-lg border border-tinta px-3 py-1 text-sm font-semibold text-tinta transition hover:bg-tinta/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
       >
         Desfazer
       </button>

@@ -389,7 +389,7 @@ export function GestaoTransacoes({
             <button
               type="button"
               onClick={() => setImportacaoAberta(true)}
-              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-superficie px-4 py-2.5 text-sm font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-superficie px-4 py-2.5 text-sm font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
             >
               Importar extrato
             </button>
@@ -399,7 +399,7 @@ export function GestaoTransacoes({
                 setModelo(null);
                 setCadastroAberto(true);
               }}
-              className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
             >
               + Nova transação
             </button>
@@ -422,7 +422,7 @@ export function GestaoTransacoes({
               type="button"
               aria-pressed={tipoLancamento === aba.value}
               onClick={() => setTipoLancamento(aba.value as TipoLancamento)}
-              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
                 tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-texto hover:bg-borda"
               }`}
             >
@@ -489,7 +489,7 @@ export function GestaoTransacoes({
 
               <button
                 type="button"
-                className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20"
+                className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
                 onClick={() => {
                   setFiltroDescricao("");
 
@@ -520,7 +520,7 @@ export function GestaoTransacoes({
                         type="button"
                         aria-pressed={buscaSoNoMes === soNoMes}
                         onClick={() => setBuscaSoNoMes(soNoMes)}
-                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta/20 ${
+                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
                           buscaSoNoMes === soNoMes ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"
                         }`}
                       >

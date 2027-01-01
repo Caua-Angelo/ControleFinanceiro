@@ -8,6 +8,7 @@ Quem usa a tecla Tab precisa ver em que botão está. Na barra do mês e dos fil
 
 - O contorno roxo dos botões, links e abas deixa de ser transparente, em todo o site. No modo claro, usa o roxo da marca. No modo escuro e nas áreas de fundo escuro, usa o lilás que as barras já usam.
 - A cor passa a vir de um lugar só, na paleta.
+- Nos botões de fundo roxo e nas chaves de liga e desliga, um espaço fino separa o contorno do botão.
 - O contorno continua aparecendo só para quem navega pelo teclado. Com o mouse ou o toque, nada muda.
 
 ## Capabilities

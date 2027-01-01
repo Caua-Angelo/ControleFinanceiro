@@ -38,7 +38,7 @@ export function PrimeirosPassos({ passos, onDispensar }: { passos: Passo[]; onDi
         <button
           type="button"
           onClick={onDispensar}
-          className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 text-sm font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+          className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 text-sm font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
         >
           Dispensar
         </button>
@@ -59,7 +59,7 @@ function PassosDiretos({ passos }: { passos: Passo[] }) {
             type="button"
             onClick={onAbrir}
             disabled={!onAbrir}
-            className="botao-contorno flex h-full w-full items-start gap-3 rounded-xl border border-borda bg-superficie p-4 text-left transition enabled:hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
+            className="botao-contorno flex h-full w-full items-start gap-3 rounded-xl border border-borda bg-superficie p-4 text-left transition enabled:hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed"
           >
             <span
               aria-hidden="true"
@@ -97,7 +97,7 @@ function PassosComExemplo({ passos }: { passos: Passo[] }) {
           type="button"
           onClick={passo.onAbrir}
           disabled={!passo.onAbrir}
-          className="botao-cheio mt-4 w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 disabled:cursor-not-allowed"
+          className="botao-cheio mt-4 w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie disabled:cursor-not-allowed"
         >
           {EXEMPLOS[passo.id].acao}
         </button>

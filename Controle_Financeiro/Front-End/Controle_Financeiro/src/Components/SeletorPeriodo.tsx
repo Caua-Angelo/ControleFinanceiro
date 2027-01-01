@@ -52,7 +52,7 @@ export function SeletorPeriodo({ rotulo, painel = "direita", pequeno = false, ..
         aria-expanded={aberto}
         aria-controls={aberto ? painelId : undefined}
         onClick={() => setAberto((atual) => !atual)}
-        className={`botao-contorno alvo-toque flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-espuma font-medium text-texto transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 ${pequeno ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}`}
+        className={`botao-contorno alvo-toque flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-espuma font-medium text-texto transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${pequeno ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}`}
       >
         {nome}
         <span aria-hidden="true" className="text-xs text-texto-suave">

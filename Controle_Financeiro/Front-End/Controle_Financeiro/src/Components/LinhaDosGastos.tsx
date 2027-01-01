@@ -116,7 +116,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
               aria-label="Ver o gráfico maior"
               title="Ver o gráfico maior"
               onClick={onExpandir}
-              className="alvo-toque flex h-7 w-7 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+              className="alvo-toque flex h-7 w-7 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
                 <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />

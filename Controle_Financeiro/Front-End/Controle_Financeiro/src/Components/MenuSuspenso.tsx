@@ -55,7 +55,7 @@ export function MenuSuspenso({ rotulo, children, classeDoBotao, itens }: MenuSus
         title={rotulo}
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
-        className={`alvo-toque focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta-clara/60 ${classeDoBotao}`}
+        className={`alvo-toque focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${classeDoBotao}`}
       >
         {children}
       </button>

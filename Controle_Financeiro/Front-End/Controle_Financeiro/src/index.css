@@ -76,6 +76,9 @@
   --border-color-tinta: var(--color-barra-tinta);
   --border-color-receita: var(--color-barra-receita);
   --border-color-despesa: var(--color-barra-despesa);
+
+  /* Contorno de foco (classes ring-*): a mesma cor das barras, para ter 3:1 com o fundo nos dois modos. Sem transparência em focus-visible. */
+  --ring-color-tinta: var(--color-barra-tinta);
 }
 
 /* Modo escuro. Quem põe data-tema no <html> é public/tema.js, ao abrir, e src/Utils/tema.ts, ao trocar. */
@@ -122,6 +125,8 @@
   --text-color-despesa-escura: #FFB8B8;
   --text-color-investimento: #A6CEF9;
   --text-color-investimento-escuro: #A6CEF9;
+  /* Repetida aqui porque uma região escura numa página clara herda o valor já calculado do modo claro. */
+  --ring-color-tinta: var(--color-barra-tinta);
 }
 
 /* reset essencial */
