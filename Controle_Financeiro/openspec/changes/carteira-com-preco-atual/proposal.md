@@ -30,7 +30,7 @@ O Cauã quer aprimorar a aba e ver o preço atual dos ativos na carteira. Ele es
 - **Banco**: nada muda.
 - **Back-End**: rota nova `GET /api/cotacoes`, só para quem entrou na conta, com o cache em memória. Chave opcional `Brapi__Chave` no Render.
 - **Front-End**: `Utils/carteira.ts`, `Services/CotacaoService.ts` e três componentes. A política de conteúdo não muda, porque o navegador só fala com a API do Octapod.
-- **Lançamentos atuais**: compra sem quantidade deixa o ativo sem preço médio e sem ganho. Preencher as quantidades é um trabalho nos dados do Cauã, separado deste código e só com o ok dele.
+- **Lançamentos atuais**: nada muda. Compra sem quantidade deixa o ativo sem preço médio e sem ganho, e o card avisa.
 - **README**: a variável nova e a fonte dos preços.
 - **Testes**: xUnit e Vitest em cada tarefa.
 
