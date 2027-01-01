@@ -18,7 +18,7 @@ const TIPOS: Record<string, string> = {
 
 const LOGIN_FICTICIO = "/login-ficticio.js";
 /** Telas de quem ainda não entrou. */
-const SEM_LOGIN = ["/login", "/conheca"];
+const SEM_LOGIN = ["/login", "/conheca", "/contato"];
 const PAGINA = "/index.html";
 
 export interface Resposta {

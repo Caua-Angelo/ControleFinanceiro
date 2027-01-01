@@ -163,7 +163,10 @@ export function LoginPage() {
           >
             Conheça o Octapod
           </Link>
-          <p className="text-center text-sm">
+          <p className="flex flex-wrap justify-center gap-x-5 text-sm">
+            <Link to="/contato" className="alvo-toque font-semibold text-tinta hover:underline">
+              Contato
+            </Link>
             <Link to="/privacidade" className="alvo-toque font-semibold text-tinta hover:underline">
               Política de privacidade
             </Link>

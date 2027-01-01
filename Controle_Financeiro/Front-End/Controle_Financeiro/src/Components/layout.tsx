@@ -89,7 +89,7 @@ export default function Layout() {
                 <MenuSuspenso
                   rotulo="Sua conta"
                   classeDoBotao="botao-cheio flex size-9 items-center justify-center rounded-full bg-tinta text-xs font-bold text-white transition hover:bg-tinta-escura"
-                  itens={[{ rotulo: "Perfil", para: "/perfil" }, ...(ehDono ? [{ rotulo: "Versão", para: "/versao" }] : []), { rotulo: "Sair", onAbrir: () => void logout() }]}
+                  itens={[{ rotulo: "Perfil", para: "/perfil" }, { rotulo: "Contato", para: "/contato" }, ...(ehDono ? [{ rotulo: "Versão", para: "/versao" }] : []), { rotulo: "Sair", onAbrir: () => void logout() }]}
                 >
                   {iniciais(nome) ? (
                     <span aria-hidden="true">{iniciais(nome)}</span>
@@ -118,6 +118,9 @@ export default function Layout() {
       {/* Footer */}
       <footer className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 text-sm text-white">
         <span>{NOME_MARCA}</span>
+        <Link to="/contato" className="alvo-toque underline underline-offset-2">
+          Contato
+        </Link>
         <Link to="/privacidade" className="alvo-toque underline underline-offset-2">
           Política de privacidade
         </Link>
