@@ -5,9 +5,17 @@ namespace ControleFinanceiro.Domain.Interfaces
     /// <summary>O que a API confere no banco a cada requisição com login.</summary>
     public record SessaoUsuario(int Versao, bool EmailConfirmado);
 
+    /// <summary>O que o dono do site vê de cada conta. Nada do que a pessoa lançou, só a quantidade.</summary>
+    public record ContaResumo(
+        int Id, string Nome, string Email, DateTime? CriadoEm, bool EmailConfirmado, bool TemSenha, bool EntraComGoogle, int Lancamentos);
+
     public interface IUsuarioRepository
     {
         Task<IEnumerable<Usuario>> ListAsync();
+
+        /// <summary>Todas as contas, da mais nova para a mais antiga, com as sem data de cadastro no fim.</summary>
+        Task<List<ContaResumo>> ListarContasAsync(CancellationToken cancellationToken = default);
+
         Task<Usuario?> GetByIdAsync(int id);
         Task AddAsync(Usuario usuario);
         Task<Usuario?> GetByIdTrackedAsync(int id);

@@ -1,9 +1,11 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { AxiosError } from "axios";
 import toast from "react-hot-toast";
 import { Outlet, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./app";
+import { api } from "./Services/ApiService";
 import { entrarNaConta } from "./test/sessao";
 import { definirEmailPendente } from "./Utils/emailPendente";
 
@@ -19,6 +21,7 @@ vi.mock("./Pages/index.tsx", () => ({
 afterEach(() => {
   act(() => toast.remove());
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   localStorage.clear();
   window.history.pushState({}, "", "/");
 });
@@ -70,6 +73,37 @@ describe("App: página Conheça", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeInTheDocument();
+  });
+});
+
+describe("App: página Usuários", () => {
+  const abrirUsuarios = () => {
+    window.history.pushState({}, "", "/usuarios");
+    render(<App />);
+  };
+
+  it("sem login, vai para o login", async () => {
+    abrirUsuarios();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeInTheDocument();
+  });
+
+  it("com login, abre com o cabeçalho do site", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: [] });
+    entrarNaConta("1");
+    abrirUsuarios();
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Usuários" })).toBeInTheDocument();
+    expect(screen.getByTestId("site")).toBeInTheDocument();
+  });
+
+  it("para outra conta, abre a página não encontrada, sem o cabeçalho do site", async () => {
+    vi.spyOn(api, "get").mockRejectedValue(new AxiosError("404", "", undefined, null, { data: {}, status: 404, statusText: "", headers: {}, config: {} as never }));
+    entrarNaConta("1");
+    abrirUsuarios();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Página não encontrada" })).toBeInTheDocument();
+    expect(screen.queryByTestId("site")).not.toBeInTheDocument();
   });
 });
 

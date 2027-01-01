@@ -38,6 +38,10 @@ export function PrivacidadePage() {
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
+          <p>
+            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, a forma de entrar e a quantidade de lançamentos de cada conta, para ajudar
+            quem não consegue entrar. Ela não mostra valores nem lançamentos.
+          </p>
         </Parte>
 
         <Parte titulo="Para que serve">

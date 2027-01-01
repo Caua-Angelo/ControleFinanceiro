@@ -49,12 +49,25 @@ namespace ControleFinanceiro.Application.Services
                 return;
             }
 
+            await EnviarLinkAsync(usuario, cancellationToken);
+        }
+
+        public async Task<ResultadoEnvioSenha> EnviarParaContaAsync(int usuarioId, CancellationToken cancellationToken = default)
+        {
+            var usuario = await _usuarioRepository.GetByIdAsync(usuarioId)
+                ?? throw new NaoEncontradoException("Esta conta não existe mais.");
+
+            return await EnviarLinkAsync(usuario, cancellationToken);
+        }
+
+        private async Task<ResultadoEnvioSenha> EnviarLinkAsync(Usuario usuario, CancellationToken cancellationToken)
+        {
             var agora = _relogio.GetUtcNow().UtcDateTime;
             var pedidosNaHora = await _tokenRepository.ContarDesdeAsync(usuario.Id, agora.AddHours(-1));
             if (pedidosNaHora >= _opcoes.MaxPedidosPorEmailPorHora)
             {
                 _logger.LogWarning("Recuperação de senha acima do limite por e-mail para o usuário {UsuarioId}.", usuario.Id);
-                return;
+                return ResultadoEnvioSenha.MuitosPedidos;
             }
 
             await _tokenRepository.InvalidarAbertosAsync(usuario.Id, agora);
@@ -69,10 +82,12 @@ namespace ControleFinanceiro.Application.Services
             {
                 await _emailSender.EnviarLinkRecuperacaoSenhaAsync(usuario.Email, usuario.Nome, link, cancellationToken);
                 _logger.LogInformation("E-mail de recuperação de senha enviado para o usuário {UsuarioId}.", usuario.Id);
+                return ResultadoEnvioSenha.Enviado;
             }
             catch (Exception ex)
             {
                 _logger.LogError("Falha ao enviar o e-mail de recuperação de senha do usuário {UsuarioId}: {Erro}", usuario.Id, ex.GetType().Name);
+                return ResultadoEnvioSenha.Falhou;
             }
         }
 
