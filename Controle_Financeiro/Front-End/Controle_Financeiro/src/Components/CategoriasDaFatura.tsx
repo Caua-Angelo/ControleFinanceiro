@@ -6,6 +6,7 @@ import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { IconeCategoria } from "./IconeCategoria";
+import { Informacao } from "./Informacao";
 
 const QUANTIDADE_INICIAL = 5;
 
@@ -31,8 +32,10 @@ export function CategoriasDaFatura({ compras, categorias, escolhida, onEscolher 
 
   return (
     <div className="border-t border-borda pt-4">
-      <h3 id="titulo-categorias-fatura" className="text-sm font-bold text-texto">Gastos por categoria nesta fatura</h3>
-      <p className="mb-2 text-xs text-texto-suave">Toque numa categoria para destacar as compras dela.</p>
+      <div className="flex items-center gap-1 text-texto-suave mb-2">
+        <h3 id="titulo-categorias-fatura" className="text-sm font-bold text-texto">Gastos por categoria nesta fatura</h3>
+        <Informacao sobre="os gastos por categoria">Toque numa categoria para destacar as compras dela.</Informacao>
+      </div>
 
       <ul aria-labelledby="titulo-categorias-fatura" className="space-y-2">
         {visiveis.map(({ categoriaId, gasto, percentual }) => {

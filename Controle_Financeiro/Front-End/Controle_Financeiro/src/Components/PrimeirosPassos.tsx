@@ -33,7 +33,7 @@ export function PrimeirosPassos({ passos, onDispensar }: { passos: Passo[]; onDi
     <CardSecao
       titulo="Primeiros passos"
       icone={<IconeMais />}
-      descricao="Comece por onde preferir. Este card some depois da primeira transação."
+      informacao="Comece por onde preferir. Este card some depois da primeira transação."
       acoes={
         <button
           type="button"

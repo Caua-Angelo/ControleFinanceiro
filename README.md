@@ -40,7 +40,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Limites de gasto em valor ou em % da receita, no total e por categoria.
 - Metas de economia que avançam com a sobra de cada mês.
 - Aba Análise, com médias, hábitos de gasto, e o que mudou no último mês.
-- Aba Investimentos, com os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação do patrimônio ou dos proventos em que você escolhe o valor inicial, o aporte, o tempo, a variação, os dividendos por ano e o reinvestimento.
+- Aba Investimentos, com a sua carteira e o preço atual de cada ativo, quanto ela rendeu, o lucro de cada venda, os proventos recebidos e a receber, onde o dinheiro foi investido e uma simulação do patrimônio ou dos proventos em que você escolhe o valor inicial, o aporte, o tempo, a variação, os dividendos por ano e o reinvestimento.
 - Resumo anual para ajudar na declaração do imposto de renda.
 - Baixar as transações em Excel ou PDF.
 
@@ -62,6 +62,8 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Só despesas podem ser lançadas em um cartão.
 - Só despesas podem ser marcadas como dinheiro devolvido. A devolução não se parcela nem se repete, abate os gastos pela mesma regra de mês e de fatura das compras, e os totais nunca ficam abaixo de zero.
 - Investimentos e receitas da categoria Vendas aceitam a quantidade, com até 8 casas. Com a quantidade em todas as compras e vendas de um ativo, o site calcula o preço médio, e a venda conta só o lucro em Receitas e tira o custo de Investimentos. Sem ela, a venda conta inteira como receita. O Imposto de Renda continua com o valor vendido.
+- A carteira usa o último preço da B3 (ações, fundos imobiliários, ETFs e BDRs), fornecido pela [brapi](https://brapi.dev). A API busca a lista inteira no máximo a cada 30 minutos durante o pregão e a guarda para todas as contas, sem enviar nenhum dado delas. Ativo sem preço ou sem quantidade conta pelo valor pago. Contas em outra moeda não mostram o preço atual.
+- A rentabilidade da carteira soma a variação do preço, os proventos recebidos e o lucro das vendas dos ativos que você ainda tem.
 - Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
 - O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
 - O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.
@@ -216,6 +218,7 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
 - `LembretesVencimento:TetoDiario` (padrão `100`) limita os e-mails de lembrete da fatura por dia; o que passar fica para o dia seguinte. Ele só sai com SMTP configurado e, fora de produção, só com `LembretesVencimento:Ligado` igual a `true`, porque a API local pode apontar para o banco de produção; em produção, `false` desliga o envio. O link de desligar o lembrete é assinado com a chave `Jwt:Key`.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
+- A chave da brapi é opcional (`Brapi:Chave`, ou a variável `Brapi__Chave`). Hoje a lista de preços responde sem ela.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.
 

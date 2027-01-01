@@ -16,6 +16,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, sugerirCategoriaDaDevolucao, type DadosDaConta, type LinhaExtrato } from "../Utils/linhasDoExtrato";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
+import { Informacao } from "./Informacao";
 
 const CLASSE_CAMPO =
   "w-full min-w-0 rounded-lg border border-borda bg-superficie px-2.5 py-2 text-sm text-texto outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:bg-espuma disabled:text-texto-suave";
@@ -178,15 +179,20 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
         </button>
 
         <div className="min-h-0 overflow-y-auto p-5 sm:p-7">
-          <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
+          <div className="flex items-center gap-1 pr-10 text-texto-suave">
+            <h2 className="titulo-degrade text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
+            {!arquivo && (
+              <Informacao sobre="o extrato">
+                <span className="block">Baixe o extrato ou a fatura no site ou no app do seu banco, no formato OFX ou CSV. Você confere tudo antes de importar.</span>
+                <span className="mt-2 block">O arquivo é lido no seu aparelho. Só as linhas que você escolher são enviadas.</span>
+              </Informacao>
+            )}
+          </div>
 
           {!arquivo && (
             <>
-              <p className="mt-1 text-sm text-texto-suave">
-                Baixe o extrato ou a fatura no site ou no app do seu banco. Na hora de baixar, escolha o formato OFX ou CSV. Você confere tudo antes de importar.
-              </p>
               <label className="botao-cheio mt-5 flex cursor-pointer items-center justify-center rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition focus-within:ring-4 focus-within:ring-tinta/30 hover:bg-tinta-escura has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                {ocupado ? "Lendo..." : "Escolher arquivo"}
+                {ocupado ? "Lendo..." : "Escolher arquivo OFX ou CSV"}
                 {/* Sem "accept": alguns celulares não conhecem .ofx e deixariam o arquivo apagado. */}
                 <input
                   type="file"
@@ -200,7 +206,6 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
                   }}
                 />
               </label>
-              <p className="mt-3 text-xs text-texto-suave">O arquivo é lido no seu aparelho. Só as linhas que você escolher são enviadas.</p>
             </>
           )}
 

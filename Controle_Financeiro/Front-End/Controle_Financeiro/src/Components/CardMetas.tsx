@@ -25,6 +25,7 @@ import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
 import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
+import { Informacao } from "./Informacao";
 import { simboloDaMoeda } from "../Utils/moeda";
 
 const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
@@ -139,10 +140,12 @@ function Sobra({ mesPassado, mesAtual }: SobraDoCard) {
           {mesPassado < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(-1)}: <strong className="font-semibold">{formatarValor(Math.abs(mesPassado))}</strong>
         </p>
       )}
-      <p>
-        {mesAtual < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(0)} até agora: <strong className="font-semibold">{formatarValor(Math.abs(mesAtual))}</strong>.{" "}
-        {mesAtual < 0 ? "Sai" : "Entra"} {mesAtual < 0 ? "das" : "nas"} metas quando o mês acabar.
-      </p>
+      <div className="flex items-center gap-1">
+        <p>
+          {mesAtual < 0 ? "Faltou" : "Sobrou"} em {nomeDoMes(0)} até agora: <strong className="font-semibold">{formatarValor(Math.abs(mesAtual))}</strong>
+        </p>
+        <Informacao sobre="o que entra nas metas">{mesAtual < 0 ? "Sai das" : "Entra nas"} metas quando o mês acabar.</Informacao>
+      </div>
     </div>
   );
 }
@@ -308,9 +311,12 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           {erros.mensagem("meta-nome")}
         </div>
         <div>
-          <label htmlFor="meta-valor" className={CLASSE_ROTULO}>
-            Quanto quer juntar
-          </label>
+          <div className="flex items-baseline gap-1 text-texto-suave">
+            <label htmlFor="meta-valor" className={CLASSE_ROTULO}>
+              Quanto quer juntar
+            </label>
+            <Informacao sobre="como a meta avança">Você não precisa adicionar nada: o que sobrar em cada mês entra na meta quando ele fechar. Se faltar dinheiro no mês, o valor sai da meta.</Informacao>
+          </div>
           <CampoValor id="meta-valor" {...erros.marcar("meta-valor")} className={CLASSE_CAMPO} placeholder={`${simboloDaMoeda()} 2.000,00`} valor={valor} onMudar={setValor} />
           {erros.mensagem("meta-valor")}
         </div>
@@ -348,9 +354,6 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
             </select>
           </div>
         )}
-        <p className="text-xs text-texto-suave">
-          Você não precisa adicionar nada aqui: o que sobrar em cada mês entra na meta quando ele fechar. Se faltar dinheiro no mês, o valor sai da meta.
-        </p>
       </div>
       <div className="mt-6 flex items-center justify-between gap-3">
         {meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => setConfirmando(true)} disabled={salvando} />}

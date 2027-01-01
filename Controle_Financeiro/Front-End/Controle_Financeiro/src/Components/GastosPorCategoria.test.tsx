@@ -202,7 +202,7 @@ describe("GastosPorCategoria com limites", () => {
     expect(within(moradia).getByTestId("barra-categoria")).toHaveStyle({ width: "100%" });
     expect(within(moradia).queryByTestId("risco-categoria")).not.toBeInTheDocument();
     expect(moradia).not.toHaveTextContent("Limite");
-    expect(screen.getByText("O risco é o limite da categoria.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sobre o risco nas barras" })).toHaveAccessibleDescription("O risco na barra é o limite da categoria.");
   });
 
   it("acima do limite, a barra fica vermelha e o texto diz quanto passou", async () => {

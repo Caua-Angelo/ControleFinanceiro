@@ -10,6 +10,7 @@ import {
   nomeDoPeriodo,
   noPeriodo,
   periodoAteHoje,
+  periodoComProximo,
   periodoDaExpansao,
   periodoDaLinha,
   periodoDoAtalho,
@@ -46,8 +47,19 @@ describe("periodoEvolucao", () => {
     expect(periodoDaLinha({ de: "2025-01", ate: "2025-06" }, "2027-03", hoje)).toEqual({ de: "2025-01", ate: "2025-06" });
   });
 
+  it("linha dos gastos: abre com o próximo mês só quando ele já tem lançamento", () => {
+    const comJaneiro = (chave: string) => chave <= "2027-01";
+    expect(periodoComProximo(6, hoje, comJaneiro)).toEqual({ de: "2026-07", ate: "2027-01" });
+    expect(periodoComProximo(6, hoje, mesDisponivel)).toEqual({ de: "2026-07", ate: "2026-12" });
+    // Um mês escolhido depois do próximo continua entrando.
+    expect(periodoDaLinha({ de: "2026-07", ate: "2027-01" }, "2027-03", hoje)).toEqual({ de: "2026-07", ate: "2027-03" });
+    expect(periodoDaLinha({ de: "2026-07", ate: "2027-01" }, "2026-12", hoje)).toEqual({ de: "2026-07", ate: "2027-01" });
+  });
+
   it("gráfico expandido: abre com os meses da linha e as parcelas a vencer", () => {
     expect(periodoDaExpansao({ de: "2026-07", ate: "2026-12" }, hoje, mesDisponivel)).toEqual({ de: "2026-07", ate: "2027-03" });
+    expect(periodoDaExpansao({ de: "2026-07", ate: "2027-01" }, hoje, mesDisponivel)).toEqual({ de: "2026-07", ate: "2027-03" });
+    expect(periodoDaExpansao({ de: "2026-07", ate: "2027-09" }, hoje, mesDisponivel)).toEqual({ de: "2026-07", ate: "2027-09" });
     expect(periodoDaExpansao({ de: "2025-01", ate: "2025-06" }, hoje, mesDisponivel)).toEqual({ de: "2025-01", ate: "2025-06" });
   });
 

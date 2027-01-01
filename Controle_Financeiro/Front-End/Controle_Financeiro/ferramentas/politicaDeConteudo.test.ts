@@ -12,6 +12,11 @@ describe("politicaDeConteudo", () => {
     expect(regra(politica, "connect-src")).toBe("connect-src 'self' https://api.github.com https://api.exemplo.com");
   });
 
+  it("aceita imagens do próprio site e da API, que entrega os logos da carteira", () => {
+    expect(regra(politicaDeConteudo("https://api.exemplo.com/api"), "img-src")).toBe("img-src 'self' data: https://api.exemplo.com");
+    expect(regra(politicaDeConteudo(undefined), "img-src")).toBe("img-src 'self' data:");
+  });
+
   it("só aceita scripts do próprio site e o do tema, pelo hash", () => {
     expect(regra(politicaDeConteudo("https://api.exemplo.com"), "script-src")).toBe(`script-src 'self' ${hashDoScript(scriptDoTema())}`);
   });

@@ -20,6 +20,7 @@ import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
 import { Rosca } from "./Rosca";
 import { ValorAnimado } from "./ValorAnimado";
+import { Informacao } from "./Informacao";
 
 const FATIAS = 6;
 const MUDANCAS = 4;
@@ -162,12 +163,12 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
             <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
               <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
             </div>
-            <p className="mt-1 text-sm text-white">{terminaNoMesPassado && quantidade > 1 ? `${quando}, sem contar ${nomeDoMes(mesAtual, "MMMM")}` : quando}</p>
-            {ultimo === mesAtual && (
-              <p data-testid="mes-incompleto" className="mt-1 text-sm text-white">
-                {nomeDoMes(ultimo, "MMMM").replace(/^./, (letra) => letra.toUpperCase())} ainda não acabou, então as médias podem mudar.
-              </p>
-            )}
+            <div className="mt-1 flex items-center gap-1 text-white">
+              <p className="text-sm">{terminaNoMesPassado && quantidade > 1 ? `${quando}, sem contar ${nomeDoMes(mesAtual, "MMMM")}` : quando}</p>
+              {ultimo === mesAtual && (
+                <Informacao sobre="o mês atual nas médias">{nomeDoMes(ultimo, "MMMM").replace(/^./, (letra) => letra.toUpperCase())} ainda não acabou, então as médias podem mudar.</Informacao>
+              )}
+            </div>
             <dl className="mt-7 grid grid-cols-3 gap-4">
               {outrasMedias.map(({ rotulo, valor }) => (
                 <div key={rotulo} className="flex flex-col justify-end">

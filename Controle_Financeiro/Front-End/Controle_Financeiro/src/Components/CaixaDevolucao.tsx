@@ -1,3 +1,5 @@
+import { Informacao } from "./Informacao";
+
 /** Categoria de receita usada antes da devolução para o dinheiro que voltava. Continua existindo, com um aviso. */
 export const CATEGORIA_REEMBOLSOS = "Reembolsos";
 
@@ -10,34 +12,35 @@ interface CaixaDevolucaoProps {
   id?: string;
 }
 
-/** Caixa "Dinheiro devolvido" da despesa, no mesmo desenho de "Repetir todo mês". */
+/** Caixa "Dinheiro devolvido" da despesa, no mesmo desenho de "Repetir todo mês". A explicação fica no "i". */
 export function CaixaDevolucao({ marcada, noCartao, onMudar, id = "devolucao" }: CaixaDevolucaoProps) {
   return (
     <div className={`md:col-span-2 rounded-2xl border p-4 transition ${marcada ? "border-receita bg-receita/5" : "border-borda bg-superficie"}`}>
-      <label className="flex cursor-pointer items-center justify-between gap-4">
-        <span className="text-sm font-semibold text-texto">Dinheiro devolvido (estorno ou reembolso)</span>
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          checked={marcada}
-          onChange={(e) => onMudar(e.target.checked)}
-          aria-describedby={`ajuda-${id}`}
-          className="peer sr-only"
-        />
-        <span
-          aria-hidden="true"
-          className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-receita peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
-        />
-      </label>
-
-      <p id={`ajuda-${id}`} className="mt-1 text-sm text-texto-suave">
-        {!marcada
-          ? "Para o dinheiro de uma compra que voltou para você."
-          : noCartao
-            ? "Diminui os gastos da categoria e abate a fatura do cartão em que caiu."
-            : "Diminui os gastos da categoria no mês em que o dinheiro voltou."}
-      </p>
+      <div className="flex items-center gap-1 text-texto-suave">
+        <label className="flex flex-1 cursor-pointer items-center justify-between gap-4">
+          <span className="text-sm font-semibold text-texto">Dinheiro devolvido (estorno ou reembolso)</span>
+          <input
+            id={id}
+            type="checkbox"
+            role="switch"
+            checked={marcada}
+            onChange={(e) => onMudar(e.target.checked)}
+            aria-describedby={`ajuda-${id}`}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden="true"
+            className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-receita peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+          />
+        </label>
+        <Informacao sobre="Dinheiro devolvido" id={`ajuda-${id}`}>
+          {!marcada
+            ? "Para o dinheiro de uma compra que voltou para você."
+            : noCartao
+              ? "Diminui os gastos da categoria e abate a fatura do cartão em que caiu."
+              : "Diminui os gastos da categoria no mês em que o dinheiro voltou."}
+        </Informacao>
+      </div>
     </div>
   );
 }

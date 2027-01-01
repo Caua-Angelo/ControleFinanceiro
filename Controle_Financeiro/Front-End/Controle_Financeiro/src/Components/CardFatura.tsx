@@ -56,6 +56,8 @@ interface CardFaturaProps {
   hoje: string;
   onParceladas: () => void;
   onGerenciarCartoes: () => void;
+  /** Por que o site abriu neste mês, quando não é o atual. */
+  explicacaoDoMes?: string;
   /** Todas as compras nas faturas, de todos os meses, para o limite usado. */
   comprasNasFaturas?: CompraDaFatura[];
   /** Pagamentos de fatura registrados, de todos os cartões. */
@@ -83,6 +85,7 @@ export function CardFatura({
   hoje,
   onParceladas,
   onGerenciarCartoes,
+  explicacaoDoMes,
   comprasNasFaturas = SEM_COMPRAS,
   pagamentosFatura = SEM_PAGAMENTOS,
   onPagamentos = async () => {},
@@ -143,6 +146,7 @@ export function CardFatura({
       titulo="Fatura do mês"
       icone={<IconeFatura />}
       descricao={<span data-testid="mes-fatura-titulo" className="inline-block first-letter:uppercase">{mesFatura}</span>}
+      informacao={explicacaoDoMes}
       acoes={
         <>
           <div className="flex flex-col gap-1 text-[11px] font-medium text-white/80">

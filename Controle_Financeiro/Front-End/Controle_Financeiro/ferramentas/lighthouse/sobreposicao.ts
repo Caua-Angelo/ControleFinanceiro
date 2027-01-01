@@ -94,7 +94,7 @@ export async function conferirSobreposicoes(urls: { analise: string; investiment
         await pagina.locator(`::-p-xpath(//*[@aria-label="O que a simulação mostra"]/button[.="${grafico}"])`).click();
         for (const anos of ANOS) {
           await pagina.locator("aria/Tempo").fill(anos);
-          await conferir(`Simulação, ${grafico}, ${anos} anos`, `document.querySelector("[role=tabpanel] h2")?.textContent.includes("daqui a ${anos} ano")`, "mes");
+          await conferir(`Simulação, ${grafico}, ${anos} anos`, `document.querySelector("[data-testid=painel-dos-proventos] h2")?.textContent.includes("daqui a ${anos} ano")`, "mes");
         }
       }
       await pagina.close();

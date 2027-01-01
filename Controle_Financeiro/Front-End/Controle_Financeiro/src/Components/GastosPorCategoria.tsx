@@ -11,6 +11,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
+import { Informacao } from "./Informacao";
 
 const QUANTIDADE_INICIAL = 5;
 
@@ -88,7 +89,15 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   return (
     <section data-testid="gastos-por-categoria" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
+        <div className="flex items-center gap-1 text-texto-suave">
+          <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
+          {!aviso && !oculto && linhas.some(({ limite }) => limite !== null) && (
+            <Informacao sobre="o risco nas barras">
+              O risco na barra é o limite da categoria.
+              {usaMesAnterior && ` Os limites em % usam a receita de ${nomeCurto(receita!.mes)}, porque a de ${nomeCurto(mes)} ainda é menor.`}
+            </Informacao>
+          )}
+        </div>
         <span className="shrink-0 text-xs text-texto-suave">
           {todosOsMeses ? "todos os meses" : dayjs(`${mes}-01`).locale("pt-br").format("MMM/YY")}
         </span>
@@ -156,12 +165,6 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
             >
               {mostrarTodas ? "Mostrar menos" : `Ver mais ${restantes} ${restantes === 1 ? "categoria" : "categorias"}`}
             </button>
-          )}
-          {linhas.some(({ limite }) => limite !== null) && !oculto && (
-            <p className="mt-3 border-t border-borda pt-3 text-xs text-texto-suave">
-              <span aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] rounded-full bg-texto align-middle" />O risco é o limite da categoria.
-              {usaMesAnterior && ` Os limites em % usam a receita de ${nomeCurto(receita!.mes)}, porque a de ${nomeCurto(mes)} ainda é menor.`}
-            </p>
           )}
           {limitesFalharam && !todosOsMeses && <p className="mt-3 text-xs text-texto-suave">Não foi possível carregar os limites. Atualize a página para tentar de novo.</p>}
         </>

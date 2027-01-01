@@ -6,8 +6,8 @@ import { hashDoScript, scriptDoTema } from "./temaNaPagina.ts";
  * O login fica salvo no navegador; sem ela, um script injetado poderia ler e enviar o token para fora.
  */
 export function politicaDeConteudo(urlDaApi?: string): string {
-  const conexoes = ["'self'", "https://api.github.com"];
-  if (urlDaApi && URL.canParse(urlDaApi)) conexoes.push(new URL(urlDaApi).origin);
+  const daApi = urlDaApi && URL.canParse(urlDaApi) ? [new URL(urlDaApi).origin] : [];
+  const conexoes = ["'self'", "https://api.github.com", ...daApi];
 
   return [
     "default-src 'self'",
@@ -15,7 +15,8 @@ export function politicaDeConteudo(urlDaApi?: string): string {
     `script-src 'self' ${hashDoScript(scriptDoTema())}`,
     // Os avisos e os gráficos aplicam estilos direto na página.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    // Os logos das empresas da carteira vêm da API.
+    `img-src ${["'self'", "data:", ...daApi].join(" ")}`,
     "font-src 'self'",
     `connect-src ${conexoes.join(" ")}`,
     "object-src 'none'",

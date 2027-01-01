@@ -16,6 +16,7 @@ import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos, type ProblemasDosCampos } fro
 import { atributosDoValor, valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { simboloDaMoeda } from "../Utils/moeda";
+import { Informacao } from "./Informacao";
 
 type Unidade = "%" | "dinheiro";
 interface Campo {
@@ -131,8 +132,10 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
           </svg>
         </button>
 
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Limites de gasto</h2>
-        <p className="mb-4 mt-1 text-sm text-texto-suave">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</p>
+        <div className="flex items-center gap-1 text-texto-suave pr-10 mb-4">
+          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Limites de gasto</h2>
+          <Informacao sobre="os limites">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</Informacao>
+        </div>
 
         {deDespesa.length === 0 ? (
           <p className="py-6 text-center text-sm text-texto-suave">Não foi possível carregar as categorias. Atualize a página.</p>

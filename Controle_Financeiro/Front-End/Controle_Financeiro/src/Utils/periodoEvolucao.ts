@@ -60,10 +60,17 @@ export const periodoDosProventos = (quantidade: number, hoje: dayjs.Dayjs) => em
 /** Os N meses até o atual. */
 export const periodoAteHoje = (quantidade: number, hoje: dayjs.Dayjs) => emVolta(hoje, 1 - quantidade, 0);
 
-/** Período da linha dos gastos: quando termina no mês atual, vai até o mês futuro que estiver escolhido no Resumo. */
+/** Os N meses até o atual e o seguinte, quando ele já pode ser escolhido (mês futuro só com lançamento). */
+export function periodoComProximo(quantidade: number, hoje: dayjs.Dayjs, mesDisponivel: (chave: string) => boolean): PeriodoEvolucao {
+  const { de, ate } = periodoAteHoje(quantidade, hoje);
+  const proximo = emVolta(hoje, 1, 1).ate;
+  return { de, ate: mesDisponivel(proximo) ? proximo : ate };
+}
+
+/** Período da linha dos gastos: quando termina no mês atual ou depois, vai até o mês futuro que estiver escolhido no Resumo. */
 export function periodoDaLinha(periodo: PeriodoEvolucao, selecionado: string, hoje: dayjs.Dayjs): PeriodoEvolucao {
-  const ehMesFuturo = /^\d{4}-\d{2}$/.test(selecionado) && selecionado > chaveDe(hoje);
-  return ehMesFuturo && periodo.ate === chaveDe(hoje) ? { ...periodo, ate: selecionado } : periodo;
+  const passaDoPeriodo = /^\d{4}-\d{2}$/.test(selecionado) && selecionado > periodo.ate;
+  return passaDoPeriodo && periodo.ate >= chaveDe(hoje) ? { ...periodo, ate: selecionado } : periodo;
 }
 
 /**
@@ -76,9 +83,11 @@ export function periodoDoAtalho(quantidade: number, hoje: dayjs.Dayjs, mesDispon
   return { de, ate: seguintes.at(-1) ?? ate };
 }
 
-/** Período em que o gráfico expandido abre: o da linha dos gastos e, se ela termina no mês atual, as parcelas a vencer. */
+/** Período em que o gráfico expandido abre: o da linha dos gastos e, se ela chega ao mês atual, as parcelas a vencer. */
 export function periodoDaExpansao(linha: PeriodoEvolucao, hoje: dayjs.Dayjs, mesDisponivel: (chave: string) => boolean): PeriodoEvolucao {
-  return linha.ate === chaveDe(hoje) ? { de: linha.de, ate: periodoDoAtalho(1, hoje, mesDisponivel).ate } : linha;
+  if (linha.ate < chaveDe(hoje)) return linha;
+  const { ate } = periodoDoAtalho(1, hoje, mesDisponivel);
+  return { de: linha.de, ate: ate > linha.ate ? ate : linha.ate };
 }
 
 /** Atalho "Tudo": do primeiro ao último mês informado; sem nenhum, só o mês atual. */

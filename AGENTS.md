@@ -47,6 +47,7 @@ O Spec Kit (`.specify/`, `specs/` e as skills `speckit-*`) foi usado antes do Op
 
 - Passe o WAVE em toda tela que a mudança tocar, nos modos claro e escuro. Se não conseguir rodá-lo, diga isso no pull request.
 - O Vitest não calcula posições na tela, e o WAVE não acusa texto sobre texto. Ao mudar um gráfico, confira num navegador de verdade com valores zerados, pequenos e muito próximos.
+- Texto que só explica não fica fixo na tela: vai no "i", o componente `Informacao` (ou `informacao` no `CardSecao`). Erros, avisos sobre os dados da pessoa e ações sem volta continuam à vista.
 - Use as cores que acompanham o modo escuro, como `bg-superficie` e `text-texto`, e `useCores()` nos gráficos.
 
 ## Segurança

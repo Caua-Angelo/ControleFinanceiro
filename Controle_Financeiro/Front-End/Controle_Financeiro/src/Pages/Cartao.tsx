@@ -17,6 +17,7 @@ import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type Carta
 
 import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
 import { CampoValor } from "../Components/CampoValor";
+import { Informacao } from "../Components/Informacao";
 import { formatarValor } from "../Utils/formatarValor";
 import { lerValor, VALOR_INVALIDO } from "../Utils/lerValor";
 import { valorParaCampo } from "../Utils/valorEmReais";
@@ -195,7 +196,6 @@ export default function Cartao() {
         <Entrada>
           <CardSecao
             titulo="Cartões"
-            descricao="Cadastre e gerencie seus cartões."
             icone={<IconeFatura />}
             acoes={
               <button
@@ -366,9 +366,14 @@ export default function Cartao() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="cartao-fechamento" className="mb-1 block text-sm font-medium text-texto-suave">
-                    Dia de fechamento
-                  </label>
+                  <div className="mb-1 flex items-center gap-1 text-texto-suave">
+                    <label htmlFor="cartao-fechamento" className="text-sm font-medium text-texto-suave">
+                      Dia de fechamento
+                    </label>
+                    <Informacao sobre="Dia de fechamento" id="ajuda-fechamento">
+                      O dia em que a fatura fecha. Está na fatura ou no app do banco.
+                    </Informacao>
+                  </div>
                   <input
                     id="cartao-fechamento"
                     type="number"
@@ -382,15 +387,17 @@ export default function Cartao() {
                     className={CLASSE_CAMPO_DO_CARTAO}
                   />
                   {erros.mensagem("cartao-fechamento")}
-                  <p id="ajuda-fechamento" className="mt-1 text-xs text-texto-suave">
-                    O dia em que a fatura fecha. Está na fatura ou no app do banco.
-                  </p>
                 </div>
 
                 <div>
-                  <label htmlFor="cartao-vencimento" className="mb-1 block text-sm font-medium text-texto-suave">
-                    Dia de vencimento
-                  </label>
+                  <div className="mb-1 flex items-center gap-1 text-texto-suave">
+                    <label htmlFor="cartao-vencimento" className="text-sm font-medium text-texto-suave">
+                      Dia de vencimento
+                    </label>
+                    <Informacao sobre="Dia de vencimento" id="ajuda-vencimento">
+                      O último dia para pagar a fatura.
+                    </Informacao>
+                  </div>
                   <input
                     id="cartao-vencimento"
                     type="number"
@@ -404,15 +411,17 @@ export default function Cartao() {
                     className={CLASSE_CAMPO_DO_CARTAO}
                   />
                   {erros.mensagem("cartao-vencimento")}
-                  <p id="ajuda-vencimento" className="mt-1 text-xs text-texto-suave">
-                    O último dia para pagar a fatura.
-                  </p>
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="cartao-limite" className="mb-1 block text-sm font-medium text-texto-suave">
-                    Limite do cartão (opcional)
-                  </label>
+                  <div className="mb-1 flex items-center gap-1 text-texto-suave">
+                    <label htmlFor="cartao-limite" className="text-sm font-medium text-texto-suave">
+                      Limite do cartão (opcional)
+                    </label>
+                    <Informacao sobre="Limite do cartão" id="ajuda-limite">
+                      Com ele, a aba Cartões mostra quanto do limite está usado e quanto está livre.
+                    </Informacao>
+                  </div>
                   <CampoValor
                     id="cartao-limite"
                     valor={limite}
@@ -425,9 +434,6 @@ export default function Cartao() {
                     className={CLASSE_CAMPO_DO_CARTAO}
                   />
                   {erros.mensagem("cartao-limite")}
-                  <p id="ajuda-limite" className="mt-1 text-xs text-texto-suave">
-                    Com ele, a aba Cartões mostra quanto do limite está usado e quanto está livre.
-                  </p>
                 </div>
               </div>
 

@@ -816,7 +816,7 @@ describe("GestaoTransacoes: importar extrato", () => {
     await screen.findAllByText("Mercado de novembro");
 
     await user.click(screen.getByRole("button", { name: "Importar extrato" }));
-    await user.upload(screen.getByLabelText("Escolher arquivo"), new File(["Data;Descrição;Valor\n20/11/2026;Mercado de novembro;-35,00\n"], "extrato.csv"));
+    await user.upload(screen.getByLabelText("Escolher arquivo OFX ou CSV"), new File(["Data;Descrição;Valor\n20/11/2026;Mercado de novembro;-35,00\n"], "extrato.csv"));
     // A categoria vem do histórico; aqui ela não combina com o tipo, então é escolhida à mão.
     await user.selectOptions(await screen.findByLabelText("Categoria", { selector: "[aria-invalid]" }), "Mercado");
     vi.mocked(listarTransacoes).mockResolvedValue([transacao("Veio do extrato", "2026-11-20", 2, Finalidade.Despesa)]);

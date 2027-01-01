@@ -48,8 +48,8 @@ describe("Cartões: layout dos cards", () => {
     renderizar();
 
     await userEvent.click(await screen.findByRole("button", { name: "+ Novo cartão" }));
-    expect(screen.getByLabelText(/fechamento/i)).toHaveAccessibleDescription("O dia em que a fatura fecha. Está na fatura ou no app do banco.");
-    expect(screen.getByLabelText(/vencimento/i)).toHaveAccessibleDescription("O último dia para pagar a fatura.");
+    expect(screen.getByLabelText("Dia de fechamento")).toHaveAccessibleDescription("O dia em que a fatura fecha. Está na fatura ou no app do banco.");
+    expect(screen.getByLabelText("Dia de vencimento")).toHaveAccessibleDescription("O último dia para pagar a fatura.");
   });
 
   it("usa o card branco padrão, com selo de ícone, dentro da página de 1600px", async () => {

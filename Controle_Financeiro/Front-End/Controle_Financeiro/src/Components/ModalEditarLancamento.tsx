@@ -23,6 +23,7 @@ import { Button } from "./Button";
 import { CampoQuantidade } from "./CampoQuantidade";
 import { CampoValor } from "./CampoValor";
 import { AvisoReembolso, CaixaDevolucao, CATEGORIA_REEMBOLSOS } from "./CaixaDevolucao";
+import { Informacao } from "./Informacao";
 
 type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -486,9 +487,12 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               <>
                 {!ehDevolucao && (
                 <div className="mb-4">
-                  <label htmlFor="parcelas-normal-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
-                    Parcelas
-                  </label>
+                  <div className="mb-1.5 flex items-center gap-1 text-texto-suave">
+                    <label htmlFor="parcelas-normal-edit" className="text-sm font-semibold">
+                      Parcelas
+                    </label>
+                    <Informacao sobre="as parcelas">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</Informacao>
+                  </div>
 
                   <select
                     id="parcelas-normal-edit"
@@ -504,8 +508,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                       </option>
                     ))}
                   </select>
-
-                  <p className="mt-1 text-xs text-texto-suave">Escolher 2 ou mais parcelas transforma esta despesa em uma compra parcelada.</p>
                 </div>
                 )}
 

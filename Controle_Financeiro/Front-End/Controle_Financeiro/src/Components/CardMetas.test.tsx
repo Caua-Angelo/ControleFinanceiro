@@ -125,7 +125,8 @@ describe("CardMetas: sobra do mês", () => {
 
     const sobra = screen.getByTestId("sobra-das-metas");
     expect(sobra).toHaveTextContent(new RegExp(`Sobrou em ${nomeDoMes(-1)}: R\\$\\s710,00`));
-    expect(sobra).toHaveTextContent(new RegExp(`Sobrou em ${nomeDoMes(0)} até agora: R\\$\\s480,00\\. Entra nas metas quando o mês acabar\\.`));
+    expect(sobra).toHaveTextContent(new RegExp(`Sobrou em ${nomeDoMes(0)} até agora: R\\$\\s480,00`));
+    expect(within(sobra).getByRole("button", { name: "Sobre o que entra nas metas" })).toHaveAccessibleDescription("Entra nas metas quando o mês acabar.");
   });
 
   it("mês no vermelho mostra que desconta, sem barra prevista", async () => {
@@ -138,7 +139,7 @@ describe("CardMetas: sobra do mês", () => {
     expect(viagem).not.toHaveTextContent("1º");
     expect(within(viagem).queryByTestId("barra-prevista")).not.toBeInTheDocument();
     expect(screen.getByTestId("sobra-das-metas")).toHaveTextContent(/Sai das metas quando o mês acabar/);
-    expect(screen.getByTestId("sobra-das-metas")).toHaveTextContent(/^Faltou em \S+ até agora: R\$\s80,00\./);
+    expect(screen.getByTestId("sobra-das-metas")).toHaveTextContent(/^Faltou em \S+ até agora: R\$\s80,00/);
   });
 
   it("espera os lançamentos e, se faltarem, avisa em vez de calcular", async () => {
