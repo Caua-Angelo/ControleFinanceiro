@@ -10,12 +10,15 @@ import { lerTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { contaAberta } from "../Utils/token";
 import toast from "react-hot-toast";
 import axios from "axios";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
 
 function motivoDaFalha(erro: unknown): string {
   const status = axios.isAxiosError(erro) ? erro.response?.status : undefined;
   if (status === 429) return "Muitas tentativas. Tente de novo em alguns minutos.";
   // Sem resposta ou com erro interno, a senha pode estar certa.
   if (status === undefined || status >= 500) return "O Octapod não respondeu. Tente de novo em alguns minutos.";
+  // Conta bloqueada: a senha estava certa, e a API diz o que fazer.
+  if (status === 403) return mensagemErroApi(erro, "Esta conta não pode entrar.");
   return "E-mail ou senha incorretos.";
 }
 

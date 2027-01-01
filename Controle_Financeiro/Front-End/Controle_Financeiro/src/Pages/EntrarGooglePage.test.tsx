@@ -68,6 +68,7 @@ describe("EntrarGooglePage", () => {
 
   it.each([
     [erroDaApi(409, "Já existe uma conta com este e-mail. Entre com a sua senha."), "Entre com a sua senha."],
+    [erroDaApi(403, "Esta conta está bloqueada. Fale com a gente pela página de contato."), "Esta conta está bloqueada."],
     [erroDaApi(500, "Erro interno"), "O Octapod não respondeu."],
     [new AxiosError("Network Error", "ERR_NETWORK"), "O Octapod não respondeu."],
   ])("a falha aparece na tela de entrar", async (erro, trecho) => {

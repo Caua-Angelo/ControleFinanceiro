@@ -16,5 +16,12 @@ namespace ControleFinanceiro.Application.Interfaces
         Task TrocarSenhaAsync(int id, string senhaAtual, string novaSenha);
         /// <summary>Confere a senha e apaga a conta com tudo que é dela.</summary>
         Task DeleteAsync(int id, string senha);
+
+        // Da página Usuários, só para o dono do site.
+        Task DesconectarAsync(int id);
+        Task BloquearAsync(int id);
+        Task DesbloquearAsync(int id);
+        /// <summary>Apaga a conta de outra pessoa. Confere o e-mail dela e a senha do dono.</summary>
+        Task ExcluirContaAsync(int id, string email, int donoId, string senhaDoDono);
     }
 }

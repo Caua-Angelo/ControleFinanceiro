@@ -201,4 +201,29 @@ public class LoginGoogleTests : IClassFixture<LoginGoogleFactory>
         var token = await _factory.EsperarTokenAsync(email, 0);
         (await _factory.CreateClient().PostAsJsonAsync("/api/auth/confirmar-email", new { token })).EnsureSuccessStatusCode();
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ContaBloqueada_NaoEntraPeloGoogle_NemLigaAContaDele(bool jaLigada)
+    {
+        var email = jaLigada ? "ligada@bloqueio.test" : "sem-google@bloqueio.test";
+        if (jaLigada)
+            await LerAsync(await _factory.EntrarAsync(Conta(email)));
+        else
+            await _factory.CadastrarAsync(_factory.CreateClient(), email, "senha1234");
+        await _factory.NoBancoAsync(async db =>
+        {
+            (await db.Usuario.SingleAsync(u => u.Email == email)).Bloquear(DateTime.UtcNow);
+            return await db.SaveChangesAsync();
+        });
+
+        var resposta = await _factory.EntrarAsync(Conta(email));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("bloqueada");
+        var conta = await _factory.UsuarioAsync(email);
+        conta.GoogleId.Should().Be(jaLigada ? $"sub-{email}" : null);
+        conta.TemSenha.Should().Be(!jaLigada);
+    }
 }

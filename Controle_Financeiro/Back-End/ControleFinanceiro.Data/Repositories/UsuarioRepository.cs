@@ -35,7 +35,9 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                     u.EmailConfirmadoEm != null,
                     u.HashSenha != null && u.HashSenha != "",
                     u.GoogleId != null,
-                    u.Transacao.Count()))
+                    u.Transacao.Count(),
+                    u.BloqueadoEm != null,
+                    u.UltimoAcesso))
                 .ToListAsync(cancellationToken);
 
         public async Task<Usuario?> GetByIdAsync(int id)
@@ -125,8 +127,27 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         {
             return await _context.Usuario
                 .Where(u => u.Id == id)
-                .Select(u => new SessaoUsuario(u.VersaoSessao, u.EmailConfirmadoEm != null))
+                .Select(u => new SessaoUsuario(u.VersaoSessao, u.EmailConfirmadoEm != null, u.BloqueadoEm != null, u.UltimoAcesso))
                 .FirstOrDefaultAsync();
+        }
+
+        public async Task RegistrarAcessoAsync(int id, DateOnly dia)
+        {
+            if (_context.Database.IsRelational())
+            {
+                await _context.Usuario
+                    .Where(u => u.Id == id && (u.UltimoAcesso == null || u.UltimoAcesso < dia))
+                    .ExecuteUpdateAsync(mudar => mudar.SetProperty(u => u.UltimoAcesso, dia));
+                return;
+            }
+
+            // O banco em memória dos testes não tem esse comando. Como ele, não deixa a conta no contexto.
+            if (await GetByIdTrackedAsync(id) is { } usuario)
+            {
+                usuario.RegistrarAcesso(dia);
+                await _context.SaveChangesAsync();
+                _context.Entry(usuario).State = EntityState.Detached;
+            }
         }
     }
 }

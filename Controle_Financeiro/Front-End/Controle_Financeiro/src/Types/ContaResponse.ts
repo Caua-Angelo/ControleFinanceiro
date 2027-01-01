@@ -11,4 +11,7 @@ export interface ContaResponse {
   lancamentos: number;
   /** A conta do dono do site. */
   dono: boolean;
+  bloqueada: boolean;
+  /** Só o dia (AAAA-MM-DD). Nulo em quem não entrou desde que o site passou a guardar. */
+  ultimoAcesso: string | null;
 }

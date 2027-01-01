@@ -129,6 +129,31 @@ namespace ControleFinanceiro.Application.Services
             await _usuarioRepository.ExcluirComTudoAsync(usuario);
         }
 
+        public Task DesconectarAsync(int id) => MudarContaAsync(id, conta => conta.EncerrarSessoes());
+
+        public Task BloquearAsync(int id) => MudarContaAsync(id, conta => conta.Bloquear(_relogio.GetUtcNow().UtcDateTime));
+
+        public Task DesbloquearAsync(int id) => MudarContaAsync(id, conta => conta.Desbloquear());
+
+        private async Task MudarContaAsync(int id, Action<Usuario> mudar)
+        {
+            mudar(await BuscarContaAsync(id));
+            await _usuarioRepository.SaveAsync();
+        }
+
+        public async Task ExcluirContaAsync(int id, string email, int donoId, string senhaDoDono)
+        {
+            var conta = await BuscarContaAsync(id);
+            DomainExceptionValidation.When(
+                Usuario.NormalizarEmail(email) != Usuario.NormalizarEmail(conta.Email),
+                "O e-mail digitado não é o desta conta.");
+            await ConferirSenhaAsync(donoId, senhaDoDono);
+            await _usuarioRepository.ExcluirComTudoAsync(conta);
+        }
+
+        private async Task<Usuario> BuscarContaAsync(int id) =>
+            await _usuarioRepository.GetByIdTrackedAsync(id) ?? throw new NaoEncontradoException("Esta conta não existe mais.");
+
         private async Task<Usuario> ConferirSenhaAsync(int id, string senha)
         {
             var usuario = await _usuarioRepository.GetByIdTrackedAsync(id);

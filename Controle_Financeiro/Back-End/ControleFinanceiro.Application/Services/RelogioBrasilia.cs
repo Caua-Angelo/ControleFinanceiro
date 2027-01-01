@@ -1,6 +1,6 @@
 namespace ControleFinanceiro.Application.Services
 {
-    internal static class RelogioBrasilia
+    public static class RelogioBrasilia
     {
         // O servidor roda em UTC. Sem isto, o dia viraria às 21h.
         // O Brasil não tem horário de verão desde 2019.
