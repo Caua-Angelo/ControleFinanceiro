@@ -48,7 +48,7 @@ function Selo({ valor, oculto, colorido }: { valor: number | null; oculto: boole
   if (oculto) return PERCENTUAL_OCULTO;
   const caiu = valor < 0;
   const letra = caiu ? "text-resumo-despesa" : "text-resumo-receita";
-  const cor = !colorido ? "bg-espuma text-texto" : caiu ? "bg-resumo-despesa/10 text-resumo-despesa" : "bg-resumo-receita/10 text-resumo-receita";
+  const cor = !colorido ? "bg-espuma text-texto" : caiu ? "bg-resumo-despesa/5 text-resumo-despesa" : "bg-resumo-receita/5 text-resumo-receita";
   return (
     <span className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums sm:gap-1.5 sm:px-2 ${cor}`}>
       {porcento(valor)}
