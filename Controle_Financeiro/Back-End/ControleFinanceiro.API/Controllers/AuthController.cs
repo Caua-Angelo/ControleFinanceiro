@@ -49,6 +49,7 @@ namespace ControleFinanceiro.API.Controllers
 
         [HttpPost("register")]
         [EnableRateLimiting(LimitesAcesso.PoliticaCadastro)]
+        [ContaNoLimiteDoDia]
         public async Task<IActionResult> Register([FromBody] UsuarioIncluirDTO dto)
         {
                 await _authService.RegisterAsync(dto);
@@ -87,6 +88,7 @@ namespace ControleFinanceiro.API.Controllers
         [Authorize]
         [PermiteEmailNaoConfirmado]
         [HttpPost("enviar-confirmacao")]
+        [ContaNoLimiteDoDia]
         public async Task<IActionResult> EnviarConfirmacao()
         {
             var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

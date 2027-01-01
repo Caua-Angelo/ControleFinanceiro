@@ -18,4 +18,4 @@
 ## 3. Conferência geral
 
 - [x] 3.1 Rodar os testes do back e do front, o lint, o build e o Lighthouse. Como complemento, passar o WAVE nas telas tocadas, nos modos claro e escuro.
-- [ ] 3.2 Depois de publicar, entrar pelo Google nos dois endereços do site e no app do celular.
+- [x] 3.2 Depois de publicar, entrar pelo Google nos dois endereços do site e no app do celular. (01/01/2027: o Cauã testou em produção e confirmou que funcionou.)

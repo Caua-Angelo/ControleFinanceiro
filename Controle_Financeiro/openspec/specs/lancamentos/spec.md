@@ -129,7 +129,7 @@ Excluir cartão, compra parcelada, meta ou recorrência SHALL abrir uma janela d
 - **THEN** nada é excluído
 
 ### Requirement: Salvar e adicionar outra
-O cadastro SHALL ter o botão "Salvar e adicionar outra", que grava e mantém a janela aberta com o mesmo tipo, data, forma de pagamento e cartão, os outros campos vazios e o foco na descrição. O botão de salvar e o Enter continuam fechando a janela.
+O cadastro SHALL ter o botão "Salvar e adicionar outra", que grava e mantém a janela aberta com o mesmo tipo, data, forma de pagamento e cartão, os outros campos vazios e o foco na descrição. O botão de salvar e o Enter continuam fechando a janela. Os dois botões SHALL ter o mesmo tamanho de letra, peso e cantos.
 
 #### Scenario: Três compras seguidas
 - **WHEN** a pessoa salva uma despesa no cartão com "Salvar e adicionar outra"
@@ -138,6 +138,10 @@ O cadastro SHALL ter o botão "Salvar e adicionar outra", que grava e mantém a 
 #### Scenario: Falha ao salvar
 - **WHEN** a API recusa a transação
 - **THEN** a janela continua com tudo que foi digitado
+
+#### Scenario: Botões iguais
+- **WHEN** a pessoa vê os dois botões lado a lado
+- **THEN** só o preenchimento muda: um cheio, o outro com contorno
 
 ### Requirement: Duplicar transação
 Cada transação da lista SHALL ter "Duplicar", que abre o cadastro preenchido com os dados dela e a data de hoje. Nada é gravado até a pessoa salvar. A cópia MUST NOT herdar a repetição mensal.

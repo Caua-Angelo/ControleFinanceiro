@@ -8,6 +8,7 @@ namespace ControleFinanceiro.Application.Services
         public const string MensagemNaoConfirmado = "Confirme seu e-mail para continuar.";
         public const string MensagemLinkInvalido = "Este link não vale mais: ele venceu ou já foi usado. Entre na sua conta para pedir outro.";
         public const string MensagemMuitosPedidos = "Você já pediu vários links. Olhe o spam ou tente de novo em uma hora.";
+        public const string MensagemMuitosPedidosNoDia = "Você já pediu vários links hoje. Olhe o spam ou tente de novo amanhã.";
         /// <summary>Maior e-mail que existe na prática.</summary>
         public const int TamanhoMaximoEmail = 254;
 
@@ -24,6 +25,7 @@ namespace ControleFinanceiro.Application.Services
         public int LimiteDiario { get; set; } = 200;
 
         public int MaxPorContaPorHora { get; set; } = 3;
+        public int MaxPorContaPorDia { get; set; } = 5;
         public int ValidadeHoras { get; set; } = 24;
         public int DiasParaApagarConta { get; set; } = 7;
     }

@@ -195,14 +195,35 @@ describe("GastosPorCategoria com limites", () => {
     const mercado = await linhaDe("Mercado");
     expect(mercado).toHaveTextContent(/25%Limite de R\$\s500,00Restam R\$\s250,00$/);
     expect(within(mercado).getByTestId("barra-categoria")).toHaveClass("bg-barra-tinta");
-    // A barra cheia vale o maior gasto ou limite: os R$ 750,00 de Moradia.
-    expect(parseFloat(within(mercado).getByTestId("barra-categoria").style.width)).toBeCloseTo(33.33, 1);
-    expect(parseFloat(within(mercado).getByTestId("risco-categoria").style.left)).toBeCloseTo(66.67, 1);
+    // A barra inteira vale os R$ 1.000,00 gastos no mês.
+    expect(within(mercado).getByTestId("barra-categoria")).toHaveStyle({ width: "25%" });
+    expect(within(mercado).getByTestId("risco-categoria")).toHaveStyle({ left: "50%" });
     const moradia = await linhaDe("Moradia");
-    expect(within(moradia).getByTestId("barra-categoria")).toHaveStyle({ width: "100%" });
+    expect(within(moradia).getByTestId("barra-categoria")).toHaveStyle({ width: "75%" });
     expect(within(moradia).queryByTestId("risco-categoria")).not.toBeInTheDocument();
     expect(moradia).not.toHaveTextContent("Limite");
     expect(screen.getByRole("button", { name: "Sobre o risco nas barras" })).toHaveAccessibleDescription("O risco na barra é o limite da categoria.");
+  });
+
+  it("as barras de todas as categorias somam 100%, mesmo com um limite maior que os gastos", async () => {
+    mostrar(SETE, [emReais(1, 5000), emReais(2, 100)]);
+    await userEvent.click(screen.getByRole("button", { name: /Ver mais/ }));
+
+    const larguras = screen.getAllByTestId("barra-categoria").map((barra) => parseFloat(barra.style.width));
+    expect(larguras).toHaveLength(7);
+    expect(larguras[0]).toBe(60);
+    expect(larguras.reduce((soma, largura) => soma + largura, 0)).toBeCloseTo(100, 5);
+  });
+
+  it("limite maior que os gastos do mês fica sem risco até o total chegar nele, e o texto continua", async () => {
+    const { unmount } = mostrar(DUAS, [emReais(2, 1000.01)]);
+    const mercado = await linhaDe("Mercado");
+    expect(within(mercado).queryByTestId("risco-categoria")).not.toBeInTheDocument();
+    expect(mercado).toHaveTextContent(/Limite de R\$\s1\.000,01Restam R\$\s750,01$/);
+    unmount();
+
+    mostrar(DUAS, [emReais(2, 1000)]);
+    expect(within(await linhaDe("Mercado")).getByTestId("risco-categoria")).toHaveStyle({ left: "99.5%" });
   });
 
   it("acima do limite, a barra fica vermelha e o texto diz quanto passou", async () => {

@@ -5,6 +5,7 @@ namespace ControleFinanceiro.Application.Interfaces
         Enviado,
         JaConfirmado,
         MuitosPedidos,
+        MuitosPedidosNoDia,
         Indisponivel,
     }
 

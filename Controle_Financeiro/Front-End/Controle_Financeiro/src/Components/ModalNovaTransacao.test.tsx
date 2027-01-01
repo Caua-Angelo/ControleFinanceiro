@@ -386,6 +386,11 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
 });
 
 describe("ModalNovaTransacao: salvar e adicionar outra", () => {
+  it("os dois botões têm a mesma letra e os mesmos cantos", async () => {
+    await abrir();
+    for (const name of ["Salvar transação", "Salvar e adicionar outra"]) expect(screen.getByRole("button", { name })).toHaveClass("rounded-lg", "text-sm", "font-medium");
+  });
+
   it("grava e continua aberta com o mesmo tipo, data, pagamento e cartão, e o foco na descrição", async () => {
     const user = await abrir();
     const dentro = within(modal()!);

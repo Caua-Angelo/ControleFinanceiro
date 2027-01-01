@@ -11,6 +11,7 @@ namespace ControleFinanceiro.Application.Services
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ITokenRecuperacaoSenhaRepository _tokenRepository;
+        private readonly ITokenConfirmacaoEmailRepository _tokenEmailRepository;
         private readonly IEmailSender _emailSender;
         private readonly RecuperacaoSenhaOpcoes _opcoes;
         private readonly TimeProvider _relogio;
@@ -19,6 +20,7 @@ namespace ControleFinanceiro.Application.Services
         public RecuperacaoSenhaService(
             IUsuarioRepository usuarioRepository,
             ITokenRecuperacaoSenhaRepository tokenRepository,
+            ITokenConfirmacaoEmailRepository tokenEmailRepository,
             IEmailSender emailSender,
             RecuperacaoSenhaOpcoes opcoes,
             TimeProvider relogio,
@@ -26,6 +28,7 @@ namespace ControleFinanceiro.Application.Services
         {
             _usuarioRepository = usuarioRepository;
             _tokenRepository = tokenRepository;
+            _tokenEmailRepository = tokenEmailRepository;
             _emailSender = emailSender;
             _opcoes = opcoes;
             _relogio = relogio;
@@ -110,6 +113,7 @@ namespace ControleFinanceiro.Application.Services
             // O link prova o acesso à caixa de entrada, então também confirma o e-mail.
             registro.Usuario.RedefinirSenhaPeloLink(BCrypt.Net.BCrypt.HashPassword(novaSenha), agora);
             registro.MarcarComoUsado(agora);
+            await _tokenEmailRepository.InvalidarTrocasAbertasAsync(registro.UsuarioId, agora);
             await _tokenRepository.SaveAsync();
 
             _logger.LogInformation("Senha redefinida pela recuperação para o usuário {UsuarioId}.", registro.UsuarioId);

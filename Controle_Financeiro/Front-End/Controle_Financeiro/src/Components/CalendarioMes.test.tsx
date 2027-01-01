@@ -108,15 +108,42 @@ describe("CalendarioMes", () => {
 
     await userEvent.click(dia("2026-11-20"));
 
-    expect(within(screen.getByTestId("lista-do-dia")).getByText("Previsto")).toBeInTheDocument();
+    expect(within(screen.getByTestId("lista-do-dia")).getByRole("heading")).toHaveTextContent("Transações de 20 de novembroPrevisto");
     expect(screen.getAllByText("Previsto")).toHaveLength(1);
   });
 
   it("na lista do celular, marca os previstos de cada dia", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-12" modoLista />);
 
-    const previstos = screen.getAllByText("Previsto").map((etiqueta) => etiqueta.closest("[data-tipo]"));
-    expect(previstos).toEqual([screen.getByText("Tesouro Selic").closest("[data-tipo]")]);
+    const previstos = screen.getAllByText("Previsto").map((etiqueta) => etiqueta.closest("h3"));
+    expect(previstos).toHaveLength(1);
+    expect(previstos[0]).toBe(within(screen.getByText("Tesouro Selic").closest<HTMLElement>("[data-testid=dia-lista]")!).getByRole("heading"));
+  });
+
+  it.each([false, true])("um dia futuro com várias transações tem uma etiqueta só, e o que tem só fatura não tem (lista: %s)", async (modoLista) => {
+    const fatura: PagamentoDeFatura = { chave: "f-1", cartaoNome: "Nubank", total: 180, mes: "2026-11", vencimento: "2026-11-25", data: "2026-11-25", falta: 180, paga: false };
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS.filter(({ data }) => data === "2026-11-12")} pagamentos={[fatura]} hoje="2026-11-11" modoLista={modoLista} />);
+
+    if (!modoLista) {
+      await userEvent.click(dia("2026-11-25"));
+      expect(screen.queryByText("Previsto")).not.toBeInTheDocument();
+      await userEvent.click(dia("2026-11-12"));
+    }
+    expect(screen.getAllByText("Previsto")).toHaveLength(1);
+  });
+
+  it("a janela com tudo do dia também marca o dia futuro uma vez", async () => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-10" />);
+    await userEvent.click(screen.getByRole("button", { name: "Ver tudo de 12 de novembro, mais 2" }));
+
+    expect(within(screen.getByRole("dialog")).getAllByText("Previsto")).toHaveLength(1);
+  });
+
+  it.each([false, true])("o card tem só o título, sem frase acima dele (lista: %s)", (modoLista) => {
+    render(<CalendarioMes mes="2026-11" lancamentos={LANCAMENTOS} hoje="2026-11-10" modoLista={modoLista} />);
+
+    expect(screen.getByRole("heading", { name: "Calendário de transações" })).toBeInTheDocument();
+    expect(screen.queryByText(/dia a dia/)).not.toBeInTheDocument();
   });
 
   it("marca o dia de hoje, já selecionado, e ao clicar num dia mostra a lista completa dele", async () => {

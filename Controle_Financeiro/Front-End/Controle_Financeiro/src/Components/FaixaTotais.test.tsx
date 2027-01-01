@@ -239,7 +239,7 @@ describe("CardDaReceita", () => {
     it("sem receita no mês mostra só a frase, com o mês usado na conta", () => {
       render(<CardDaReceita {...dezembro} receitas={0} saldo={-3400} limite={{ ...limite, receita: { mes: "2026-11", valor: 6200, doMesAnterior: true } }} />);
       expect(screen.queryByTestId("marca-limite")).not.toBeInTheDocument();
-      expect(texto("limite-total")).toMatch(/Ainda dá para gastar R\$ 820,00\. Por enquanto a conta usa a receita de nov, porque a deste mês ainda é menor\.$/);
+      expect(texto("limite-total")).toMatch(/^Seu limite de gastos é 60% da receita de nov \(R\$ 3\.720,00\)\. Ainda dá para gastar R\$ 820,00\. Por enquanto a conta usa a receita de nov, porque a deste mês ainda é menor\.$/);
     });
 
     it("limite maior que a barra não tem marca", () => {
