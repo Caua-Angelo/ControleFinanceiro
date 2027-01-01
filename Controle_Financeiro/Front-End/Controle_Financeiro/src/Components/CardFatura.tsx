@@ -421,7 +421,7 @@ export function CardFatura({
                           aria-label={`Compras da fatura ${cartao.nome}`}
                           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a lista rola e não tem nada focável dentro
                           tabIndex={0}
-                          className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta/30 lg:max-h-[38rem] lg:overflow-y-auto lg:pr-1"
+                          className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta lg:max-h-[38rem] lg:overflow-y-auto lg:pr-1"
                         >
                           {/* O crédito que sai desta fatura aparece embaixo do total, não como linha. */}
                           {fatura.compras.filter((compra) => !(compra.origem === "credito" && compra.valor > 0)).map((compra) => {
@@ -484,7 +484,7 @@ export function CardFatura({
                             <button
                               type="button"
                               onClick={() => setPagando(true)}
-                              className="botao-cheio alvo-toque w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+                              className="botao-cheio alvo-toque w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
                             >
                               Paguei a fatura
                             </button>

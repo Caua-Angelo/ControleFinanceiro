@@ -51,7 +51,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
           type="button"
           aria-label="Fechar gastos da categoria"
           onClick={onFechar}
-          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -80,7 +80,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
         </div>
 
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- sem nada focável dentro, é o que deixa rolar a lista pelo teclado. */}
-        <ul tabIndex={0} aria-label={`Gastos em ${categoria}`} className="-mx-1 min-h-0 divide-y divide-borda overflow-y-auto px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta/30">
+        <ul tabIndex={0} aria-label={`Gastos em ${categoria}`} className="-mx-1 min-h-0 divide-y divide-borda overflow-y-auto px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta">
           {ordenados.map((gasto) => (
             <li key={gasto.chave} className="flex items-center justify-between gap-4 py-3 text-sm">
               <span className="min-w-0">

@@ -151,7 +151,7 @@ function LinhaLancamento({ item, onEditar, onRegistrarDevolucao }: LinhaLancamen
       <button
         type="button"
         onClick={() => onEditar(item)}
-        className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+        className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
       >
         <span className="sr-only">Editar </span>
         <span className="min-w-0">
@@ -169,7 +169,7 @@ function LinhaLancamento({ item, onEditar, onRegistrarDevolucao }: LinhaLancamen
           onClick={() => onRegistrarDevolucao(item)}
           aria-label={`Registrar devolução de "${item.descricao}"`}
           title="Registrar devolução"
-          className="alvo-toque flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-receita text-receita transition hover:bg-receita/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30"
+          className="alvo-toque flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-receita text-receita transition hover:bg-receita/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
         >
           {ICONES.devolucao}
         </button>

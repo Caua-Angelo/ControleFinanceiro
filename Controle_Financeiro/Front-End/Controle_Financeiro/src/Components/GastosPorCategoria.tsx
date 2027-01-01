@@ -117,7 +117,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
               <li key={categoriaId} className="text-sm">
                 <Linha
                   {...(gasto > 0 && { type: "button", "aria-haspopup": "dialog", title: `Ver os gastos em ${nomeDa(categoriaId)}`, onClick: () => setCategoriaAberta(categoriaId) })}
-                  className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${gasto > 0 ? "transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta/30" : ""}`}
+                  className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${gasto > 0 ? "transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta" : ""}`}
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
                     <IconeCategoria nome={nomeDa(categoriaId)} />

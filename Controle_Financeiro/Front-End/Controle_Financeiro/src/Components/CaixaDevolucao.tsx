@@ -30,7 +30,7 @@ export function CaixaDevolucao({ marcada, noCartao, onMudar, id = "devolucao" }:
           />
           <span
             aria-hidden="true"
-            className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-receita peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+            className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-receita peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-superficie"
           />
         </label>
         <Informacao sobre="Dinheiro devolvido" id={`ajuda-${id}`}>
