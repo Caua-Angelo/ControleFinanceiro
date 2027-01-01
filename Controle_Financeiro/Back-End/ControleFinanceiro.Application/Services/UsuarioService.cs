@@ -11,15 +11,18 @@ namespace ControleFinanceiro.Application.Services
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ITokenRecuperacaoSenhaRepository _tokenSenhaRepository;
+        private readonly ITokenConfirmacaoEmailRepository _tokenEmailRepository;
         private readonly TimeProvider _relogio;
 
         public UsuarioService(
             IUsuarioRepository usuarioRepository,
             ITokenRecuperacaoSenhaRepository tokenSenhaRepository,
+            ITokenConfirmacaoEmailRepository tokenEmailRepository,
             TimeProvider relogio)
         {
             _usuarioRepository = usuarioRepository;
             _tokenSenhaRepository = tokenSenhaRepository;
+            _tokenEmailRepository = tokenEmailRepository;
             _relogio = relogio;
         }
 
@@ -118,7 +121,9 @@ namespace ControleFinanceiro.Application.Services
                 RecuperacaoSenhaOpcoes.MensagemSenhaCurta);
 
             usuario.RedefinirSenha(BCrypt.Net.BCrypt.HashPassword(novaSenha));
-            await _tokenSenhaRepository.InvalidarAbertosAsync(id, _relogio.GetUtcNow().UtcDateTime);
+            var agora = _relogio.GetUtcNow().UtcDateTime;
+            await _tokenSenhaRepository.InvalidarAbertosAsync(id, agora);
+            await _tokenEmailRepository.InvalidarTrocasAbertasAsync(id, agora);
             // Salva tudo junto.
             await _usuarioRepository.SaveAsync();
         }

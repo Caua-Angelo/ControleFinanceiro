@@ -79,7 +79,7 @@ namespace ControleFinanceiro.API.Controllers
             {
                 ResultadoEnvioConfirmacao.Enviado => NoContent(),
                 ResultadoEnvioConfirmacao.JaConfirmado => Conflict(new { mensagem = "Esta conta já confirmou o e-mail." }),
-                ResultadoEnvioConfirmacao.MuitosPedidos => Recusar(StatusCodes.Status429TooManyRequests, MuitosLinks),
+                ResultadoEnvioConfirmacao.MuitosPedidos or ResultadoEnvioConfirmacao.MuitosPedidosNoDia => Recusar(StatusCodes.Status429TooManyRequests, MuitosLinks),
                 _ => Recusar(StatusCodes.Status502BadGateway, NaoEnviado),
             };
         }

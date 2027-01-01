@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace ControleFinanceiro.API.Seguranca
 {
+    /// <summary>Rota que manda link de confirmação: soma no limite de 24 horas de cada IP.</summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class ContaNoLimiteDoDiaAttribute : Attribute;
+
     /// <summary>
     /// Limites por IP das rotas abertas e limite de uso por conta nas outras.
     /// As contagens ficam na memória da API.
@@ -31,6 +35,7 @@ namespace ControleFinanceiro.API.Seguranca
             var janelaAcesso = TimeSpan.FromMinutes(config.GetValue("LimitesAcesso:JanelaMinutos", 15));
             var logins = config.GetValue("LimitesAcesso:LoginsPorIp", 10);
             var cadastros = config.GetValue("LimitesAcesso:CadastrosPorIp", 5);
+            var confirmacoesNoDia = config.GetValue("LimitesAcesso:ConfirmacoesPorIpPorDia", 20);
             var contatos = config.GetValue("LimitesAcesso:ContatosPorIp", 5);
 
             var uso = config.GetSection(LimitesUsoOpcoes.Secao).Get<LimitesUsoOpcoes>() ?? new LimitesUsoOpcoes();
@@ -38,7 +43,12 @@ namespace ControleFinanceiro.API.Seguranca
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-                options.GlobalLimiter = LimiteUso.Criar(uso);
+                options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+                    LimiteUso.Criar(uso),
+                    PartitionedRateLimiter.Create<HttpContext, string>(http =>
+                        http.GetEndpoint()?.Metadata.GetMetadata<ContaNoLimiteDoDiaAttribute>() is null
+                            ? RateLimitPartition.GetNoLimiter(string.Empty)
+                            : Particao(http, confirmacoesNoDia, TimeSpan.FromDays(1))));
                 options.OnRejected = async (context, cancellationToken) =>
                 {
                     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var espera))
@@ -47,7 +57,9 @@ namespace ControleFinanceiro.API.Seguranca
 
                     // As rotas com política própria são as limitadas por IP.
                     var limitePorIp = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>() is not null;
-                    var mensagem = limitePorIp
+                    var mensagem = espera > janelaAcesso && espera > janela
+                        ? RecuperacaoSenhaOpcoes.MensagemTenteMaisTarde
+                        : limitePorIp
                         ? RecuperacaoSenhaOpcoes.MensagemMuitasTentativas
                         : LimitesUsoOpcoes.MensagemMuitasAcoes;
 

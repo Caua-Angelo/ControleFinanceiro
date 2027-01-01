@@ -37,6 +37,16 @@ namespace ControleFinanceiro.Infra.Data.Repositories
                 token.MarcarComoUsado(agora);
         }
 
+        public async Task InvalidarTrocasAbertasAsync(int usuarioId, DateTime agora)
+        {
+            var abertos = await _context.TokenConfirmacaoEmail
+                .Where(t => t.UsuarioId == usuarioId && t.NovoEmail != null && t.UsadoEm == null && t.ExpiraEm > agora)
+                .ToListAsync();
+
+            foreach (var token in abertos)
+                token.MarcarComoUsado(agora);
+        }
+
         public async Task<int> ApagarContasAbandonadasAsync(DateTime criadasAntesDe)
         {
             var abandonadas = await _context.Usuario

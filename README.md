@@ -72,8 +72,9 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - O último acesso guarda só o dia, no horário de Brasília.
 - O link enviado pela página Usuários vai só para o e-mail da conta e conta nos mesmos limites dos pedidos da pessoa.
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
-- Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. A primeira senha é criada pelo Perfil.
-- Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
+- Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. Na primeira vez, a senha que a conta tinha deixa de valer e os outros logins caem. A senha nova é criada pelo Perfil.
+- Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada. Cada conta recebe até 3 links por hora e 5 por dia, e cada IP faz até 20 cadastros e pedidos de link por dia.
+- Trocar ou redefinir a senha cancela a troca de e-mail que ainda não foi concluída.
 - A mensagem de contato chega por e-mail a quem cuida do site e não fica no banco. São até 5 por IP a cada 15 minutos e 50 por dia no total.
 - Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões, 20 metas e 2.000 pagamentos de fatura. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
 
@@ -220,9 +221,10 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - `ConfirmacaoEmail:Obrigatoria` (padrão `true`) exige o e-mail confirmado. Com `false`, ninguém é bloqueado; use em produção só se o envio de e-mails parar.
 - `Email:ReplyTo` (opcional) define para onde vão as respostas dos e-mails. Preencha quando o remetente não tiver caixa de entrada.
 - Os e-mails usam a imagem `public/emails/polvo.png`, buscada no endereço de `Frontend:BaseUrl`.
-- `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha.
+- `ConfirmacaoEmail:LimiteDiario` (padrão `200`) limita os e-mails de confirmação em 24 horas, para sobrar cota do provedor para a recuperação de senha. `ConfirmacaoEmail:MaxPorContaPorDia` (padrão `5`) e `LimitesAcesso:ConfirmacoesPorIpPorDia` (padrão `20`) limitam cada conta e cada IP.
 - `LembretesVencimento:TetoDiario` (padrão `100`) limita os e-mails de lembrete da fatura por dia; o que passar fica para o dia seguinte. Ele só sai com SMTP configurado e, fora de produção, só com `LembretesVencimento:Ligado` igual a `true`, porque a API local pode apontar para o banco de produção; em produção, `false` desliga o envio. O link de desligar o lembrete é assinado com a chave `Jwt:Key`.
 - Cada conta pode fazer até 200 requisições por minuto, sendo no máximo 60 de gravação. Acima disso, a API responde 429.
+- A API recusa com 413 pedidos com mais de 1 MB.
 - O login pelo Google precisa de um cliente OAuth do tipo "Aplicativo da Web", com `<endereço do site>/entrar-google` como URI de redirecionamento. A API lê `Google:ClientId` e `Google:ClientSecret` (ou `Google__ClientId` e `Google__ClientSecret`), e o site lê `VITE_GOOGLE_CLIENT_ID` no build. Sem eles, o botão não aparece e o resto funciona igual. A chave secreta fica só na API.
 - A chave da brapi é opcional (`Brapi:Chave`, ou a variável `Brapi__Chave`). Hoje a lista de preços responde sem ela.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.

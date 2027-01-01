@@ -83,6 +83,40 @@ public class TrocaEmailControllerTests : IClassFixture<ConfirmacaoEmailFactory>
         (await ConfirmarAsync(token, "10.4.0.2")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SenhaNova_CancelaATrocaEmAberto_SemMexerNaDosOutros(bool peloLink)
+    {
+        var caso = peloLink ? "link" : "perfil";
+        var antigo = $"antigo-{caso}@cancela.test";
+        var (novo, doOutro) = ($"novo-{caso}@cancela.test", $"novo-outro-{caso}@cancela.test");
+        var ip = peloLink ? "10.4.1.1" : "10.4.1.2";
+        var client = await EntrarAsync(antigo, ip);
+        var outro = await EntrarAsync($"outro-{caso}@cancela.test", ip);
+        (await PedirAsync(client, novo)).EnsureSuccessStatusCode();
+        (await PedirAsync(outro, doOutro)).EnsureSuccessStatusCode();
+        var token = await _factory.EsperarTokenAsync(novo, 0);
+
+        if (peloLink)
+        {
+            await client.PostAsJsonAsync("/api/auth/esqueci-senha", new { Email = antigo });
+            var tokenSenha = await _factory.EsperarTokenAsync(antigo, 0);
+            (await client.PostAsJsonAsync("/api/auth/redefinir-senha", new { Token = tokenSenha, NovaSenha = "senhaNova123" })).EnsureSuccessStatusCode();
+        }
+        else
+            (await client.PutAsJsonAsync("/api/usuarios/me/senha", new { SenhaAtual = Senha, NovaSenha = "senhaNova123" })).EnsureSuccessStatusCode();
+
+        (await ConfirmarAsync(token, ip)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await _factory.UsuarioAsync(antigo)).Should().NotBeNull();
+        (await ConfirmarAsync(await _factory.EsperarTokenAsync(doOutro, 0), ip)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", await AuthHelper.ObterTokenAsync(client, antigo, "senhaNova123"));
+        (await PedirAsync(client, novo, "senhaNova123")).EnsureSuccessStatusCode();
+        (await ConfirmarAsync(await _factory.EsperarTokenAsync(novo, 1), ip)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     [Fact]
     public async Task PedidoRecusado_NaoEnviaNada_EASessaoContinua()
     {

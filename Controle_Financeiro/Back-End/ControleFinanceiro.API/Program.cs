@@ -19,6 +19,9 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// A maior importação aceita, com 500 linhas, cabe com folga.
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1024 * 1024);
+
 builder.Services.AddDbContext<ApplicationDBContext>(options =>
     options.UsarPostgres(builder.Configuration.GetConnectionString("DefaultConnection")));
 
