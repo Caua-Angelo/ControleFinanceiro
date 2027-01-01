@@ -3,15 +3,30 @@
 ## ADDED Requirements
 
 ### Requirement: Carteira por ativo
-O card "Sua carteira" SHALL ter uma linha por ativo que a pessoa ainda tem, com quantidade, preço médio, preço atual, quanto pagou, quanto vale hoje, ganho ou perda em dinheiro e em percentual, e proventos recebidos até hoje. Ativo todo vendido MUST NOT aparecer. Compras e vendas com data futura MUST NOT contar.
+O card "Sua carteira" SHALL ter uma linha por ativo que a pessoa ainda tem, com o logo, quantidade, preço médio, preço atual, variação, rentabilidade, proventos recebidos até hoje, saldo e % da carteira. A variação SHALL comparar o valor de hoje com o valor pago. A rentabilidade SHALL somar também os proventos recebidos na posição atual. Ativo todo vendido e lançamento com data futura MUST NOT contar.
 
 #### Scenario: Ativo com ganho
-- **WHEN** a pessoa tem 300 ITSA4 pelas quais pagou R$ 3.220,00, e o preço atual é R$ 12,94
-- **THEN** a linha mostra que vale hoje R$ 3.882,00 e "+R$ 662,00 (+20,6%)"
+- **WHEN** a pessoa tem 300 ITSA4 pelas quais pagou R$ 3.220,00, recebeu R$ 59,80 de proventos, e o preço atual é R$ 12,94
+- **THEN** a linha mostra saldo de R$ 3.882,00, variação de 20,56% e rentabilidade de 22,42%
 
 #### Scenario: Ativo todo vendido
 - **WHEN** a pessoa vendeu todas as VALE3
 - **THEN** VALE3 não aparece na carteira
+
+#### Scenario: Ativo sem logo
+- **WHEN** a brapi não tem o logo do ativo
+- **THEN** aparecem as duas primeiras letras do nome no lugar
+
+### Requirement: Resumo e ordem da carteira
+O alto do card SHALL mostrar quantos ativos a pessoa tem, o valor total, a variação e a rentabilidade da carteira. Eles MUST NOT mudar com o período escolhido. Cada coluna SHALL ordenar as linhas ao ser clicada, e a carteira SHALL abrir do maior saldo para o menor.
+
+#### Scenario: Trocar o período
+- **WHEN** a pessoa troca o período da aba
+- **THEN** o gráfico muda e a carteira continua igual
+
+#### Scenario: Ordenar por rentabilidade
+- **WHEN** a pessoa clica em "Rentabilidade"
+- **THEN** as linhas ficam da maior para a menor, e outro clique inverte
 
 ### Requirement: Ativo sem preço ou sem quantidade
 Ativo sem preço atual, ou com alguma compra ou venda sem quantidade, SHALL mostrar "–" no que não dá para calcular e SHALL contar nos totais pelo valor pago. O card MUST dizer quais ativos estão nesse caso e o motivo.
@@ -43,15 +58,8 @@ A API SHALL buscar os preços na brapi e guardá-los por 30 minutos durante o pr
 - **WHEN** a moeda da conta não é o real
 - **THEN** a carteira não mostra o preço atual
 
-### Requirement: Números do topo
-A aba SHALL mostrar quatro números: quanto a carteira vale hoje, o ganho ou a perda sobre o que a pessoa pagou, os proventos recebidos nos últimos 12 meses e o lucro ou o prejuízo nas vendas calculadas. Eles MUST NOT mudar com o período escolhido.
-
-#### Scenario: Trocar o período
-- **WHEN** a pessoa troca o período da aba
-- **THEN** o gráfico muda e os quatro números continuam iguais
-
 ### Requirement: Lista de vendas
-O card "Vendas" SHALL listar as vendas, da mais nova para a mais antiga, com a data, o valor vendido, o valor pago e o lucro ou o prejuízo. Venda sem cálculo SHALL mostrar "Sem cálculo" e MUST NOT entrar no lucro do topo. Sem nenhuma venda, o card MUST NOT aparecer.
+O card "Vendas" SHALL listar as vendas, da mais nova para a mais antiga, com a data, o valor vendido, o valor pago e o lucro ou o prejuízo, e SHALL mostrar o total. Venda sem cálculo SHALL mostrar "Sem cálculo" e MUST NOT entrar no total. Sem nenhuma venda, o card MUST NOT aparecer.
 
 #### Scenario: Venda com prejuízo
 - **WHEN** a pessoa vendeu por R$ 962,00 cotas que custaram R$ 984,67
