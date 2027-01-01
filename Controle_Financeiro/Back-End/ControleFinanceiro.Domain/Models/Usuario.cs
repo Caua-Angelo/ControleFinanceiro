@@ -32,6 +32,12 @@ namespace ControleFinanceiro.Domain.Models
         /// <summary>Nulo nas contas criadas antes da confirmação de e-mail, que nunca são apagadas por falta dela.</summary>
         public DateTime? CriadoEm { get; private set; }
 
+        /// <summary>Preenchido enquanto a conta está bloqueada por quem cuida do site. Os dados continuam guardados.</summary>
+        public DateTime? BloqueadoEm { get; private set; }
+
+        /// <summary>Último dia de uso, no horário de Brasília. Nulo em quem não entrou desde que o site passou a guardar.</summary>
+        public DateOnly? UltimoAcesso { get; private set; }
+
         /// <summary>"claro" ou "escuro". Nulo enquanto a pessoa não escolhe: vale o modo do aparelho.</summary>
         public string? Tema { get; private set; }
 
@@ -126,6 +132,20 @@ namespace ControleFinanceiro.Domain.Models
             AlterarSenha(novaSenhaHash);
             VersaoSessao++;
         }
+
+        /// <summary>Todo login aberto deixa de valer. A pessoa pode entrar de novo.</summary>
+        public void EncerrarSessoes() => VersaoSessao++;
+
+        /// <summary>Encerra os logins e impede novos até desbloquear. Trocar a senha não desbloqueia.</summary>
+        public void Bloquear(DateTime agora)
+        {
+            BloqueadoEm ??= agora;
+            EncerrarSessoes();
+        }
+
+        public void Desbloquear() => BloqueadoEm = null;
+
+        public void RegistrarAcesso(DateOnly dia) => UltimoAcesso = dia;
 
         public void RegistrarCriacao(DateTime agora) => CriadoEm ??= agora;
 

@@ -63,6 +63,7 @@ describe("LoginPage", () => {
 
   it.each([
     [429, "Muitas tentativas. Tente de novo em alguns minutos.", "Muitas tentativas. Tente de novo em alguns minutos."],
+    [403, "Esta conta está bloqueada. Fale com a gente pela página de contato.", "Esta conta está bloqueada. Fale com a gente pela página de contato."],
     [401, "E-mail ou senha incorretos..", "E-mail ou senha incorretos."],
     [500, "Erro interno no servidor.", "O Octapod não respondeu. Tente de novo em alguns minutos."],
   ])("erro %i mostra o aviso certo", async (status, mensagem, aviso) => {

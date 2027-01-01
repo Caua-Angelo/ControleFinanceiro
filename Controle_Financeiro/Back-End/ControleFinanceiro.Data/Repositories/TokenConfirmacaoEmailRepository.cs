@@ -50,6 +50,8 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public async Task<int> ApagarContasAbandonadasAsync(DateTime criadasAntesDe)
         {
             var abandonadas = await _context.Usuario
+                // Apagar uma conta bloqueada deixaria o e-mail dela se cadastrar de novo.
+                .Where(u => u.BloqueadoEm == null)
                 .Where(u => u.EmailConfirmadoEm == null && u.CriadoEm != null && u.CriadoEm < criadasAntesDe)
                 .Where(u => !_context.Transacao.Any(t => t.UsuarioId == u.Id)
                     && !_context.CompraParcelada.Any(c => c.UsuarioId == u.Id)

@@ -33,6 +33,7 @@
     <EmbeddedResource Include="Migrations\Scripts\MoedaNaConta.sql" LogicalName="MoedaNaConta.sql" />
     <EmbeddedResource Include="Migrations\Scripts\QuantidadeNosInvestimentos.sql" LogicalName="QuantidadeNosInvestimentos.sql" />
     <EmbeddedResource Include="Migrations\Scripts\LoginGoogle.sql" LogicalName="LoginGoogle.sql" />
+    <EmbeddedResource Include="Migrations\Scripts\AdministrarContas.sql" LogicalName="AdministrarContas.sql" />
   </ItemGroup>
 
 </Project>

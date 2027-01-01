@@ -18,7 +18,7 @@ namespace ControleFinanceiro.Infra.Data.Repositories
         public Task<List<ContaDoLembrete>> ListarContasAsync(CancellationToken cancellationToken = default) =>
             _context.Usuario
                 .AsNoTracking()
-                .Where(u => u.LembreteVencimento && u.EmailConfirmadoEm != null && _context.Cartao.Any(c => c.UsuarioId == u.Id))
+                .Where(u => u.LembreteVencimento && u.EmailConfirmadoEm != null && u.BloqueadoEm == null && _context.Cartao.Any(c => c.UsuarioId == u.Id))
                 .OrderBy(u => u.Id)
                 .Select(u => new ContaDoLembrete(u.Id, u.Nome, u.Email, u.Moeda))
                 .ToListAsync(cancellationToken);

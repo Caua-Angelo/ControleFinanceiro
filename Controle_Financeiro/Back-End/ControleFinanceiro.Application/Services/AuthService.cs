@@ -49,9 +49,19 @@ namespace ControleFinanceiro.Application.Services
             return Entrar(usuario, dto.ManterConectado);
         }
 
-        private LoginResponseDto Entrar(Usuario usuario, bool manterConectado) =>
-            new(_jwtService.GenerateToken(usuario, manterConectado),
+        private LoginResponseDto Entrar(Usuario usuario, bool manterConectado)
+        {
+            RecusarBloqueada(usuario);
+            return new(_jwtService.GenerateToken(usuario, manterConectado),
                 usuario.EmailConfirmadoEm is not null || !_confirmacaoEmail.Obrigatoria);
+        }
+
+        /// <summary>Só depois da senha certa ou do Google, para não contar a outros quem tem conta.</summary>
+        private static void RecusarBloqueada(Usuario usuario)
+        {
+            if (usuario.BloqueadoEm is not null)
+                throw new ForbiddenException("Esta conta está bloqueada. Fale com a gente pela página de contato.");
+        }
 
         public async Task<LoginResponseDto> LoginGoogleAsync(LoginGoogleRequestDto dto, CancellationToken cancellationToken = default)
         {
@@ -81,6 +91,7 @@ namespace ControleFinanceiro.Application.Services
                 if (!conta.EmailGarantido)
                     throw new OperacaoInvalidaException(LoginGoogleOpcoes.MensagemUseASenha);
 
+                RecusarBloqueada(existente);
                 var daConta = (await _usuarioRepository.GetByIdTrackedAsync(existente.Id))!;
                 daConta.LigarAoGoogle(conta.Id, agora);
                 await _tokenEmailRepository.InvalidarTrocasAbertasAsync(daConta.Id, agora);
