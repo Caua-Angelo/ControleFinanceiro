@@ -10,6 +10,8 @@ namespace ControleFinanceiro.Domain.Interfaces
         Task<int> ContarDaContaDesdeAsync(int usuarioId, DateTime desde);
         Task<int> ContarDesdeAsync(DateTime desde);
         Task InvalidarAnterioresAsync(TokenConfirmacaoEmail atual, DateTime agora);
+        /// <summary>Cancela os pedidos de troca de e-mail em aberto. Os links de confirmação continuam valendo.</summary>
+        Task InvalidarTrocasAbertasAsync(int usuarioId, DateTime agora);
 
         /// <summary>
         /// Apaga as contas criadas antes da data que nunca confirmaram o e-mail. Contas sem data de criação

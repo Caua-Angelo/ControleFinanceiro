@@ -10,6 +10,7 @@ namespace ControleFinanceiro.API.Controllers
         public static IActionResult De(ResultadoEnvioConfirmacao resultado) => resultado switch
         {
             ResultadoEnvioConfirmacao.MuitosPedidos => MuitosPedidos(ConfirmacaoEmailOpcoes.MensagemMuitosPedidos),
+            ResultadoEnvioConfirmacao.MuitosPedidosNoDia => MuitosPedidos(ConfirmacaoEmailOpcoes.MensagemMuitosPedidosNoDia),
             ResultadoEnvioConfirmacao.Indisponivel => MuitosPedidos(ConfirmacaoEmailOpcoes.MensagemEnvioIndisponivel),
             _ => new NoContentResult(),
         };

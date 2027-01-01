@@ -103,6 +103,26 @@ public class ExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task SemErro_NaoLeOCorpo()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("{}"));
+
+        await new ExceptionMiddleware(_ => Task.CompletedTask, new ListaLogger<ExceptionMiddleware>()).InvokeAsync(context);
+
+        context.Request.Body.Position.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CorpoAcimaDe16KB_LogGuardaSoOTamanho()
+    {
+        var log = await RodarAsync("/api/transacoes", $$"""{"descricao":"{{new string('x', 17_000)}}"}""",
+            new DadoInvalidoException("Mensagem para o usuario"));
+
+        log.Should().Contain("corpo com mais de 16384 bytes").And.NotContain("xxxx");
+    }
+
+    [Fact]
     public void DeserializarBody_MascaraCamposAninhadosEMantemOsOutros()
     {
         var resultado = ExceptionMiddleware.DeserializarBody(

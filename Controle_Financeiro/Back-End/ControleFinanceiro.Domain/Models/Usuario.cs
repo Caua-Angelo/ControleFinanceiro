@@ -73,15 +73,15 @@ namespace ControleFinanceiro.Domain.Models
         }
 
         /// <summary>
-        /// Liga a conta do Google de quem provou ser dono do e-mail. Se ninguém tinha confirmado o e-mail,
-        /// outra pessoa pode ter feito o cadastro: a senha e os logins dela deixam de valer.
+        /// Liga a conta do Google de quem provou ser dono do e-mail. Mesmo com o e-mail confirmado, outra pessoa
+        /// pode ter feito o cadastro: a senha e os logins de antes deixam de valer.
         /// </summary>
         public void LigarAoGoogle(string googleId, DateTime agora)
         {
             DomainExceptionValidation.When(GoogleId is not null && GoogleId != googleId,
                 "Esta conta já está ligada a outra conta do Google.");
 
-            if (EmailConfirmadoEm is null)
+            if (GoogleId is null)
             {
                 HashSenha = null;
                 VersaoSessao++;
