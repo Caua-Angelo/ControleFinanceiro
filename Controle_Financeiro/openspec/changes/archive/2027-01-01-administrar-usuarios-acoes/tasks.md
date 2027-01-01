@@ -3,7 +3,7 @@
 ## 1. Banco
 
 - [x] 1.1 Migration e script com `BloqueadoEm` e `UltimoAcesso`. Verificação: `Integration/Migrations/AdministrarContasTests.cs`.
-- [ ] 1.2 Cauã roda o script no Supabase antes do merge.
+- [x] 1.2 Cauã roda o script no Supabase antes do merge.
 
 ## 2. Back-end
 
