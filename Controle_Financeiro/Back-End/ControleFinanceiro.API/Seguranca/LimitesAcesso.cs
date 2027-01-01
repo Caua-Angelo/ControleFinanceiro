@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace ControleFinanceiro.API.Seguranca
 {
     /// <summary>
-    /// Limites por IP das rotas abertas de /api/auth e limite de uso por conta nas outras.
+    /// Limites por IP das rotas abertas e limite de uso por conta nas outras.
     /// As contagens ficam na memória da API.
     /// </summary>
     public static class LimitesAcesso
@@ -20,6 +20,7 @@ namespace ControleFinanceiro.API.Seguranca
         public const string PoliticaPedido = "recuperacao-pedido";
         public const string PoliticaTroca = "recuperacao-troca";
         public const string PoliticaConfirmacao = "confirmacao-email";
+        public const string PoliticaContato = "contato";
 
         public static IServiceCollection AddLimitesAcesso(this IServiceCollection services, IConfiguration config)
         {
@@ -30,6 +31,7 @@ namespace ControleFinanceiro.API.Seguranca
             var janelaAcesso = TimeSpan.FromMinutes(config.GetValue("LimitesAcesso:JanelaMinutos", 15));
             var logins = config.GetValue("LimitesAcesso:LoginsPorIp", 10);
             var cadastros = config.GetValue("LimitesAcesso:CadastrosPorIp", 5);
+            var contatos = config.GetValue("LimitesAcesso:ContatosPorIp", 5);
 
             var uso = config.GetSection(LimitesUsoOpcoes.Secao).Get<LimitesUsoOpcoes>() ?? new LimitesUsoOpcoes();
 
@@ -61,6 +63,7 @@ namespace ControleFinanceiro.API.Seguranca
                 options.AddPolicy(PoliticaPedido, http => Particao(http, pedidos, janela));
                 options.AddPolicy(PoliticaTroca, http => Particao(http, trocas, janela));
                 options.AddPolicy(PoliticaConfirmacao, http => Particao(http, trocas, janela));
+                options.AddPolicy(PoliticaContato, http => Particao(http, contatos, janelaAcesso));
             });
 
             return services;

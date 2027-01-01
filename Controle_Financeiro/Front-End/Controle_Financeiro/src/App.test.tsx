@@ -1,12 +1,14 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import toast from "react-hot-toast";
 import { Outlet, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./app";
+import { entrarNaConta } from "./test/sessao";
+import { definirEmailPendente } from "./Utils/emailPendente";
 
 // Só as rotas importam aqui: o layout vira um Outlet e o Resumo mostra o endereço em que abriu.
-vi.mock("./Components/layout.tsx", () => ({ default: () => <Outlet /> }));
+vi.mock("./Components/layout.tsx", () => ({ default: () => <div data-testid="site"><Outlet /></div> }));
 vi.mock("./Pages/index.tsx", () => ({
   default: function ResumoFalso() {
     const local = useLocation();
@@ -68,6 +70,43 @@ describe("App: página Conheça", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeInTheDocument();
+  });
+});
+
+describe("App: página de contato", () => {
+  const abrirContato = async () => {
+    window.history.pushState({}, "", "/contato");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Fale com a gente" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/contato");
+  };
+
+  it("abre sem login, com Entrar e Criar conta", async () => {
+    await abrirContato();
+
+    expect(screen.queryByTestId("site")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entrar" })).toBeInTheDocument();
+  });
+
+  it("com a conta aberta, usa o cabeçalho do site", async () => {
+    entrarNaConta("1");
+    await abrirContato();
+
+    expect(screen.getByTestId("site")).toBeInTheDocument();
+  });
+
+  it("com o e-mail por confirmar ou o login vencido, abre como página aberta", async () => {
+    entrarNaConta("1");
+    definirEmailPendente(true);
+    await abrirContato();
+    expect(screen.queryByTestId("site")).not.toBeInTheDocument();
+
+    cleanup();
+    definirEmailPendente(false);
+    localStorage.setItem("token", "token-vencido");
+    await abrirContato();
+    expect(screen.queryByTestId("site")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir o Octapod" })).toBeInTheDocument();
   });
 });
 

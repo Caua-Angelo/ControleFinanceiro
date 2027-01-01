@@ -11,7 +11,13 @@ namespace ControleFinanceiro.Domain.Interfaces
 
         /// <summary>Lembra das faturas que se pagam no mesmo dia, em um e-mail só.</summary>
         Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default);
+
+        /// <summary>Leva a mensagem da página de contato a quem cuida do site. Responder a ela responde à pessoa.</summary>
+        Task EnviarContatoAsync(string destinatario, MensagemDeContato contato, CancellationToken cancellationToken = default);
     }
+
+    /// <summary>O que a pessoa escreveu na página de contato. <c>Email</c> é o que ela digitou, sem conferência.</summary>
+    public record MensagemDeContato(string Nome, string Email, string Assunto, string Mensagem);
 
     /// <summary>Uma fatura do lembrete: o nome do cartão e quanto falta pagar.</summary>
     public record FaturaDoLembrete(string Cartao, decimal Falta);

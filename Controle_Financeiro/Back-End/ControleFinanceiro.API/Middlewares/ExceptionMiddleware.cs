@@ -124,7 +124,7 @@ namespace ControleFinanceiro.API.Middlewares
         private static readonly HashSet<string> CamposSensiveis = new(StringComparer.OrdinalIgnoreCase)
         {
             "senha", "senhaAtual", "novaSenha", "confirmacaoSenha", "token", "email", "novoEmail", "hashSenha",
-            "codigo", "verificador", "nonce",
+            "codigo", "verificador", "nonce", "mensagem",
         };
 
         /// <summary>

@@ -43,9 +43,10 @@ function renderizar(rota = "/perfil") {
 }
 
 describe("Layout", () => {
-  it("o rodapé leva à política de privacidade", () => {
+  it("o rodapé leva ao contato e à política de privacidade", () => {
     renderizar();
 
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Contato" })).toHaveAttribute("href", "/contato");
     expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
   });
 
@@ -109,7 +110,7 @@ describe("Layout", () => {
 
     await userEvent.click(conta);
     const itens = within(screen.getByRole("banner")).getAllByRole("listitem");
-    expect(itens.map((item) => item.textContent)).toEqual(["Perfil", "Sair"]);
+    expect(itens.map((item) => item.textContent)).toEqual(["Perfil", "Contato", "Sair"]);
 
     await userEvent.click(screen.getByRole("link", { name: "Perfil" }));
     expect(screen.getByText("Tela de Perfil")).toBeInTheDocument();
@@ -131,7 +132,7 @@ describe("Layout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sua conta" }));
 
     expect(await screen.findByRole("link", { name: "Versão" })).toHaveAttribute("href", "/versao");
-    expect(within(screen.getByRole("banner")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Perfil", "Versão", "Sair"]);
+    expect(within(screen.getByRole("banner")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Perfil", "Contato", "Versão", "Sair"]);
   });
 
   it("o olhinho fica no cabeçalho de todas as telas, à esquerda do botão de tema", () => {

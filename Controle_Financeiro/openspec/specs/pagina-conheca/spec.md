@@ -7,7 +7,7 @@ Mostrar o que o Octapod faz a quem ainda não tem conta.
 ## Requirements
 
 ### Requirement: Página de apresentação
-O site SHALL ter a página `/conheca`, aberta sem login, com os assuntos Calendário, Fatura do cartão, Limites de gasto, Metas e Investimentos e um exemplo da tela do Octapod. O exemplo MUST dizer que os dados são inventados e MUST NOT consultar a API. A página SHALL ter os links "Entrar", "Criar conta" e "Política de privacidade". Com a conta aberta, "Abrir o Octapod" SHALL aparecer no lugar de "Entrar" e "Criar conta".
+O site SHALL ter a página `/conheca`, aberta sem login, com os assuntos Calendário, Fatura do cartão, Limites de gasto, Metas e Investimentos e um exemplo da tela do Octapod. O exemplo MUST dizer que os dados são inventados e MUST NOT consultar a API. A página SHALL ter os links "Entrar", "Criar conta", "Contato" e "Política de privacidade". Com a conta aberta, "Abrir o Octapod" SHALL aparecer no lugar de "Entrar" e "Criar conta".
 
 #### Scenario: Pessoa sem conta
 - **WHEN** alguém sem login abre `octapod.com.br/conheca`
