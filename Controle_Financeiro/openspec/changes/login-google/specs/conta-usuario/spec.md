@@ -28,7 +28,11 @@ O sistema SHALL reconhecer a conta pelo identificador do Google. Na primeira vez
 
 #### Scenario: Conta com senha
 - **WHEN** a pessoa tem conta confirmada com o seu Gmail e entra pelo Google
-- **THEN** ela entra na mesma conta, com os mesmos dados, e a senha continua valendo
+- **THEN** ela entra na mesma conta, com os mesmos dados; a senha de antes deixa de valer, e os outros logins caem
+
+#### Scenario: Senha criada depois de ligar
+- **WHEN** a pessoa já entrou pelo Google, criou uma senha e entra pelo Google de novo
+- **THEN** a senha continua valendo
 
 #### Scenario: E-mail trocado no Octapod
 - **WHEN** a pessoa já entrou pelo Google e depois trocou o e-mail da conta
@@ -43,10 +47,10 @@ O sistema SHALL reconhecer a conta pelo identificador do Google. Na primeira vez
 - **THEN** a conta é criada sem confirmação, e o link de confirmação é enviado
 
 ### Requirement: Proteção contra conta tomada
-Ao ligar o Google a uma conta que nunca confirmou o e-mail, o sistema MUST apagar a senha e encerrar os logins abertos dela. A API MUST recusar identidade com assinatura, destinatário, validade ou `nonce` errados, e endereço de volta fora da lista de sites do Octapod.
+Ao ligar o Google a uma conta pela primeira vez, o sistema MUST apagar a senha, encerrar os logins abertos e cancelar a troca de e-mail em aberto dela, mesmo com o e-mail já confirmado. A API MUST recusar identidade com assinatura, destinatário, validade ou `nonce` errados, e endereço de volta fora da lista de sites do Octapod.
 
 #### Scenario: E-mail cadastrado por outra pessoa
-- **WHEN** alguém cadastrou o Gmail da Ana sem confirmar, e a Ana entra pelo Google
+- **WHEN** alguém cadastrou o Gmail da Ana, com ou sem o e-mail confirmado, e a Ana entra pelo Google
 - **THEN** a Ana entra, a senha cadastrada deixa de valer e os logins anteriores caem
 
 #### Scenario: Volta sem pedido

@@ -12,6 +12,7 @@ namespace ControleFinanceiro.Application.Services
     {
 
         private readonly IUsuarioRepository _usuarioRepository;
+        private readonly ITokenConfirmacaoEmailRepository _tokenEmailRepository;
         private readonly IJwtService _jwtService;
         private readonly FilaEmail _filaEmail;
         private readonly ConfirmacaoEmailOpcoes _confirmacaoEmail;
@@ -21,6 +22,7 @@ namespace ControleFinanceiro.Application.Services
 
         public AuthService(
             IUsuarioRepository usuarioRepository,
+            ITokenConfirmacaoEmailRepository tokenEmailRepository,
             IJwtService jwtService,
             FilaEmail filaEmail,
             ConfirmacaoEmailOpcoes confirmacaoEmail,
@@ -34,6 +36,7 @@ namespace ControleFinanceiro.Application.Services
             _confirmacaoEmail = confirmacaoEmail;
             _relogio = relogio;
             _usuarioRepository = usuarioRepository;
+            _tokenEmailRepository = tokenEmailRepository;
             _jwtService = jwtService;
         }
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
@@ -80,6 +83,7 @@ namespace ControleFinanceiro.Application.Services
 
                 var daConta = (await _usuarioRepository.GetByIdTrackedAsync(existente.Id))!;
                 daConta.LigarAoGoogle(conta.Id, agora);
+                await _tokenEmailRepository.InvalidarTrocasAbertasAsync(daConta.Id, agora);
                 await _usuarioRepository.SaveAsync();
                 return daConta;
             }

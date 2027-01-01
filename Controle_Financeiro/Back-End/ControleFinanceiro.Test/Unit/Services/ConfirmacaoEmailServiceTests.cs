@@ -73,6 +73,22 @@ public sealed class ConfirmacaoEmailServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Enviar_SextoPedidoNoDia_NaoEnvia_EVoltaAEnviarNoDiaSeguinte()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            (await _servico.EnviarAsync(_usuario.Id)).Should().Be(ResultadoEnvioConfirmacao.Enviado);
+            _relogio.Avancar(TimeSpan.FromHours(2));
+        }
+
+        (await _servico.EnviarAsync(_usuario.Id)).Should().Be(ResultadoEnvioConfirmacao.MuitosPedidosNoDia);
+        (await _servico.EnviarAsync(NovaConta("outra@exemplo.com").Id)).Should().Be(ResultadoEnvioConfirmacao.Enviado);
+
+        _relogio.Avancar(TimeSpan.FromHours(15));
+        (await _servico.EnviarAsync(_usuario.Id)).Should().Be(ResultadoEnvioConfirmacao.Enviado);
+    }
+
+    [Fact]
     public async Task Enviar_TetoDiarioAtingido_NaoEnviaERegistraNoLog()
     {
         _opcoes.LimiteDiario = 2;

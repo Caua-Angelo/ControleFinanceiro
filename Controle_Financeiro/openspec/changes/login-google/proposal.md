@@ -8,7 +8,7 @@ Hoje só dá para entrar no Octapod com e-mail e senha, e quem cria a conta aind
 
 - As telas de entrar e de criar conta ganham o botão **Continuar com o Google**. O login com e-mail e senha continua igual.
 - **Quem ainda não tem conta**: a conta é criada com o nome e o e-mail do Google, já confirmada e sem senha.
-- **Quem já tem conta com o mesmo e-mail**: entra na conta que já existe, com todos os dados. A senha continua valendo.
+- **Quem já tem conta com o mesmo e-mail**: entra na conta que já existe, com todos os dados. A senha de antes deixa de valer (regra mudada pela change `contas-mais-protegidas`).
 - "Manter conectado por 30 dias" vale também para o Google.
 - Conta criada pelo Google não tem senha. Para trocar o e-mail ou excluir a conta, que pedem a senha, o Perfil oferece **Criar senha**, que manda o link que já existe hoje.
 - O botão só aparece quando o Google está configurado.

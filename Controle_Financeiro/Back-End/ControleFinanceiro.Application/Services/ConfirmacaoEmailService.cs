@@ -102,6 +102,9 @@ namespace ControleFinanceiro.Application.Services
             try
             {
                 var agora = Agora;
+                if (await _tokenRepository.ContarDaContaDesdeAsync(usuarioId, agora.AddDays(-1)) >= _opcoes.MaxPorContaPorDia)
+                    return ResultadoEnvioConfirmacao.MuitosPedidosNoDia;
+
                 if (await _tokenRepository.ContarDaContaDesdeAsync(usuarioId, agora.AddHours(-1)) >= _opcoes.MaxPorContaPorHora)
                     return ResultadoEnvioConfirmacao.MuitosPedidos;
 

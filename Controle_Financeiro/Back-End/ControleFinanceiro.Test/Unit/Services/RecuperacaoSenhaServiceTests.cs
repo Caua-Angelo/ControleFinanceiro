@@ -29,6 +29,7 @@ public class RecuperacaoSenhaServiceTests : IDisposable
         _servico = new RecuperacaoSenhaService(
             new UsuarioRepository(_context),
             new TokenRecuperacaoSenhaRepository(_context),
+            new TokenConfirmacaoEmailRepository(_context),
             _email,
             new RecuperacaoSenhaOpcoes { FrontendBaseUrl = "https://site.test/" },
             _relogio,

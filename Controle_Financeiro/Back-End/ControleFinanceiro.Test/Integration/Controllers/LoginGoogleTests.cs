@@ -64,7 +64,7 @@ public class LoginGoogleTests : IClassFixture<LoginGoogleFactory>
     }
 
     [Fact]
-    public async Task ContaConfirmadaComSenha_LigaNaMesmaEASenhaContinua()
+    public async Task ContaConfirmadaComSenha_LigaNaMesma_EASenhaEOsLoginsDeAntesCaem()
     {
         const string email = "antiga@gmail.com";
         await _factory.CadastrarAsync(_factory.CreateClient(), email, "senha1234");
@@ -72,14 +72,46 @@ public class LoginGoogleTests : IClassFixture<LoginGoogleFactory>
         var antes = await _factory.UsuarioAsync(email);
         var sessaoAberta = (await LerAsync(await EntrarComSenhaAsync(email, "senha1234"))).Token;
 
-        await LerAsync(await _factory.EntrarAsync(Conta(email)));
+        var peloGoogle = (await LerAsync(await _factory.EntrarAsync(Conta(email)))).Token;
 
         var depois = await _factory.UsuarioAsync(email);
         depois.Id.Should().Be(antes.Id);
         depois.GoogleId.Should().Be($"sub-{email}");
         depois.Nome.Should().Be("Fulano");
-        await LerAsync(await EntrarComSenhaAsync(email, "senha1234"));
-        (await _factory.ComToken(sessaoAberta).GetAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await EntrarComSenhaAsync(email, "senha1234")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await _factory.ComToken(sessaoAberta).GetAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await _factory.ComToken(peloGoogle).GetAsync("/api/usuarios/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task SenhaCriadaDepoisDeLigar_ContinuaValendoNasProximasEntradas()
+    {
+        const string email = "criou-senha@gmail.com";
+        await LerAsync(await _factory.EntrarAsync(Conta(email)));
+        var client = _factory.CreateClient();
+        await client.PostAsJsonAsync("/api/auth/esqueci-senha", new { email });
+        var token = await _factory.EsperarTokenAsync(email, 0);
+        (await client.PostAsJsonAsync("/api/auth/redefinir-senha", new { token, novaSenha = "daDona123" })).EnsureSuccessStatusCode();
+
+        await LerAsync(await _factory.EntrarAsync(Conta(email)));
+
+        await LerAsync(await EntrarComSenhaAsync(email, "daDona123"));
+    }
+
+    [Fact]
+    public async Task LigarOGoogle_CancelaATrocaDeEmailEmAberto()
+    {
+        const string email = "troca-aberta@gmail.com", outro = "outro-endereco@troca.test";
+        await _factory.CadastrarAsync(_factory.CreateClient(), email, "senha1234");
+        await ConfirmarAsync(email);
+        var sessao = _factory.ComToken((await LerAsync(await EntrarComSenhaAsync(email, "senha1234"))).Token);
+        (await sessao.PostAsJsonAsync("/api/usuarios/me/email", new { novoEmail = outro, senha = "senha1234" })).EnsureSuccessStatusCode();
+        var token = await _factory.EsperarTokenAsync(outro, 0);
+
+        await LerAsync(await _factory.EntrarAsync(Conta(email)));
+
+        (await _factory.CreateClient().PostAsJsonAsync("/api/auth/confirmar-email", new { token })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ContarAsync(email)).Should().Be(1);
     }
 
     [Fact]

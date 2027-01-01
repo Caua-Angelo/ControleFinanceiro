@@ -1,6 +1,7 @@
 ﻿// API/Middlewares/ExceptionMiddleware.cs
 using ControleFinanceiro.Domain.Validation;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -19,15 +20,8 @@ namespace ControleFinanceiro.API.Middlewares
 
         public async Task InvokeAsync(HttpContext context)
         {
-            string body = string.Empty;
-
             try
             {
-                context.Request.Body.Position = 0;
-                using var reader = new StreamReader(context.Request.Body, leaveOpen: true);
-                body = await reader.ReadToEndAsync();
-                context.Request.Body.Position = 0;
-
                 await _next(context);
             }
             catch (DomainExceptionValidation ex)
@@ -36,7 +30,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "ErroDominio",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -48,7 +42,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "NaoEncontrado",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -60,7 +54,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "Forbidden",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -73,7 +67,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "AcessoNaoAutorizado",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -85,7 +79,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "ErroValidacao",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -101,11 +95,22 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "OperacaoInvalida",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
                 await HandleExceptionAsync(context, HttpStatusCode.Conflict, ex.Message);
+            }
+            catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+            {
+                _logger.LogWarning("Pedido grande demais {@Log}", new
+                {
+                    tipo = "PedidoGrandeDemais",
+                    rota = $"{context.Request.Method} {context.Request.Path}",
+                    erro = ex.Message,
+                    timestamp = DateTime.UtcNow
+                });
+                await HandleExceptionAsync(context, HttpStatusCode.RequestEntityTooLarge, "O pedido é grande demais. Envie menos itens de cada vez.");
             }
             catch (Exception ex)
             {
@@ -113,7 +118,7 @@ namespace ControleFinanceiro.API.Middlewares
                 {
                     tipo = "ErroInterno",
                     rota = $"{context.Request.Method} {context.Request.Path}",
-                    body = DeserializarBody(body),
+                    body = await LerCorpoAsync(context.Request),
                     erro = ex.Message,
                     timestamp = DateTime.UtcNow
                 });
@@ -126,6 +131,29 @@ namespace ControleFinanceiro.API.Middlewares
             "senha", "senhaAtual", "novaSenha", "confirmacaoSenha", "token", "email", "novoEmail", "hashSenha",
             "codigo", "verificador", "nonce", "mensagem",
         };
+
+        private const int MaximoNoLog = 16 * 1024;
+
+        private static async Task<string> LerCorpoAsync(HttpRequest pedido)
+        {
+            if (pedido.ContentLength > MaximoNoLog)
+                return $"[corpo com {pedido.ContentLength} bytes]";
+
+            try
+            {
+                pedido.Body.Position = 0;
+                var bytes = new byte[MaximoNoLog + 1];
+                var lidos = await pedido.Body.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false);
+                return lidos > MaximoNoLog
+                    ? $"[corpo com mais de {MaximoNoLog} bytes]"
+                    : DeserializarBody(Encoding.UTF8.GetString(bytes, 0, lidos));
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException)
+            {
+                // Quem pediu já desconectou: a falha de leitura não pode esconder o erro original.
+                return "[corpo não lido]";
+            }
+        }
 
         /// <summary>
         /// Devolve o corpo da requisição com senha, token e e-mail mascarados.
