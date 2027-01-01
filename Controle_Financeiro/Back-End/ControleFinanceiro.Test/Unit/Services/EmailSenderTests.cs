@@ -150,6 +150,34 @@ public class EmailSenderTests
         logger.Tudo.Should().NotContain("AbCdEfGhIjKlMnOp").And.NotContain("fulano@exemplo.com");
     }
 
+    private static readonly MensagemDeContato Contato =
+        new("Ana Souza", "ana@exemplo.com", "Problema", "<b>Fatura</b> errada\nno Nubank");
+
+    [Fact]
+    public void MontarContato_VaiSoEmTextoEARespostaVaiParaAPessoa()
+    {
+        using var mensagem = Sender("contato@exemplo.com").MontarContato("dono@exemplo.com", Contato);
+
+        mensagem.Subject.Should().Be("Problema de Ana Souza – Contato do Octapod");
+        mensagem.To.Single().Address.Should().Be("dono@exemplo.com");
+        mensagem.From!.Address.Should().Be("remetente@exemplo.com");
+        mensagem.ReplyToList.Single().Address.Should().Be("ana@exemplo.com");
+        mensagem.IsBodyHtml.Should().BeFalse();
+        mensagem.AlternateViews.Should().BeEmpty();
+        mensagem.Body.Should().Contain("E-mail: ana@exemplo.com").And.Contain("<b>Fatura</b> errada\nno Nubank");
+    }
+
+    [Fact]
+    public async Task LogEmailSender_Contato_NaoRegistraOQueAPessoaEscreveu()
+    {
+        var logger = new ListaLogger<LogEmailSender>();
+
+        await new LogEmailSender(logger).EnviarContatoAsync("dono@exemplo.com", Contato);
+
+        logger.Tudo.Should().Contain("contato");
+        logger.Tudo.Should().NotContain("Ana").And.NotContain("ana@exemplo.com").And.NotContain("Fatura").And.NotContain("dono@exemplo.com");
+    }
+
     [Fact]
     public async Task SmtpEmailSender_ComPasta_GravaOEmailComoArquivo()
     {

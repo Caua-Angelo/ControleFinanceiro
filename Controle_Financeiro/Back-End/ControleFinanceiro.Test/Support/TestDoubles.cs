@@ -76,6 +76,18 @@ public sealed class EmailSenderFalso : IEmailSender
         return Task.CompletedTask;
     }
 
+    public List<(string Destinatario, MensagemDeContato Contato)> Contatos { get; } = new();
+    public bool FalharContato { get; set; }
+
+    public Task EnviarContatoAsync(string destinatario, MensagemDeContato contato, CancellationToken cancellationToken = default)
+    {
+        if (FalharContato)
+            throw new System.Net.Mail.SmtpException("provedor fora do ar");
+        lock (Contatos)
+            Contatos.Add((destinatario, contato));
+        return Task.CompletedTask;
+    }
+
     public string UltimoToken()
     {
         lock (Enviados)

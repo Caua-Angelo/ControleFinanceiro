@@ -128,6 +128,15 @@ namespace ControleFinanceiro.Infra.Data.Services
         }
     }
 
+    public static class EmailContato
+    {
+        // O nome entra no assunto para cada pessoa ter a sua conversa na caixa de entrada.
+        public static string Assunto(MensagemDeContato contato) => $"{contato.Assunto} de {contato.Nome} – Contato do Octapod";
+
+        public static string Texto(MensagemDeContato contato) =>
+            $"Nome: {contato.Nome}\nE-mail: {contato.Email}\nAssunto: {contato.Assunto}\n\n{contato.Mensagem}\n\n--\nEnviada pela página de contato. Responder a este e-mail responde à pessoa.\n";
+    }
+
     /// <summary>
     /// Envia por SMTP (Brevo em produção). Com Email:PickupDirectory, grava o e-mail como arquivo .eml
     /// nessa pasta em vez de enviar, para testes locais.
@@ -143,20 +152,7 @@ namespace ControleFinanceiro.Infra.Data.Services
 
         public MailMessage MontarMensagem(string destinatario, ConteudoEmail conteudo)
         {
-            var remetente = _config["Email:From"]
-                ?? throw new InvalidOperationException("Email:From não configurado.");
-            var nomeRemetente = _config["Email:FromName"] ?? "Octapod";
-
-            var mensagem = new MailMessage
-            {
-                From = new MailAddress(remetente, nomeRemetente),
-                Subject = conteudo.Assunto,
-                Body = conteudo.Texto(),
-                IsBodyHtml = false,
-                BodyEncoding = Encoding.UTF8,
-                SubjectEncoding = Encoding.UTF8,
-            };
-            mensagem.To.Add(destinatario);
+            var mensagem = MontarTexto(destinatario, conteudo.Assunto, conteudo.Texto());
 
             var respostaPara = _config["Email:ReplyTo"];
             if (!string.IsNullOrWhiteSpace(respostaPara))
@@ -165,6 +161,33 @@ namespace ControleFinanceiro.Infra.Data.Services
             // O texto vai primeiro e o HTML depois: o programa de e-mail mostra a última versão que entende.
             var html = conteudo.Html(_config["Frontend:BaseUrl"] ?? "http://localhost:5173");
             mensagem.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
+            return mensagem;
+        }
+
+        /// <summary>Só texto: o que a pessoa escreveu nunca é interpretado como HTML.</summary>
+        public MailMessage MontarContato(string destinatario, MensagemDeContato contato)
+        {
+            var mensagem = MontarTexto(destinatario, EmailContato.Assunto(contato), EmailContato.Texto(contato));
+            mensagem.ReplyToList.Add(contato.Email);
+            return mensagem;
+        }
+
+        private MailMessage MontarTexto(string destinatario, string assunto, string texto)
+        {
+            var remetente = _config["Email:From"]
+                ?? throw new InvalidOperationException("Email:From não configurado.");
+            var nomeRemetente = _config["Email:FromName"] ?? "Octapod";
+
+            var mensagem = new MailMessage
+            {
+                From = new MailAddress(remetente, nomeRemetente),
+                Subject = assunto,
+                Body = texto,
+                IsBodyHtml = false,
+                BodyEncoding = Encoding.UTF8,
+                SubjectEncoding = Encoding.UTF8,
+            };
+            mensagem.To.Add(destinatario);
             return mensagem;
         }
 
@@ -183,9 +206,15 @@ namespace ControleFinanceiro.Infra.Data.Services
         public Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default) =>
             EnviarAsync(destinatario, EmailLembreteVencimento.Montar(nome, lembrete), cancellationToken);
 
-        private async Task EnviarAsync(string destinatario, ConteudoEmail conteudo, CancellationToken cancellationToken)
+        public Task EnviarContatoAsync(string destinatario, MensagemDeContato contato, CancellationToken cancellationToken = default) =>
+            EnviarAsync(MontarContato(destinatario, contato), cancellationToken);
+
+        private Task EnviarAsync(string destinatario, ConteudoEmail conteudo, CancellationToken cancellationToken) =>
+            EnviarAsync(MontarMensagem(destinatario, conteudo), cancellationToken);
+
+        private async Task EnviarAsync(MailMessage montada, CancellationToken cancellationToken)
         {
-            using var mensagem = MontarMensagem(destinatario, conteudo);
+            using var mensagem = montada;
             using var cliente = new SmtpClient();
 
             var pasta = _config["Email:PickupDirectory"];
@@ -233,6 +262,9 @@ namespace ControleFinanceiro.Infra.Data.Services
 
         public Task EnviarLembreteVencimentoAsync(string destinatario, string nome, LembreteDeVencimento lembrete, CancellationToken cancellationToken = default) =>
             RegistrarAsync("lembrete de vencimento", destinatario, "nenhum");
+
+        public Task EnviarContatoAsync(string destinatario, MensagemDeContato contato, CancellationToken cancellationToken = default) =>
+            RegistrarAsync("contato", destinatario, "nenhum");
 
         private Task RegistrarAsync(string tipo, string destinatario, string link)
         {

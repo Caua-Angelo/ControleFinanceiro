@@ -47,6 +47,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Login com e-mail e senha ou pelo Google, com duração de 2 ou 30 dias.
 - Confirmação de e-mail, recuperação e troca de senha.
 - Página aberta que mostra o que o site faz, em [octapod.com.br/conheca](https://octapod.com.br/conheca).
+- Página de contato, aberta também para quem não tem conta, em [octapod.com.br/contato](https://octapod.com.br/contato).
 - Visão geral logo depois de entrar, com os primeiros passos para quem acabou de criar a conta.
 - Exclusão da conta com todos os dados e página de política de privacidade.
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
@@ -69,6 +70,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
 - Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. A primeira senha é criada pelo Perfil.
 - Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada.
+- A mensagem de contato chega por e-mail a quem cuida do site e não fica no banco. São até 5 por IP a cada 15 minutos e 50 por dia no total.
 - Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões, 20 metas e 2.000 pagamentos de fatura. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
 
 As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
@@ -201,7 +203,7 @@ npm run lint
 npm run lighthouse
 ```
 
-O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede sete telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
+O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede oito telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
 
 ## 🤝 Como contribuir
 

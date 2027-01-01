@@ -7,7 +7,7 @@ Manter o site acessível e rápido, com notas mínimas do Lighthouse e regras de
 ## Requirements
 
 ### Requirement: Notas mínimas do Lighthouse
-Todo PR SHALL medir o login, a página Conheça, a Visão geral, Transações, Análise, Investimentos e Cartões com o Lighthouse. O check `build` MUST reprovar o PR quando uma nota ficar abaixo do mínimo: 100 em acessibilidade, boas práticas e SEO; em desempenho, 70 no celular e 95 no computador.
+Todo PR SHALL medir o login, a página Conheça, a página de contato, a Visão geral, Transações, Análise, Investimentos e Cartões com o Lighthouse. O check `build` MUST reprovar o PR quando uma nota ficar abaixo do mínimo: 100 em acessibilidade, boas práticas e SEO; em desempenho, 70 no celular e 95 no computador.
 
 #### Scenario: Nota abaixo do mínimo
 - **WHEN** um PR deixa a acessibilidade da tela Cartões em 98

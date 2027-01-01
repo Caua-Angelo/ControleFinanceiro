@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 
 import { Entrada } from "../Components/Entrada";
 import { ExemploCalendario, ExemploFatura, ExemploInvestimentos, ExemploLimites, ExemploMetas, ParteDoExemplo } from "../Components/ExemplosDoOctapod";
-import { FundoAurora } from "../Components/FundoAurora";
 import { IconeAlvo, IconeBandeira, IconeCalendario, IconeFatura, IconeGrafico } from "../Components/IconesSecao";
 import { ItensQueAcendem } from "../Components/ItensQueAcendem";
-import { Marca } from "../Components/Marca";
+import { PaginaAberta } from "../Components/PaginaAberta";
 import { animacoesLigadas } from "../Utils/animacoes";
 import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
 import { useTitulo } from "../Utils/useTitulo";
@@ -21,8 +19,6 @@ const ASSUNTOS = [
   { id: "investimentos", icone: <IconeGrafico />, titulo: "Investimentos", descricao: "Proventos recebidos e a receber.", parte: "Proventos por mês", Exemplo: ExemploInvestimentos },
 ];
 
-const BOTAO = "rounded-lg px-3 py-2 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60 sm:px-4";
-
 /** Apresentação do Octapod para quem ainda não tem conta. Os dados são inventados e nada é pedido à API. */
 export function ConhecaPage() {
   useTitulo("Conheça");
@@ -30,7 +26,6 @@ export function ConhecaPage() {
   const [pausado, setPausado] = useState(false);
   const umaColuna = useTelaPequena(UMA_COLUNA);
   const partes = useRef<Record<string, HTMLElement | null>>({});
-  const comConta = localStorage.getItem("token") !== null;
 
   // No celular a lista e o exemplo não cabem juntos na tela, e a troca aconteceria sem ninguém ver.
   const podeTrocar = !umaColuna && animacoesLigadas();
@@ -52,28 +47,7 @@ export function ConhecaPage() {
   }
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-oceano">
-      <FundoAurora />
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-abismo px-4 py-3 text-white shadow-md md:px-8">
-        <Marca tamanho={36} />
-        <nav aria-label="Conta" className="flex gap-2 sm:gap-3">
-          {comConta ? (
-            <Link to="/" className={`${BOTAO} botao-cheio bg-tinta hover:bg-tinta-escura`}>
-              Abrir o Octapod
-            </Link>
-          ) : (
-            <>
-              <Link to="/login" className={`${BOTAO} border border-white/20 hover:bg-white/10`}>
-                Entrar
-              </Link>
-              <Link to="/register" className={`${BOTAO} botao-cheio border border-tinta bg-tinta hover:bg-tinta-escura`}>
-                Criar conta
-              </Link>
-            </>
-          )}
-        </nav>
-      </header>
-
+    <PaginaAberta>
       <main className="mx-auto grid w-full max-w-[1240px] flex-1 gap-10 px-4 py-10 lg:grid-cols-[1fr_1.25fr] lg:items-center lg:gap-14 lg:px-8">
         <Entrada>
           <h1 className="text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-[40px]">Tudo do seu mês, num lugar só.</h1>
@@ -111,12 +85,6 @@ export function ConhecaPage() {
           </div>
         </Entrada>
       </main>
-
-      <footer className="pb-6 text-center text-sm">
-        <Link to="/privacidade" className="alvo-toque text-white underline">
-          Política de privacidade
-        </Link>
-      </footer>
-    </div>
+    </PaginaAberta>
   );
 }

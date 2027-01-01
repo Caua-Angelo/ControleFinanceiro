@@ -84,6 +84,10 @@ builder.Services.AddScoped<IConfirmacaoEmailService, ConfirmacaoEmailService>();
 
 builder.Services.AddHostedService<ProcessadorEmail>();
 
+// Página de contato. O limite é um só para a API inteira, porque conta as mensagens de todo mundo.
+builder.Services.AddSingleton(builder.Configuration.GetSection(ContatoOpcoes.Secao).Get<ContatoOpcoes>() ?? new ContatoOpcoes());
+builder.Services.AddSingleton<LimiteDeContato>();
+
 // Preço atual dos ativos da bolsa. Um serviço só, para todas as contas usarem os mesmos preços guardados.
 builder.Services.AddSingleton<IFonteDeCotacoes>(_ => new BrapiCliente(BrapiCliente.CriarHttp(), builder.Configuration["Brapi:Chave"]));
 builder.Services.AddSingleton<ICotacaoService, CotacaoService>();

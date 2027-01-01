@@ -39,6 +39,7 @@ describe("ConhecaPage", () => {
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("link", { name: "Criar conta" })).toHaveAttribute("href", "/register");
     expect(screen.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
+    expect(screen.getByRole("link", { name: "Contato" })).toHaveAttribute("href", "/contato");
     expect(screen.getByText("Exemplo com dados inventados")).toBeInTheDocument();
   });
 
