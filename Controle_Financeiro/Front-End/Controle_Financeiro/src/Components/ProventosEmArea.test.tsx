@@ -43,7 +43,7 @@ describe("ProventosEmArea", () => {
   it("destaca tudo que falta receber, mesmo depois do gráfico, e o que já caiu", () => {
     abrir();
 
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventosaté agosto de 2028");
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventos até agosto de 2028");
     expect(screen.getByText(/^Faltam/)).toHaveTextContent("Faltam R$ 64,10 para receber. Desde junho de 2026, você já recebeu R$ 50,00.");
     expect(pagamentos("Próximos pagamentos")).toEqual(["29/12 MXRF11 R$ 20,00", "04/01 PETR4 R$ 12,00", "01/02 BBDC4 R$ 2,10"]);
   });
@@ -56,6 +56,8 @@ describe("ProventosEmArea", () => {
 
   it("anda pelo teclado, e ao sair volta para o mês atual e os próximos", async () => {
     abrir();
+    // O primeiro é o "i" que explica os proventos.
+    await userEvent.tab();
     await userEvent.tab();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
 
@@ -89,7 +91,7 @@ describe("ProventosEmArea", () => {
 
   it("sem nada a receber, destaca o que foi recebido", () => {
     abrir([provento("2026-11-10", 40)]);
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventosdesde junho de 2026");
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventos desde junho de 2026");
     expect(screen.getByText(/^Você recebeu/)).toHaveTextContent("Você recebeu R$ 40,00 nesse período.");
     expect(screen.getByText("Nenhum provento previsto.")).toBeInTheDocument();
   });
@@ -101,7 +103,7 @@ describe("ProventosEmArea", () => {
 
   it("só no passado, começa no último mês, com a área toda cheia, e destaca o que foi recebido", () => {
     abrir([...EXEMPLO, provento("2026-03-10", 7)], { periodo: { de: "2025-01", ate: "2026-03" } });
-    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventosde jan/25 a mar/26");
+    expect(texto(screen.getByRole("heading", { level: 2 }))).toBe("Seus proventos de jan/25 a mar/26");
     expect(screen.getByText(/^Você recebeu/)).toHaveTextContent("Você recebeu R$ 7,00 nesse período.");
     expect(linha()).toHaveAttribute("aria-valuenow", "14");
     expect(texto(screen.getByTestId("ficha"))).toContain("mar/26Há 9 meses");

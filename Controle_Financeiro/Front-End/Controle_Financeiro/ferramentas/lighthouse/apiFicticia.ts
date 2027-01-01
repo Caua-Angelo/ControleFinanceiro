@@ -14,7 +14,9 @@ const CATEGORIAS = [
   { id: 5, descricao: "Transporte", finalidade: DESPESA },
   { id: 20, descricao: "Salário", finalidade: RECEITA },
   { id: 21, descricao: "Rendimentos", finalidade: RECEITA },
+  { id: 27, descricao: "Vendas", finalidade: RECEITA },
   { id: 30, descricao: "Renda fixa", finalidade: INVESTIMENTO },
+  { id: 31, descricao: "Ações e fundos", finalidade: INVESTIMENTO },
 ];
 
 /** Tipo da transação de cada finalidade: na API, receita é 1 e despesa é 2. */
@@ -60,6 +62,23 @@ function transacoes(hoje: Date) {
       };
     }),
   );
+}
+
+/** Compras e uma venda com quantidade, para a carteira e a lista de vendas aparecerem. */
+function operacoes(hoje: Date) {
+  const operacao = (id: number, meses: number, descricao: string, valor: number, quantidade: number, categoriaId: number) => {
+    const categoria = CATEGORIAS.find((c) => c.id === categoriaId)!;
+    return {
+      id, descricao, valor, quantidade, tipo: TIPO[categoria.finalidade], usuarioId: 1, usuarioNome: "Ana Teste", categoriaId,
+      categoriaDescricao: categoria.descricao, finalidadeCategoria: categoria.finalidade, data: `${mes(hoje, meses)}-01T00:00:00`, cartaoId: null, recorrenciaId: null,
+    };
+  };
+  return [
+    operacao(5001, -6, "MXRF11", 2070, 200, 31),
+    operacao(5002, -5, "PETR4", 3200, 100, 31),
+    operacao(5003, -4, "PETR4", 1480, 40, 27),
+    operacao(5004, -3, "VALE3", 1240, 20, 31),
+  ];
 }
 
 /** Gastos e investimentos de 12 meses, do mais antigo ao último e repetidos no ano antes deles, com valores zerados, pequenos e vizinhos parecidos. */
@@ -111,7 +130,9 @@ function compraParcelada(hoje: Date, id: number, descricao: string, quantidadePa
 export function dadosFicticios(hoje: Date): Record<string, unknown> {
   return {
     "/categorias": CATEGORIAS,
-    "/transacoes": transacoes(hoje),
+    "/transacoes": [...transacoes(hoje), ...operacoes(hoje)],
+    // Sem logo, para a tela não pedir imagem que aqui não existe.
+    "/cotacoes": { buscadosEm: hoje.toISOString(), precos: { MXRF11: 9.8, PETR4: 41.8, VALE3: 58.2 }, semLogo: ["MXRF11", "PETR4", "VALE3"] },
     "/Cartao": [
       { id: 1, nome: "Cartão azul", imagem: "", diaFechamento: 3, diaVencimento: 10, limite: 8000 },
       { id: 2, nome: "Cartão verde", imagem: "", diaFechamento: 5, diaVencimento: 12 },
