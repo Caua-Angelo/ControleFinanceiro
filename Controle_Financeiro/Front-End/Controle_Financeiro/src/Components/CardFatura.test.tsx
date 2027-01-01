@@ -373,7 +373,9 @@ describe("CardFatura, pagamento da fatura e limite", () => {
     comPagamentos([pago(1, 150)], { hoje: "2026-12-01" });
 
     const limite = screen.getByTestId("limite-do-cartao");
-    expect(limite).toHaveTextContent(/Limite do Nubank\s*R\$\s5\.000,00/);
+    expect(within(limite).getByRole("heading", { name: "Limite do Nubank" })).toBeInTheDocument();
+    expect(limite).toHaveTextContent(/R\$\s5\.000,00/);
+    expect(within(limite).getByRole("button", { name: "Sobre o limite" })).toHaveAccessibleDescription(/Juros e anuidade não entram/);
     expect(screen.getByTestId("limite-usado")).toHaveTextContent(/R\$\s250,00/);
     expect(screen.getByTestId("limite-disponivel")).toHaveTextContent(/R\$\s4\.750,00/);
     expect(screen.getByTestId("barra-do-limite")).toHaveStyle({ width: "5%" });

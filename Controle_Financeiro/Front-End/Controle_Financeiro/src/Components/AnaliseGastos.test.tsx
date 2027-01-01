@@ -183,14 +183,14 @@ describe("AnaliseGastos", () => {
     expect(texto(await painel())).toContain("de set/26 a out/26");
     expect(texto(await card("No que você gasta"))).toContain("Média por mês de set/26 a out/26");
     expect(await card("O que mudou em outubro de 2026")).toBeInTheDocument();
-    expect(screen.queryByTestId("mes-incompleto")).not.toBeInTheDocument();
+    expect(screen.queryByText(/ainda não acabou/)).not.toBeInTheDocument();
   });
 
   it("avisa que o mês atual ainda não acabou quando ele entra no período", async () => {
     abrir([...TRES_MESES, gasto("2026-12", 50)], true, [], { de: "2026-09", ate: "2026-12" });
 
     expect(texto(await painel())).toContain("de set/26 a dez/26");
-    expect(screen.getByTestId("mes-incompleto")).toHaveTextContent("Dezembro ainda não acabou, então as médias podem mudar.");
+    expect(screen.getByRole("button", { name: "Sobre o mês atual nas médias" })).toHaveAccessibleDescription("Dezembro ainda não acabou, então as médias podem mudar.");
   });
 
   it("diz que não há lançamentos quando o período termina antes do primeiro", () => {

@@ -5,6 +5,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { lerQuantidade } from "../Utils/lerQuantidade";
 import { simularVenda, type ResultadoDaVenda } from "../Utils/precoMedio";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { Informacao } from "./Informacao";
 
 interface Props {
   id: string;
@@ -26,10 +27,11 @@ interface Props {
 
 const quantidadeEmTexto = (quantidade: number) => quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 8 });
 
-function textoDoResultado(resultado: ResultadoDaVenda, valorDaVenda: number | null, oculto: boolean, ativo: string): string {
+/** O resultado da venda ou o que falta para calcular. Nulo quando a pessoa só não informou a quantidade, que é opcional. */
+function textoDoResultado(resultado: ResultadoDaVenda, valorDaVenda: number | null, oculto: boolean, ativo: string): string | null {
   if (!resultado.calculada) {
     const contaInteira = "Por isso, a venda conta inteira como receita.";
-    if (resultado.motivo === "venda-sem-quantidade") return "Com a quantidade, o site calcula o lucro pelo preço médio. Sem ela, a venda conta inteira como receita.";
+    if (resultado.motivo === "venda-sem-quantidade") return null;
     if (resultado.motivo === "faltam-quantidades") {
       const plural = resultado.semQuantidade === 1 ? "1 lançamento anterior" : `${resultado.semQuantidade} lançamentos anteriores`;
       return `Falta a quantidade em ${plural} de ${ativo}. ${contaInteira}`;
@@ -55,13 +57,22 @@ export function CampoQuantidade({ id, valor, onMudar, className, venda, erros }:
   const ativo = venda?.descricao.trim() ?? "";
   const resultado =
     venda && ativo !== "" ? simularVenda(venda.transacoes, { id: venda.id, descricao: ativo, data: venda.data, valor: venda.valor ?? 0, quantidade }) : null;
+  const texto = resultado && textoDoResultado(resultado, venda?.valor ?? null, oculto, ativo);
   const idDaDica = `${id}-dica`;
+  const descricao = texto ? `${idDaDica} ${id}-resultado` : idDaDica;
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-texto-suave">
-        Quantidade <span className="font-normal">(opcional)</span>
-      </label>
+      <div className="mb-2 flex items-center gap-1 text-texto-suave">
+        <label htmlFor={id} className="text-sm font-semibold">
+          Quantidade <span className="font-normal">(opcional)</span>
+        </label>
+        <Informacao sobre="a quantidade" id={idDaDica}>
+          {venda
+            ? "Com a quantidade, o site calcula o lucro pelo preço médio. Sem ela, a venda conta inteira como receita."
+            : "Com a quantidade das compras, o site calcula o preço médio e o lucro quando você vender."}
+        </Informacao>
+      </div>
       <input
         id={id}
         inputMode="decimal"
@@ -69,16 +80,12 @@ export function CampoQuantidade({ id, valor, onMudar, className, venda, erros }:
         className={className}
         value={valor}
         onChange={(e) => onMudar(e.target.value)}
-        aria-describedby={idDaDica}
-        {...erros.marcar(id, idDaDica)}
+        aria-describedby={descricao}
+        {...erros.marcar(id, descricao)}
       />
       {erros.mensagem(id)}
-      <p id={idDaDica} className="mt-1.5 text-sm text-texto-suave" aria-live="polite">
-        {resultado
-          ? textoDoResultado(resultado, venda?.valor ?? null, oculto, ativo)
-          : venda
-            ? "Com a quantidade, o site calcula o lucro pelo preço médio."
-            : "Com a quantidade das compras, o site calcula o preço médio e o lucro quando você vender."}
+      <p id={`${id}-resultado`} className={texto ? "mt-1.5 text-sm text-texto-suave" : ""} aria-live="polite">
+        {texto}
       </p>
     </div>
   );

@@ -28,6 +28,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Button } from "./Button";
 import { CampoValor } from "./CampoValor";
 import { ModalExcluir } from "./ModalExcluir";
+import { Informacao } from "./Informacao";
 
 const SITUACOES = {
   ativa: { rotulo: "Ativa", classe: "bg-receita/10 text-receita" },
@@ -309,8 +310,10 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
           </svg>
         </button>
 
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Editar repetição</h2>
-        <p className="mb-5 mt-1 text-sm text-texto-suave">Vale para as próximas transações. As que já entraram não mudam.</p>
+        <div className="flex items-center gap-1 text-texto-suave pr-10 mb-5">
+          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Editar repetição</h2>
+          <Informacao sobre="a edição">Vale para as próximas transações. As que já entraram não mudam.</Informacao>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">

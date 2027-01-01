@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Informacao } from "./Informacao";
 
@@ -27,6 +27,23 @@ describe("Informacao", () => {
     expect(botao()).toHaveAccessibleDescription(TEXTO);
     expect(balao()).toBeVisible();
     await userEvent.keyboard("{Escape}");
+    expect(balao()).not.toBeInTheDocument();
+  });
+
+  it("numa janela, o Esc fecha só a explicação", async () => {
+    const fecharJanela = vi.fn();
+    document.addEventListener("keydown", fecharJanela);
+    await userEvent.tab();
+    await userEvent.keyboard("{Escape}");
+    expect(fecharJanela).not.toHaveBeenCalledWith(expect.objectContaining({ key: "Escape" }));
+    await userEvent.keyboard("{Escape}");
+    expect(fecharJanela).toHaveBeenCalledWith(expect.objectContaining({ key: "Escape" }));
+    document.removeEventListener("keydown", fecharJanela);
+  });
+
+  it("fecha ao rolar a tela, para não ficar longe do que explica", async () => {
+    await userEvent.tab();
+    fireEvent.scroll(window);
     expect(balao()).not.toBeInTheDocument();
   });
 

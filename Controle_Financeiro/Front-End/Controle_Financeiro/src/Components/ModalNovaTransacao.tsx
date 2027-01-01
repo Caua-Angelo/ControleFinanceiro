@@ -27,6 +27,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
 import { CampoQuantidade } from "./CampoQuantidade";
+import { Informacao } from "./Informacao";
 
 /** Transação usada como modelo pelo "Duplicar": os dados dela, sem a data e sem a repetição. */
 export interface ModeloDeTransacao {
@@ -309,7 +310,6 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
           titulo="Nova transação"
           variante="formulario"
           icone={<IconeMais />}
-          descricao="Registre receitas, despesas e compras parceladas."
         >
 
           <form
@@ -548,7 +548,10 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             {ehParcelada && tipo === 2 && valorLido !== null && (
               <div className="md:col-span-2 rounded-2xl border border-borda bg-linear-to-br from-espuma to-superficie p-5">
-                <p className="font-semibold text-texto">Resumo do parcelamento</p>
+                <div className="flex items-center gap-1 text-texto-suave">
+                  <p className="font-semibold text-texto">Resumo do parcelamento</p>
+                  <Informacao sobre="a divisão das parcelas">Se a divisão não der exata, os centavos são acertados entre as parcelas. A soma dá sempre o valor total.</Informacao>
+                </div>
 
                 <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                   <span className="rounded-xl bg-superficie px-3 py-3 text-texto-suave shadow-sm">
@@ -562,36 +565,39 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                     </strong>
                   </span>
                 </div>
-
-                <p className="text-xs text-texto-suave mt-2">
-                  Se a divisão não der exata, os centavos são acertados entre as parcelas. A soma dá sempre o valor total.
-                </p>
               </div>
             )}
 
             {!ehParcelada && (
               <div className={`md:col-span-2 rounded-2xl border p-4 transition ${ehRecorrente ? "border-tinta bg-tinta/5" : "border-borda bg-superficie"}`}>
-                <label className="flex cursor-pointer items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-texto">Repetir todo mês</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={repetir}
-                    onChange={(e) => setRepetir(e.target.checked)}
-                    aria-describedby="ajuda-repetir"
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
-                  />
-                </label>
+                <div className="flex items-center gap-1 text-texto-suave">
+                  <label className="flex flex-1 cursor-pointer items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-texto">Repetir todo mês</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={repetir}
+                      onChange={(e) => setRepetir(e.target.checked)}
+                      aria-describedby="ajuda-repetir"
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
+                    />
+                  </label>
+                  {!ehRecorrente && (
+                    <Informacao sobre="Repetir todo mês" id="ajuda-repetir">
+                      Para salário, aluguel, assinaturas e outros valores fixos.
+                    </Informacao>
+                  )}
+                </div>
 
-                <p id="ajuda-repetir" className="mt-1 text-sm text-texto-suave">
-                  {ehRecorrente
-                    ? resumoDaRepeticao(data, dayjs().format("YYYY-MM-DD"), mesFinalValido || null)
-                    : "Para salário, aluguel, assinaturas e outros valores fixos."}
-                </p>
+                {ehRecorrente && (
+                  <p id="ajuda-repetir" className="mt-1 text-sm text-texto-suave">
+                    {resumoDaRepeticao(data, dayjs().format("YYYY-MM-DD"), mesFinalValido || null)}
+                  </p>
+                )}
 
                 {ehRecorrente && (
                   <div className="mt-4">

@@ -183,7 +183,7 @@ export function Perfil() {
             resumo: "Nome e data de nascimento",
             icone: <IconePessoa />,
             conteudo: (
-              <CardSecao titulo="Dados pessoais" descricao="Os dados da sua conta no Octapod." icone={<IconePessoa />}>
+              <CardSecao titulo="Dados pessoais" icone={<IconePessoa />}>
                 <form onSubmit={aoSalvar} className={FORMULARIO}>
                   <div>
                     <label htmlFor="perfil-nome" className={ROTULO}>
@@ -229,7 +229,7 @@ export function Perfil() {
             resumo: "O símbolo dos valores no site",
             icone: <IconeMoeda />,
             conteudo: (
-              <CardSecao titulo="Moeda" descricao="A moeda em que os valores aparecem." icone={<IconeMoeda />}>
+              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais." icone={<IconeMoeda />}>
                 <label htmlFor="perfil-moeda" className={ROTULO}>
                   Moeda
                 </label>
@@ -238,7 +238,6 @@ export function Perfil() {
                   value={moeda}
                   onChange={(e) => void aoTrocarMoeda(e.target.value)}
                   disabled={!carregado || salvandoMoeda}
-                  aria-describedby="ajuda-moeda"
                   className={`${CAMPO} sm:max-w-xs`}
                 >
                   {MOEDAS.map(({ codigo, nome: nomeDaMoeda }) => (
@@ -247,9 +246,6 @@ export function Perfil() {
                     </option>
                   ))}
                 </select>
-                <p id="ajuda-moeda" className="mt-1 max-w-prose text-sm text-texto-suave">
-                  Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais.
-                </p>
               </CardSecao>
             ),
           },
@@ -261,7 +257,7 @@ export function Perfil() {
             icone: <IconeFatura />,
             conteudo: (
               <div className="space-y-6">
-                <CardSecao titulo="Mês que abre primeiro" descricao="O mês que aparece quando você abre o site." icone={<IconeFatura />}>
+                <CardSecao titulo="Mês que abre primeiro" informacao="Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês." icone={<IconeFatura />}>
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
                     <input
@@ -270,7 +266,6 @@ export function Perfil() {
                       checked={proximaFatura}
                       onChange={(e) => void aoTrocarProximaFatura(e.target.checked)}
                       disabled={!carregado}
-                      aria-describedby="ajuda-proxima-fatura"
                       className="peer sr-only"
                     />
                     <span
@@ -278,11 +273,8 @@ export function Perfil() {
                       className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
                     />
                   </label>
-                  <p id="ajuda-proxima-fatura" className="mt-1 max-w-prose text-sm text-texto-suave">
-                    Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.
-                  </p>
                 </CardSecao>
-                <CardSecao titulo="Lembrete da fatura" descricao="Um aviso antes do dia de pagar." icone={<IconeEnvelope />}>
+                <CardSecao titulo="Lembrete da fatura" informacao={`Vai para ${email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.`} icone={<IconeEnvelope />}>
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Avisar por e-mail 3 dias antes de pagar a fatura</span>
                     <input
@@ -291,7 +283,6 @@ export function Perfil() {
                       checked={lembrete}
                       onChange={(e) => void aoTrocarLembrete(e.target.checked)}
                       disabled={!carregado}
-                      aria-describedby="ajuda-lembrete"
                       className="peer sr-only"
                     />
                     <span
@@ -299,9 +290,6 @@ export function Perfil() {
                       className="relative h-6 w-11 shrink-0 rounded-full bg-borda transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-tinta peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-tinta/30"
                     />
                   </label>
-                  <p id="ajuda-lembrete" className="mt-1 max-w-prose text-sm text-texto-suave">
-                    Vai para {email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.
-                  </p>
                 </CardSecao>
               </div>
             ),
@@ -377,7 +365,7 @@ export function Perfil() {
             resumo: "Troque a senha da conta",
             icone: <IconeCadeado />,
             conteudo: (
-              <CardSecao titulo="Senha" descricao="Depois da troca, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova." icone={<IconeCadeado />}>
+              <CardSecao titulo="Senha" informacao="Depois da troca, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova." icone={<IconeCadeado />}>
                 <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
               </CardSecao>
             ),

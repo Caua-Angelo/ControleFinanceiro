@@ -8,6 +8,7 @@ import { escreverPercentual, type LimiteDoTotal } from "../Utils/orcamento";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { ValorAnimado } from "./ValorAnimado";
+import { Informacao } from "./Informacao";
 
 type IdTotal = "receitas" | "despesas" | "investimentos";
 
@@ -158,18 +159,27 @@ function FraseDoLimite({ limite: { percentual, limite, gasto, situacao, receita 
   const emReais = limite === null ? null : formatarValor(limite, { oculto });
   const daReceita = percentual != null && `${oculto ? PERCENTUAL_OCULTO : escreverPercentual(percentual)} da receita`;
 
+  const explicacao =
+    limite === null
+      ? "O valor em reais aparece quando você adicionar uma receita."
+      : daReceita && receita.doMesAnterior && `Por enquanto a conta usa a receita de ${nomeCurto(receita.mes)}, porque a deste mês ainda é menor.`;
+
   return (
     <p data-testid="limite-total" className="mt-1 text-sm text-texto-suave">
       Seu limite de gastos é <strong className="text-texto">{daReceita || emReais}</strong>
       {daReceita && emReais && ` (${emReais})`}.
-      {limite === null && " O valor em reais aparece quando você adicionar uma receita."}
       {limite !== null && !oculto && (
         <strong className={COR_DO_LIMITE[situacao]}>
           {" "}
           {situacao === "passou" ? `Você passou ${formatarValor(gasto - limite)} do limite.` : `Ainda dá para gastar ${formatarValor(limite - gasto)}.`}
         </strong>
       )}
-      {daReceita && receita.doMesAnterior && ` Por enquanto a conta usa a receita de ${nomeCurto(receita.mes)}, porque a deste mês ainda é menor.`}
+      {explicacao && (
+        <>
+          {" "}
+          <Informacao sobre="a conta do limite">{explicacao}</Informacao>
+        </>
+      )}
     </p>
   );
 }

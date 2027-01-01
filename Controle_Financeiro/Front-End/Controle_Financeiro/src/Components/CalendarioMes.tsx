@@ -20,6 +20,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Button } from "./Button";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
+import { Informacao } from "./Informacao";
 
 interface CalendarioMesProps {
   /** Mês no formato YYYY-MM. */
@@ -193,15 +194,13 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   const cabecalho = (
     <div className="mb-4">
       <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Seu mês, dia a dia</p>
-      <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de transações</h2>
+      <div className="flex items-center gap-1 text-texto-suave">
+        <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de transações</h2>
+        {lancamentos.some((item) => item.tipo === "cartao") && (
+          <Informacao sobre="as compras no cartão">Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura.</Informacao>
+        )}
+      </div>
     </div>
-  );
-
-  const explicacaoDoCartao = lancamentos.some((item) => item.tipo === "cartao") && (
-    <p className="mt-3 flex items-baseline gap-2 text-sm text-texto-suave">
-      <MiniCartao />
-      Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura.
-    </p>
   );
 
   if (modoLista) {
@@ -232,7 +231,6 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
             ))}
           </ol>
         )}
-        {explicacaoDoCartao}
       </section>
     );
   }
@@ -311,7 +309,6 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
         </div>
       </div>
 
-      {explicacaoDoCartao}
       {diaAberto && (
         <JanelaDoDia titulo={`Transações de ${dataExtensa(diaAberto)}`} onFechar={() => setDiaAberto(null)}>
           {faturasPorDia.get(diaAberto)?.map((pagamento) => <LinhaFatura key={pagamento.chave} pagamento={pagamento} />)}

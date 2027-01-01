@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { Informacao } from "./Informacao";
 
 interface CardSecaoProps {
   titulo: ReactNode;
   sobretitulo?: ReactNode;
   descricao?: ReactNode;
+  /** Explicação do card, que só aparece no "i" ao lado do título. */
+  informacao?: string;
   acoes?: ReactNode;
   /** Ícone do selo ao lado do título, para cada card ter a sua identidade. */
   icone?: ReactNode;
@@ -21,7 +24,7 @@ interface CardSecaoProps {
 const SOMBRA = "shadow-lg shadow-abismo/25";
 
 // Card padrão das telas logadas: cabeçalho com selo, sobretítulo, título, descrição e ações.
-export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, variante = "clara", className = "", children }: CardSecaoProps) {
+export function CardSecao({ titulo, sobretitulo, descricao, informacao, acoes, icone, variante = "clara", className = "", children }: CardSecaoProps) {
   const escura = variante === "escura";
 
   const cabecalho = (
@@ -41,7 +44,10 @@ export function CardSecao({ titulo, sobretitulo, descricao, acoes, icone, varian
           {sobretitulo && (
             <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${escura ? "text-white" : "text-tinta"}`}>{sobretitulo}</p>
           )}
-          <h2 className={`titulo-degrade text-xl font-bold tracking-tight sm:text-2xl ${escura ? "degrade-claro" : ""}`}>{titulo}</h2>
+          <div className={`flex items-center gap-1 ${escura ? "text-white" : "text-texto-suave"}`}>
+            <h2 className={`titulo-degrade text-xl font-bold tracking-tight sm:text-2xl ${escura ? "degrade-claro" : ""}`}>{titulo}</h2>
+            {informacao && <Informacao sobre={typeof titulo === "string" ? titulo : "este card"}>{informacao}</Informacao>}
+          </div>
           {descricao && <p className={`mt-0.5 text-sm ${escura ? "text-white/70" : "text-texto-suave"}`}>{descricao}</p>}
         </div>
       </div>

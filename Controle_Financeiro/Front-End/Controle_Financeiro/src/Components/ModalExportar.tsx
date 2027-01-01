@@ -8,6 +8,7 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { montarRelatorio, nomeDoPeriodo, periodosDoRelatorio, type DadosDoResumo, type Relatorio } from "../Utils/relatorio";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { Informacao } from "./Informacao";
 
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
 
@@ -77,13 +78,15 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
           </svg>
         </button>
 
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight">Exportar</h2>
+        <div className="flex items-center gap-1 pr-10 text-texto-suave">
+          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Exportar</h2>
+          {!aviso && <Informacao sobre="o arquivo">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</Informacao>}
+        </div>
 
         {aviso ? (
           <p className="mt-3 text-sm text-texto-suave">{aviso}</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-texto-suave">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</p>
             <div className="mt-5 space-y-4">
               <Opcoes
                 rotulo="Período"

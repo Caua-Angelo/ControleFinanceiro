@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 
 import { formatarPercentual } from "../Utils/formatarValor";
+import { IconeInformacao } from "./Informacao";
 import { simboloDaMoeda } from "../Utils/moeda";
 import { lerCampo, LIMITES, PADRAO, type CampoDaSimulacao, type EscolhasDaSimulacao } from "../Utils/simulacao";
 
@@ -52,8 +53,8 @@ function Campo({ campo, rotulo, unidade, valor, escondido, ajuda, onMudar }: Cam
           {rotulo}
         </label>
         {ajuda && (
-          <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-white/20 text-[11px] font-semibold max-[359px]:hidden">
-            ?
+          <span className="max-[359px]:hidden">
+            <IconeInformacao />
           </span>
         )}
       </div>
