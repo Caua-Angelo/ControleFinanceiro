@@ -1,6 +1,7 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { BotaoGoogle } from "../Components/BotaoGoogle";
 import { CampoSenha } from "../Components/CampoSenha";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
@@ -119,6 +120,7 @@ export function RegisterPage() {
               {isLoading ? "Criando..." : "Criar conta"}
             </button>
           </div>
+          <BotaoGoogle />
           <p className="text-center text-sm text-texto-suave mt-4">
             Já tem uma conta?{" "}
             <button type="button" onClick={() => navigate("/login")} className="alvo-toque font-semibold text-tinta hover:underline">

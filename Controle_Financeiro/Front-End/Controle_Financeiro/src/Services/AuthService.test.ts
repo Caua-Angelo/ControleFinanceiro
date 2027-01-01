@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const post = vi.fn();
 vi.mock("./ApiService", () => ({ api: { post: (...args: unknown[]) => post(...args) } }));
 
-import { confirmarEmail, enviarConfirmacao, login, logout, pedirRecuperacaoSenha, redefinirSenha } from "./AuthService";
+import { confirmarEmail, enviarConfirmacao, login, loginGoogle, logout, pedirRecuperacaoSenha, redefinirSenha } from "./AuthService";
 import { chavesGuardadas, entrarComDadosGuardados, entrarNaConta } from "../test/sessao";
 import { reaproveitar, temRespostaRecente } from "./respostasRecentes";
 import { lerEmailPendente } from "../Utils/emailPendente";
@@ -25,6 +25,19 @@ describe("AuthService: recuperação de senha", () => {
 
     await redefinirSenha("tok123", "senhaNova123");
     expect(post).toHaveBeenCalledWith("/auth/redefinir-senha", { token: "tok123", novaSenha: "senhaNova123" });
+  });
+});
+
+describe("AuthService: login pelo Google", () => {
+  it("manda o código à API e guarda o login", async () => {
+    post.mockReset().mockResolvedValue({ data: { token: "jwt-google", emailConfirmado: true } });
+    const volta = { codigo: "c", verificador: "v", nonce: "n", site: "https://octapod.com.br", manterConectado: true };
+
+    await loginGoogle(volta);
+
+    expect(post).toHaveBeenCalledExactlyOnceWith("/auth/google", volta);
+    expect(localStorage.getItem("token")).toBe("jwt-google");
+    expect(lerEmailPendente()).toBe(false);
   });
 });
 

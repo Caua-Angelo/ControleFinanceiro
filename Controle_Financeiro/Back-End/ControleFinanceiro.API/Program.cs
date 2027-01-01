@@ -58,6 +58,14 @@ builder.Services.AddScoped<ILembreteVencimentoService, LembreteVencimentoService
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
+// Login pelo Google. Sem as duas chaves, a rota responde que não está disponível.
+builder.Services.AddSingleton<IGoogleCliente>(servicos => new GoogleCliente(
+    GoogleCliente.CriarHttp(),
+    builder.Configuration["Google:ClientId"],
+    builder.Configuration["Google:ClientSecret"],
+    servicos.GetRequiredService<ILogger<GoogleCliente>>()));
+builder.Services.AddSingleton(new LoginGoogleOpcoes { Sites = ProtecoesHttp.SitesPermitidos(builder.Environment) });
+
 // Recuperação de senha
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new RecuperacaoSenhaOpcoes

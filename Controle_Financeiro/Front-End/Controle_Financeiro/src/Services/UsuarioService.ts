@@ -15,6 +15,8 @@ export interface UsuarioLogadoResponse {
   dataNascimento: string | null;
   email: string;
   emailConfirmado: boolean;
+  /** Falso em quem criou a conta pelo Google e ainda não criou uma senha. A API antiga não manda o campo. */
+  temSenha?: boolean;
   /** Nulo se a pessoa nunca escolheu. */
   tema?: Tema | null;
   /** Código da moeda, como "USD". Nulo se a pessoa nunca escolheu: vale o real. A API antiga não manda o campo. */

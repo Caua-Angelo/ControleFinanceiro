@@ -16,6 +16,7 @@ namespace ControleFinanceiro.Application.Mapping
             DataNascimento = usuario.DataNascimento,
             // EmailConfirmado fica com o controller, que já sabe a resposta pelo token.
             Email = usuario.Email,
+            TemSenha = usuario.TemSenha,
             Tema = usuario.Tema,
             Moeda = usuario.Moeda,
             MostrarProximaFatura = usuario.MostrarProximaFatura,

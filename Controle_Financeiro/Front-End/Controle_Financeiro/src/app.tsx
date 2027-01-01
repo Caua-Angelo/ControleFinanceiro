@@ -15,6 +15,7 @@ const Cartao = lazy(() => import("./Pages/Cartao.tsx"));
 const EsqueciSenhaPage = lazy(async () => ({ default: (await import("./Pages/EsqueciSenhaPage.tsx")).EsqueciSenhaPage }));
 const RedefinirSenhaPage = lazy(async () => ({ default: (await import("./Pages/RedefinirSenhaPage.tsx")).RedefinirSenhaPage }));
 const ConfirmarEmailPage = lazy(async () => ({ default: (await import("./Pages/ConfirmarEmailPage.tsx")).ConfirmarEmailPage }));
+const EntrarGooglePage = lazy(async () => ({ default: (await import("./Pages/EntrarGooglePage.tsx")).EntrarGooglePage }));
 const DesligarLembretePage = lazy(async () => ({ default: (await import("./Pages/DesligarLembretePage.tsx")).DesligarLembretePage }));
 const ImpostoDeRenda = lazy(async () => ({ default: (await import("./Pages/ImpostoDeRenda.tsx")).ImpostoDeRenda }));
 const Perfil = lazy(async () => ({ default: (await import("./Pages/Perfil.tsx")).Perfil }));
@@ -34,6 +35,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/entrar-google" element={<EntrarGooglePage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
         <Route path="/conheca" element={<ConhecaPage />} />

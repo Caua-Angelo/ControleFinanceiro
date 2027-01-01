@@ -10,10 +10,13 @@ import { definirMoeda, moedaAtual } from "../Utils/moeda";
 import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
 import { lerUltimosDados } from "../Utils/ultimosDados";
+import { pedirRecuperacaoSenha } from "../Services/AuthService";
 import { Perfil } from "./Perfil";
 
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn(), atualizarUsuario: vi.fn(), pedirTrocaDeEmail: vi.fn(), salvarMostrarProximaFatura: vi.fn(), salvarLembreteVencimento: vi.fn(), salvarMoeda: vi.fn(), trocarSenha: vi.fn(), excluirConta: vi.fn() }));
+
+vi.mock("../Services/AuthService", async (original) => ({ ...(await original<typeof import("../Services/AuthService")>()), pedirRecuperacaoSenha: vi.fn() }));
 
 const ANA = { id: 1, nome: "Ana Souza", dataNascimento: "1998-05-10", email: "ana@exemplo.test", emailConfirmado: true };
 
@@ -421,5 +424,32 @@ describe("Perfil: seções", () => {
     await abrirSecao("Dados pessoais");
 
     expect(nome()).toHaveValue("Ana Souza Lima");
+  });
+});
+
+describe("Perfil: conta sem senha", () => {
+  beforeEach(() => vi.mocked(getUsuarioLogado).mockResolvedValue({ ...ANA, temSenha: false }));
+
+  it.each(["E-mail", "Senha", "Excluir a conta"])("em %s, pede para criar a senha e manda o link", async (titulo) => {
+    vi.mocked(pedirRecuperacaoSenha).mockResolvedValue("ok");
+    await renderizar();
+    await abrirSecao(titulo);
+
+    expect(screen.queryByLabelText("Senha atual")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir conta" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Criar senha" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Enviamos um link para ana@exemplo.test.");
+    expect(pedirRecuperacaoSenha).toHaveBeenCalledExactlyOnceWith("ana@exemplo.test");
+  });
+
+  it("mostra o motivo se o link não sair", async () => {
+    vi.mocked(pedirRecuperacaoSenha).mockRejectedValue(erroDaApi(429, "Muitas tentativas."));
+    await renderizar();
+    await abrirSecao("Senha");
+    await userEvent.click(screen.getByRole("button", { name: "Criar senha" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas.");
+    expect(screen.getByRole("button", { name: "Criar senha" })).toBeEnabled();
   });
 });

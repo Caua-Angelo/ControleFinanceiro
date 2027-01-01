@@ -82,6 +82,16 @@ public class ExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task LoginPeloGoogleRecusado_LogSemOCodigoNemOsSegredos()
+    {
+        var log = await RodarAsync("/api/auth/google",
+            """{"codigo":"codigo-secreto","verificador":"verificador-secreto","nonce":"nonce-secreto","site":"https://octapod.com.br"}""",
+            new DadoInvalidoException("Não foi possível entrar pelo Google."));
+
+        log.Should().Contain("/api/auth/google").And.NotContain("-secreto");
+    }
+
+    [Fact]
     public async Task TrocaComTokenInvalido_LogSemTokenNemNovaSenha()
     {
         var log = await RodarAsync("/api/auth/redefinir-senha",
