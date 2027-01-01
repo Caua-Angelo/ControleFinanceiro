@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { CardSecao } from "../Components/CardSecao";
 import { IconePessoa } from "../Components/IconesSecao";
+import { ModalAcaoConta, type AcaoNaConta } from "../Components/ModalAcaoConta";
 import { MenuSuspenso, type ItemDoMenu } from "../Components/MenuSuspenso";
 import { ModalEnviarLink } from "../Components/ModalEnviarLink";
 import { Pagina } from "../Components/Pagina";
@@ -15,7 +16,7 @@ import { mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { useTitulo } from "../Utils/useTitulo";
 
 // As mesmas colunas no cabeçalho e em cada conta. Em telas menores, cada conta vira um bloco.
-const GRADE = "lg:grid lg:grid-cols-[minmax(0,2.4fr)_1fr_1.2fr_1.2fr_0.9fr_2.5rem] lg:items-center lg:gap-4";
+const GRADE = "xl:grid xl:grid-cols-[minmax(0,2.4fr)_1fr_1fr_1.2fr_1.2fr_0.9fr_2.5rem] xl:items-center xl:gap-4";
 
 const contar = (quantidade: number, um: string, varios: string) => `${quantidade.toLocaleString("pt-BR")} ${quantidade === 1 ? um : varios}`;
 
@@ -29,29 +30,44 @@ function formaDeEntrar({ temSenha, entraComGoogle }: ContaResponse): string {
   return entraComGoogle ? "Google" : "Senha";
 }
 
+/** A lista depois da ação, sem buscar tudo de novo. */
+function aplicar(contas: ContaResponse[], id: number, acao: AcaoNaConta): ContaResponse[] {
+  if (acao === "excluir") return contas.filter((conta) => conta.id !== id);
+  if (acao === "desconectar") return contas;
+  return contas.map((conta) => (conta.id === id ? { ...conta, bloqueada: acao === "bloquear" } : conta));
+}
+
 function Campo({ nome, children }: { nome: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <dt className="text-texto-suave lg:sr-only">{nome}</dt>
+      <dt className="text-texto-suave xl:sr-only">{nome}</dt>
       <dd className="text-texto">{children}</dd>
     </div>
   );
 }
 
+function Dia({ data }: { data: string | null }) {
+  return data ? dayjs(data).format("DD/MM/YYYY") : <span className="text-texto-suave">Sem registro</span>;
+}
+
 interface LinhaContaProps {
   conta: ContaResponse;
   onEnviar: (tipo: TipoDeLink) => void;
+  onAgir: (acao: AcaoNaConta) => void;
 }
 
-function LinhaConta({ conta, onEnviar }: LinhaContaProps) {
+function LinhaConta({ conta, onEnviar, onAgir }: LinhaContaProps) {
   const acoes: ItemDoMenu[] = [
     ...(conta.emailConfirmado ? [] : [{ rotulo: "Reenviar confirmação", onAbrir: () => onEnviar("confirmacao") }]),
     { rotulo: conta.temSenha ? "Link de nova senha" : "Link para criar senha", onAbrir: () => onEnviar("senha") },
+    { rotulo: "Desconectar", onAbrir: () => onAgir("desconectar") },
+    conta.bloqueada ? { rotulo: "Desbloquear", onAbrir: () => onAgir("desbloquear") } : { rotulo: "Bloquear", onAbrir: () => onAgir("bloquear") },
+    { rotulo: "Excluir conta", onAbrir: () => onAgir("excluir") },
   ];
 
   return (
-    <li className={`relative border-b border-borda py-4 last:border-0 lg:py-3 ${GRADE}`}>
-      <div className="flex min-w-0 items-center gap-3 pr-12 lg:pr-0">
+    <li className={`relative border-b border-borda py-4 last:border-0 xl:py-3 ${GRADE}`}>
+      <div className="flex min-w-0 items-center gap-3 pr-12 xl:pr-0">
         <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tinta/10 text-xs font-bold text-tinta-escura">
           {iniciais(conta.nome)}
         </span>
@@ -59,14 +75,20 @@ function LinhaConta({ conta, onEnviar }: LinhaContaProps) {
           <h3 className="flex items-center gap-2 font-semibold text-texto">
             <span className="truncate">{conta.nome}</span>
             {conta.dono && <span className="rounded-full bg-tinta/10 px-2 py-0.5 text-xs font-semibold text-tinta-escura">Você</span>}
+            {conta.bloqueada && <span className="rounded-full bg-despesa/5 px-2 py-0.5 text-xs font-semibold text-despesa">Bloqueada</span>}
           </h3>
           <p className="text-sm wrap-anywhere text-texto-suave">
             {conta.email}
           </p>
         </div>
       </div>
-      <dl className="mt-3 space-y-1.5 lg:mt-0 lg:contents lg:space-y-0">
-        <Campo nome="Cadastro">{conta.criadoEm ? dayjs(conta.criadoEm).format("DD/MM/YYYY") : <span className="text-texto-suave">Sem registro</span>}</Campo>
+      <dl className="mt-3 space-y-1.5 xl:mt-0 xl:contents xl:space-y-0">
+        <Campo nome="Cadastro">
+          <Dia data={conta.criadoEm} />
+        </Campo>
+        <Campo nome="Último acesso">
+          <Dia data={conta.ultimoAcesso} />
+        </Campo>
         <Campo nome="E-mail">
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${conta.emailConfirmado ? "bg-receita/10 text-receita" : "bg-despesa/5 text-despesa"}`}>
             {conta.emailConfirmado ? "Confirmado" : "Falta confirmar"}
@@ -76,7 +98,7 @@ function LinhaConta({ conta, onEnviar }: LinhaContaProps) {
         <Campo nome="Lançamentos">{conta.lancamentos.toLocaleString("pt-BR")}</Campo>
       </dl>
       {!conta.dono && (
-        <div className="absolute top-4 right-0 lg:static">
+        <div className="absolute top-4 right-0 xl:static">
           <MenuSuspenso
             rotulo={`Ações de ${conta.nome}`}
             itens={acoes}
@@ -102,6 +124,7 @@ export function UsuariosPage() {
   const [naoEncontrada, setNaoEncontrada] = useState(false);
   const [busca, setBusca] = useState("");
   const [envio, setEnvio] = useState<{ conta: ContaResponse; tipo: TipoDeLink } | null>(null);
+  const [acao, setAcao] = useState<{ conta: ContaResponse; acao: AcaoNaConta } | null>(null);
 
   const [tentativa, setTentativa] = useState(1);
 
@@ -183,13 +206,14 @@ export function UsuariosPage() {
             <div aria-hidden="true" className={`hidden border-b border-borda pb-2 text-xs font-semibold text-texto-suave ${GRADE}`}>
               <span>Pessoa</span>
               <span>Cadastro</span>
+              <span>Último acesso</span>
               <span>E-mail</span>
               <span>Entra com</span>
               <span>Lançamentos</span>
             </div>
             <ul aria-label="Contas">
               {achadas.map((conta) => (
-                <LinhaConta key={conta.id} conta={conta} onEnviar={(tipo) => setEnvio({ conta, tipo })} />
+                <LinhaConta key={conta.id} conta={conta} onEnviar={(tipo) => setEnvio({ conta, tipo })} onAgir={(acao) => setAcao({ conta, acao })} />
               ))}
             </ul>
           </>
@@ -197,6 +221,7 @@ export function UsuariosPage() {
       </CardSecao>
 
       {envio && <ModalEnviarLink {...envio} onFechar={() => setEnvio(null)} />}
+      {acao && <ModalAcaoConta {...acao} onFechar={() => setAcao(null)} onFeito={() => setContas((lista) => lista && aplicar(lista, acao.conta.id, acao.acao))} />}
     </Pagina>
   );
 }

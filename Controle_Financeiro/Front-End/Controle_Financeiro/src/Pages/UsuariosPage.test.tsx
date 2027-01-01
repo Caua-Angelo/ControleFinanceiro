@@ -4,11 +4,18 @@ import { AxiosError } from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enviarLinkParaConta, listarContas } from "../Services/AdminUsuariosService";
+import { bloquearConta, desbloquearConta, desconectarConta, enviarLinkParaConta, excluirContaDoUsuario, listarContas } from "../Services/AdminUsuariosService";
 import type { ContaResponse } from "../Types/ContaResponse";
 import { UsuariosPage } from "./UsuariosPage";
 
-vi.mock("../Services/AdminUsuariosService", () => ({ listarContas: vi.fn(), enviarLinkParaConta: vi.fn() }));
+vi.mock("../Services/AdminUsuariosService", () => ({
+  listarContas: vi.fn(),
+  enviarLinkParaConta: vi.fn(),
+  desconectarConta: vi.fn(),
+  bloquearConta: vi.fn(),
+  desbloquearConta: vi.fn(),
+  excluirContaDoUsuario: vi.fn(),
+}));
 
 const conta = (id: number, nome: string, mais: Partial<ContaResponse> = {}): ContaResponse => ({
   id,
@@ -20,13 +27,15 @@ const conta = (id: number, nome: string, mais: Partial<ContaResponse> = {}): Con
   entraComGoogle: false,
   lancamentos: 0,
   dono: false,
+  bloqueada: false,
+  ultimoAcesso: null,
   ...mais,
 });
 
 const CONTAS = [
   conta(1, "Ana Dona", { dono: true, criadoEm: null, entraComGoogle: true, lancamentos: 1412 }),
   conta(2, "João Almeida", { emailConfirmado: false }),
-  conta(3, "Rafael Nunes", { temSenha: false, entraComGoogle: true, lancamentos: 23 }),
+  conta(3, "Rafael Nunes", { temSenha: false, entraComGoogle: true, lancamentos: 23, bloqueada: true, ultimoAcesso: "2026-12-31" }),
 ];
 
 const erroDaApi = (status: number, mensagem?: string) =>
@@ -35,6 +44,7 @@ const erroDaApi = (status: number, mensagem?: string) =>
 beforeEach(() => {
   vi.mocked(listarContas).mockReset().mockResolvedValue(CONTAS);
   vi.mocked(enviarLinkParaConta).mockReset().mockResolvedValue();
+  for (const acao of [desconectarConta, bloquearConta, desbloquearConta, excluirContaDoUsuario]) vi.mocked(acao).mockReset().mockResolvedValue();
 });
 
 // Um aviso de um teste continuaria na tela do próximo.
@@ -69,6 +79,9 @@ describe("UsuariosPage: lista", () => {
     for (const texto of ["Você", "conta1@teste.com", "Sem registro", "Confirmado", "Senha e Google", "1.412"]) expect(dona).toHaveTextContent(texto);
     for (const texto of ["28/12/2026", "Falta confirmar", "Senha"]) expect(await linha("João Almeida")).toHaveTextContent(texto);
     expect(await linha("Rafael Nunes")).toHaveTextContent(/Entra comGoogle/);
+    expect(await linha("Rafael Nunes")).toHaveTextContent(/Bloqueada.*Último acesso31\/12\/2026/);
+    expect(await linha("João Almeida")).toHaveTextContent(/Último acessoSem registro/);
+    expect(screen.getAllByText("Bloqueada")).toHaveLength(1);
     expect(document.title).toBe("Usuários · Octapod");
   });
 
@@ -175,5 +188,91 @@ describe("UsuariosPage: envio dos links", () => {
     expect(screen.queryByText(/Link enviado/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+async function abrirJanela(nome: string, acao: string, titulo: string) {
+  await abrirAcoes(nome);
+  await userEvent.click(screen.getByRole("button", { name: acao }));
+  return screen.getByRole("dialog", { name: titulo });
+}
+
+describe("UsuariosPage: ações na conta", () => {
+  it("desconecta depois de confirmar", async () => {
+    renderizar();
+    const janela = await abrirJanela("João Almeida", "Desconectar", "Desconectar?");
+    expect(janela).toHaveTextContent("João Almeida sai da conta em todos os aparelhos e pode entrar de novo.");
+    expect(within(janela).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    expect(desconectarConta).not.toHaveBeenCalled();
+
+    await userEvent.click(within(janela).getByRole("button", { name: "Desconectar" }));
+
+    expect(desconectarConta).toHaveBeenCalledExactlyOnceWith(2);
+    expect(await screen.findByText("Conta desconectada")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("bloqueia e marca a conta na lista", async () => {
+    renderizar();
+    const janela = await abrirJanela("João Almeida", "Bloquear", "Bloquear a conta?");
+    await userEvent.click(within(janela).getByRole("button", { name: "Bloquear" }));
+
+    expect(bloquearConta).toHaveBeenCalledExactlyOnceWith(2);
+    await waitFor(async () => expect(await linha("João Almeida")).toHaveTextContent("Bloqueada"));
+    await abrirAcoes("João Almeida");
+    expect(screen.getByRole("button", { name: "Desbloquear" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bloquear" })).not.toBeInTheDocument();
+  });
+
+  it("desbloqueia e tira a marca", async () => {
+    renderizar();
+    const janela = await abrirJanela("Rafael Nunes", "Desbloquear", "Desbloquear a conta?");
+    await userEvent.click(within(janela).getByRole("button", { name: "Desbloquear" }));
+
+    expect(desbloquearConta).toHaveBeenCalledExactlyOnceWith(3);
+    await waitFor(() => expect(screen.queryByText("Bloqueada")).not.toBeInTheDocument());
+  });
+
+  it("só exclui com o e-mail da conta e a senha, e tira da lista", async () => {
+    renderizar();
+    const janela = await abrirJanela("João Almeida", "Excluir conta", "Excluir a conta?");
+    const excluir = within(janela).getByRole("button", { name: "Excluir conta" });
+    const email = within(janela).getByRole("textbox", { name: "Digite conta2@teste.com para confirmar" });
+    expect(janela).toHaveTextContent("Não dá para desfazer.");
+    expect(email).toHaveFocus();
+
+    await userEvent.type(within(janela).getByLabelText("Sua senha"), "senha1234");
+    await userEvent.type(email, "conta3@teste.com");
+    expect(excluir).toBeDisabled();
+    await userEvent.clear(email);
+    await userEvent.type(email, " Conta2@Teste.com ");
+    await userEvent.click(excluir);
+
+    expect(excluirContaDoUsuario).toHaveBeenCalledExactlyOnceWith(2, "Conta2@Teste.com", "senha1234");
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: /João/ })).not.toBeInTheDocument());
+    expect(screen.getByText("2 contas")).toBeInTheDocument();
+  });
+
+  it("com a senha errada, avisa, limpa a senha e a conta continua na lista", async () => {
+    vi.mocked(excluirContaDoUsuario).mockRejectedValue(erroDaApi(400, "Senha incorreta."));
+    renderizar();
+    const janela = await abrirJanela("João Almeida", "Excluir conta", "Excluir a conta?");
+    await userEvent.type(within(janela).getByRole("textbox", { name: /Digite/ }), "conta2@teste.com");
+    await userEvent.type(within(janela).getByLabelText("Sua senha"), "errada123{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Senha incorreta.");
+    expect(within(janela).getByLabelText("Sua senha")).toHaveValue("");
+    expect(screen.queryByText("Conta excluída")).not.toBeInTheDocument();
+    expect(await linha("João Almeida")).toBeInTheDocument();
+  });
+
+  it("se a API falhar, a janela continua aberta e a lista não muda", async () => {
+    vi.mocked(bloquearConta).mockRejectedValue(erroDaApi(500));
+    renderizar();
+    const janela = await abrirJanela("João Almeida", "Bloquear", "Bloquear a conta?");
+    await userEvent.click(within(janela).getByRole("button", { name: "Bloquear" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível bloquear a conta. Tente de novo.");
+    expect(screen.getAllByText("Bloqueada")).toHaveLength(1);
   });
 });

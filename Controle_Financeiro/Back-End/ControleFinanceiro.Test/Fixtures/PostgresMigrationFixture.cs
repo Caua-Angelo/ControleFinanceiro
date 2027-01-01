@@ -40,6 +40,7 @@ public sealed class PostgresMigrationFixture
     public const string QuantidadeMigration = "20261229150000_QuantidadeNosInvestimentos";
     public const string DevolucaoMigration = "20261229200000_DevolucaoNasTransacoes";
     public const string LoginGoogleMigration = "20270101140000_LoginGoogle";
+    public const string AdministrarContasMigration = "20270101180000_AdministrarContas";
     public const string RequiredTestDatabase = "controle_financeiro_test";
     public const string SchemaResetConfirmation = "I_UNDERSTAND_DROP_PUBLIC_SCHEMA";
 

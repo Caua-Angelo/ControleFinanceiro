@@ -242,6 +242,25 @@ namespace ControleFinanceiro.Test.Unit.Domain
         }
 
         [Fact]
+        public void Bloquear_EncerraASessao_GuardaAPrimeiraData_EDesbloquearSoLiberaAEntrada()
+        {
+            var agora = new DateTime(2027, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+            var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");
+
+            usuario.Bloquear(agora);
+            usuario.Bloquear(agora.AddDays(1));
+            usuario.BloqueadoEm.Should().Be(agora);
+            usuario.RedefinirSenha("outro");
+            usuario.BloqueadoEm.Should().Be(agora);
+            var versao = usuario.VersaoSessao;
+            versao.Should().BeGreaterThan(0);
+
+            usuario.Desbloquear();
+            usuario.BloqueadoEm.Should().BeNull();
+            usuario.VersaoSessao.Should().Be(versao);
+        }
+
+        [Fact]
         public void DefinirTema_NasceVazio_ESoAceitaClaroEEscuro()
         {
             var usuario = new Usuario("Caua", new DateOnly(1995, 1, 1), "caua@gmail.com", "hash");

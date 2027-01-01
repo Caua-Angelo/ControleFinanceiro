@@ -165,9 +165,9 @@ export function dadosFicticios(hoje: Date): Record<string, unknown> {
     "/usuarios/me": { id: 1, nome: "Ana Teste", dataNascimento: "1995-04-10", email: "ana@teste.com", emailConfirmado: true, tema: "claro" },
     "/versao": { commit: null },
     "/admin/usuarios": [
-      { id: 1, nome: "Ana Teste", email: "ana@teste.com", criadoEm: null, emailConfirmado: true, temSenha: true, entraComGoogle: true, lancamentos: 412, dono: true },
-      { id: 3, nome: "Marina Lopes", email: "marina@teste.com", criadoEm: "2027-01-01T12:00:00Z", emailConfirmado: false, temSenha: true, entraComGoogle: false, lancamentos: 0, dono: false },
-      { id: 2, nome: "Rafael Nunes", email: "rafael@teste.com", criadoEm: "2026-12-31T12:00:00Z", emailConfirmado: true, temSenha: false, entraComGoogle: true, lancamentos: 23, dono: false },
+      { id: 1, nome: "Ana Teste", email: "ana@teste.com", criadoEm: null, emailConfirmado: true, temSenha: true, entraComGoogle: true, lancamentos: 412, dono: true, bloqueada: false, ultimoAcesso: "2027-01-01" },
+      { id: 3, nome: "Marina Lopes", email: "marina@teste.com", criadoEm: "2027-01-01T12:00:00Z", emailConfirmado: false, temSenha: true, entraComGoogle: false, lancamentos: 0, dono: false, bloqueada: true, ultimoAcesso: "2027-01-01" },
+      { id: 2, nome: "Rafael Nunes", email: "rafael@teste.com", criadoEm: "2026-12-31T12:00:00Z", emailConfirmado: true, temSenha: false, entraComGoogle: true, lancamentos: 23, dono: false, bloqueada: false, ultimoAcesso: null },
     ],
   };
 }

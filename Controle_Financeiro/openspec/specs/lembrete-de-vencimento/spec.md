@@ -49,3 +49,10 @@ A API SHALL enviar por dia no máximo a quantidade de lembretes configurada, 100
 #### Scenario: Teto atingido
 - **WHEN** o teto do dia foi atingido e alguém pede para recuperar a senha
 - **THEN** o e-mail de recuperação é enviado normalmente
+
+### Requirement: Conta bloqueada sem lembrete
+O lembrete MUST NOT ser enviado a uma conta bloqueada.
+
+#### Scenario: Fatura de conta bloqueada
+- **WHEN** faltam 3 dias para pagar a fatura de uma conta bloqueada
+- **THEN** nenhum e-mail sai
