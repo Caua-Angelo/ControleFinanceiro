@@ -43,6 +43,16 @@ updates:
       npm-seguranca:
         applies-to: security-updates
         patterns: ["*"]
+    # Versões major que o projeto ainda não pode usar. Tire daqui quando o motivo acabar.
+    ignore:
+      # O eslint-plugin-jsx-a11y, exigido pelo CI, ainda não aceita o ESLint 10.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      # Os tipos acompanham o Node usado no CI e na Vercel, e não o mais novo.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

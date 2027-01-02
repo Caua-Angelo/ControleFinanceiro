@@ -334,3 +334,10 @@ Ao ligar o Google a uma conta pela primeira vez, o sistema MUST apagar a senha, 
 #### Scenario: E-mail de outro provedor confirmado por outra pessoa
 - **WHEN** a conta foi criada pelo Google sem confirmar o e-mail, e quem tem a caixa de entrada cria a senha pelo link
 - **THEN** a conta do Google deixa de entrar nela
+
+### Requirement: Tamanho da senha no cadastro
+O cadastro MUST recusar senha com menos de 8 caracteres.
+
+#### Scenario: Senha curta
+- **WHEN** alguém tenta criar a conta com uma senha de 7 caracteres
+- **THEN** a conta não é criada e a tela diz o mínimo

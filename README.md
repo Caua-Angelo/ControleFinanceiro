@@ -11,6 +11,20 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 **Acesse:** https://octapod.com.br
 
+<p align="center">
+  <img src=".github/imagens/visao-geral-computador.png" width="76%" alt="Visão geral no computador, com receitas, despesas, saldo, calendário e gastos por categoria" />
+  <img src=".github/imagens/visao-geral-celular.png" width="22%" alt="Visão geral no celular, com os totais do mês e o menu embaixo" />
+</p>
+
+<details>
+<summary>Ver a aba Análise</summary>
+
+<img src=".github/imagens/analise-computador.png" alt="Aba Análise, com a média de gastos por mês, a curva de gastos e investimentos e os gastos por categoria" />
+
+</details>
+
+<sub>Imagens com dados fictícios.</sub>
+
 ## ✨ Funcionalidades
 
 **Dia a dia**
@@ -54,29 +68,15 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Modo escuro, botão para esconder os valores e instalação como aplicativo no celular.
 - Moeda escolhida no Perfil: real, dólar americano, euro ou libra esterlina. Muda só o símbolo, sem converter os valores, e o Imposto de Renda continua em reais.
 
-## 📋 Regras de negócio
+## 📋 Principais regras de negócio
 
-- Os valores de transações e compras parceladas devem ser maiores que zero.
-- Uma transação é **Receita**, **Despesa** ou **Investimento**, e a categoria precisa ser do mesmo tipo.
-- As categorias são fixas e iguais para todas as contas: 20 de despesa, 7 de receita e 6 de investimento.
-- A descrição da transação tem de 3 a 100 caracteres, e a data pode ser de até 5 anos à frente. Compra parcelada e importação de extrato não aceitam data futura.
-- Só despesas podem ser lançadas em um cartão.
-- Investimentos e receitas da categoria Vendas aceitam a quantidade, com até 8 casas. Com a quantidade em todas as compras e vendas de um ativo, o site calcula o preço médio, e a venda conta só o lucro em Receitas e tira o custo de Investimentos. Sem ela, a venda conta inteira como receita. O Imposto de Renda continua com o valor vendido.
-- A carteira usa o último preço da B3 (ações, fundos imobiliários, ETFs e BDRs), fornecido pela [brapi](https://brapi.dev). A API busca a lista inteira no máximo a cada 30 minutos durante o pregão e a guarda para todas as contas, sem enviar nenhum dado delas. Ativo sem preço ou sem quantidade conta pelo valor pago. Contas em outra moeda não mostram o preço atual.
-- A rentabilidade da carteira soma a variação do preço, os proventos recebidos e o lucro das vendas dos ativos que você ainda tem.
-- Compras parceladas exigem um cartão e têm de 2 a 60 parcelas. Depois que uma parcela é paga, só a descrição e a categoria podem mudar.
-- O pagamento de uma fatura não passa do que falta pagar nem tem data depois de hoje. O limite usado soma o que falta das faturas cujo dia de pagar ainda não chegou, com todas as parcelas futuras. Faturas vencidas e compras com data futura não ocupam o limite.
-- O lembrete da fatura vai só para contas com e-mail confirmado, uma vez por fatura, e soma as compras como a aba Cartões. As faturas que se pagam no mesmo dia vão num e-mail só. A API confere de hora em hora, das 8h às 20h de Brasília; se não deu para enviar no dia, ele sai depois, até o dia de pagar.
-- Cada conta só vê e altera os próprios dados. Quem cuida do site vê também os dados de cadastro das contas e quantas transações cada uma tem, mas não o que foi lançado.
-- Conta bloqueada sai de todos os aparelhos, não entra por senha nem pelo Google e não recebe lembrete, mas os dados continuam guardados. Trocar a senha não desbloqueia. Excluir a conta de outra pessoa exige o e-mail dela e a senha de quem cuida do site. A conta do dono fica fora dessas ações.
-- O último acesso guarda só o dia, no horário de Brasília.
-- O link enviado pela página Usuários vai só para o e-mail da conta e conta nos mesmos limites dos pedidos da pessoa.
-- O cadastro recusa e-mails já existentes e exige senha com pelo menos 8 caracteres.
-- Entrar pelo Google liga a conta que já tem o mesmo e-mail ou cria uma sem senha. Na primeira vez, a senha que a conta tinha deixa de valer e os outros logins caem. A senha nova é criada pelo Perfil.
-- Só usa o site quem confirmou o e-mail. O link vale por 24 horas, e uma conta nova que não confirma em 7 dias é apagada. Cada conta recebe até 3 links por hora e 5 por dia, e cada IP faz até 20 cadastros e pedidos de link por dia.
-- Trocar ou redefinir a senha cancela a troca de e-mail que ainda não foi concluída.
-- A mensagem de contato chega por e-mail a quem cuida do site e não fica no banco. São até 5 por IP a cada 15 minutos e 50 por dia no total.
-- Cada conta pode ter até 10.000 transações, 500 compras parceladas, 100 transações que se repetem, 30 cartões, 20 metas e 2.000 pagamentos de fatura. Excluir ou trocar a categoria de várias transações vale para até 500 de cada vez.
+- Uma transação é **Receita**, **Despesa** ou **Investimento**, com valor maior que zero e categoria do mesmo tipo. As 33 categorias são fixas e iguais para todas as contas.
+- Só despesas vão para o cartão. A compra no cartão conta no mês da fatura, e a parcela, no mês em que vence.
+- Pagar a fatura libera o limite do cartão, mas não vira despesa.
+- Com a quantidade em todas as compras e vendas de um ativo, a venda conta só o lucro como receita. Sem ela, conta o valor inteiro.
+- A carteira usa o último preço da B3, fornecido pela [brapi](https://brapi.dev), que não recebe nenhum dado das contas.
+- Cada conta só vê e altera os próprios dados. Quem cuida do site vê o cadastro das contas, mas não o que foi lançado.
+- Só usa o site quem confirmou o e-mail.
 
 As regras completas de cada tela ficam em [`Controle_Financeiro/openspec/specs`](Controle_Financeiro/openspec/specs).
 
@@ -113,6 +113,8 @@ O frontend está em `Controle_Financeiro/Front-End/Controle_Financeiro/src` e or
 
 ```text
 AGENTS.md                  regras para agentes de IA
+DESIGN.md                  regras visuais
+SECURITY.md                como avisar de uma falha de segurança
 Controle_Financeiro/
 ├── openspec/              regras atuais e propostas de mudança
 ├── Back-End/
@@ -208,7 +210,7 @@ npm run lint
 npm run lighthouse
 ```
 
-O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede oito telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request.
+O lint inclui as regras de acessibilidade do `jsx-a11y`. O `npm run lighthouse` precisa do Chrome instalado: ele monta o site, confere se há textos sobrepostos nos gráficos da Análise e dos Investimentos, mede oito telas com dados fictícios e falha se uma nota ficar abaixo do mínimo definido em `ferramentas/lighthouse/notas.ts`. O CI roda os três em todo pull request, e o CodeQL procura falhas de segurança no código.
 
 ## 🤝 Como contribuir
 
@@ -229,6 +231,12 @@ Toda mudança começa por uma proposta do OpenSpec e entra na `main` por pull re
 - A chave da brapi é opcional (`Brapi:Chave`, ou a variável `Brapi__Chave`). Hoje a lista de preços responde sem ela.
 - Os limites por conta podem ser mudados por variável de ambiente: `LimitesUso__RequisicoesPorMinuto`, `LimitesUso__GravacoesPorMinuto`, `LimitesUso__Transacoes`, `LimitesUso__ComprasParceladas`, `LimitesUso__Cartoes`, `LimitesUso__Recorrencias`, `LimitesUso__Metas`, `LimitesUso__PagamentosFatura` e `LimitesUso__TransacoesPorLote`.
 - Swagger é ativado fora de produção.
+
+## 📄 Direitos
+
+© 2026-2027 Cauã Angelo Santos Lopes. Todos os direitos reservados. O código está aqui para consulta e não tem licença de uso, cópia ou distribuição.
+
+Encontrou uma falha de segurança? Veja como avisar em [`SECURITY.md`](SECURITY.md).
 
 ## 👤 Autor
 

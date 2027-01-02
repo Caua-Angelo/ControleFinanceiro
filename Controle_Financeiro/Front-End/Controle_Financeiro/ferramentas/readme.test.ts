@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 const raiz = "../../../";
@@ -43,4 +43,17 @@ it("o README conta quantas telas o Lighthouse mede e cita cada aba do Resumo", (
 
 it("o AGENTS.md manda manter o README atualizado", () => {
   expect(readFileSync(`${raiz}AGENTS.md`, "utf-8")).toMatch(/^## README$/m);
+});
+
+it("as imagens do README existem e têm texto alternativo", () => {
+  const imagens = [...readme.matchAll(/<img src="([^"]+)"[^>]*>/g)];
+
+  expect(imagens.length).toBeGreaterThanOrEqual(3);
+  expect(imagens.filter(([, caminho]) => !existsSync(raiz + caminho))).toEqual([]);
+  expect(imagens.filter(([imagem]) => !/ alt="[^"]{20,}"/.test(imagem))).toEqual([]);
+});
+
+it("o README diz que os direitos são reservados e aponta para as regras completas", () => {
+  expect(readme).toContain("Todos os direitos reservados.");
+  expect(readme).toContain("](Controle_Financeiro/openspec/specs)");
 });

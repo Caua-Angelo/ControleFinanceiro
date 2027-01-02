@@ -25,12 +25,12 @@ if (!("ResizeObserver" in globalThis)) {
 // O jsdom não rola a página; quem testa a rolagem troca esta função.
 if (typeof window !== "undefined") window.scrollTo = () => {};
 
-// Também faltam IntersectionObserver e matchMedia. Aqui os testes rodam como num aparelho com "reduzir movimento",
-// para nada ficar no meio de uma animação; quem testa animação usa simularTela, de test/tela.ts.
+// Falta o IntersectionObserver. O matchMedia do jsdom responde que nada combina, então é trocado sempre:
+// aqui os testes rodam como num aparelho com "reduzir movimento", para nada ficar no meio de uma animação; quem testa animação usa simularTela, de test/tela.ts.
 if (!("IntersectionObserver" in globalThis)) {
   (globalThis as unknown as { IntersectionObserver: typeof ResizeObserverStub }).IntersectionObserver = ResizeObserverStub;
 }
-if (typeof window !== "undefined" && !window.matchMedia) {
+if (typeof window !== "undefined") {
   window.matchMedia = ((media: string) => ({
     matches: media.includes("prefers-reduced-motion"),
     media,
@@ -39,10 +39,10 @@ if (typeof window !== "undefined" && !window.matchMedia) {
   })) as unknown as typeof window.matchMedia;
 }
 
-// O jsdom também não tem a captura do ponteiro, usada ao arrastar.
-Element.prototype.setPointerCapture ??= () => {};
-Element.prototype.releasePointerCapture ??= () => {};
-Element.prototype.hasPointerCapture ??= () => false;
+// A captura do ponteiro do jsdom recusa os toques simulados pelos testes, que não têm um ponteiro ativo.
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.hasPointerCapture = () => false;
 
 // Sem WebGL: os componentes desenhados em canvas mostram a versão parada.
 HTMLCanvasElement.prototype.getContext = () => null;

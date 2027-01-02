@@ -17,7 +17,7 @@ Quem abre o repositório vê só texto: o README não mostra o site e repete reg
   - Entram axios 1.23, Vite 8.4.6 e a correção do minimatch, que tem 3 alertas de segurança (PRs 224 e 254).
   - ESLint 10 (PRs 226 e 227) espera: o `eslint-plugin-jsx-a11y` 6.10.2, que o CI exige, não o aceita.
   - `@types/node` 26 (PR 225) não entra, porque o projeto usa o Node 22.
-  - jsdom 31 (PR 228) quebra testes da Visão geral e da fatura. Entra só se o ajuste couber nos testes.
+  - jsdom 31 (PR 228) entra com um ajuste na preparação dos testes.
   - O Dependabot para de abrir PRs de versão principal do ESLint e do `@types/node`.
 
 ## Capabilities
@@ -30,6 +30,7 @@ Quem abre o repositório vê só texto: o README não mostra o site e repete reg
 ### Modified Capabilities
 
 - `atualizacao-dependencias`: versões principais que o projeto ainda não pode usar ficam fora do Dependabot.
+- `lancamentos`, `conta-usuario` e `lembrete-de-vencimento`: recebem as regras que só estavam no README. Nada muda no site.
 
 ## Impact
 
