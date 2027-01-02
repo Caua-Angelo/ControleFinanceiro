@@ -7,6 +7,7 @@ import { LoginPage } from "./Pages/LoginPage.tsx";
 import { PrivateRoute } from "./routes/PrivateRoute";
 import { Toaster } from "react-hot-toast";
 import { NaoEncontradaPage } from "./Pages/NaoEncontradaPage.tsx";
+import { AbrirNoTopo } from "./Components/AbrirNoTopo";
 import { useTelaPequena } from "./Utils/useTelaPequena";
 
 // Cada tela é baixada quando é aberta; o Resumo, junto com a página (ferramentas/adiantarResumo.ts). O login, o cabeçalho e a página não encontrada são pequenos e vêm no primeiro arquivo.
@@ -34,6 +35,7 @@ function App() {
 
   return (
     <Router>
+      <AbrirNoTopo />
       <Suspense fallback={null}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />

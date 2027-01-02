@@ -17,6 +17,7 @@ import { GestaoComDados } from "../test/GestaoComDados";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
 import { excluirSegurando, segurar } from "../test/interacoes";
+import { simularCelular } from "../test/tela";
 import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 
 vi.mock("../Services/TransacaoService", () => ({
@@ -963,5 +964,36 @@ describe("GestaoTransacoes: selecionar várias", () => {
     await vi.waitFor(() => expect(trocarCategoriaDasTransacoes).toHaveBeenCalledWith([expect.any(Number)], 2));
     await vi.waitFor(() => expect(sucesso).toHaveBeenCalledWith("Categoria trocada em 1 transação."));
     vi.restoreAllMocks();
+  });
+});
+
+describe("GestaoTransacoes: filtros no celular", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("mostra só a busca, abre os outros filtros pelo botão e conta a categoria em uso", async () => {
+    simularCelular();
+    const user = userEvent.setup();
+    renderizar({ mes: "2026-11" });
+    const filtros = await screen.findByRole("button", { name: "Filtros" });
+
+    expect(screen.getByLabelText("Buscar")).toBeVisible();
+    expect(screen.getByLabelText("Categoria")).not.toBeVisible();
+    expect(filtros).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "+ Nova transação" })).not.toBeInTheDocument();
+
+    await user.click(filtros);
+    expect(filtros).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Ordenar por")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Categoria"), (await within(screen.getByLabelText("Categoria")).findAllByRole("option"))[1]);
+    await user.click(filtros);
+
+    expect(screen.getByLabelText("Categoria")).not.toBeVisible();
+    expect(filtros).toHaveAccessibleName("Filtros (1)");
+  });
+
+  it("no computador, os filtros ficam sempre abertos", async () => {
+    renderizar({ mes: "2026-11" });
+    expect(await screen.findByLabelText("Categoria")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Filtros/ })).not.toBeInTheDocument();
   });
 });

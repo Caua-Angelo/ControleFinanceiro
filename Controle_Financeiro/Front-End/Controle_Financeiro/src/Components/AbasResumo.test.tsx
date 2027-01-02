@@ -35,13 +35,13 @@ describe("AbasResumo", () => {
     expect(abas[2]).toHaveAttribute("aria-controls", "painel-cartoes");
   });
 
-  it("no celular as abas ficam numa linha e o valor dos cartões some", () => {
+  it("as abas ficam numa linha, com o valor dos cartões", () => {
     render(<Abas />);
 
     expect(screen.getByRole("tablist")).toHaveClass("flex", "w-full", "sm:w-fit");
     expect(screen.getByRole("tablist")).not.toHaveClass("flex-wrap");
     for (const aba of screen.getAllByRole("tab")) expect(aba).toHaveClass("flex-auto", "whitespace-nowrap", "sm:flex-none");
-    expect(screen.getByText("· R$ 1.210")).toHaveClass("max-sm:hidden");
+    expect(screen.getByText("· R$ 1.210")).toBeInTheDocument();
   });
 
   it("o fundo da aba tem camada própria, senão o Chrome desenha os cantos retos em telas comuns", () => {

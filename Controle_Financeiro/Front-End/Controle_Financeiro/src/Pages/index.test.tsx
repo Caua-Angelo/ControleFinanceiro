@@ -232,16 +232,18 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
 
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
     expect(valorIndicador("Despesas")).toBe(brl(650));
-    expect(JSON.parse(localStorage.getItem("filtros-dashboard") ?? "{}")).not.toHaveProperty("mes");
   });
 
-  it("tipo salvo continua sendo restaurado", async () => {
-    localStorage.setItem("filtros-dashboard", JSON.stringify({ tipo: 2 }));
+  it("o tipo salvo por uma versão antiga é ignorado e apagado, e o escolhido não fica guardado", async () => {
+    localStorage.setItem("filtros-dashboard", JSON.stringify({ tipo: 1 }));
 
-    await renderizarTela();
+    const user = await renderizarTela();
 
-    expect(tipoMarcado()).toBe("Despesas");
-    expect(valorIndicador("Receitas")).toBe(brl(0));
+    expect(tipoMarcado()).toBe("Todos");
+    expect(valorIndicador("Despesas")).toBe(brl(650));
+
+    await escolherTipo(user, "Receitas");
+    expect(localStorage.getItem("filtros-dashboard")).toBeNull();
   });
 
   it("Limpar volta ao mês corrente e a Todos, e some quando não há filtro", async () => {
@@ -330,7 +332,6 @@ describe("Resumo financeiro: filtro Cartão", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/350,00/);
     expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
-    expect(JSON.parse(localStorage.getItem("filtros-dashboard") ?? "{}")).toEqual({ tipo: "cartao" });
 
     // Transações não separa o cartão: lá ele vale como Despesas.
     await abrirAba(user, "Transações");

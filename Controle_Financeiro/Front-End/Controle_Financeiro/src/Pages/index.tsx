@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 
 import toast from "react-hot-toast";
 
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import dayjs from "dayjs";
 
@@ -55,7 +55,7 @@ import { useProximaFatura } from "../Utils/proximaFatura";
 import { baixarDepois } from "../Utils/baixarDepois";
 import { useLimites } from "../Utils/useLimites";
 import { comprasDasFaturas, faturasDoMes, pagamentosDoMes, somarCompras } from "../Utils/fatura";
-import { abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
+import { ABAS_DO_RESUMO, abaDaUrl, idDaAba, idDoPainel, valorSemCentavos, type IdAbaResumo } from "../Utils/resumo";
 import { CalendarioMes } from "../Components/CalendarioMes";
 import { Entrada } from "../Components/Entrada";
 import { FiltroDeTipo, type TipoEscolhido } from "../Components/FiltroDeTipo";
@@ -98,16 +98,9 @@ const CARREGANDO_ABA = (
 );
 const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-white">Carregando...</p>;
 
-const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
-  "visao-geral": "Visão geral",
-  transacoes: "Transações",
-  cartoes: "Cartões",
-  analise: "Análise",
-  investimentos: "Investimentos",
-};
-
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
+  const local = useLocation();
 
   const [parametros, setParametros] = useSearchParams();
 
@@ -140,8 +133,14 @@ export default function RelatorioFinanceiro() {
   // Só na primeira visita, até a resposta. Depois, a tela abre com os últimos dados e as buscas não escondem o que já está nela.
   const loading = telaCompleta === null;
 
-  // Cadastro aberto pelo "+ Nova transação" da Visão geral ou por um dia do calendário.
-  const [cadastro, setCadastro] = useState<{ dia?: string; modelo?: ModeloDeTransacao } | null>(null);
+  // Cadastro aberto pelo "+ Nova transação" da Visão geral, por um dia do calendário ou pelo "+" do menu de baixo, que avisa pelo estado do endereço.
+  const [cadastroDaqui, setCadastro] = useState<{ dia?: string; modelo?: ModeloDeTransacao } | null>(null);
+  const abertoPeloMenu = (local.state as { novaTransacao?: boolean } | null)?.novaTransacao === true;
+  const cadastro = abertoPeloMenu ? {} : cadastroDaqui;
+  const fecharCadastro = () => {
+    setCadastro(null);
+    if (abertoPeloMenu) navigate(local.pathname + local.search, { replace: true, state: null });
+  };
   // Depois de aberta uma vez, a janela continua montada, para guardar o que a pessoa digitou.
   const [cadastroJaAberto, setCadastroJaAberto] = useState(false);
   if (cadastro && !cadastroJaAberto) setCadastroJaAberto(true);
@@ -169,7 +168,7 @@ export default function RelatorioFinanceiro() {
     });
   };
 
-  useTitulo(TITULO_DA_ABA[aba]);
+  useTitulo(ABAS_DO_RESUMO.find(({ id }) => id === aba)!.nome);
 
   // Abrir a aba Transações mostra na hora o que a página já tem e busca de novo por trás.
   const naAbaTransacoes = aba === "transacoes";
@@ -187,8 +186,6 @@ export default function RelatorioFinanceiro() {
 
   // Abaixo de 768px o calendário vira lista por dia.
   const telaCelular = useTelaPequena("(max-width: 767px)");
-
-  const filtrosSalvos = JSON.parse(localStorage.getItem("filtros-dashboard") || "{}");
 
   const hoje = dayjs().format("YYYY-MM-DD");
   const mesAtual = hoje.slice(0, 7);
@@ -238,7 +235,7 @@ export default function RelatorioFinanceiro() {
   const mesSelecionado = mesEscolhido ?? mesInicial;
   const mesFaturaSelecionado = mesFaturaEscolhido ?? mesInicial;
 
-  const [tipoEscolhido, setTipoEscolhido] = useState<TipoEscolhido>(filtrosSalvos.tipo ?? "todos");
+  const [tipoEscolhido, setTipoEscolhido] = useState<TipoEscolhido>("todos");
   // "Cartão" são as despesas pagas com cartão. Só a Visão geral separa essas; nas outras abas vale como Despesas.
   const soCartao = tipoEscolhido === "cartao";
   const tipoSelecionado = soCartao ? 2 : tipoEscolhido;
@@ -279,14 +276,9 @@ export default function RelatorioFinanceiro() {
   }, [mesSelecionado, tipoSelecionado, transacoesDaVisao]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "filtros-dashboard",
-
-      JSON.stringify({
-        tipo: tipoEscolhido,
-      }),
-    );
-  }, [tipoEscolhido]);
+    // Versões antigas guardavam o filtro de tipo aqui, e a visita seguinte abria com valores zerados.
+    localStorage.removeItem("filtros-dashboard");
+  }, []);
 
   const resumoPorUsuario = useMemo(() => {
     const usuariosMap = new Map<
@@ -526,16 +518,24 @@ export default function RelatorioFinanceiro() {
   const temPeriodoProprio = aba === "analise" || aba === "investimentos";
   const abriuNoProximo = !temPeriodoProprio && escolhidoNaAba === null && mesInicial !== mesAtual;
 
-  // Nomes curtos no celular, para as cinco abas caberem numa linha.
-  const abas: AbaResumo<IdAbaResumo>[] = [
-    { id: "visao-geral", rotulo: telaPequena ? "Geral" : "Visão geral" },
-    { id: "transacoes", rotulo: "Transações" },
-    { id: "cartoes", rotulo: loading ? "Cartões" : `Cartões · ${valorSemCentavos(totalFaturaAtual, { oculto })}` },
-    { id: "analise", rotulo: "Análise" },
-    { id: "investimentos", rotulo: telaPequena ? "Invest." : "Investimentos" },
-  ];
+  const abas: AbaResumo<IdAbaResumo>[] = ABAS_DO_RESUMO.map(({ id, nome }) => ({
+    id,
+    rotulo: id === "cartoes" && !loading ? `${nome} · ${valorSemCentavos(totalFaturaAtual, { oculto })}` : nome,
+  }));
 
   const naVisaoGeral = aba === "visao-geral";
+  const maisAcoes = (
+    <MenuSuspenso
+      rotulo="Mais ações"
+      classeDoBotao="flex size-9 items-center justify-center rounded-lg bg-espuma text-xl leading-none font-bold text-texto transition hover:bg-borda/60"
+      itens={[
+        { rotulo: "Baixar Excel ou PDF", onAbrir: dadosCompletos === null ? undefined : () => setExportarAberto(true) },
+        { rotulo: "Imposto de renda", para: "/imposto-de-renda" },
+      ]}
+    >
+      <span aria-hidden="true">⋯</span>
+    </MenuSuspenso>
+  );
   const acoes = (
     <div className="flex items-center justify-between gap-2">
       <button
@@ -545,16 +545,7 @@ export default function RelatorioFinanceiro() {
       >
         + Nova transação
       </button>
-      <MenuSuspenso
-        rotulo="Mais ações"
-        classeDoBotao="flex size-9 items-center justify-center rounded-lg bg-espuma text-xl leading-none font-bold text-texto transition hover:bg-borda/60"
-        itens={[
-          { rotulo: "Baixar Excel ou PDF", onAbrir: dadosCompletos === null ? undefined : () => setExportarAberto(true) },
-          { rotulo: "Imposto de renda", para: "/imposto-de-renda" },
-        ]}
-      >
-        <span aria-hidden="true">⋯</span>
-      </MenuSuspenso>
+      {maisAcoes}
     </div>
   );
 
@@ -571,10 +562,9 @@ export default function RelatorioFinanceiro() {
       )}
     </FaixaDoMes>
   ) : aba === "cartoes" ? null : (
-    <>
       <FaixaDoMes className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 max-sm:w-full sm:gap-2">
             <span id="rotulo-periodo" className="sr-only">Período</span>
             <MonthPicker
               id="select-mes"
@@ -601,14 +591,12 @@ export default function RelatorioFinanceiro() {
                 <span aria-hidden="true">×</span>
               </button>
             )}
+            {naVisaoGeral && telaPequena && <div className="ml-auto">{maisAcoes}</div>}
           </div>
           <FiltroDeTipo valor={naVisaoGeral ? tipoEscolhido : tipoSelecionado} onTrocar={setTipoEscolhido} comCartao={naVisaoGeral} />
         </div>
-        {naVisaoGeral && <div className="max-sm:hidden">{acoes}</div>}
+        {naVisaoGeral && !telaPequena && acoes}
       </FaixaDoMes>
-      {/* No celular, os botões não ficam presos, para a linha não tomar a tela. */}
-      {naVisaoGeral && <RegiaoEscura className="relative z-20 text-texto sm:hidden">{acoes}</RegiaoEscura>}
-    </>
   );
 
   const totais = { receitas: totalGeralReceitas, despesas: totalGeralDespesas, investimentos: totalGeralInvestimentos, saldo: saldoGeralFinal, filtrado: tipoSelecionado !== "todos" };
@@ -618,18 +606,16 @@ export default function RelatorioFinanceiro() {
       <h1 className="sr-only text-white">Resumo financeiro</h1>
       <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
-      {/* Abas: ficam dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. */}
-      <NoCabecalho>
-      <RegiaoEscura
-        data-barra-do-resumo=""
-        data-testid="barra-do-resumo"
-        className="text-texto"
-      >
-        <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
-      </RegiaoEscura>
-      </NoCabecalho>
+      {/* Abas: ficam dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. No celular, elas são os links do MenuDeBaixo. */}
+      {!telaPequena && (
+        <NoCabecalho>
+          <RegiaoEscura data-testid="barra-do-resumo" className="text-texto">
+            <AbasResumo abas={abas} ativa={aba} onTrocar={trocarAba} />
+          </RegiaoEscura>
+        </NoCabecalho>
+      )}
 
-      <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
+      <div {...(!telaPequena && { role: "tabpanel", id: idDoPainel(aba), "aria-labelledby": idDaAba(aba) })} className="space-y-4">
         {faixaDoMes}
         {aba === "visao-geral" && (
           <>
@@ -802,7 +788,7 @@ export default function RelatorioFinanceiro() {
         )}
       </div>
       <Suspense fallback={null}>
-        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} modelo={cadastro?.modelo} transacoes={transacoes} onFechar={() => setCadastro(null)} onCriou={recarregar} />}
+        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} modelo={cadastro?.modelo} transacoes={transacoes} onFechar={fecharCadastro} onCriou={recarregar} />}
         {emEdicao && (
           <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} transacoes={transacoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
         )}

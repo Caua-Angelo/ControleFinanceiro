@@ -16,6 +16,7 @@ import { Finalidade } from "../Types/Finalidade";
 import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
+import { simularCelular } from "../test/tela";
 
 vi.mock("../Services/RecorrenciaService", () => ({
   listarRecorrencias: vi.fn(),
@@ -207,6 +208,15 @@ describe("ListaRecorrentes", () => {
 
     expect(await screen.findByText("Nenhuma transação se repete todo mês")).toBeInTheDocument();
     expect(screen.getByText(/toque em "\+ Nova transação" e ligue "Repetir todo mês"/)).toBeInTheDocument();
+  });
+
+  it("vazia no celular, fala do + do menu de baixo", async () => {
+    simularCelular();
+    vi.mocked(listarRecorrencias).mockResolvedValue([]);
+    render(<Tela />);
+
+    expect(await screen.findByText(/toque em "\+" e ligue "Repetir todo mês"/)).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("se a lista não carrega, avisa em vez de dizer que está vazia", async () => {
