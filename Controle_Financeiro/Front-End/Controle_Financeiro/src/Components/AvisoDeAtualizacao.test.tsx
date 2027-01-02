@@ -55,4 +55,10 @@ describe("AvisoDeAtualizacao", () => {
     expect(icone()).not.toHaveClass("animate-spin");
     expect(aviso()).toHaveClass("pointer-events-none", "absolute");
   });
+
+  it("fica por cima do cabeçalho, para a etiqueta aparecer inteira no celular", () => {
+    render(<AvisoDeAtualizacao atualizando dadosDe={null} />);
+
+    expect(aviso()).toHaveClass("z-51");
+  });
 });
