@@ -13,7 +13,7 @@ export function MolduraDoContato() {
 
   return (
     <PaginaAberta>
-      <main className="flex-1 p-4 md:p-6">
+      <main className="flex-1 bg-superficie p-4 pb-12 md:p-6 md:pb-12">
         <Outlet />
       </main>
     </PaginaAberta>

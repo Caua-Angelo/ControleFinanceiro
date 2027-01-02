@@ -33,7 +33,7 @@ export function PaginaAberta({ children }: { children: ReactNode }) {
 
       {children}
 
-      <footer className="flex flex-wrap justify-center gap-x-4 pb-6 text-sm">
+      <footer className="flex flex-wrap justify-center gap-x-4 py-3 text-sm">
         <Link to="/contato" className="alvo-toque text-white underline">
           Contato
         </Link>
