@@ -1,0 +1,41 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 11 * * 1' # segunda, às 8h de Brasília
+
+permissions:
+  contents: read
+
+jobs:
+  analisar:
+    name: analisar (${{ matrix.linguagem }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        linguagem: [ csharp, javascript-typescript, actions ]
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      # Sem compilar: o CodeQL lê o código direto, também no C#.
+      - name: Preparar o CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.linguagem }}
+          build-mode: none
+
+      - name: Procurar falhas
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.linguagem }}

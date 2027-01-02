@@ -77,6 +77,16 @@ public class DependabotConfigTests
             .Which.Patterns.Should().Equal("*");
     }
 
+    [Fact]
+    public void VersoesMajorIgnoradas_SaoSoAsQueOProjetoAindaNaoPodeUsar()
+    {
+        var ignoradas = LerConfig().Updates.SelectMany(u => u.Ignore).ToList();
+
+        ignoradas.Select(i => i.DependencyName).Should().BeEquivalentTo("eslint", "@eslint/js", "@types/node");
+        // Minor, patch e correções de segurança continuam chegando.
+        ignoradas.Should().OnlyContain(i => i.UpdateTypes.SequenceEqual(new[] { "version-update:semver-major" }));
+    }
+
     private static Config LerConfig()
     {
         var arquivo = Path.Combine(Raiz, ".github", "dependabot.yml");
@@ -145,6 +155,13 @@ public class DependabotConfigTests
         public List<string> Directories { get; set; } = [];
         public Agenda Schedule { get; set; } = new();
         public Dictionary<string, Grupo> Groups { get; set; } = [];
+        public List<Ignorada> Ignore { get; set; } = [];
+    }
+
+    private sealed class Ignorada
+    {
+        public string DependencyName { get; set; } = "";
+        public List<string> UpdateTypes { get; set; } = [];
     }
 
     private sealed class Agenda
