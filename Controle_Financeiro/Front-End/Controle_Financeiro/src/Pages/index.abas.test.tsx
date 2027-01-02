@@ -23,6 +23,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { entrarNaConta } from "../test/sessao";
 import { esperarGraficos, escolherEmMaisAcoes, escolherTipo, excluirSegurando, filtroDeTipo } from "../test/interacoes";
+import { simularCelular } from "../test/tela";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
@@ -118,6 +119,21 @@ async function renderizar(rota = "/") {
   await screen.findByRole("tab", { name: /^Cartões · / });
   await esperarGraficos();
   return user;
+}
+
+/** O Resumo dentro do layout do site, com o cabeçalho e o menu de baixo. */
+async function abrirComCabecalho(rota: string) {
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<RelatorioFinanceiro />} />
+          <Route path="perfil" element={<p>Tela de Perfil</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  await esperarGraficos();
 }
 
 const dia = (data: string) => document.querySelector(`[data-data="${data}"]`) as HTMLElement;
@@ -225,10 +241,50 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" })).toBeInTheDocument();
   });
 
-  it("no celular, usa nomes curtos para as cinco abas caberem numa linha", async () => {
-    vi.stubGlobal("matchMedia", (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
-    await renderizar();
-    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.split(" · ")[0].trim())).toEqual(["Geral", "Transações", "Cartões", "Análise", "Invest."]);
+  it("no celular, as abas são os links do menu de baixo, e o + cadastra sem sair da aba", async () => {
+    simularCelular();
+    const user = userEvent.setup();
+    await abrirComCabecalho("/?aba=analise");
+    const menu = within(screen.getByRole("navigation", { name: "Menu principal" }));
+
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(menu.getByRole("link", { current: "page" })).toHaveTextContent("Análise");
+
+    await user.click(menu.getByRole("button", { name: "Nova transação" }));
+    const modal = await screen.findByRole("dialog", { name: "Nova transação" });
+    await user.click(within(modal).getByRole("button", { name: /fechar/i }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(menu.getByRole("link", { current: "page" })).toHaveTextContent("Análise");
+
+    await user.click(menu.getByRole("link", { name: "Geral" }));
+    expect(await screen.findByTestId("calendario-lista")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+ Nova transação" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("faixa-do-mes")).toContainElement(screen.getByRole("button", { name: "Mais ações" }));
+  });
+
+  it("passar pelo Perfil mantém o mês ao voltar por uma aba; o logo volta ao mês corrente", async () => {
+    const user = userEvent.setup();
+    await abrirComCabecalho("/?mes=2026-11&fatura=2026-10");
+    const irAoPerfil = async () => {
+      await user.click(screen.getByRole("button", { name: "Sua conta" }));
+      await user.click(screen.getByRole("link", { name: "Perfil" }));
+      await screen.findByText("Tela de Perfil");
+    };
+
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Transações" }));
+    expect(await screen.findByRole("tab", { name: "Transações", selected: true })).toBeInTheDocument();
+    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    expect((await screen.findAllByText(/outubro de 2026/i)).length).toBeGreaterThan(0);
+
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Octapod" }));
+    await vi.waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Dezembro de 2026"));
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Transações" }));
+    await vi.waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Dezembro de 2026"));
   });
 
   // O atalho fica na barra de cima (layout.tsx), que não faz parte desta página.
@@ -726,12 +782,9 @@ describe("Resumo com abas", () => {
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((consulta: string) => ({ matches: consulta.includes("767px") || consulta.includes("639px"), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
+    simularCelular();
 
-    await renderizar();
+    await abrirComCabecalho("/");
 
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
     const dias = within(screen.getByTestId("calendario-lista")).getAllByTestId("dia-lista");

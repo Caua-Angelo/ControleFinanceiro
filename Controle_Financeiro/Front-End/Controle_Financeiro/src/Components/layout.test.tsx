@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { buscarCommitDaApi } from "../Services/VersaoService";
 import { chavesGuardadas, entrarComDadosGuardados } from "../test/sessao";
+import { simularCelular } from "../test/tela";
 import Layout from "./layout";
 import { NoCabecalho } from "./LugarNoCabecalho";
 
@@ -17,25 +18,26 @@ beforeEach(() => {
   vi.mocked(getUsuarioLogado).mockReset().mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: "1996-01-01", email: "ana@teste.com", emailConfirmado: true });
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 function renderizar(rota = "/perfil") {
   return render(
     <MemoryRouter initialEntries={[rota]}>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<p>Tela do Resumo</p>} />
-          <Route path="perfil" element={<p>Tela de Perfil</p>} />
-          <Route path="cartao" element={<p>Tela de Cartões</p>} />
           <Route
-            path="com-barra"
+            index
             element={
               <>
                 <NoCabecalho>
-                  <div data-barra-do-resumo="">Barra da tela</div>
+                  <div>Barra da tela</div>
                 </NoCabecalho>
-                <p>Conteúdo da tela</p>
+                <p>Tela do Resumo</p>
               </>
             }
           />
+          <Route path="perfil" element={<p>Tela de Perfil</p>} />
+          <Route path="cartao" element={<p>Tela de Cartões</p>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -185,25 +187,43 @@ describe("Layout", () => {
     expect(buscarCommitDaApi).toHaveBeenCalledOnce();
   });
 
-  it("uma tela pode pôr a barra dela dentro do cabeçalho, entre o logo e o menu", () => {
-    renderizar("/com-barra");
+  it("o Resumo põe a barra dele dentro do cabeçalho, entre o logo e o menu", () => {
+    renderizar("/");
 
     const cabecalho = screen.getByRole("banner");
     const lugar = screen.getByTestId("lugar-da-barra");
     expect(within(cabecalho).getByText("Barra da tela")).toBeInTheDocument();
     expect(lugar).toHaveTextContent("Barra da tela");
-    expect(screen.getByRole("main")).toHaveTextContent("Conteúdo da tela");
+    expect(screen.getByRole("main")).toHaveTextContent("Tela do Resumo");
     expect(screen.getByRole("main")).not.toHaveTextContent("Barra da tela");
     // Numa linha só a partir de 1280px; abaixo, a barra vai para a linha de baixo do logo e do menu.
     expect(lugar).toHaveClass("order-3", "basis-full", "xl:order-2", "xl:flex-1");
-    // Com a barra, o cabeçalho rola junto com a página abaixo de 1280px.
-    expect(cabecalho).toHaveClass("sticky", "max-xl:has-[[data-barra-do-resumo]]:relative");
+    // Abaixo de 1280px, o cabeçalho rola junto com a página.
+    expect(cabecalho).toHaveClass("relative", "xl:sticky");
+    expect(within(cabecalho).queryByRole("navigation", { name: "Seções do resumo" })).not.toBeInTheDocument();
   });
 
-  it("sem barra, o lugar dela no cabeçalho fica vazio e escondido", () => {
+  it("fora do Resumo, o cabeçalho tem links para as cinco abas, nenhum marcado", async () => {
     renderizar();
+
+    const abas = within(within(screen.getByRole("banner")).getByRole("navigation", { name: "Seções do resumo" }));
+    expect(abas.getAllByRole("link").map((aba) => aba.textContent)).toEqual(["Visão geral", "Transações", "Cartões", "Análise", "Investimentos"]);
+    expect(abas.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Menu principal" })).not.toBeInTheDocument();
+    // O logo leva a "/"; dois links vizinhos com o mesmo endereço são um alerta do WAVE.
+    expect(abas.getByRole("link", { name: "Visão geral" })).toHaveAttribute("href", "/?aba=visao-geral");
+
+    await userEvent.click(abas.getByRole("link", { name: "Cartões" }));
+    expect(screen.getByText("Tela do Resumo")).toBeInTheDocument();
+  });
+
+  it("no celular, as abas saem do cabeçalho e vão para o menu de baixo, com espaço no fim da página", () => {
+    simularCelular();
+    const { container } = renderizar();
 
     expect(screen.getByTestId("lugar-da-barra")).toBeEmptyDOMElement();
     expect(screen.getByTestId("lugar-da-barra")).toHaveClass("empty:hidden");
+    expect(screen.getByRole("navigation", { name: "Menu principal" })).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("max-sm:pb-[calc(4.5rem+env(safe-area-inset-bottom))]");
   });
 });

@@ -11,7 +11,7 @@ interface AvisoDeAtualizacaoProps {
   dadosDe: number | null;
 }
 
-/** Diz que os números ainda não são os de agora. Fica sobre a borda do primeiro quadro, sem empurrar o conteúdo nem cobrir botões. */
+/** Diz que os números ainda não são os de agora. Fica sobre a borda do cabeçalho (z-50), por cima dela, sem empurrar o conteúdo nem cobrir botões. */
 export function AvisoDeAtualizacao({ atualizando, dadosDe }: AvisoDeAtualizacaoProps) {
   const [tempoMinimo, setTempoMinimo] = useState(atualizando);
 
@@ -24,7 +24,7 @@ export function AvisoDeAtualizacao({ atualizando, dadosDe }: AvisoDeAtualizacaoP
   const girando = atualizando || tempoMinimo;
 
   return (
-    <p role="status" className="pointer-events-none absolute inset-x-0 -top-4.25 z-10 mb-0! flex justify-center">
+    <p role="status" className="pointer-events-none absolute inset-x-0 -top-4.25 z-51 mb-0! flex justify-center">
       {(girando || dadosDe !== null) && (
         <span className="flex h-7 items-center gap-2 whitespace-nowrap rounded-full border border-tinta-clara bg-abismo px-3.5 text-sm font-semibold text-white shadow-lg shadow-abismo/30">
           {girando && <span aria-hidden="true" className="size-4 rounded-full border-2 border-white/20 border-t-tinta-clara motion-safe:animate-spin" />}

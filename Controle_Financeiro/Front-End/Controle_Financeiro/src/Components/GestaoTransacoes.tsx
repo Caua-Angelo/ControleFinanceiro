@@ -24,6 +24,7 @@ import { valorEmAberto } from "../Utils/parcelas";
 import { comprasDasFaturas, faturasPagas } from "../Utils/fatura";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
+import { useTelaPequena } from "../Utils/useTelaPequena";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { valorNaLista, valorNosTotais } from "../Utils/valorNosTotais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -128,6 +129,10 @@ export function GestaoTransacoes({
   const filtroTipo: number | "" = tipoDaBarra === "todos" ? "" : tipoDaBarra;
 
   const [filtroCategoriaId, setFiltroCategoriaId] = useState<number | "">("");
+
+  // No celular, só a busca fica à vista; os outros filtros abrem no botão ao lado.
+  const celular = useTelaPequena();
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const [cadastroAberto, setCadastroAberto] = useState(false);
   // Transação copiada pelo "Duplicar". Nula no "+ Nova transação".
@@ -366,6 +371,64 @@ export function GestaoTransacoes({
 
   const totalParcelas = comprasParceladas.reduce((total, compra) => total + compra.parcelas.length, 0);
 
+  const campoDeBusca = (
+    <input
+      id="busca-transacoes"
+      type="search"
+      className={classeCampo}
+      value={filtroDescricao}
+      onChange={(e) => setFiltroDescricao(e.target.value)}
+      placeholder="Ex.: mercado, PETR4 ou 50,00"
+    />
+  );
+
+  const outrosFiltros = (
+    <>
+      <div>
+        <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+
+        <select
+          id="filtro-categoria"
+          className={classeCampo}
+          value={filtroCategoriaId}
+          onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+        >
+          <option value="">Todas</option>
+
+          {categorias.map((categoria) => (
+            <option key={categoria.id} value={categoria.id}>
+              {categoria.descricao}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
+
+        <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
+          {ORDENS.map((opcao) => (
+            <option key={opcao.id} value={opcao.id}>
+              {opcao.rotulo}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <button
+        type="button"
+        className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+        onClick={() => {
+          setFiltroDescricao("");
+
+          setFiltroCategoriaId("");
+        }}
+      >
+        Limpar busca e categoria
+      </button>
+    </>
+  );
+
   return (
     <>
       {/* LISTAGEM UNIFICADA */}
@@ -393,21 +456,24 @@ export function GestaoTransacoes({
             >
               Importar extrato
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setModelo(null);
-                setCadastroAberto(true);
-              }}
-              className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
-            >
-              + Nova transação
-            </button>
+            {/* No celular, o cadastro é o "+" do menu de baixo. */}
+            {!celular && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModelo(null);
+                  setCadastroAberto(true);
+                }}
+                className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
+              >
+                + Nova transação
+              </button>
+            )}
           </div>
         }
       >
 
-        <div className="flex flex-wrap gap-2 mb-5">
+        <div className="mb-5 flex gap-2 max-sm:gap-1">
           {[
             { value: "todos", label: "Todas" },
 
@@ -422,7 +488,7 @@ export function GestaoTransacoes({
               type="button"
               aria-pressed={tipoLancamento === aba.value}
               onClick={() => setTipoLancamento(aba.value as TipoLancamento)}
-              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
+              className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all max-sm:flex-auto max-sm:px-1 max-sm:text-[clamp(10px,3.4vw,13px)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
                 tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-texto hover:bg-borda"
               }`}
             >
@@ -437,68 +503,43 @@ export function GestaoTransacoes({
 
         {!verRecorrentes && (
           <>
-            <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
-              <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
-              Filtros
-            </div>
-
-            <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
-
-                <input
-                  id="busca-transacoes"
-                  type="search"
-                  className={classeCampo}
-                  value={filtroDescricao}
-                  onChange={(e) => setFiltroDescricao(e.target.value)}
-                  placeholder="Ex.: mercado, PETR4 ou 50,00"
-                />
+            {celular ? (
+              <div className="mb-5">
+                <div className="flex gap-2">
+                  <label htmlFor="busca-transacoes" className="sr-only text-texto">Buscar</label>
+                  {campoDeBusca}
+                  <button
+                    type="button"
+                    aria-expanded={filtrosAbertos}
+                    aria-controls="filtros-transacoes"
+                    onClick={() => setFiltrosAbertos(!filtrosAbertos)}
+                    className="shrink-0 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+                  >
+                    {filtroCategoriaId === "" ? "Filtros" : "Filtros (1)"}
+                  </button>
+                </div>
+                <div id="filtros-transacoes" hidden={!filtrosAbertos}>
+                  <div className="mt-3 grid grid-cols-1 gap-4 rounded-2xl bg-espuma/80 p-4">{outrosFiltros}</div>
+                </div>
               </div>
+            ) : (
+              <>
+                <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
+                  <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
+                  Filtros
+                </div>
 
-              <div>
-                <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+                <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
 
-                <select
-                  id="filtro-categoria"
-                  className={classeCampo}
-                  value={filtroCategoriaId}
-                  onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
-                >
-                  <option value="">Todas</option>
+                    {campoDeBusca}
+                  </div>
 
-                  {categorias.map((categoria) => (
-                    <option key={categoria.id} value={categoria.id}>
-                      {categoria.descricao}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
-
-                <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
-                  {ORDENS.map((opcao) => (
-                    <option key={opcao.id} value={opcao.id}>
-                      {opcao.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                type="button"
-                className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
-                onClick={() => {
-                  setFiltroDescricao("");
-
-                  setFiltroCategoriaId("");
-                }}
-              >
-                Limpar busca e categoria
-              </button>
-            </div>
+                  {outrosFiltros}
+                </div>
+              </>
+            )}
 
             {buscando && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

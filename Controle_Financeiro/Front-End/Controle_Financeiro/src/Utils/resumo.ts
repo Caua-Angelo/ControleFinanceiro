@@ -6,11 +6,17 @@ import { moedaAtual } from "./moeda";
 export type IdAbaResumo = "visao-geral" | "transacoes" | "cartoes" | "analise" | "investimentos";
 
 // A antiga aba "evolucao" virou o gráfico expandido da linha dos gastos: o link antigo cai na Visão geral.
-const ABAS_VALIDAS: IdAbaResumo[] = ["visao-geral", "transacoes", "cartoes", "analise", "investimentos"];
+export const ABAS_DO_RESUMO: { id: IdAbaResumo; nome: string; curto?: string }[] = [
+  { id: "visao-geral", nome: "Visão geral", curto: "Geral" },
+  { id: "transacoes", nome: "Transações" },
+  { id: "cartoes", nome: "Cartões" },
+  { id: "analise", nome: "Análise" },
+  { id: "investimentos", nome: "Investimentos", curto: "Invest." },
+];
 
 /** Aba do Resumo lida da URL (?aba=); sem valor ou com valor desconhecido, Visão geral. */
 export function abaDaUrl(valor: string | null): IdAbaResumo {
-  return ABAS_VALIDAS.includes(valor as IdAbaResumo) ? (valor as IdAbaResumo) : "visao-geral";
+  return ABAS_DO_RESUMO.find(({ id }) => id === valor)?.id ?? "visao-geral";
 }
 
 export const idDaAba = (id: string) => `aba-${id}`;
