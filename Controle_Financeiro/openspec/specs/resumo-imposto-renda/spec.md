@@ -44,7 +44,7 @@ A tela SHALL mostrar o total de cada mês com Receitas da categoria "Vendas", os
 - **THEN** o mês é destacado, com a orientação de conferir se há imposto a pagar
 
 ### Requirement: Despesas dedutíveis
-A tela SHALL listar as Despesas de "Saúde" e "Educação" do ano, com uma marca em cada uma. Todas SHALL começar marcadas, e só as marcadas MUST entrar no total. Compra no cartão SHALL contar no ano da fatura, e parcela, no ano do vencimento. A tela SHALL citar o limite anual por pessoa da Educação sem reduzir o total.
+A tela SHALL listar as Despesas de "Saúde" e "Educação" do ano, com uma marca em cada uma. As devoluções dessas categorias SHALL aparecer como linhas negativas, porque só o valor não reembolsado é dedutível. Todas SHALL começar marcadas, e só as marcadas MUST entrar no total. Compra no cartão e devolução no cartão SHALL contar no ano da fatura, e parcela, no ano do vencimento. A tela SHALL citar o limite anual por pessoa da Educação sem reduzir o total.
 
 #### Scenario: Tirar um gasto
 - **WHEN** a pessoa desmarca "Farmácia", de R$ 80,00
@@ -62,6 +62,10 @@ A tela SHALL listar as Despesas de "Saúde" e "Educação" do ano, com uma marca
 #### Scenario: Marcas de outra conta
 - **WHEN** outra pessoa entra na conta dela no mesmo navegador
 - **THEN** as marcas da primeira conta não são usadas
+
+#### Scenario: Consulta reembolsada
+- **WHEN** há uma consulta de R$ 400,00 e uma devolução de R$ 250,00 em "Saúde" no ano
+- **THEN** a devolução aparece como "−R$ 250,00" e o total de Saúde é R$ 150,00
 
 ### Requirement: Outros valores do ano
 A tela SHALL mostrar os totais das demais categorias de Receita e dos aportes em "Previdência", para conferência. Junto do salário, ela MUST avisar que a declaração usa o valor bruto do informe da empresa.
