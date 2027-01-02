@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Marca } from "../Components/Marca";
-import { TelaCentral } from "../Components/TelaCentral";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
+import { Pagina } from "../Components/Pagina";
 import { EMAIL_DE_CONTATO } from "../theme/contato";
+import { useComMenu } from "../Utils/useComMenu";
 import { useTitulo } from "../Utils/useTitulo";
 
 const LINK = "font-semibold text-tinta underline";
@@ -10,7 +11,7 @@ const LINK = "font-semibold text-tinta underline";
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="titulo-degrade mb-2 text-lg font-bold">{titulo}</h2>
+      <h2 className="text-texto mb-2 text-lg font-bold">{titulo}</h2>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -19,13 +20,14 @@ function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
 /** Mudou o que o site guarda ou entrou uma empresa nova? Atualize o texto e a data. */
 export function PrivacidadePage() {
   useTitulo("Política de privacidade");
+  const comMenu = useComMenu();
   return (
-    <TelaCentral larga>
-      <article className="space-y-6 rounded-2xl bg-superficie p-6 leading-relaxed text-texto shadow-xl sm:p-10">
+    <Pagina>
+      {comMenu && <BotaoVoltar seNaoHouver="/" />}
+      <article className="mx-auto max-w-3xl space-y-6 leading-relaxed text-texto">
         <header>
-          <Marca className="mb-6" />
-          <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
-          <p className="mt-1 text-sm text-texto-suave">Última atualização: 1º de janeiro de 2027.</p>
+          <h1 className="text-texto text-2xl font-bold">Política de privacidade</h1>
+          <p className="mt-1 text-sm text-texto-suave">Última atualização: 2 de janeiro de 2027.</p>
         </header>
 
         <Parte titulo="O que o Octapod guarda">
@@ -40,8 +42,8 @@ export function PrivacidadePage() {
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
           <p>
-            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, o dia do último acesso, a forma de entrar e a quantidade de lançamentos de cada conta, para ajudar
-            quem não consegue entrar. Ela não mostra valores nem lançamentos.
+            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, o dia do último acesso, a forma de entrar e a quantidade de transações de cada conta, para ajudar
+            quem não consegue entrar. Ela não mostra valores nem transações.
           </p>
           <p>Por essa página, quem cuida do site também pode desconectar, bloquear ou excluir uma conta. Uma conta bloqueada não entra no site, mas os dados continuam guardados.</p>
         </Parte>
@@ -71,8 +73,8 @@ export function PrivacidadePage() {
 
         <Parte titulo="O que fica no seu navegador">
           <p>
-            O seu login, a moeda escolhida e uma cópia dos últimos dados, para o site abrir mais rápido. Os três são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
-            e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
+            O seu login, a moeda escolhida e uma cópia dos últimos dados, para o site abrir mais rápido. Os três são apagados quando você clica em Sair. Escolhas como o modo escuro, a
+            ordem das listas e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
           </p>
         </Parte>
 
@@ -98,11 +100,7 @@ export function PrivacidadePage() {
             .
           </p>
         </Parte>
-
-        <Link to="/" className={`inline-block ${LINK}`}>
-          Ir para o Octapod
-        </Link>
       </article>
-    </TelaCentral>
+    </Pagina>
   );
 }

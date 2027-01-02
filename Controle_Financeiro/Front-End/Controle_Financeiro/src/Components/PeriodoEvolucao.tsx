@@ -1,5 +1,6 @@
 import { MonthPicker } from "./MonthPicker";
 import { atalhoDoPeriodo, podeSerAte, podeSerDe, type Atalho, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import { opcaoCurta } from "./pecas";
 
 export interface CamposDoPeriodoProps {
   /** Começo dos ids dos campos, para poder haver mais de um na página. */
@@ -24,7 +25,7 @@ export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel
   const classeDoMes = empilhado
     ? "botao-contorno flex w-42 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
     : undefined;
-  const classeDoRotulo = "text-xs font-bold uppercase tracking-wide text-texto-suave";
+  const classeDoRotulo = "text-sm font-semibold text-texto-suave";
 
   return (
     <div data-testid={`periodo-${id}`} className={`flex flex-col gap-2 ${empilhado ? "items-center" : "sm:items-end"}`}>
@@ -71,7 +72,7 @@ export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel
             type="button"
             aria-pressed={atalhoAtivo === nome}
             onClick={() => onPeriodo(doAtalho)}
-            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === nome ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"}`}
+            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${opcaoCurta(atalhoAtivo === nome)}`}
           >
             {nome}
           </button>

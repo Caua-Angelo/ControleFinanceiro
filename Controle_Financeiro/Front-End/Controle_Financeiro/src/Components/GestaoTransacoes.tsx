@@ -7,7 +7,6 @@ import "dayjs/locale/pt-br";
 
 
 import {
-  deletarCompraParcelada,
   marcarParcelaComoPaga,
   reabrirParcela,
 } from "../Services/CompraParceladaService";
@@ -24,6 +23,7 @@ import { valorEmAberto } from "../Utils/parcelas";
 import { comprasDasFaturas, faturasPagas } from "../Utils/fatura";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { ordenarLancamentos, ORDENS, usePreferenciaDaLista, type OrdemDaLista } from "../Utils/ordemDaLista";
+import { useTelaPequena } from "../Utils/useTelaPequena";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { valorNaLista, valorNosTotais } from "../Utils/valorNosTotais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -42,11 +42,12 @@ import { ModalExcluir } from "./ModalExcluir";
 import { ModalImportar } from "./ModalImportar";
 import { ModalNovaTransacao, type ModeloDeTransacao } from "./ModalNovaTransacao";
 import { ICONES } from "./iconesAcao";
-import { Paginacao } from "./Paginacao";
 import { BarraDaSelecao } from "./SelecaoDeTransacoes";
-import { IconeLista } from "./IconesSecao";
 
 import filtro from "../assets/filtro.png";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, opcaoCurta } from "./pecas";
+import { ListaVazia } from "./ListaVazia";
+import { Paginacao } from "./Paginacao";
 
 type TransacaoComCartao = TransacaoResponse & {
   cartaoId?: number | null;
@@ -75,6 +76,8 @@ interface GestaoTransacoesProps {
   onAlterou: () => Promise<void>;
   /** Tira as transações da lista na hora, com "Desfazer"; a exclusão vai para a API quando o prazo acaba. */
   onExcluir: (ids: number[]) => void;
+  /** O mesmo para uma compra parcelada, já confirmada. */
+  onExcluirCompra: (id: number) => void;
   /** Pagamentos de fatura: as parcelas de uma fatura toda paga aparecem pagas no carnê. */
   pagamentosFatura?: PagamentoFaturaResponse[];
 }
@@ -110,6 +113,7 @@ export function GestaoTransacoes({
   versao,
   onAlterou,
   onExcluir,
+  onExcluirCompra,
   pagamentosFatura = SEM_PAGAMENTOS,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
@@ -128,6 +132,10 @@ export function GestaoTransacoes({
   const filtroTipo: number | "" = tipoDaBarra === "todos" ? "" : tipoDaBarra;
 
   const [filtroCategoriaId, setFiltroCategoriaId] = useState<number | "">("");
+
+  // No celular, só a busca fica à vista; os outros filtros abrem no botão ao lado.
+  const celular = useTelaPequena();
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const [cadastroAberto, setCadastroAberto] = useState(false);
   // Transação copiada pelo "Duplicar". Nula no "+ Nova transação".
@@ -183,34 +191,10 @@ export function GestaoTransacoes({
 
   const [compraExcluindo, setCompraExcluindo] = useState<CompraParceladaResponse | null>(null);
 
-  const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
-
   // Despesa antiga com categoria de investimento aparece como Investimento, como nos totais do Resumo.
   function obterDescricaoTipo(tipoTransacao: number, finalidadeCategoria?: number) {
     const rotulos = { receita: "Receita", despesa: "Despesa", investimento: "Investimento" } as const;
     return rotulos[grupoDoLancamento(tipoTransacao, finalidadeCategoria)];
-  }
-
-  const classeCampo =
-    "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  async function excluirCompraParcelada(compra: CompraParceladaResponse) {
-    try {
-      setDeletingCompraId(compra.id);
-
-      await deletarCompraParcelada(compra.id);
-
-      await onAlterou();
-
-      toast.success("Compra parcelada excluída.");
-
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroApi(error, "Não foi possível excluir a compra parcelada. Tente de novo."));
-    } finally {
-      setDeletingCompraId(null);
-    }
   }
 
   async function alternarPagamento(parcelaId: number, paga: boolean) {
@@ -238,7 +222,7 @@ export function GestaoTransacoes({
 
   // A lista e as compras parceladas respeitam o olhinho.
   function formatarValor(valor: number, tipo: number) {
-    const sinal = tipo === 1 && valor >= 0 ? "+ " : "- ";
+    const sinal = tipo === 1 && valor >= 0 ? "+ " : "− ";
     return sinal + formatarMoedaComum(Math.abs(valor), { oculto });
   }
 
@@ -359,22 +343,78 @@ export function GestaoTransacoes({
     />
   );
 
-  const mesCurto = dayjs(`${mes}-01`).locale("pt-br").format("MMM/YYYY");
+  const mesCurto = dayjs(`${mes}-01`).locale("pt-br").format("MMM/YY");
   const nomeDoMes = mesDaLista === "todos" ? "Todos os meses" : dayjs(`${mesDaLista}-01`).locale("pt-br").format("MMMM [de] YYYY");
 
   const totalParcelasPagas = comprasParceladas.reduce((total, compra) => total + compra.parcelas.filter((parcela) => parcela.paga).length, 0);
 
   const totalParcelas = comprasParceladas.reduce((total, compra) => total + compra.parcelas.length, 0);
 
+  const campoDeBusca = (
+    <input
+      id="busca-transacoes"
+      type="search"
+      className={CLASSE_CAMPO}
+      value={filtroDescricao}
+      onChange={(e) => setFiltroDescricao(e.target.value)}
+      placeholder="Ex.: mercado, PETR4 ou 50,00"
+    />
+  );
+
+  const outrosFiltros = (
+    <>
+      <div>
+        <label htmlFor="filtro-categoria" className={CLASSE_ROTULO}>Categoria</label>
+
+        <select
+          id="filtro-categoria"
+          className={CLASSE_CAMPO}
+          value={filtroCategoriaId}
+          onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
+        >
+          <option value="">Todas</option>
+
+          {categorias.map((categoria) => (
+            <option key={categoria.id} value={categoria.id}>
+              {categoria.descricao}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="ordem-da-lista" className={CLASSE_ROTULO}>Ordenar por</label>
+
+        <select id="ordem-da-lista" className={CLASSE_CAMPO} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
+          {ORDENS.map((opcao) => (
+            <option key={opcao.id} value={opcao.id}>
+              {opcao.rotulo}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <button
+        type="button"
+        className={`${BOTAO_SECUNDARIO} sm:min-h-[46px]`}
+        onClick={() => {
+          setFiltroDescricao("");
+
+          setFiltroCategoriaId("");
+        }}
+      >
+        Limpar busca e categoria
+      </button>
+    </>
+  );
+
   return (
     <>
       {/* LISTAGEM UNIFICADA */}
 
       <CardSecao
-        sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
-        icone={<IconeLista />}
-        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{nomeDoMes}</span>}
+        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{buscando ? `Resultado da busca em ${nomeDoMes.toLowerCase()}` : nomeDoMes}</span>}
         informacao={verRecorrentes ? "As transações que se repetem entram sozinhas todo mês." : undefined}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
@@ -389,25 +429,28 @@ export function GestaoTransacoes({
             <button
               type="button"
               onClick={() => setImportacaoAberta(true)}
-              className="botao-contorno inline-flex items-center justify-center rounded-lg border border-borda bg-superficie px-4 py-2.5 text-sm font-bold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+              className={BOTAO_SECUNDARIO}
             >
               Importar extrato
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setModelo(null);
-                setCadastroAberto(true);
-              }}
-              className="botao-cheio inline-flex items-center justify-center gap-1.5 rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
-            >
-              + Nova transação
-            </button>
+            {/* No celular, o cadastro é o "+" do menu de baixo. */}
+            {!celular && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModelo(null);
+                  setCadastroAberto(true);
+                }}
+                className={BOTAO_PRINCIPAL}
+              >
+                + Nova transação
+              </button>
+            )}
           </div>
         }
       >
 
-        <div className="flex flex-wrap gap-2 mb-5">
+        <div className="mb-5 flex gap-2 max-sm:gap-1">
           {[
             { value: "todos", label: "Todas" },
 
@@ -422,9 +465,7 @@ export function GestaoTransacoes({
               type="button"
               aria-pressed={tipoLancamento === aba.value}
               onClick={() => setTipoLancamento(aba.value as TipoLancamento)}
-              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
-                tipoLancamento === aba.value ? "bg-tinta text-white" : "bg-espuma text-texto hover:bg-borda"
-              }`}
+              className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all max-sm:flex-auto max-sm:px-1 max-sm:text-[clamp(10px,3.4vw,13px)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${opcaoCurta(tipoLancamento === aba.value)}`}
             >
               {aba.label}
             </button>
@@ -437,68 +478,43 @@ export function GestaoTransacoes({
 
         {!verRecorrentes && (
           <>
-            <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
-              <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
-              Filtros
-            </div>
-
-            <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
-
-                <input
-                  id="busca-transacoes"
-                  type="search"
-                  className={classeCampo}
-                  value={filtroDescricao}
-                  onChange={(e) => setFiltroDescricao(e.target.value)}
-                  placeholder="Ex.: mercado, PETR4 ou 50,00"
-                />
+            {celular ? (
+              <div className="mb-5">
+                <div className="flex gap-2">
+                  <label htmlFor="busca-transacoes" className="sr-only text-texto">Buscar</label>
+                  {campoDeBusca}
+                  <button
+                    type="button"
+                    aria-expanded={filtrosAbertos}
+                    aria-controls="filtros-transacoes"
+                    onClick={() => setFiltrosAbertos(!filtrosAbertos)}
+                    className="shrink-0 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+                  >
+                    {filtroCategoriaId === "" ? "Filtros" : "Filtros (1)"}
+                  </button>
+                </div>
+                <div id="filtros-transacoes" hidden={!filtrosAbertos}>
+                  <div className="mt-3 grid grid-cols-1 gap-4 rounded-2xl bg-espuma/80 p-4">{outrosFiltros}</div>
+                </div>
               </div>
+            ) : (
+              <>
+                <div className="mb-4 flex items-center gap-2 text-sm font-bold text-texto-suave">
+                  <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
+                  Filtros
+                </div>
 
-              <div>
-                <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+                <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <label htmlFor="busca-transacoes" className={CLASSE_ROTULO}>Buscar</label>
 
-                <select
-                  id="filtro-categoria"
-                  className={classeCampo}
-                  value={filtroCategoriaId}
-                  onChange={(e) => setFiltroCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
-                >
-                  <option value="">Todas</option>
+                    {campoDeBusca}
+                  </div>
 
-                  {categorias.map((categoria) => (
-                    <option key={categoria.id} value={categoria.id}>
-                      {categoria.descricao}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
-
-                <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
-                  {ORDENS.map((opcao) => (
-                    <option key={opcao.id} value={opcao.id}>
-                      {opcao.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                type="button"
-                className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-3 text-sm font-semibold text-texto-suave transition hover:border-borda hover:bg-espuma focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
-                onClick={() => {
-                  setFiltroDescricao("");
-
-                  setFiltroCategoriaId("");
-                }}
-              >
-                Limpar busca e categoria
-              </button>
-            </div>
+                  {outrosFiltros}
+                </div>
+              </>
+            )}
 
             {buscando && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -520,9 +536,7 @@ export function GestaoTransacoes({
                         type="button"
                         aria-pressed={buscaSoNoMes === soNoMes}
                         onClick={() => setBuscaSoNoMes(soNoMes)}
-                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
-                          buscaSoNoMes === soNoMes ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"
-                        }`}
+                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${opcaoCurta(buscaSoNoMes === soNoMes)}`}
                       >
                         {rotulo}
                       </button>
@@ -556,19 +570,17 @@ export function GestaoTransacoes({
           ))}
 
         {transacoesPaginadas.length > 0 && (
-          <div data-testid="titulos-da-lista" className={`mb-2 hidden px-4 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
+          <div data-testid="titulos-da-lista" className={`hidden border-b border-borda pb-2 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
             {["Descrição", "Valor", "Data", "Tipo", "Cartão", "Ações"].map((coluna) => (
               <span key={coluna}>{coluna}</span>
             ))}
           </div>
         )}
 
-        {transacoesPaginadas.map((t, index) => (
+        {transacoesPaginadas.map((t) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
-                index % 2 === 0 ? "bg-superficie" : "bg-espuma"
-              } hover:bg-tinta/5`}
+              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center border-b border-borda py-4 transition-colors hover:bg-tinta/5`}
             >
               <div className="min-w-0 font-medium text-texto wrap-break-word">
                 {selecionando && caixinha(t, "md")}
@@ -600,7 +612,7 @@ export function GestaoTransacoes({
               </div>
             </div>
 
-            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-superficie px-3.5 py-3 shadow-sm md:hidden">
+            <div data-testid="transacao-celular" className="border-b border-borda py-3 md:hidden">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0 font-semibold text-texto wrap-break-word">
                   {selecionando && caixinha(t, "celular")}
@@ -641,7 +653,6 @@ export function GestaoTransacoes({
             faturasPagas={pagas}
             cartoes={cartoes}
             parcelasProcessando={parcelasProcessando}
-            excluindoId={deletingCompraId}
             edicaoBloqueada={emEdicao !== null}
             onAlternarPagamento={alternarPagamento}
             onEditar={(compra) => setEmEdicao({ compra })}
@@ -654,15 +665,7 @@ export function GestaoTransacoes({
         )}
 
         {!carregando && !verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
-              <span className="text-xl">⌕</span>
-            </div>
-
-            <p className="font-semibold text-texto-suave">Nenhuma transação encontrada</p>
-
-            <p className="mt-1 text-sm text-texto-suave">Mude a busca e os filtros, ou adicione uma transação.</p>
-          </div>
+          <ListaVazia titulo="Nenhuma transação encontrada">Mude a busca e os filtros, ou adicione uma transação.</ListaVazia>
         )}
 
         {comprasParceladas.length > 0 && tipoLancamento !== "normais" && !verRecorrentes && (
@@ -679,9 +682,9 @@ export function GestaoTransacoes({
         <ModalExcluir
           titulo={`Excluir a compra "${compraExcluindo.descricao}"?`}
           onFechar={() => setCompraExcluindo(null)}
-          onConfirmar={() => void excluirCompraParcelada(compraExcluindo)}
+          onConfirmar={() => onExcluirCompra(compraExcluindo.id)}
         >
-          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
+          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Você pode desfazer logo depois.
         </ModalExcluir>
       )}
       <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} transacoes={transacoes} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />

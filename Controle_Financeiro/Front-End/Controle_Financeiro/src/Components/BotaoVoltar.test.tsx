@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { useProximoPasso } from "../Utils/passosNaTela";
 import { BotaoVoltar } from "./BotaoVoltar";
 
 function Onde() {
@@ -14,6 +15,15 @@ function AbaCartoes() {
   return (
     <button type="button" onClick={() => navigate("/cartao")}>
       Gerenciar cartões
+    </button>
+  );
+}
+
+function Ir() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate("/perfil")}>
+      Abrir o Perfil
     </button>
   );
 }
@@ -48,5 +58,34 @@ describe("BotaoVoltar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
     expect(screen.getByText("em /")).toBeInTheDocument();
+  });
+
+  it("as mudanças de endereço dentro da própria tela não contam", async () => {
+    function Secoes() {
+      const navigate = useNavigate();
+      const proximo = useProximoPasso();
+      return (
+        <>
+          <BotaoVoltar seNaoHouver="/" />
+          <button type="button" onClick={() => navigate("/perfil?secao=senha", { state: proximo })}>Senha</button>
+          <button type="button" onClick={() => navigate("/perfil?secao=email", { state: proximo })}>E-mail</button>
+        </>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={["/", "/transacoes"]} initialIndex={1}>
+        <Routes>
+          <Route path="/perfil" element={<Secoes />} />
+          <Route path="*" element={<Onde />} />
+        </Routes>
+        <Ir />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Abrir o Perfil" }));
+    await userEvent.click(screen.getByRole("button", { name: "Senha" }));
+    await userEvent.click(screen.getByRole("button", { name: "E-mail" }));
+    await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
+
+    expect(screen.getByText("em /transacoes")).toBeInTheDocument();
   });
 });

@@ -86,6 +86,21 @@ describe("Perfil", () => {
     expect(conta.getByText("ana@exemplo.test")).toBeInTheDocument();
   });
 
+  it("sem o nome, marca o campo e não salva", async () => {
+    await renderizar();
+    await userEvent.clear(nome());
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(nome()).toBeInvalid();
+    expect(nome()).toHaveFocus();
+    expect(atualizarUsuario).not.toHaveBeenCalled();
+  });
+
+  it("tem Voltar no topo", async () => {
+    await renderizar();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeInTheDocument();
+  });
+
   it("o nome em destaque só muda depois de salvo", async () => {
     vi.mocked(atualizarUsuario).mockResolvedValue({ ...ANA, nome: "Bia Lima" });
     await renderizar();
@@ -122,7 +137,7 @@ describe("Perfil", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(atualizarUsuario).toHaveBeenCalledWith({ nome: "Ana Lima ", dataNascimento: "1998-05-10" });
-    expect(toast.success).toHaveBeenCalledWith("Dados salvos!");
+    expect(toast.success).toHaveBeenCalledWith("Dados salvos.");
     expect(nome()).toHaveValue("Ana Lima");
   });
 
@@ -133,7 +148,7 @@ describe("Perfil", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(atualizarUsuario).toHaveBeenCalledWith({ nome: "Ana Souza", dataNascimento: null });
-    expect(toast.success).toHaveBeenCalledWith("Dados salvos!");
+    expect(toast.success).toHaveBeenCalledWith("Dados salvos.");
   });
 
   it("mostra o motivo quando a API recusa o nome", async () => {
@@ -141,7 +156,7 @@ describe("Perfil", () => {
     await renderizar();
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(toast.error).toHaveBeenCalledWith("O nome do usuário deve ter entre 3 e 60 caracteres.");
+    expect(screen.getByRole("alert")).toHaveTextContent("O nome do usuário deve ter entre 3 e 60 caracteres.");
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -174,7 +189,9 @@ describe("Perfil", () => {
     vi.mocked(getUsuarioLogado).mockRejectedValue(new Error("rede"));
     render(naRota(<Perfil />));
 
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Não foi possível carregar o seu perfil. Atualize a página."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o seu perfil.");
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     await abrirSecao("E-mail");
     expect(screen.getByRole("button", { name: "Enviar link de confirmação" })).toBeDisabled();
@@ -323,7 +340,7 @@ describe("Perfil: trocar a senha", () => {
     await renderizar();
     await trocar("senhaNova123", "senhaNova124");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
+    expect(screen.getByLabelText("Confirme a nova senha")).toHaveAccessibleDescription("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
     expect(trocarSenha).not.toHaveBeenCalled();
   });
 

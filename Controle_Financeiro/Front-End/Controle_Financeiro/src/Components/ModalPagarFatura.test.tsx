@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { registrarPagamentoFatura } from "../Services/PagamentoFaturaService";
 import { erroDaApi } from "../test/erroDaApi";
 
 import { ModalPagarFatura } from "./ModalPagarFatura";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 function abrir({ falta = 1500, onRegistrou = vi.fn().mockResolvedValue(undefined), onFechar = vi.fn() } = {}) {
   render(
@@ -34,7 +35,8 @@ describe("ModalPagarFatura", () => {
     abrir();
 
     const janela = screen.getByRole("dialog", { name: "Paguei a fatura Nubank" });
-    expect(janela).toHaveAccessibleDescription(/Faltam R\$\s1\.500,00.*não vira despesa/);
+    expect(janela).toHaveAccessibleDescription(/Faltam R\$\s1\.500,00\.$/);
+    expect(screen.getByRole("button", { name: "Sobre o pagamento" })).toBeInTheDocument();
     expect(screen.getByLabelText("Valor pago")).toHaveValue("R$ 1.500,00");
     expect(screen.getByLabelText("Valor pago")).toHaveFocus();
     expect(screen.getByLabelText("Dia em que pagou")).toHaveValue("2026-12-28");
@@ -95,13 +97,12 @@ describe("ModalPagarFatura", () => {
 
   it("mostra a mensagem da API e continua aberta quando o pagamento é recusado", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const erro = vi.spyOn(toast, "error");
     vi.mocked(registrarPagamentoFatura).mockRejectedValue(erroDaApi(409, "Você chegou ao limite de 2.000 pagamentos de fatura. Exclua algum para criar outro."));
     const { user, onFechar } = abrir();
 
     await user.click(screen.getByRole("button", { name: "Registrar pagamento" }));
 
-    expect(erro).toHaveBeenCalledWith("Você chegou ao limite de 2.000 pagamentos de fatura. Exclua algum para criar outro.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Você chegou ao limite de 2.000 pagamentos de fatura. Exclua algum para criar outro.");
     expect(onFechar).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Registrar pagamento" })).toBeEnabled();
   });
@@ -114,5 +115,25 @@ describe("ModalPagarFatura", () => {
 
     expect(screen.getByRole("alertdialog", { name: "Descartar o que você digitou?" })).toBeInTheDocument();
     expect(onFechar).not.toHaveBeenCalled();
+  });
+
+  it("com o olhinho fechado, esconde o que falta e registra esse valor mesmo assim", async () => {
+    act(() => definirValoresVisiveis(false));
+    vi.mocked(registrarPagamentoFatura).mockResolvedValue({ id: 1, cartaoId: 10, mes: "2027-01-01", valor: 604.8, data: "2026-12-28" });
+    const { user } = abrir({ falta: 604.8 });
+    expect(screen.getByRole("dialog").innerHTML).not.toContain("604");
+
+    await user.click(screen.getByRole("button", { name: "Registrar pagamento" }));
+    expect(registrarPagamentoFatura).toHaveBeenCalledWith(expect.objectContaining({ valor: 604.8 }));
+    act(() => definirValoresVisiveis(true));
+  });
+
+  it("com o olhinho fechado, mostra o valor que a pessoa digita", async () => {
+    act(() => definirValoresVisiveis(false));
+    const { user } = abrir({ falta: 604.8 });
+    await user.type(screen.getByLabelText("Valor pago"), "200");
+
+    expect(screen.getByLabelText("Valor pago")).toHaveValue("R$ 2,00");
+    act(() => definirValoresVisiveis(true));
   });
 });

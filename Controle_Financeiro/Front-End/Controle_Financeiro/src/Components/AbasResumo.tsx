@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEve
 
 import { animacoesLigadas } from "../Utils/animacoes";
 import { idDaAba, idDoPainel } from "../Utils/resumo";
+import { CLASSE_DA_ABA, CLASSE_DA_BARRA } from "./classesDasAbas";
 
 export interface AbaResumo<T extends string = string> {
   id: T;
-  /** O que vem depois de " · " some no celular, para as abas caberem numa linha. */
   rotulo: string;
 }
 
@@ -23,8 +23,6 @@ interface Fundo {
 }
 
 const FOLGA_PARA_ARRASTAR = 4;
-const CLASSE_ABA =
-  "flex h-8 flex-auto items-center justify-center whitespace-nowrap rounded-[9px] px-[clamp(2px,10vw-34px,15px)] text-[13px] max-[359px]:text-[11px] font-semibold sm:h-9 sm:flex-none sm:px-[18px] sm:text-sm";
 
 /**
  * Abas do Resumo (padrão WAI-ARIA, ativação automática): setas esquerda/direita trocam de aba,
@@ -166,7 +164,7 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
       onPointerMove={aoMover}
       onPointerUp={() => aoSoltar(false)}
       onPointerCancel={() => aoSoltar(true)}
-      className="relative flex w-full touch-pan-y rounded-[13px] bg-espuma p-1 select-none sm:w-fit"
+      className={CLASSE_DA_BARRA}
     >
       {abas.map((aba, indice) => {
         const selecionada = aba.id === ativa;
@@ -185,11 +183,11 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
             tabIndex={selecionada ? 0 : -1}
             onClick={() => onTrocar(aba.id)}
             onKeyDown={(evento) => aoTeclar(evento, indice)}
-            className={`alvo-toque ${CLASSE_ABA} text-texto-suave transition-colors hover:bg-tinta/12 hover:text-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${selecionada ? "cursor-grab" : ""}`}
+            className={`alvo-toque ${CLASSE_DA_ABA} text-texto-suave transition-colors hover:bg-tinta/12 hover:text-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${selecionada ? "cursor-grab" : ""}`}
           >
             <span>
               {nome}
-              {valor && <> <span className="max-sm:hidden">· {valor}</span></>}
+              {valor && <> <span>· {valor}</span></>}
             </span>
           </button>
         );
@@ -199,10 +197,10 @@ export function AbasResumo<T extends string>({ abas, ativa, onTrocar, rotulo = "
         {abas.map((aba) => {
           const [nome, valor] = aba.rotulo.split(" · ");
           return (
-            <span key={aba.id} className={CLASSE_ABA}>
+            <span key={aba.id} className={CLASSE_DA_ABA}>
               <span>
                 <span data-texto={nome} className="before:content-[attr(data-texto)]" />
-                {valor && <> <span data-texto={`· ${valor}`} className="before:content-[attr(data-texto)] max-sm:hidden" /></>}
+                {valor && <> <span data-texto={`· ${valor}`} className="before:content-[attr(data-texto)]" /></>}
               </span>
             </span>
           );

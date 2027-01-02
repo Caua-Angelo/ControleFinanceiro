@@ -191,7 +191,7 @@ export function AreaArrastavel({ ultima, comecaEm, curva, maior, divisa, emMarca
           ref={refFicha}
           data-testid="ficha"
           aria-hidden="true"
-          className="absolute top-0 flex w-max gap-3 rounded-2xl bg-oceano px-3 py-2.5 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-white tabular-nums sm:gap-6 sm:px-5"
+          className="absolute top-0 flex w-max gap-3 rounded-2xl bg-oceano ring-1 ring-white/20 px-3 py-2.5 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-white tabular-nums sm:gap-6 sm:px-5"
           style={{ left: Math.min(largura - metade - RESPIRO, Math.max(metade + RESPIRO, px)), transform: "translateX(-50%)" }}
         >
           {ficha(mostrada).map(({ valor, rotulo: nome, ponto, largura: largo }, i) => (

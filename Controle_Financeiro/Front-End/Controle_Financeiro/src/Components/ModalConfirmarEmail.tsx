@@ -7,6 +7,7 @@ import { descartarRespostas } from "../Services/respostasRecentes";
 import { getUsuarioLogado, type UsuarioLogadoResponse } from "../Services/UsuarioService";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { BOTAO_PRINCIPAL_LARGO, BOTAO_SECUNDARIO_LARGO } from "./pecas";
 
 type Aviso = { tipo: "ok" | "erro"; texto: string };
 
@@ -97,7 +98,7 @@ export function ModalConfirmarEmail() {
       >
         <div className="mb-6 text-center">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 id="titulo-confirmar-email" className="titulo-degrade mx-auto text-xl font-semibold">
+          <h1 id="titulo-confirmar-email" className="text-center text-texto text-xl font-semibold">
             Confirme seu e-mail
           </h1>
           <p className="text-sm text-texto-suave">Para usar o Octapod, confirme que este e-mail é seu:</p>
@@ -122,7 +123,7 @@ export function ModalConfirmarEmail() {
             type="button"
             onClick={aoEnviar}
             disabled={ocupado !== null}
-            className="botao-cheio w-full rounded-lg bg-tinta py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
+            className={BOTAO_PRINCIPAL_LARGO}
           >
             {ocupado === "enviando" ? "Enviando..." : "Enviar outro link"}
           </button>
@@ -130,7 +131,7 @@ export function ModalConfirmarEmail() {
             type="button"
             onClick={aoConferir}
             disabled={ocupado !== null}
-            className="botao-contorno w-full rounded-lg border border-tinta py-2 font-semibold text-tinta transition hover:bg-tinta/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className={BOTAO_SECUNDARIO_LARGO}
           >
             {ocupado === "conferindo" ? "Conferindo..." : "Já confirmei"}
           </button>

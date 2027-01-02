@@ -29,8 +29,8 @@ const CATEGORIAS = NOMES.map((descricao, i) => ({ id: i + 1, descricao, finalida
 const card = async (titulo: string) => (await screen.findByRole("heading", { level: 2, name: titulo })).closest("section")!;
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
 const painel = () => card("Você gasta em média por mês");
-const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true, cartoes: CartaoResponse[] = [], periodo = { de: "2026-09", ate: "2026-11" }) =>
-  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={cartoes} periodo={periodo} dadosCompletos={dadosCompletos} categorias={CATEGORIAS} estadoDasCategorias="pronto" />);
+const abrir = (transacoes: TransacaoComCartao[], cartoes: CartaoResponse[] = [], periodo = { de: "2026-09", ate: "2026-11" }) =>
+  render(<AnaliseGastos transacoes={transacoes} compras={[]} cartoes={cartoes} periodo={periodo} categorias={CATEGORIAS} estadoDasCategorias="pronto" />);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 25, 12) });
@@ -87,7 +87,7 @@ describe("AnaliseGastos", () => {
 
   it("mostra a imagem de cada cartão, o ícone padrão e o desenho de dinheiro", async () => {
     const cartao = (id: number, nome: string, imagem: string) => ({ id, nome, imagem, diaFechamento: 28, diaVencimento: 28 }) as CartaoResponse;
-    abrir([{ ...gasto("2026-10", 600), cartaoId: 1 }, { ...gasto("2026-10", 100), cartaoId: 2 }, gasto("2026-10", 300)], true, [
+    abrir([{ ...gasto("2026-10", 600), cartaoId: 1 }, { ...gasto("2026-10", 100), cartaoId: 2 }, gasto("2026-10", 300)], [
       cartao(1, "Nubank", "nubank.png"),
       cartao(2, "Outro banco", ""),
     ]);
@@ -174,11 +174,11 @@ describe("AnaliseGastos", () => {
   it("explica quando ainda não há mês completo", () => {
     abrir([gasto("2026-12", 50)]);
 
-    expect(screen.getByText("A análise aparece quando terminar o primeiro mês com transações.")).toBeInTheDocument();
+    expect(screen.getByText("Ela aparece quando terminar o primeiro mês com transações.")).toBeInTheDocument();
   });
 
   it("num período antigo, diz de quando a quando em vez de últimos meses", async () => {
-    abrir(TRES_MESES, true, [], { de: "2026-09", ate: "2026-10" });
+    abrir(TRES_MESES, [], { de: "2026-09", ate: "2026-10" });
 
     expect(texto(await painel())).toContain("de set/26 a out/26");
     expect(texto(await card("No que você gasta"))).toContain("Média por mês de set/26 a out/26");
@@ -187,37 +187,30 @@ describe("AnaliseGastos", () => {
   });
 
   it("avisa que o mês atual ainda não acabou quando ele entra no período", async () => {
-    abrir([...TRES_MESES, gasto("2026-12", 50)], true, [], { de: "2026-09", ate: "2026-12" });
+    abrir([...TRES_MESES, gasto("2026-12", 50)], [], { de: "2026-09", ate: "2026-12" });
 
     expect(texto(await painel())).toContain("de set/26 a dez/26");
     expect(screen.getByRole("button", { name: "Sobre o mês atual nas médias" })).toHaveAccessibleDescription("Dezembro ainda não acabou, então as médias podem mudar.");
   });
 
   it("diz que não há lançamentos quando o período termina antes do primeiro", () => {
-    abrir(TRES_MESES, true, [], { de: "2025-01", ate: "2025-06" });
+    abrir(TRES_MESES, [], { de: "2025-01", ate: "2025-06" });
 
-    expect(screen.getByText("Não há transações neste período. Escolha outro para ver a análise.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma transação neste período")).toBeInTheDocument();
   });
 
   it("num período longo, mostra todos os meses na curva e só alguns nomes, com o ano", async () => {
-    abrir([gasto("2024-12", 10), ...TRES_MESES], true, [], { de: "2024-12", ate: "2026-11" });
+    abrir([gasto("2024-12", 10), ...TRES_MESES], [], { de: "2024-12", ate: "2026-11" });
 
     expect(await screen.findAllByTestId("coluna-da-curva")).toHaveLength(24);
     expect(screen.getAllByTestId("mes-da-curva").map((mes) => mes.textContent)).toEqual(["mar/25", "jul/25", "nov/25", "mar/26", "jul/26", "nov/26"]);
   });
 
   it("dá fundo ao número que só aparece com o mouse, para não se misturar com o do mês vizinho", async () => {
-    abrir([...TRES_MESES, gasto("2026-08", 1000)], true, [], { de: "2026-08", ate: "2026-11" });
+    abrir([...TRES_MESES, gasto("2026-08", 1000)], [], { de: "2026-08", ate: "2026-11" });
 
     await painel();
     for (const ponto of screen.getAllByTestId("ponto")) expect(within(ponto).getByTestId("numero")).toHaveClass("bg-abismo");
     for (const ponto of screen.getAllByTestId("ponto-destaque")) expect(within(ponto).getByTestId("numero")).not.toHaveClass("bg-abismo");
-  });
-
-  it("não mostra médias quando faltou carregar algum dado", () => {
-    abrir(TRES_MESES, false);
-
-    expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
-    expect(screen.queryByText("Você gasta em média por mês")).not.toBeInTheDocument();
   });
 });

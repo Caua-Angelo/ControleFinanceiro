@@ -20,7 +20,6 @@ interface ComprasParceladasProps {
   totalEmAberto: number;
   cartoes: CartaoResponse[];
   parcelasProcessando: number[];
-  excluindoId: number | null;
   edicaoBloqueada: boolean;
   onAlternarPagamento: (parcelaId: number, paga: boolean) => void;
   onEditar: (compra: CompraParceladaResponse) => void;
@@ -76,7 +75,6 @@ export function ComprasParceladas({
   totalEmAberto,
   cartoes,
   parcelasProcessando,
-  excluindoId,
   edicaoBloqueada,
   onAlternarPagamento,
   onEditar,
@@ -126,7 +124,6 @@ export function ComprasParceladas({
           type="button"
           aria-label="Excluir compra"
           title="Excluir compra"
-          disabled={excluindoId === escolhida.id}
           onClick={() => onExcluir(escolhida)}
           className={`${CLASSE_ICONE} ${COR_ICONE[empilhado ? "celular" : "capa"]}`}
         >
@@ -136,7 +133,7 @@ export function ComprasParceladas({
     );
 
     return (
-      <section aria-label={`Carnê de ${escolhida.descricao}`} className="min-w-0 px-2 pb-2 sm:px-3.5 sm:pb-3.5 lg:p-5">
+      <section aria-label={`Carnê de ${escolhida.descricao}`} className="min-w-0 px-2 pb-2 pt-2 sm:px-3.5 sm:pb-3.5 lg:py-0 lg:pl-8 lg:pr-0">
         {/* No celular o botão da compra, logo acima, já diz o nome, o cartão, o que falta e o progresso. */}
         {empilhado ? (
           <div className="flex items-center justify-between gap-3 pl-1.5">
@@ -224,7 +221,7 @@ export function ComprasParceladas({
   }
 
   return (
-    <div className="mb-4">
+    <div className="mb-4 [&:not(:first-child)]:mt-8">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-lg font-semibold text-texto">Compras parceladas</h3>
         <p data-testid="resumo-parceladas" className="text-sm text-texto-suave">
@@ -232,8 +229,8 @@ export function ComprasParceladas({
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-borda bg-superficie lg:grid lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-        <ul className="space-y-1.5 bg-espuma p-2 sm:p-3">
+      <div className="lg:grid lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+        <ul className="divide-y divide-borda border-t border-borda">
           {compras.map((compra) => {
             const atual = compra.id === escolhida.id;
             const aberta = atual && !(empilhado && fechado);
@@ -244,13 +241,13 @@ export function ComprasParceladas({
             const proximaId = parcelas.find((parcela) => !paga(parcela))?.id;
 
             return (
-              <li key={compra.id} className={`rounded-xl ${aberta ? "bg-superficie shadow-sm" : ""}`}>
+              <li key={compra.id} className="py-1">
                 <button
                   type="button"
                   aria-expanded={empilhado ? aberta : undefined}
                   aria-pressed={empilhado ? undefined : atual}
                   onClick={() => escolher(compra.id)}
-                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${aberta ? "" : "hover:bg-superficie/70"}`}
+                  className={`w-full rounded-xl p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${aberta ? "bg-espuma" : "hover:bg-tinta/5"}`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span

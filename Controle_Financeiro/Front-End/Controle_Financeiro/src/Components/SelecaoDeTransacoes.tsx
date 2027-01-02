@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 
 import { trocarCategoriaDasTransacoes } from "../Services/TransacaoService";
@@ -13,8 +12,11 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "./Button";
 import { ModalExcluir } from "./ModalExcluir";
+import { CLASSE_CAMPO } from "./pecas";
+import { Janela } from "./Janela";
 
 /** O mesmo teto da API para um pedido só. */
 const MAXIMO_DA_SELECAO = 500;
@@ -145,19 +147,21 @@ interface ModalTrocarCategoriaProps {
 function ModalTrocarCategoria({ transacoes, categorias, onFechar, onTrocou }: ModalTrocarCategoriaProps) {
   const [categoriaId, setCategoriaId] = useState<number | "">("");
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState(false);
+  const [semCategoria, setSemCategoria] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const campo = useRef<HTMLSelectElement>(null);
   const { dialogo, fechar } = useDialogo({ onFechar, ocupado: salvando, focoInicial: campo });
   const quantas = contar(transacoes.length, "transação", "transações");
 
   async function salvar() {
     if (categoriaId === "") {
-      setErro(true);
+      setSemCategoria(true);
       campo.current?.focus();
       return;
     }
     try {
       setSalvando(true);
+      setErro(null);
       await trocarCategoriaDasTransacoes(
         transacoes.map((transacao) => transacao.id),
         categoriaId,
@@ -167,32 +171,21 @@ function ModalTrocarCategoria({ transacoes, categorias, onFechar, onTrocou }: Mo
       onFechar();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível trocar a categoria. Nenhuma transação mudou. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível trocar a categoria. Nenhuma transação mudou. Tente de novo."));
       setSalvando(false);
     }
   }
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-trocar-categoria"
-      className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      dialogo={dialogo}
+      titulo={`Trocar a categoria de ${quantas}`}
+      sobre="a troca"
+      informacao="Os outros dados continuam iguais."
+      onFechar={fechar}
+      ocupado={salvando}
+      onEnviar={() => void salvar()}
     >
-      <form
-        noValidate
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          if (!salvando) void salvar();
-        }}
-        className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl"
-      >
-        <h2 id="titulo-trocar-categoria" className="titulo-degrade text-xl font-bold tracking-tight">
-          Trocar a categoria de {quantas}
-        </h2>
-        <p className="mt-2 text-texto-suave">Os outros dados continuam iguais.</p>
         <label htmlFor="categoria-em-lote" className="mb-1.5 mt-4 block font-semibold text-texto-suave">
           Categoria nova
         </label>
@@ -200,13 +193,13 @@ function ModalTrocarCategoria({ transacoes, categorias, onFechar, onTrocou }: Mo
           ref={campo}
           id="categoria-em-lote"
           value={categoriaId}
-          aria-invalid={erro || undefined}
-          aria-describedby={erro ? "categoria-em-lote-erro" : undefined}
+          aria-invalid={semCategoria || undefined}
+          aria-describedby={semCategoria ? "categoria-em-lote-erro" : undefined}
           onChange={(evento) => {
-            setErro(false);
+            setSemCategoria(false);
             setCategoriaId(evento.target.value === "" ? "" : Number(evento.target.value));
           }}
-          className="w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 aria-invalid:border-despesa aria-invalid:ring-4 aria-invalid:ring-despesa/15"
+          className={CLASSE_CAMPO}
         >
           <option value="">Selecione</option>
           {categorias.map((categoria) => (
@@ -215,21 +208,12 @@ function ModalTrocarCategoria({ transacoes, categorias, onFechar, onTrocou }: Mo
             </option>
           ))}
         </select>
-        {erro && (
+        {semCategoria && (
           <p id="categoria-em-lote-erro" className="mt-1.5 text-sm font-medium text-despesa">
             Escolha a categoria.
           </p>
         )}
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={fechar} disabled={salvando} className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 font-semibold transition hover:bg-espuma disabled:opacity-50">
-            Cancelar
-          </button>
-          <button type="submit" disabled={salvando} className="botao-cheio alvo-toque rounded-lg bg-tinta px-4 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50">
-            {salvando ? "Salvando..." : "Trocar categoria"}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body,
+        <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Trocar categoria" erro={erro} />
+    </Janela>
   );
 }

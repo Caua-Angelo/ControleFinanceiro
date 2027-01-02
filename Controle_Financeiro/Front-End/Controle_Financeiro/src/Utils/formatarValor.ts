@@ -12,12 +12,12 @@ export interface OpcoesOcultar {
 /** Texto que substitui um valor em dinheiro quando os valores estão escondidos: "R$ ••••", "US$ ••••". */
 export const valorOculto = (moeda: Moeda = moedaAtual()) => `${simboloDaMoeda(moeda)} ••••`;
 
+/** O sinal de menos do site é "−", da largura do "+", e não o hífen que o navegador escreve. */
+export const comSinalDeMenos = (texto: string) => texto.replace("-", "−");
+
 export function formatarValor(valor: number, { oculto = false, moeda = moedaAtual() }: OpcoesOcultar = {}) {
   if (oculto) return valorOculto(moeda);
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: moeda,
-  });
+  return comSinalDeMenos(valor.toLocaleString("pt-BR", { style: "currency", currency: moeda }));
 }
 
 /** Com centavos; de um bilhão em diante, "R$ 1,25 bi", para caber em espaço apertado. */

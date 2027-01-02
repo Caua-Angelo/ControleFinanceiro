@@ -136,13 +136,6 @@ Nos modos claro e escuro, barras, colunas e contornos coloridos SHALL ter contra
 - **WHEN** a pessoa vê "Gastos por categoria" ou "Metas"
 - **THEN** a parte cheia da barra tem contraste de pelo menos 3:1 com o trilho
 
-### Requirement: Degradê na barra da receita
-No modo claro, cada parte da barra da receita SHALL ir da sua cor para um tom mais forte da mesma cor. No modo escuro, cada parte SHALL ter uma cor só, para não brilhar demais sobre o fundo escuro.
-
-#### Scenario: Parte "sobrou"
-- **WHEN** a pessoa vê a barra no modo claro
-- **THEN** a parte "sobrou" vai do verde das receitas a um verde mais forte
-
 ### Requirement: Menu da conta com as iniciais
 O cabeçalho SHALL ter um botão redondo com as iniciais da pessoa, igual no computador e no celular, que abre o menu da conta: Perfil, Contato, Usuários e Versão (só para a conta do dono) e Sair. O menu SHALL fechar com Esc, devolvendo o foco ao botão, com clique fora e ao escolher. O logo SHALL levar ao Resumo; Transações e Cartões MUST NOT aparecer no menu, porque são abertos pelas abas do Resumo.
 
@@ -168,3 +161,35 @@ Botão, link ou aba com contorno roxo de foco pelo teclado SHALL mostrar esse co
 #### Scenario: Clique do mouse
 - **WHEN** a pessoa clica no filtro "Receitas" com o mouse
 - **THEN** o contorno não aparece
+
+### Requirement: Títulos numa cor só
+Os títulos de telas, blocos e janelas SHALL usar a cor do texto, sem degradê nem animação. Sobre as faixas azuis, SHALL ser brancos.
+
+#### Scenario: Título na folha
+- **WHEN** a pessoa abre a Visão geral no modo claro
+- **THEN** "Calendário de transações" aparece no azul-escuro do texto
+
+#### Scenario: Título numa faixa azul
+- **WHEN** a pessoa abre a aba "Cartões"
+- **THEN** "Fatura do mês" aparece em branco
+
+### Requirement: Opção escolhida em roxo
+A opção escolhida SHALL usar o roxo da marca: fundo roxo nas opções curtas, e contorno roxo com fundo roxo claro nas opções em caixa. Verde, vermelho e azul MUST NOT marcar uma escolha, porque significam receita, despesa e investimento. As abas, a faixa do mês e as seções do Perfil são navegação e ficam fora desta regra.
+
+#### Scenario: Cartão escolhido
+- **WHEN** a pessoa escolhe um cartão na aba Cartões
+- **THEN** ele fica com contorno roxo e fundo roxo claro, sem verde
+
+### Requirement: Botão principal de um tamanho só
+O botão principal de toda tela e janela SHALL ter 40px de altura, com a mesma letra e os mesmos cantos. Ele SHALL ocupar a largura toda só no login, no cadastro e nas telas de senha e de confirmar o e-mail. O "+" do menu de baixo é a exceção.
+
+#### Scenario: Comparar telas
+- **WHEN** a pessoa vê "+ Nova transação", "+ Novo cartão" e "Enviar mensagem"
+- **THEN** os três têm a mesma altura, a mesma letra e os mesmos cantos
+
+### Requirement: Campos iguais
+Os campos de texto, valor, data e escolha SHALL ter a mesma altura, os mesmos cantos e a mesma letra em todas as telas. No celular, a letra MUST ter pelo menos 16px, para o iPhone não aproximar a tela.
+
+#### Scenario: Perfil e transação
+- **WHEN** a pessoa compara o campo do nome no Perfil com o da descrição de uma transação
+- **THEN** os dois têm a mesma altura, os mesmos cantos e a mesma letra

@@ -29,7 +29,7 @@ describe("EsqueciSenhaPage", () => {
     await userEvent.type(screen.getByLabelText("E-mail"), "nao-e-email");
     await userEvent.click(screen.getByRole("button", { name: "Enviar link" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Informe um e-mail válido.");
+    expect(screen.getByLabelText("E-mail")).toHaveAccessibleDescription("Escreva um e-mail válido, como nome@exemplo.com.");
     expect(pedir).not.toHaveBeenCalled();
   });
 

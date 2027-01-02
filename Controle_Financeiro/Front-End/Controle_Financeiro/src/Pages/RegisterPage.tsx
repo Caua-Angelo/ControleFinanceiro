@@ -3,12 +3,17 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { BotaoGoogle } from "../Components/BotaoGoogle";
 import { CampoSenha } from "../Components/CampoSenha";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import toast from "react-hot-toast";
 import { login, Register } from "../Services/AuthService";
-import axios from "axios";
+import { problemaNoEmail } from "../Utils/email";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { MINIMO_DA_SENHA, problemaNaSenhaNova } from "../Utils/senha";
 import { contaAberta } from "../Utils/token";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 export function RegisterPage() {
   useTitulo("Criar conta");
@@ -16,12 +21,21 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const erros = useErrosDosCampos();
 
   const navigate = useNavigate();
   const [jaConectado] = useState(() => contaAberta() !== null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErro(null);
+    const temErro = erros.conferir([
+      ["nome", !nome.trim() && "Escreva o seu nome."],
+      ["email", problemaNoEmail(email)],
+      ["senha", senha === "" ? "Escreva uma senha." : problemaNaSenhaNova(senha)],
+    ]);
+    if (temErro) return;
     setIsLoading(true);
 
     try {
@@ -37,11 +51,7 @@ export function RegisterPage() {
       }
       navigate("/");
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem ?? "Não foi possível criar a conta. Tente de novo.");
-      } else {
-        toast.error("Não foi possível criar a conta. Tente de novo.");
-      }
+      setErro(mensagemErroApi(error, "Não foi possível criar a conta. Tente de novo."));
     } finally {
       setIsLoading(false);
     }
@@ -54,14 +64,14 @@ export function RegisterPage() {
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Criar conta</h1>
+          <h1 className="text-center text-texto text-xl font-semibold">Criar conta</h1>
           <p className="text-texto-suave text-sm">Crie sua conta para começar a organizar o seu dinheiro</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
           {/* Nome */}
           <div>
-            <label htmlFor="nome" className="block text-sm text-texto mb-1">
+            <label htmlFor="nome" className={CLASSE_ROTULO}>
               Nome
             </label>
             <input
@@ -71,14 +81,15 @@ export function RegisterPage() {
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
+              className={CLASSE_CAMPO}
+              {...erros.marcar("nome")}
             />
+            {erros.mensagem("nome")}
           </div>
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm text-texto mb-1">
+            <label htmlFor="email" className={CLASSE_ROTULO}>
               E-mail
             </label>
             <input
@@ -88,14 +99,15 @@ export function RegisterPage() {
               placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
+              className={CLASSE_CAMPO}
+              {...erros.marcar("email")}
             />
+            {erros.mensagem("email")}
           </div>
 
           {/* Senha */}
           <div>
-            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+            <label htmlFor="senha" className={CLASSE_ROTULO}>
               Senha
             </label>
             <CampoSenha
@@ -104,17 +116,19 @@ export function RegisterPage() {
               placeholder="••••••••"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              minLength={8}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
+              aria-describedby="ajuda-senha-nova"
+              className={CLASSE_CAMPO}
+              {...erros.marcar("senha", "ajuda-senha-nova")}
             />
-            <p className="text-xs text-texto-suave mt-1">A senha deve ter no mínimo 8 caracteres.</p>
+            {erros.mensagem("senha")}
+            <p id="ajuda-senha-nova" className="text-xs text-texto-suave mt-1">No mínimo {MINIMO_DA_SENHA} caracteres.</p>
           </div>
+          <ErroAoEnviar mensagem={erro} />
           <div>
             {/* Botão de registrar */}
             <button
               type="submit"
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BOTAO_PRINCIPAL_LARGO}
               disabled={isLoading}
             >
               {isLoading ? "Criando..." : "Criar conta"}

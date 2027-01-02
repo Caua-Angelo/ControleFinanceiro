@@ -1,13 +1,17 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import { CampoSenha } from "../Components/CampoSenha";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { redefinirSenha } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
+import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { MINIMO_DA_SENHA, problemaNaConfirmacao, problemaNaSenhaNova } from "../Utils/senha";
 import { limparSessao } from "../Utils/sessao";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha.";
 const MENSAGEM_LINK_INVALIDO = "Este link não vale mais: ele venceu ou já foi usado. Peça um novo.";
@@ -19,6 +23,7 @@ export function RedefinirSenhaPage() {
   const [confirmacao, setConfirmacao] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(token ? null : MENSAGEM_LINK_INVALIDO);
+  const erros = useErrosDosCampos();
   const navigate = useNavigate();
 
   useEffect(limparTokenDaUrl, []);
@@ -28,15 +33,11 @@ export function RedefinirSenhaPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro(null);
-
-    if (novaSenha.length < 8) {
-      setErro("A senha deve ter no mínimo 8 caracteres.");
-      return;
-    }
-    if (novaSenha !== confirmacao) {
-      setErro("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
-      return;
-    }
+    const temErro = erros.conferir([
+      ["nova-senha", problemaNaSenhaNova(novaSenha)],
+      ["confirmacao-senha", problemaNaConfirmacao(novaSenha, confirmacao)],
+    ]);
+    if (temErro) return;
 
     setEnviando(true);
     try {
@@ -44,29 +45,26 @@ export function RedefinirSenhaPage() {
       limparSessao();
       navigate("/login", { replace: true, state: { mensagem: MENSAGEM_SENHA_ALTERADA } });
     } catch (error) {
-      const mensagem = axios.isAxiosError(error) ? error.response?.data?.mensagem : undefined;
-      setErro(mensagem ?? "Não foi possível trocar a senha. Tente de novo.");
+      setErro(mensagemErroApi(error, "Não foi possível trocar a senha. Tente de novo."));
     } finally {
       setEnviando(false);
     }
   };
 
-  const classeCampo =
-    "w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30";
 
   return (
     <TelaCentral>
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Nova senha</h1>
+          <h1 className="text-center text-texto text-xl font-semibold">Nova senha</h1>
           <p className="text-texto-suave text-sm">Escolha a nova senha da sua conta</p>
         </div>
 
         {token && !linkInvalido ? (
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="nova-senha" className="block text-sm text-texto mb-1">
+              <label htmlFor="nova-senha" className={CLASSE_ROTULO}>
                 Nova senha
               </label>
               <CampoSenha
@@ -75,14 +73,16 @@ export function RedefinirSenhaPage() {
                 placeholder="••••••••"
                 value={novaSenha}
                 onChange={(e) => setNovaSenha(e.target.value)}
-                className={classeCampo}
-                required
+                className={CLASSE_CAMPO}
+                aria-describedby="ajuda-senha-nova"
+                {...erros.marcar("nova-senha", "ajuda-senha-nova")}
               />
-              <p className="text-xs text-texto-suave mt-1">A senha deve ter no mínimo 8 caracteres.</p>
+              {erros.mensagem("nova-senha")}
+              <p id="ajuda-senha-nova" className="text-xs text-texto-suave mt-1">No mínimo {MINIMO_DA_SENHA} caracteres.</p>
             </div>
 
             <div>
-              <label htmlFor="confirmacao-senha" className="block text-sm text-texto mb-1">
+              <label htmlFor="confirmacao-senha" className={CLASSE_ROTULO}>
                 Confirme a nova senha
               </label>
               <CampoSenha
@@ -91,20 +91,17 @@ export function RedefinirSenhaPage() {
                 placeholder="••••••••"
                 value={confirmacao}
                 onChange={(e) => setConfirmacao(e.target.value)}
-                className={classeCampo}
-                required
+                className={CLASSE_CAMPO}
+                {...erros.marcar("confirmacao-senha")}
               />
+              {erros.mensagem("confirmacao-senha")}
             </div>
 
-            {erro && (
-              <p role="alert" className="text-sm text-despesa">
-                {erro}
-              </p>
-            )}
+            <ErroAoEnviar mensagem={erro} />
 
             <button
               type="submit"
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BOTAO_PRINCIPAL_LARGO}
               disabled={enviando}
             >
               {enviando ? "Salvando..." : "Salvar nova senha"}
@@ -112,13 +109,11 @@ export function RedefinirSenhaPage() {
           </form>
         ) : (
           <div className="space-y-4 text-sm">
-            <p role="alert" className="text-despesa">
-              {MENSAGEM_LINK_INVALIDO}
-            </p>
+            <ErroAoEnviar mensagem={MENSAGEM_LINK_INVALIDO} />
             <button
               type="button"
               onClick={() => navigate("/esqueci-senha")}
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition"
+              className={BOTAO_PRINCIPAL_LARGO}
             >
               Pedir um novo link
             </button>

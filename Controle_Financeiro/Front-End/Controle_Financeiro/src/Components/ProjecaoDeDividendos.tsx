@@ -52,13 +52,13 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
               type="button"
               aria-pressed={opcao === grafico}
               onClick={() => setGrafico(opcao)}
-              className={`min-h-10 rounded-full px-4 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ${opcao === grafico ? "bg-white/15" : "hover:bg-white/10"}`}
+              className={`min-h-10 rounded-full px-4 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ${opcao === grafico ? "bg-tinta" : "hover:bg-white/10"}`}
             >
               {opcao.nome}
             </button>
           ))}
         </div>
-        <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
+        <h2 className="text-white mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
           {grafico.titulo}
           <br />
           daqui a {duracao(meses)}

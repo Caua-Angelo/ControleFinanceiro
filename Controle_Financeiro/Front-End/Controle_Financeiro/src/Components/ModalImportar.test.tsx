@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { entrarNaConta } from "../test/sessao";
 import { erroDaApi } from "../test/erroDaApi";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 vi.mock("../Services/TransacaoService", () => ({ importarTransacoes: vi.fn(), listarTransacoes: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
@@ -110,7 +111,7 @@ describe("ModalImportar", () => {
   it("trocar o tipo pede uma categoria do tipo novo", async () => {
     const user = renderizar();
     await enviar(user, CONTA);
-    await screen.findByText("Conferir extrato");
+    await screen.findByTestId("botoes-da-janela");
 
     await user.selectOptions(linha("Mercado Central").getByLabelText("Tipo"), "Investimento");
 
@@ -153,7 +154,7 @@ describe("ModalImportar", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não encontramos a data, a descrição e o valor");
 
     await enviar(user, CONTA);
-    expect(await screen.findByText("Conferir extrato")).toBeInTheDocument();
+    expect(await screen.findByTestId("botoes-da-janela")).toBeInTheDocument();
   });
 
   it("não mostra a conferência se os lançamentos da conta não carregarem", async () => {
@@ -162,7 +163,7 @@ describe("ModalImportar", () => {
     const user = renderizar();
     await enviar(user, CONTA);
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível ler o arquivo. Tente de novo.");
-    expect(screen.queryByText("Conferir extrato")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("botoes-da-janela")).not.toBeInTheDocument();
   });
 
   it("quando a API recusa, mostra o motivo e mantém o que foi preenchido", async () => {
@@ -195,5 +196,15 @@ describe("ModalImportar", () => {
     await vi.waitFor(() => expect(onFechar).toHaveBeenCalled());
     expect(importarTransacoes).toHaveBeenCalledTimes(1);
     expect(sucesso).toHaveBeenCalledWith("0 transações importadas. 1 já estava importada.");
+  });
+
+  it("com o olhinho fechado, esconde o valor de cada linha", async () => {
+    act(() => definirValoresVisiveis(false));
+    await enviar(renderizar(), CONTA);
+    await screen.findByText("extrato.csv · 4 linhas");
+
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/6\.200|312,40|89,90|1\.045/);
+    expect(screen.getAllByText(/R\$\s••••/).length).toBeGreaterThan(0);
+    act(() => definirValoresVisiveis(true));
   });
 });

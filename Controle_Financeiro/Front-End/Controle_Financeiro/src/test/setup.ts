@@ -22,6 +22,9 @@ if (!("ResizeObserver" in globalThis)) {
   (globalThis as unknown as { ResizeObserver: typeof ResizeObserverStub }).ResizeObserver = ResizeObserverStub;
 }
 
+// O jsdom não rola a página; quem testa a rolagem troca esta função.
+if (typeof window !== "undefined") window.scrollTo = () => {};
+
 // Também faltam IntersectionObserver e matchMedia. Aqui os testes rodam como num aparelho com "reduzir movimento",
 // para nada ficar no meio de uma animação; quem testa animação usa simularTela, de test/tela.ts.
 if (!("IntersectionObserver" in globalThis)) {

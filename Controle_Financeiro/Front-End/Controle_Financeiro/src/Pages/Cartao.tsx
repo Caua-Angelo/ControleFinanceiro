@@ -1,19 +1,21 @@
 import { useTitulo } from "../Utils/useTitulo";
 import { Brilho } from "../Components/Brilho";
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import axios from "axios";
 import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
-import { IconeFatura } from "../Components/IconesSecao";
 import { IconeCartao } from "../Components/IconeCartao";
 import { ModalExcluir } from "../Components/ModalExcluir";
 import { Pagina } from "../Components/Pagina";
 import { BotaoVoltar } from "../Components/BotaoVoltar";
+import { BotoesDaJanela } from "../Components/BotoesDaJanela";
+import { FalhaAoCarregar } from "../Components/FalhaAoCarregar";
+import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
+import { semEscondidos, useExclusao } from "../Utils/useExclusao";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
-import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { criarCartao, consultarCartoes, alterarCartao, deletarCartao, deletarCartaoAoSair, type CartaoRequest, type CartaoResponse } from "../Services/CartaoService";
 
 import { CARTOES_DISPONIVEIS, imagemDoCartao } from "../Utils/imagemDoCartao";
 import { CampoValor } from "../Components/CampoValor";
@@ -22,15 +24,22 @@ import { formatarValor } from "../Utils/formatarValor";
 import { lerValor, VALOR_INVALIDO } from "../Utils/lerValor";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { usePreferenciaDaLista } from "../Utils/ordemDaLista";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL } from "../Components/pecas";
+import { Janela } from "../Components/Janela";
+import { ListaVazia } from "../Components/ListaVazia";
+import { Paginacao } from "../Components/Paginacao";
 
 
-const ITENS_POR_PAGINA = 4;
 
 export default function Cartao() {
   useTitulo("Gerenciar cartões");
   const { oculto } = useValoresVisiveis();
-  const [cartoes, setCartoes] = useState<CartaoResponse[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const [todos, setCartoes] = useState<CartaoResponse[] | null>(null);
+  const { escondidos, excluir } = useExclusao();
+  const cartoes = semEscondidos(todos ?? [], escondidos);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
   const [nome, setNome] = useState("");
@@ -47,18 +56,16 @@ export default function Cartao() {
   const erros = useErrosDosCampos();
   const formulario = { nome, imagem, diaFechamento, diaVencimento, limite };
   const alterado = (Object.keys(formulario) as (keyof typeof formulario)[]).some((campo) => formulario[campo] !== iniciais[campo]);
-  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [paginaEscolhida, setPaginaAtual] = useState(1);
 
   async function carregarCartoes() {
     try {
       const dados = await consultarCartoes();
       setCartoes(dados);
+      setFalha(null);
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status !== 401) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível carregar os cartões. Atualize a página.");
-      }
-    } finally {
-      setCarregando(false);
+      console.error(error);
+      setFalha(mensagemErroCarregar(error, "Não foi possível carregar os cartões."));
     }
   }
 
@@ -106,13 +113,14 @@ export default function Cartao() {
   }
 
   function fecharFormulario() {
+    setErro(null);
     setModalFormularioAberto(false);
     limparFormulario();
   }
 
-  async function salvarCartao(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar: fecharFormulario, aberto: modalFormularioAberto, ocupado: salvando, alterado });
 
+  async function salvarCartao() {
     const fechamento = Number(diaFechamento);
     const vencimento = Number(diaVencimento);
 
@@ -137,6 +145,7 @@ export default function Cartao() {
 
     try {
       setSalvando(true);
+      setErro(null);
 
       if (cartaoEditando) {
         await alterarCartao(cartaoEditando.id, dados);
@@ -148,79 +157,61 @@ export default function Cartao() {
 
       fecharFormulario();
       setPaginaAtual(1);
-      setCarregando(true);
       await carregarCartoes();
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível salvar o cartão. Tente de novo.");
-      } else {
-        toast.error("Não foi possível salvar o cartão. Tente de novo.");
-      }
+      console.error(error);
+      setErro(mensagemErroApi(error, "Não foi possível salvar o cartão. Tente de novo."));
     } finally {
       setSalvando(false);
     }
   }
 
-  async function confirmarExclusao(cartao: CartaoResponse) {
-    try {
-      await deletarCartao(cartao.id);
-      toast.success("Cartão excluído.");
-
-      const novaLista = cartoes.filter((outro) => outro.id !== cartao.id);
-
-      setCartoes(novaLista);
-
-      const totalPaginas = Math.max(1, Math.ceil(novaLista.length / ITENS_POR_PAGINA));
-
-      if (paginaAtual > totalPaginas) {
-        setPaginaAtual(totalPaginas);
-      }
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.mensagem || "Não foi possível excluir o cartão. Tente de novo.");
-      } else {
-        toast.error("Não foi possível excluir o cartão. Tente de novo.");
-      }
-    }
+  function excluirCartao({ id }: CartaoResponse) {
+    excluir([id], {
+      texto: "Cartão excluído.",
+      falha: "Não foi possível excluir o cartão. Ele voltou para a lista.",
+      enviar: () => deletarCartao(id),
+      aoSair: () => deletarCartaoAoSair(id),
+    });
   }
 
-  const totalPaginas = Math.max(1, Math.ceil(cartoes.length / ITENS_POR_PAGINA));
+  const [porPagina, setPorPagina] = usePreferenciaDaLista("porPagina");
+  const totalPaginas = Math.max(1, Math.ceil(cartoes.length / porPagina));
+  const paginaAtual = Math.min(paginaEscolhida, totalPaginas);
 
-  const cartoesPaginados = cartoes.slice((paginaAtual - 1) * ITENS_POR_PAGINA, paginaAtual * ITENS_POR_PAGINA);
+  const cartoesPaginados = cartoes.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
 
   return (
     <Fragment>
       <Pagina>
-      <h1 className="sr-only text-white">Gerenciar cartões</h1>
+      <h1 className="sr-only text-texto">Gerenciar cartões</h1>
         <BotaoVoltar seNaoHouver="/?aba=cartoes" />
         <Entrada>
           <CardSecao
             titulo="Cartões"
-            icone={<IconeFatura />}
             acoes={
               <button
                 type="button"
                 onClick={abrirCadastro}
-                className="botao-cheio rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura"
+                className={BOTAO_PRINCIPAL}
               >
                 + Novo cartão
               </button>
             }
           >
 
-            {carregando ? (
-              <div className="py-10 text-center text-texto-suave">Carregando cartões...</div>
+            {falha && <FalhaAoCarregar mensagem={falha} onTentar={carregarCartoes} className={todos ? "mb-4" : ""} />}
+
+            {todos === null ? (
+              !falha && <p role="status" className="min-h-40 text-sm text-texto-suave">Carregando...</p>
             ) : cartoes.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-borda px-4 py-10 text-center">
-                <p className="font-medium text-texto">Nenhum cartão cadastrado.</p>
-                <p className="mt-2 text-sm text-texto-suave">Clique em "Novo cartão" para cadastrar o primeiro.</p>
-              </div>
+              <ListaVazia titulo="Nenhum cartão cadastrado">Toque em "+ Novo cartão" para cadastrar o primeiro.</ListaVazia>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-borda">
                 {cartoesPaginados.map((cartao) => (
                   <article
                     key={cartao.id}
-                    className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 py-5 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                       <Brilho>
@@ -270,41 +261,26 @@ export default function Cartao() {
               </div>
             )}
 
-            {!carregando && cartoes.length > ITENS_POR_PAGINA && (
-              <div className="mt-6 flex items-center justify-center gap-4">
-                <button
-                  type="button"
-                  disabled={paginaAtual === 1}
-                  onClick={() => setPaginaAtual((pagina) => pagina - 1)}
-                  className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Anterior
-                </button>
-
-                <span className="text-sm text-texto-suave">
-                  Página {paginaAtual} de {totalPaginas}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={paginaAtual === totalPaginas}
-                  onClick={() => setPaginaAtual((pagina) => pagina + 1)}
-                  className="rounded-lg border border-borda px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Próxima
-                </button>
-              </div>
-            )}
+            <Paginacao id="cartoes" nome="cartões" total={cartoes.length} pagina={paginaAtual} onPagina={setPaginaAtual} porPagina={porPagina} onPorPagina={setPorPagina} />
           </CardSecao>
         </Entrada>
       </Pagina>
 
       {modalFormularioAberto && (
-        <JanelaDoCartao titulo={cartaoEditando ? "Editar cartão" : "Novo cartão"} alterado={alterado} ocupado={salvando} onFechar={fecharFormulario}>
-          {(fechar) => (
-            <form noValidate onSubmit={salvarCartao} onChange={erros.aoMudar} className="space-y-4">
+        <Janela
+          dialogo={dialogo}
+          titulo={cartaoEditando ? "Editar cartão" : "Novo cartão"}
+          rotuloFechar="Fechar formulário"
+          onFechar={fechar}
+          ocupado={salvando}
+          largura="max-w-lg"
+          className="space-y-4"
+          onMudar={erros.aoMudar}
+          onEnviar={() => void salvarCartao()}
+          confirmacao={confirmacao}
+        >
               <div>
-                <label htmlFor="cartao-nome" className="mb-1 block text-sm font-medium text-texto-suave">
+                <label htmlFor="cartao-nome" className={CLASSE_ROTULO}>
                   Nome do cartão
                 </label>
                 <input
@@ -315,13 +291,13 @@ export default function Cartao() {
                   onChange={(event) => setNome(event.target.value)}
                   maxLength={100}
                   placeholder="Ex.: Nubank"
-                  className={CLASSE_CAMPO_DO_CARTAO}
+                  className={CLASSE_CAMPO}
                 />
                 {erros.mensagem("cartao-nome")}
               </div>
 
               <div>
-                <label htmlFor="cartao-imagem" className="mb-1 block text-sm font-medium text-texto-suave">
+                <label htmlFor="cartao-imagem" className={CLASSE_ROTULO}>
                   Imagem do cartão
                 </label>
                 <select
@@ -339,7 +315,7 @@ export default function Cartao() {
                       setNome(cartaoSelecionado.nome);
                     }
                   }}
-                  className={CLASSE_CAMPO_DO_CARTAO}
+                  className={CLASSE_CAMPO}
                 >
                   <option value="">Selecione uma imagem</option>
                   {CARTOES_DISPONIVEIS.map((cartao) => (
@@ -384,7 +360,7 @@ export default function Cartao() {
                     placeholder="Ex.: 20"
                     aria-describedby="ajuda-fechamento"
                     {...erros.marcar("cartao-fechamento", "ajuda-fechamento")}
-                    className={CLASSE_CAMPO_DO_CARTAO}
+                    className={CLASSE_CAMPO}
                   />
                   {erros.mensagem("cartao-fechamento")}
                 </div>
@@ -408,7 +384,7 @@ export default function Cartao() {
                     placeholder="Ex.: 27"
                     aria-describedby="ajuda-vencimento"
                     {...erros.marcar("cartao-vencimento", "ajuda-vencimento")}
-                    className={CLASSE_CAMPO_DO_CARTAO}
+                    className={CLASSE_CAMPO}
                   />
                   {erros.mensagem("cartao-vencimento")}
                 </div>
@@ -431,37 +407,18 @@ export default function Cartao() {
                     }}
                     aria-describedby="ajuda-limite"
                     {...erros.marcar("cartao-limite", "ajuda-limite")}
-                    className={CLASSE_CAMPO_DO_CARTAO}
+                    className={CLASSE_CAMPO}
                   />
                   {erros.mensagem("cartao-limite")}
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={fechar}
-                  disabled={salvando}
-                  className="botao-contorno rounded-lg border border-borda px-5 py-2.5 font-medium text-texto-suave transition hover:bg-espuma disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={salvando}
-                  className="botao-cheio rounded-lg bg-tinta px-5 py-2.5 font-medium text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {salvando ? "Salvando..." : cartaoEditando ? "Salvar alterações" : "Cadastrar cartão"}
-                </button>
-              </div>
-            </form>
-          )}
-        </JanelaDoCartao>
+              <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
+        </Janela>
       )}
 
       {cartaoExcluindo && (
-        <ModalExcluir titulo={`Excluir o cartão "${cartaoExcluindo.nome}"?`} onFechar={() => setCartaoExcluindo(null)} onConfirmar={() => void confirmarExclusao(cartaoExcluindo)}>
+        <ModalExcluir titulo={`Excluir o cartão "${cartaoExcluindo.nome}"?`} onFechar={() => setCartaoExcluindo(null)} onConfirmar={() => excluirCartao(cartaoExcluindo)}>
           Só dá para excluir um cartão que não tem nenhuma compra.
         </ModalExcluir>
       )}
@@ -471,49 +428,3 @@ export default function Cartao() {
 
 const FORMULARIO_VAZIO = { nome: "", imagem: "", diaFechamento: "", diaVencimento: "", limite: "" };
 
-const CLASSE_CAMPO_DO_CARTAO = `w-full rounded-lg border border-borda bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
-
-interface JanelaDoCartaoProps {
-  titulo: string;
-  alterado: boolean;
-  ocupado: boolean;
-  onFechar: () => void;
-  /** O formulário, que recebe o `fechar` para o Cancelar (ele pergunta antes de descartar). */
-  children: (fechar: () => void) => ReactNode;
-}
-
-/** Janela de cadastro e edição de cartão, com o comportamento de toda janela do site. */
-function JanelaDoCartao({ titulo, alterado, ocupado, onFechar, children }: JanelaDoCartaoProps) {
-  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado, alterado });
-
-  return (
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-cartao"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 outline-none"
-    >
-      <div className="my-auto w-full max-w-lg rounded-xl bg-superficie p-6 shadow-xl">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <h2 id="titulo-cartao" className="titulo-degrade text-2xl font-semibold">
-            {titulo}
-          </h2>
-
-          <button
-            type="button"
-            onClick={fechar}
-            disabled={ocupado}
-            aria-label="Fechar formulário"
-            className="alvo-toque rounded-lg px-3 py-1 text-2xl text-texto-suave hover:bg-espuma disabled:opacity-40"
-          >
-            ×
-          </button>
-        </div>
-        {children(fechar)}
-      </div>
-      {confirmacao}
-    </div>
-  );
-}

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
 
@@ -16,18 +15,20 @@ import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, resumoDaRepeticao } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 
-import { Button, CLASSE_ACAO } from "./Button";
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoValor } from "./CampoValor";
-import { CardSecao } from "./CardSecao";
-import { IconeMais } from "./IconesSecao";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
+import { PerguntaDescartar } from "./PerguntaDescartar";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
 import { CampoQuantidade } from "./CampoQuantidade";
 import { Informacao } from "./Informacao";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_SECUNDARIO, opcaoEmCaixa } from "./pecas";
+import { Janela } from "./Janela";
 
 /** Transação usada como modelo pelo "Duplicar": os dados dela, sem a data e sem a repetição. */
 export interface ModeloDeTransacao {
@@ -86,6 +87,17 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
   const [loadingCriar, setLoadingCriar] = useState(false);
 
+  const [falhaDasOpcoes, setFalhaDasOpcoes] = useState<string | null>(null);
+
+  const [tentativa, setTentativa] = useState(0);
+
+  const [erro, setErro] = useState<string | null>(null);
+
+  // Algo digitado e não salvo: "Cancelar" pergunta antes de limpar. Fechar de outro jeito guarda.
+  const [digitou, setDigitou] = useState(false);
+
+  const [perguntando, setPerguntando] = useState(false);
+
   const [tipoSelecionado, setTipoSelecionado] = useState<"" | "receita" | "despesa" | "investimento">("");
 
   const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">("");
@@ -98,7 +110,9 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
   if (aberto !== estavaAberto) {
     setEstavaAberto(aberto);
     setData(null);
+    setErro(null);
     if (aberto && modelo) {
+      setDigitou(false);
       const nome = NOME_DO_TIPO[modelo.tipo];
       setDescricao(modelo.descricao);
       setValor(valorParaCampo(modelo.valor));
@@ -129,9 +143,6 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
   const valorLido = lerValor(valor);
 
-  const classeCampo =
-    `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave ${CLASSE_CAMPO_COM_ERRO}`;
-
   // Categorias e cartões são buscados a cada abertura, para não ficarem desatualizados.
   useEffect(() => {
     if (!aberto) return;
@@ -142,17 +153,18 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         if (cancelado) return;
         setCategorias(categoriasData);
         setCartoes(cartoesData);
+        setFalhaDasOpcoes(null);
       } catch (error) {
         if (cancelado) return;
         console.error(error);
-        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as categorias e os cartões. Atualize a página."));
+        setFalhaDasOpcoes(mensagemErroCarregar(error, "Não foi possível carregar as categorias e os cartões."));
       }
     }
     carregarOpcoes();
     return () => {
       cancelado = true;
     };
-  }, [aberto]);
+  }, [aberto, tentativa]);
 
   const categoriasFiltradas = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipoSelecionado === "receita") return categoria.finalidade === Finalidade.Receita;
@@ -169,6 +181,33 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
     tipoSelecionado === "receita" && categoriasFiltradas.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_VENDAS);
   const mostraQuantidade = !ehRecorrente && !ehParcelada && (tipoSelecionado === "investimento" || ehVendaEscolhida);
   const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
+
+  function limparLancamento() {
+    setDescricao("");
+    setValor("");
+    setCategoriaId("");
+    setQuantidadeParcelas("1");
+    setQuantidade("");
+    setRepetir(false);
+    setMesFinal("");
+    setDigitou(false);
+  }
+
+  function limparTudo() {
+    limparLancamento();
+    setTipo("");
+    setTipoSelecionado("");
+    setFormaPagamento("");
+    setData(null);
+    setCartaoId("");
+  }
+
+  function descartar() {
+    setPerguntando(false);
+    limparTudo();
+    erros.conferir([]);
+    onFechar();
+  }
 
   /** Com `outra`, grava e deixa a janela aberta para a próxima, com o mesmo tipo, data, pagamento e cartão. */
   async function CriarTransacao(outra = false) {
@@ -192,6 +231,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
     try {
       setLoadingCriar(true);
+      setErro(null);
 
       const dataFormatada = dayjs(data).format("YYYY-MM-DD");
 
@@ -254,29 +294,18 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         onCriou();
       }
 
-      setDescricao("");
-      setValor("");
-      setCategoriaId("");
-      setQuantidadeParcelas("1");
-      setQuantidade("");
-      setRepetir(false);
-      setMesFinal("");
-
       if (outra) {
+        limparLancamento();
         // A próxima continua no mesmo dia, mesmo que a pessoa não tenha mexido na data.
         setData(data);
         document.getElementById("descricao")?.focus();
       } else {
-        setTipo("");
-        setTipoSelecionado("");
-        setFormaPagamento("");
-        setData(null);
-        setCartaoId("");
+        limparTudo();
       }
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
     } finally {
       setLoadingCriar(false);
     }
@@ -284,79 +313,71 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
   if (!aberto) return null;
 
-  return createPortal(
-    <div
-      data-testid="modal-cadastro"
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Nova transação"
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      testid="modal-cadastro"
+      dialogo={dialogo}
+      titulo="Nova transação"
+      onFechar={onFechar}
+      largura="max-w-3xl"
+      onMudar={(evento) => {
+        setDigitou(true);
+        erros.aoMudar(evento);
+      }}
+      onEnviar={() => void CriarTransacao()}
     >
-      <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl">
-        <button
-          type="button"
-          aria-label="Fechar"
-          onClick={() => onFechar()}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+          {falhaDasOpcoes && (
+            <FalhaAoCarregar
+              mensagem={falhaDasOpcoes}
+              onTentar={() => {
+                setFalhaDasOpcoes(null);
+                setTentativa((atual) => atual + 1);
+              }}
+              className="mb-4"
+            />
+          )}
 
-        <CardSecao
-          titulo="Nova transação"
-          variante="formulario"
-          icone={<IconeMais />}
-        >
-
-          <form
-            noValidate
-            onChange={erros.aoMudar}
-            onSubmit={(evento) => {
-              evento.preventDefault();
-              void CriarTransacao();
-            }}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
-          >
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="descricao" className="mb-2 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="descricao" className={CLASSE_ROTULO}>
                 Descrição
               </label>
 
-              <input id="descricao" {...erros.marcar("descricao")} className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+              <input id="descricao" {...erros.marcar("descricao")} className={CLASSE_CAMPO} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
               {erros.mensagem("descricao")}
             </div>
 
             <div>
-              <label htmlFor="valor" className="mb-2 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="valor" className={CLASSE_ROTULO}>
                 {ehRecorrente ? "Valor por mês" : ehParcelada ? "Valor total" : "Valor"}
               </label>
 
-              <CampoValor id="valor" {...erros.marcar("valor")} className={classeCampo} valor={valor} onMudar={setValor} />
+              <CampoValor id="valor" {...erros.marcar("valor")} className={CLASSE_CAMPO} valor={valor} onMudar={(novo) => {
+                // Um valor colado não passa pelo onChange do formulário.
+                setDigitou(true);
+                setValor(novo);
+              }} />
               {erros.mensagem("valor")}
             </div>
 
             <div>
-              <label htmlFor="data" className="mb-2 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="data" className={CLASSE_ROTULO}>
                 Data
               </label>
 
-              <input id="data" {...erros.marcar("data")} type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+              <input id="data" {...erros.marcar("data")} type="date" max={ehParcelada ? dayjs().format("YYYY-MM-DD") : undefined} className={CLASSE_CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
               {erros.mensagem("data")}
             </div>
 
             <div>
-              <label htmlFor="tipo" className="mb-2 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="tipo" className={CLASSE_ROTULO}>
                 Tipo
               </label>
 
               <select
                 id="tipo"
                 {...erros.marcar("tipo")}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 value={tipoSelecionado}
                 onChange={(e) => {
                   const novoTipo = e.target.value as typeof tipoSelecionado;
@@ -412,11 +433,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
                       setQuantidadeParcelas("1");
                     }}
-                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                      formaPagamento === "dinheiro"
-                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                    }`}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${opcaoEmCaixa(formaPagamento === "dinheiro")}`}
                   >
                     Dinheiro / Débito / Pix
                   </button>
@@ -427,11 +444,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                       erros.limpar("forma-pagamento-grupo");
                       setFormaPagamento("cartao");
                     }}
-                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                      formaPagamento === "cartao"
-                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                    }`}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${opcaoEmCaixa(formaPagamento === "cartao")}`}
                   >
                     Cartão de crédito
                   </button>
@@ -442,11 +455,11 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             {tipo === 2 && usaCartao && (
               <div>
-                <label htmlFor="parcelas" className="mb-2 block text-sm font-semibold text-texto-suave">
+                <label htmlFor="parcelas" className={CLASSE_ROTULO}>
                   Parcelas
                 </label>
 
-                <select id="parcelas" className={classeCampo} value={quantidadeParcelas} onChange={(e) => setQuantidadeParcelas(e.target.value)}>
+                <select id="parcelas" className={CLASSE_CAMPO} value={quantidadeParcelas} onChange={(e) => setQuantidadeParcelas(e.target.value)}>
                   <option value="1">À vista</option>
 
                   {Array.from({ length: 59 }, (_, i) => i + 2).map((qtd) => (
@@ -460,14 +473,14 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
             {tipo !== 2 && (
               <div>
-                <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
+                <label htmlFor="categoria" className={CLASSE_ROTULO}>
                   Categoria
                 </label>
 
                 <select
                   id="categoria"
                   {...erros.marcar("categoria")}
-                  className={classeCampo}
+                  className={CLASSE_CAMPO}
                   value={categoriaId}
                   onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
                 >
@@ -486,7 +499,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
             {mostraQuantidade && (
               <CampoQuantidade
                 id="quantidade"
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 valor={quantidade}
                 onMudar={setQuantidade}
                 erros={erros}
@@ -497,14 +510,14 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
             {tipo === 2 && (
               <>
                 <div>
-                  <label htmlFor="categoria" className="mb-2 block text-sm font-semibold text-texto-suave">
+                  <label htmlFor="categoria" className={CLASSE_ROTULO}>
                     Categoria
                   </label>
 
                   <select
                     id="categoria"
                     {...erros.marcar("categoria")}
-                    className={classeCampo}
+                    className={CLASSE_CAMPO}
                     value={categoriaId}
                     onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
                   >
@@ -521,14 +534,14 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
                 {usaCartao && (
                   <div>
-                    <label htmlFor="cartao" className="mb-2 block text-sm font-semibold text-texto-suave">
+                    <label htmlFor="cartao" className={CLASSE_ROTULO}>
                       Cartão de crédito
                     </label>
 
                     <select
                       id="cartao"
                       {...erros.marcar("cartao")}
-                      className={classeCampo}
+                      className={CLASSE_CAMPO}
                       value={cartaoId}
                       onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
                     >
@@ -601,11 +614,11 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
                 {ehRecorrente && (
                   <div className="mt-4">
-                    <label htmlFor="mes-final" className="mb-2 block text-sm font-semibold text-texto-suave">
+                    <label htmlFor="mes-final" className={CLASSE_ROTULO}>
                       Repetir até (opcional)
                     </label>
 
-                    <select id="mes-final" className={classeCampo} value={mesFinalValido} onChange={(e) => setMesFinal(e.target.value)} disabled={!data}>
+                    <select id="mes-final" className={CLASSE_CAMPO} value={mesFinalValido} onChange={(e) => setMesFinal(e.target.value)} disabled={!data}>
                       <option value="">Sem data para acabar</option>
 
                       {opcoesMesFinal.map((mes) => (
@@ -619,22 +632,20 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
               </div>
             )}
 
-            <div className="md:col-span-2 grid gap-3 border-t border-borda pt-5 sm:grid-cols-2">
-              <Button
-                tipo="submit"
-                label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
-                variant="primary"
-                className="rounded-lg text-sm font-medium"
-                disabled={loadingCriar}
-              />
-              <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={`${CLASSE_ACAO} h-11`}>
-                Salvar e adicionar outra
-              </button>
-            </div>
-          </form>
-        </CardSecao>
-      </div>
-    </div>,
-    document.body,
+            <BotoesDaJanela
+              className="border-t border-borda pt-5 md:col-span-2"
+              onCancelar={() => (digitou ? setPerguntando(true) : descartar())}
+              ocupado={loadingCriar}
+              rotulo="Salvar"
+              erro={erro}
+              meio={
+                <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={BOTAO_SECUNDARIO}>
+                  Salvar e adicionar outra
+                </button>
+              }
+            />
+          </div>
+      {perguntando && <PerguntaDescartar onContinuar={() => setPerguntando(false)} onDescartar={descartar} />}
+    </Janela>
   );
 }

@@ -85,7 +85,7 @@ describe("ImpostoDeRenda", () => {
     await userEvent.selectOptions(screen.getByLabelText("Ano"), "2027");
 
     expect(total("Proventos")).toBe("R$ 2,10");
-    expect(screen.getByText("Nenhuma venda neste ano.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma venda neste ano")).toBeInTheDocument();
     expect(screen.getAllByText("Compra feita em 2026. Confira em que ano declarar.")).toHaveLength(2);
   });
 
@@ -186,7 +186,7 @@ describe("ImpostoDeRenda", () => {
     render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível carregar/);
-    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar"]);
+    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar", "Tentar de novo"]);
   });
 
   it("sem transações, explica e não oferece baixar", async () => {
@@ -194,7 +194,7 @@ describe("ImpostoDeRenda", () => {
     vi.mocked(listarComprasParceladas).mockResolvedValue([]);
     render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
 
-    expect(await screen.findByText("Ainda não há transações para resumir.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhuma transação para resumir")).toBeInTheDocument();
     expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar"]);
   });
 });

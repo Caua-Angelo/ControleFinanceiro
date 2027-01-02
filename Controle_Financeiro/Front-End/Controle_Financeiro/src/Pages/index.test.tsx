@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
@@ -232,16 +231,18 @@ describe("Resumo financeiro: mês padrão e Limpar", () => {
 
     expect(seletorPeriodo()).toHaveTextContent("Dezembro de 2026");
     expect(valorIndicador("Despesas")).toBe(brl(650));
-    expect(JSON.parse(localStorage.getItem("filtros-dashboard") ?? "{}")).not.toHaveProperty("mes");
   });
 
-  it("tipo salvo continua sendo restaurado", async () => {
-    localStorage.setItem("filtros-dashboard", JSON.stringify({ tipo: 2 }));
+  it("o tipo salvo por uma versão antiga é ignorado e apagado, e o escolhido não fica guardado", async () => {
+    localStorage.setItem("filtros-dashboard", JSON.stringify({ tipo: 1 }));
 
-    await renderizarTela();
+    const user = await renderizarTela();
 
-    expect(tipoMarcado()).toBe("Despesas");
-    expect(valorIndicador("Receitas")).toBe(brl(0));
+    expect(tipoMarcado()).toBe("Todos");
+    expect(valorIndicador("Despesas")).toBe(brl(650));
+
+    await escolherTipo(user, "Receitas");
+    expect(localStorage.getItem("filtros-dashboard")).toBeNull();
   });
 
   it("Limpar volta ao mês corrente e a Todos, e some quando não há filtro", async () => {
@@ -330,7 +331,6 @@ describe("Resumo financeiro: filtro Cartão", () => {
     expect(valorIndicador("Receitas")).toBe(brl(0));
     expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/350,00/);
     expect(document.querySelector('[data-data="2026-12-10"]')).not.toHaveTextContent("Mercado");
-    expect(JSON.parse(localStorage.getItem("filtros-dashboard") ?? "{}")).toEqual({ tipo: "cartao" });
 
     // Transações não separa o cartão: lá ele vale como Despesas.
     await abrirAba(user, "Transações");
@@ -466,9 +466,9 @@ describe("Resumo financeiro: cores da paleta Octapod", () => {
   it("mostra receitas em verde, despesas em vermelho e investimentos em azul", async () => {
     await renderizarTela();
 
-    expect(elementoDoValor("Receitas")).toHaveClass("text-resumo-receita");
-    expect(elementoDoValor("Despesas")).toHaveClass("text-resumo-despesa");
-    expect(elementoDoValor("Investimentos")).toHaveClass("text-resumo-investimento");
+    expect(elementoDoValor("Receitas").parentElement).toHaveClass("text-resumo-receita");
+    expect(elementoDoValor("Despesas").parentElement).toHaveClass("text-resumo-despesa");
+    expect(elementoDoValor("Investimentos").parentElement).toHaveClass("text-resumo-investimento");
   });
 
   it("mostra investimento na lista de transações como Investimento, na cor de investimento", async () => {
@@ -498,28 +498,22 @@ describe("Resumo financeiro: layout dos cards", () => {
     expect(parseInt(screen.getByTestId("area-evolucao").style.maxWidth, 10)).toBeGreaterThan(largura6);
   });
 
-  it("mostra os totais dois por linha no celular e lado a lado no computador", async () => {
-    await renderizarTela();
+  it("a lista fica direto na folha, e o título da fatura, numa faixa azul", async () => {
+    const user = await renderizarTela();
+    const bloco = (nome: string) => screen.getByRole("heading", { level: 2, name: nome }).closest("section") as HTMLElement;
 
-    expect(screen.getByTestId("indicadores")).toHaveClass("grid-cols-2", "xl:grid-cols-4");
-  });
-
-  it("dá selo de ícone aos cards de Evolução, Transações e Fatura, cabeçalho escuro à Fatura e linhas em espuma na lista", async () => {
-    const user = await renderizarTela("evolucao");
-
-    const selo = (nome: string) => within(screen.getByRole("heading", { level: 2, name: nome }).closest("section") as HTMLElement).getByTestId("selo-card");
-
-    expect(selo("Evolução financeira")).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
     await abrirAba(user, "Transações");
     await screen.findByRole("heading", { level: 2, name: "Transações" });
-    expect(selo("Transações")).toBeInTheDocument();
+    expect(bloco("Transações")).toHaveAttribute("data-variante", "folha");
 
     await abrirAba(user, /^Cartões/);
     await esperarGraficos();
-    expect(selo("Fatura do mês")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Fatura do mês" }).closest("section")).toHaveAttribute("data-variante", "escura");
+    expect(bloco("Fatura do mês")).toHaveAttribute("data-variante", "escura");
+  });
+
+  it("uma linha separa o calendário da coluna dos gastos no computador", async () => {
+    await renderizarTela();
+    expect(screen.getByTestId("coluna-lateral")).toHaveClass("lg:border-l");
   });
 
   it("fica dentro da página de 1600px com o título do Resumo para leitores de tela", async () => {
@@ -534,8 +528,8 @@ describe("Resumo financeiro: layout dos cards", () => {
     await renderizarTela();
 
     for (const nome of ["Receitas", "Despesas", "Investimentos"] as const) {
-      expect(elementoDoValor(nome)).toHaveClass("whitespace-nowrap");
-      expect(elementoDoValor(nome)).not.toHaveClass("wrap-break-word");
+      expect(elementoDoValor(nome).parentElement).toHaveClass("whitespace-nowrap");
+      expect(elementoDoValor(nome).parentElement).not.toHaveClass("wrap-break-word");
     }
   });
 
@@ -693,7 +687,6 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
 describe("Tela inicial: limite de uso da API", () => {
   it("mostra um aviso só quando as consultas são recusadas juntas", async () => {
     const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
     vi.mocked(listarComprasParceladas).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
@@ -704,9 +697,8 @@ describe("Tela inicial: limite de uso da API", () => {
       </MemoryRouter>,
     );
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledTimes(3));
-    // O mesmo id faz cada aviso substituir o anterior na tela.
-    for (const chamada of erro.mock.calls) expect(chamada).toEqual([MUITAS_ACOES, { id: MUITAS_ACOES }]);
+    expect(await screen.findByText(MUITAS_ACOES)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Tentar de novo" })).toHaveLength(1);
     vi.mocked(console.error).mockRestore();
   });
 });

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GastosPorCategoria } from "./GastosPorCategoria";
@@ -110,7 +109,7 @@ describe("ModalLimites: limites em % da receita", () => {
     await user.keyboard("5");
     await user.clear(modal.getByLabelText("Total de gastos"));
     await user.type(modal.getByLabelText("Total de gastos"), "55,5");
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     expect(definirOrcamentos).toHaveBeenCalledWith([
       { categoriaId: null, valor: null, percentual: 55.5 },
@@ -140,7 +139,7 @@ describe("ModalLimites", () => {
     await user.click(unidade(modal, "Saúde", "R$"));
     await user.type(modal.getByLabelText("Saúde"), "25050");
     await user.clear(modal.getByLabelText("Lazer"));
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     expect(definirOrcamentos).toHaveBeenCalledWith([
       { categoriaId: 1, valor: 1000, percentual: null },
@@ -164,14 +163,13 @@ describe("ModalLimites", () => {
   });
 
   it("quando a API recusa, mostra o motivo e mantém o que foi digitado; o Esc fecha sem salvar", async () => {
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(definirOrcamentos).mockRejectedValue(erroDaApi(409, "Os limites acabaram de mudar."));
     const { user, modal } = await abrirModal();
     await user.type(modal.getByLabelText("Saúde"), "90");
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Os limites acabaram de mudar."));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Os limites acabaram de mudar."));
     expect(modal.getByLabelText("Saúde")).toHaveValue("90");
 
     await user.click(modal.getByLabelText("Saúde"));

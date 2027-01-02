@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define como as telas logadas do Octapod organizam o conteúdo em cards, para que tenham a mesma largura, o mesmo desenho e fiquem legíveis tanto no computador quanto no celular.
+Define como as telas logadas do Octapod organizam o conteúdo numa folha única, para que tenham a mesma largura e fiquem legíveis tanto no computador quanto no celular.
 
 ## Requirements
 
@@ -114,18 +114,6 @@ Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o
 - **THEN** o botão de cadastrar cartão tem fundo roxo cheio
 - **AND** os botões Editar e Excluir da lista têm fundo branco com contorno roxo e vermelho
 
-### Requirement: Mesmo card de seção nas telas logadas
-Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, sem borda, com sombra, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
-
-#### Scenario: Cada tipo de card com identidade própria
-- **WHEN** o usuário abre o Resumo, Transações ou Cartões
-- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm o valor na cor de Receitas, Despesas e Investimentos
-- **AND** todo texto continua com contraste de pelo menos 4,5:1
-
-#### Scenario: Cartões com o mesmo card do Resumo
-- **WHEN** o usuário abre Cartões
-- **THEN** os blocos têm o mesmo fundo branco, sem borda, e o mesmo tamanho de título dos blocos do Resumo e de Transações
-
 ### Requirement: Uso por teclado e leitor de tela
 Nas telas logadas, o primeiro Tab SHALL chegar em "Pular para o conteúdo". Toda tela SHALL ter um título principal. Todo campo SHALL ter um nome para o leitor de tela, e o nome de um botão MUST conter o texto que aparece nele. Botões e links pequenos SHALL ter pelo menos 24px de altura.
 
@@ -153,7 +141,7 @@ Na Visão geral, nenhuma letra SHALL ter 10px ou menos, os valores grandes dos t
 - **THEN** os valores dos totais não aparecem como possíveis títulos
 
 ### Requirement: Voltar nas telas fora das abas
-"Gerenciar cartões" e "Imposto de renda" SHALL ter "← Voltar" no topo. Ele SHALL levar à tela anterior do site, com o mês que estava escolhido. Para quem abriu o endereço direto, SHALL levar à aba Cartões e à Visão geral, nessa ordem.
+Para quem entrou, "Gerenciar cartões", "Imposto de renda", "Perfil", "Usuários", "Contato" e "Política de privacidade" SHALL ter "← Voltar" no topo, no mesmo lugar. Ele SHALL levar à tela anterior do site, com o mês que estava escolhido. Para quem abriu o endereço direto, SHALL levar à aba Cartões, em "Gerenciar cartões", e à Visão geral, nas outras. No Perfil, abrir seções MUST NOT contar: ele SHALL levar à tela de antes do Perfil.
 
 #### Scenario: Vindo da aba Cartões
 - **WHEN** a pessoa está na fatura de novembro, abre "Gerenciar cartões" e clica em "← Voltar"
@@ -163,8 +151,12 @@ Na Visão geral, nenhuma letra SHALL ter 10px ou menos, os valores grandes dos t
 - **WHEN** a pessoa abre o endereço do Imposto de renda e clica em "← Voltar"
 - **THEN** a Visão geral abre
 
+#### Scenario: Seções do Perfil
+- **WHEN** a pessoa vai de Transações para o Perfil, abre "Senha" e depois "E-mail" e clica em "← Voltar"
+- **THEN** Transações abre
+
 ### Requirement: Cabeçalho só com navegação e conta
-O cabeçalho das telas logadas SHALL ter o logo à esquerda e, à direita, o olhinho, o botão de tema e o menu da conta. No Resumo, as abas SHALL ficar dentro dele: a partir de 1280px, na mesma linha; abaixo disso, embaixo do logo. O mês e os filtros MUST NOT ficar no cabeçalho. Sobre o fundo escuro, as abas, a faixa do mês e as listas que eles abrem SHALL usar as cores do modo escuro, também no modo claro.
+O cabeçalho das telas logadas SHALL ter o logo à esquerda e, à direita, o olhinho, o botão de tema e o menu da conta. As cinco abas SHALL ficar nele em toda tela: a partir de 1280px, na mesma linha; de 640px a 1279px, embaixo do logo. Abaixo de 640px, elas MUST NOT aparecer nele. O mês e os filtros MUST NOT ficar no cabeçalho. As abas, a faixa do mês e as listas que eles abrem SHALL usar sempre as cores do modo escuro.
 
 #### Scenario: Computador
 - **WHEN** o usuário abre o Resumo numa janela de 1280px ou mais
@@ -172,7 +164,7 @@ O cabeçalho das telas logadas SHALL ter o logo à esquerda e, à direita, o olh
 
 #### Scenario: Celular
 - **WHEN** o usuário abre o Resumo numa tela de 390px
-- **THEN** o cabeçalho mostra o logo, o olhinho, o botão de tema e o menu da conta em cima e as cinco abas numa linha embaixo
+- **THEN** o cabeçalho mostra o logo, o olhinho, o botão de tema e o menu da conta, sem as abas
 - **AND** ao rolar a página, o cabeçalho sobe junto com ela
 
 #### Scenario: Rolar no computador
@@ -180,9 +172,119 @@ O cabeçalho das telas logadas SHALL ter o logo à esquerda e, à direita, o olh
 - **THEN** o cabeçalho, com as abas, continua preso no topo da tela
 
 #### Scenario: Modo claro
-- **WHEN** o usuário abre o Resumo no modo claro
+- **WHEN** o usuário abre o Resumo no modo claro, no computador
 - **THEN** o cabeçalho continua escuro, e as abas e a faixa do mês aparecem com as cores do modo escuro
 
 #### Scenario: Outra tela
-- **WHEN** o usuário abre o Perfil
-- **THEN** o cabeçalho tem o logo, o olhinho, o botão de tema e o menu da conta, sem abas
+- **WHEN** o usuário abre o Perfil numa janela de 1366px
+- **THEN** o cabeçalho mostra as cinco abas, nenhuma marcada, e clicar em "Cartões" abre a aba Cartões
+
+#### Scenario: Tablet
+- **WHEN** o usuário abre o Resumo numa tela de 768px
+- **THEN** as cinco abas aparecem numa linha embaixo do logo, e não há menu de baixo
+
+### Requirement: Menu de baixo no celular
+Abaixo de 640px, todas as telas com o cabeçalho do site SHALL ter um menu fixo embaixo com "Geral", "Transações", o botão "+", "Cartões", "Análise" e "Invest.", nessa ordem. A aba aberta SHALL ficar marcada, também para o leitor de tela. O menu MUST NOT cobrir o fim da página, uma janela aberta nem um aviso, e SHALL sumir enquanto a pessoa digita num campo. Cada opção SHALL ter pelo menos 44px de altura.
+
+#### Scenario: Trocar de aba com a página rolada
+- **WHEN** a pessoa está no meio da Visão geral numa tela de 390px e toca em "Cartões"
+- **THEN** a aba Cartões abre, e "Cartões" fica marcado no menu
+
+#### Scenario: Cadastrar em qualquer aba
+- **WHEN** a pessoa está em Investimentos no celular, toca no "+", preenche e salva
+- **THEN** a transação é criada, e a aba Investimentos continua aberta
+
+#### Scenario: Cadastrar a partir de outra tela
+- **WHEN** a pessoa está no Perfil no celular e toca no "+"
+- **THEN** a Visão geral abre com o cadastro de transação aberto
+
+#### Scenario: Tela fora das abas
+- **WHEN** a pessoa abre "Gerenciar cartões" no celular
+- **THEN** o menu de baixo aparece, sem nenhuma opção marcada
+
+#### Scenario: Fim da página
+- **WHEN** a pessoa rola até o fim de uma tela no celular
+- **THEN** o rodapé aparece inteiro acima do menu
+
+#### Scenario: Digitar
+- **WHEN** a pessoa toca no campo "Buscar" no celular
+- **THEN** o menu some, e volta quando ela sai do campo
+
+#### Scenario: Celular estreito
+- **WHEN** a pessoa abre o site numa tela de 320px
+- **THEN** os cinco nomes e o "+" aparecem inteiros, sem rolagem horizontal
+
+### Requirement: Cada tela abre no topo
+Trocar de aba ou abrir outra tela por um link do site SHALL mostrar a tela nova a partir do topo. Trocar o mês, o filtro ou a lista dentro da mesma aba MUST NOT mover a página para o topo.
+
+#### Scenario: Trocar de aba
+- **WHEN** a pessoa rola Transações até o meio e abre a Análise
+- **THEN** a Análise aparece a partir do topo
+
+#### Scenario: Abrir o Perfil
+- **WHEN** a pessoa rola a Visão geral e abre o Perfil pelo menu da conta
+- **THEN** o Perfil aparece a partir do topo
+
+#### Scenario: Trocar o mês
+- **WHEN** a pessoa está no meio da Visão geral e escolhe outro mês
+- **THEN** a página não volta para o topo
+
+### Requirement: Folha única nas telas logadas
+Nas telas com o menu do site, o conteúdo SHALL ficar direto sobre uma folha de uma cor só, na cor de superfície do modo claro ou do escuro. O azul da marca SHALL ficar no cabeçalho, na faixa do mês e no rodapé. Os blocos MUST NOT ter sombra nem cantos arredondados em volta, e SHALL ser separados por espaço ou por uma linha fina. Cada bloco SHALL ter o título no mesmo formato, com descrição opcional e ações à direita, sem ícone decorativo ao lado e sem linha em maiúsculas em cima.
+
+#### Scenario: Abrir a Visão geral
+- **WHEN** a pessoa abre a Visão geral
+- **THEN** os totais, a barra da receita, o calendário e os gastos aparecem na mesma folha, sem cards
+
+#### Scenario: Modo escuro
+- **WHEN** a pessoa liga o modo escuro
+- **THEN** a folha fica azul-escura, e todo texto tem contraste de pelo menos 4,5:1
+
+#### Scenario: Duas colunas
+- **WHEN** a pessoa abre a Visão geral numa janela de 1440px
+- **THEN** uma linha vertical separa o calendário da coluna dos gastos
+
+#### Scenario: Caixas com função
+- **WHEN** a pessoa abre a fatura, o carnê das parceladas ou uma janela de cadastro
+- **THEN** o cupom, as parcelas e a janela continuam em caixas próprias
+
+### Requirement: Faixas azuis de ponta a ponta
+O resumo da Análise, o título da Fatura do mês e os proventos SHALL ficar numa faixa da largura da janela, com texto claro e sem cantos arredondados. As faixas MUST NOT criar rolagem horizontal.
+
+#### Scenario: Abrir a Análise
+- **WHEN** a pessoa abre a Análise
+- **THEN** o gasto médio e o gráfico aparecem numa faixa azul que continua a do topo
+
+#### Scenario: Celular estreito
+- **WHEN** a pessoa abre Investimentos numa tela de 320px
+- **THEN** a faixa dos proventos vai de uma borda à outra, sem rolagem horizontal
+
+### Requirement: Listas em linhas
+As listas de Transações, Todo mês, compras parceladas e Gerenciar cartões SHALL mostrar cada item numa linha, separada da seguinte por uma linha fina, sem caixa em volta. A compra parcelada escolhida SHALL ter um fundo leve. As seções do Perfil SHALL ser uma lista simples, com a seção aberta destacada por um fundo leve.
+
+#### Scenario: Transações no computador
+- **WHEN** a pessoa abre Transações numa janela de 1440px
+- **THEN** cada transação ocupa uma linha, com Editar, Copiar e Excluir à direita
+
+#### Scenario: Seção aberta no Perfil
+- **WHEN** a pessoa abre "Senha" no Perfil
+- **THEN** só "Senha" tem o fundo de destaque
+
+#### Scenario: Gerenciar cartões
+- **WHEN** a pessoa abre "Gerenciar cartões" com dois cartões
+- **THEN** uma linha fina separa os dois, sem caixa em volta
+
+### Requirement: Lista vazia, carregando e páginas iguais
+Uma lista vazia SHALL mostrar, sem caixa em volta, uma frase em destaque e, quando ajudar, outra com o próximo passo. Enquanto os dados não chegam, SHALL aparecer "Carregando...", com o espaço do conteúdo reservado. Listas longas SHALL usar o mesmo rodapé, com o que está na tela, a quantidade por página, "Anterior" e "Próxima". O rodapé MUST NOT aparecer quando tudo cabe em 10 itens, a menor página.
+
+#### Scenario: Conta sem cartões e sem metas
+- **WHEN** a pessoa sem cartões e sem metas abre "Gerenciar cartões" e a Visão geral
+- **THEN** as duas mensagens têm o mesmo formato, sem caixa
+
+#### Scenario: Muitos cartões
+- **WHEN** a conta tem 12 cartões
+- **THEN** "Gerenciar cartões" mostra 10 e o mesmo rodapé de Transações
+
+#### Scenario: Poucos itens
+- **WHEN** a lista tem 6 transações
+- **THEN** o rodapé com as páginas não aparece

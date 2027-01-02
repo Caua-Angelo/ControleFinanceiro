@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ListaRecorrentes } from "./ListaRecorrentes";
@@ -16,6 +15,8 @@ import { Finalidade } from "../Types/Finalidade";
 import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
+import { simularCelular } from "../test/tela";
+import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 
 vi.mock("../Services/RecorrenciaService", () => ({
   listarRecorrencias: vi.fn(),
@@ -84,7 +85,10 @@ describe("ListaRecorrentes", () => {
     const aluguel = await item("Aluguel");
     expect(aluguel).toHaveTextContent("Despesa · Todo dia 10 · próxima em 10/01/2027 · até dezembro de 2027");
     expect(aluguel).toHaveTextContent("Ativa");
-    expect(aluguel).toHaveTextContent(/- R\$\s1\.800,00/);
+    // Uma linha por item, sem caixa em volta.
+    expect(aluguel.className).not.toMatch(/rounded|border|bg-/);
+    expect(aluguel.parentElement).toHaveClass("divide-y", "divide-borda");
+    expect(aluguel).toHaveTextContent(/− R\$\s1\.800,00/);
     expect(within(aluguel).getAllByRole("button").map((b) => b.textContent)).toEqual(["Editar", "Pausar", "Excluir"]);
 
     const streaming = await item("Streaming");
@@ -104,7 +108,7 @@ describe("ListaRecorrentes", () => {
 
     act(() => definirValoresVisiveis(false));
 
-    expect(aluguel).toHaveTextContent("- R$ ••••");
+    expect(aluguel).toHaveTextContent("− R$ ••••");
     expect(aluguel).not.toHaveTextContent("1.800");
   });
 
@@ -135,6 +139,9 @@ describe("ListaRecorrentes", () => {
 
     await user.click(excluir);
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    await vi.waitFor(() => expect(screen.queryByText("Aluguel")).not.toBeInTheDocument());
+    expect(deletarRecorrencia).not.toHaveBeenCalled();
+    await act(() => enviarExclusaoPendente());
     expect(deletarRecorrencia).toHaveBeenCalledWith(1);
   });
 
@@ -188,7 +195,6 @@ describe("ListaRecorrentes", () => {
   });
 
   it("quando a API recusa a edição, mostra o motivo e continua aberto", async () => {
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(atualizarRecorrencia).mockRejectedValue(erroDaApi(400, "O mês final não pode ser antes do primeiro lançamento."));
     const user = userEvent.setup();
@@ -196,7 +202,7 @@ describe("ListaRecorrentes", () => {
     await user.click(within(await item("Aluguel")).getByRole("button", { name: "Editar" }));
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("O mês final não pode ser antes do primeiro lançamento."));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("O mês final não pode ser antes do primeiro lançamento."));
     expect(screen.getByRole("dialog", { name: "Editar repetição" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
   });
@@ -209,6 +215,15 @@ describe("ListaRecorrentes", () => {
     expect(screen.getByText(/toque em "\+ Nova transação" e ligue "Repetir todo mês"/)).toBeInTheDocument();
   });
 
+  it("vazia no celular, fala do + do menu de baixo", async () => {
+    simularCelular();
+    vi.mocked(listarRecorrencias).mockResolvedValue([]);
+    render(<Tela />);
+
+    expect(await screen.findByText(/toque em "\+" e ligue "Repetir todo mês"/)).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("se a lista não carrega, avisa em vez de dizer que está vazia", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(listarRecorrencias).mockRejectedValue(new Error("falhou"));
@@ -216,5 +231,16 @@ describe("ListaRecorrentes", () => {
 
     expect(await screen.findByText("Não foi possível carregar as transações que se repetem.")).toBeInTheDocument();
     expect(screen.queryByText("Nenhuma transação se repete todo mês")).not.toBeInTheDocument();
+  });
+
+  it("se a lista não carrega, Tentar de novo busca outra vez", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarRecorrencias).mockRejectedValueOnce(new Error("rede"));
+    render(<Tela />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível carregar/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await item("Aluguel")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

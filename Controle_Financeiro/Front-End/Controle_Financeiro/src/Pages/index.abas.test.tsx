@@ -1,6 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast from "react-hot-toast";
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +22,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { entrarNaConta } from "../test/sessao";
 import { esperarGraficos, escolherEmMaisAcoes, escolherTipo, excluirSegurando, filtroDeTipo } from "../test/interacoes";
+import { simularCelular } from "../test/tela";
 
 vi.mock("../Utils/baixarArquivo", () => ({ baixarArquivo: vi.fn() }));
 vi.mock("../Utils/exportarExcel", () => ({ gerarExcel: vi.fn().mockResolvedValue(new Blob()) }));
@@ -118,6 +118,21 @@ async function renderizar(rota = "/") {
   await screen.findByRole("tab", { name: /^Cartões · / });
   await esperarGraficos();
   return user;
+}
+
+/** O Resumo dentro do layout do site, com o cabeçalho e o menu de baixo. */
+async function abrirComCabecalho(rota: string) {
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<RelatorioFinanceiro />} />
+          <Route path="perfil" element={<p>Tela de Perfil</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  await esperarGraficos();
 }
 
 const dia = (data: string) => document.querySelector(`[data-data="${data}"]`) as HTMLElement;
@@ -225,10 +240,50 @@ describe("Resumo com abas", () => {
     expect(screen.getByRole("button", { name: "Período da análise: jun/26 a nov/26" })).toBeInTheDocument();
   });
 
-  it("no celular, usa nomes curtos para as cinco abas caberem numa linha", async () => {
-    vi.stubGlobal("matchMedia", (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
-    await renderizar();
-    expect(screen.getAllByRole("tab").map((aba) => aba.textContent?.split(" · ")[0].trim())).toEqual(["Geral", "Transações", "Cartões", "Análise", "Invest."]);
+  it("no celular, as abas são os links do menu de baixo, e o + cadastra sem sair da aba", async () => {
+    simularCelular();
+    const user = userEvent.setup();
+    await abrirComCabecalho("/?aba=analise");
+    const menu = within(screen.getByRole("navigation", { name: "Menu principal" }));
+
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(menu.getByRole("link", { current: "page" })).toHaveTextContent("Análise");
+
+    await user.click(menu.getByRole("button", { name: "Nova transação" }));
+    const modal = await screen.findByRole("dialog", { name: "Nova transação" });
+    await user.click(within(modal).getByRole("button", { name: /fechar/i }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(menu.getByRole("link", { current: "page" })).toHaveTextContent("Análise");
+
+    await user.click(menu.getByRole("link", { name: "Geral" }));
+    expect(await screen.findByTestId("calendario-lista")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+ Nova transação" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("faixa-do-mes")).toContainElement(screen.getByRole("button", { name: "Mais ações" }));
+  });
+
+  it("passar pelo Perfil mantém o mês ao voltar por uma aba; o logo volta ao mês corrente", async () => {
+    const user = userEvent.setup();
+    await abrirComCabecalho("/?mes=2026-11&fatura=2026-10");
+    const irAoPerfil = async () => {
+      await user.click(screen.getByRole("button", { name: "Sua conta" }));
+      await user.click(screen.getByRole("link", { name: "Perfil" }));
+      await screen.findByText("Tela de Perfil");
+    };
+
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Transações" }));
+    expect(await screen.findByRole("tab", { name: "Transações", selected: true })).toBeInTheDocument();
+    expect(document.getElementById("select-mes")).toHaveTextContent("Novembro de 2026");
+    await user.click(screen.getByRole("tab", { name: /^Cartões/ }));
+    expect((await screen.findAllByText(/outubro de 2026/i)).length).toBeGreaterThan(0);
+
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Octapod" }));
+    await vi.waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Dezembro de 2026"));
+    await irAoPerfil();
+    await user.click(screen.getByRole("link", { name: "Transações" }));
+    await vi.waitFor(() => expect(document.getElementById("select-mes")).toHaveTextContent("Dezembro de 2026"));
   });
 
   // O atalho fica na barra de cima (layout.tsx), que não faz parte desta página.
@@ -434,7 +489,7 @@ describe("Resumo com abas", () => {
     await user.type(janela.getByLabelText("Total de gastos"), "50");
     await user.type(janela.getByLabelText("Categoria"), "10");
     expect(janela.getByText(/R\$\s620,00 pela receita de dez/)).toBeInTheDocument();
-    await user.click(janela.getByRole("button", { name: "Salvar limites" }));
+    await user.click(janela.getByRole("button", { name: "Salvar" }));
 
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Você passou R\$\s610,15 do limite\./);
     expect(within(screen.getByTestId("gastos-por-categoria")).getByText("Categoria").closest("li")).toHaveTextContent(/Limite de R\$\s620,00Passou R\$\s3\.090,15/);
@@ -471,10 +526,10 @@ describe("Resumo com abas", () => {
     await user.click(card.getByRole("button", { name: /^Categoria/ }));
     const gastos = within(screen.getByRole("dialog", { name: "Categoria" })).getAllByRole("listitem");
     expect(gastos.map((gasto) => gasto.textContent)).toEqual([
-      expect.stringMatching(/^Aluguel10\/12\/26R\$\s1\.800,00$/),
-      expect.stringMatching(/^NotebookParcela 1 de 2 · vence 10\/12\/26 · NubankR\$\s1\.000,00$/),
-      expect.stringMatching(/^Mercado09\/12\/26R\$\s700,00$/),
-      expect.stringMatching(/^Jantar12\/12\/26 · NubankR\$\s210,15$/),
+      expect.stringMatching(/^Aluguel10\/12\/2026R\$\s1\.800,00$/),
+      expect.stringMatching(/^NotebookParcela 1 de 2 · vence 10\/12\/2026 · NubankR\$\s1\.000,00$/),
+      expect.stringMatching(/^Mercado09\/12\/2026R\$\s700,00$/),
+      expect.stringMatching(/^Jantar12\/12\/2026 · NubankR\$\s210,15$/),
     ]);
     await user.keyboard("{Escape}");
 
@@ -598,7 +653,7 @@ describe("Resumo com abas", () => {
     await renderizar("/?aba=transacoes");
 
     expect(await screen.findByText("Nenhuma transação encontrada")).toBeInTheDocument();
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
   });
 
   it("mês só com compra parcelada não mostra mensagem de lista vazia na aba Transações", async () => {
@@ -607,7 +662,7 @@ describe("Resumo com abas", () => {
 
     expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Nenhuma transação encontrada")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
   });
 
   it("excluir pela aba Transações recarrega o Resumo e atualiza os totais", async () => {
@@ -685,8 +740,8 @@ describe("Resumo com abas", () => {
     expect(mesDoTitulo).toHaveClass("first-letter:uppercase");
     expect(mesDoTitulo).not.toHaveClass("capitalize");
     // Área de toque de 40px nos botões da aba Cartões.
-    expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("alvo-toque");
-    expect(screen.getByRole("button", { name: /^Ver compras parceladas/ })).toHaveClass("alvo-toque");
+    expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("min-h-10");
+    expect(screen.getByRole("button", { name: /^Ver compras parceladas/ })).toHaveClass("min-h-10");
 
     await user.click(screen.getByRole("button", { name: /^Gerenciar cartões/ }));
 
@@ -726,12 +781,9 @@ describe("Resumo com abas", () => {
   });
 
   it("no celular mostra o calendário como lista por dia", async () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((consulta: string) => ({ matches: consulta.includes("767px") || consulta.includes("639px"), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
+    simularCelular();
 
-    await renderizar();
+    await abrirComCabecalho("/");
 
     expect(screen.queryByTestId("calendario")).not.toBeInTheDocument();
     const dias = within(screen.getByTestId("calendario-lista")).getAllByTestId("dia-lista");
@@ -787,7 +839,6 @@ describe("Aba Transações com os dados da página", () => {
   });
 
   it("se a atualização falhar, a lista continua na tela e o aviso aparece", async () => {
-    const erro = vi.spyOn(toast, "error");
     const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
     const user = await renderizar();
     const { falhar } = segurarTransacoes();
@@ -795,9 +846,8 @@ describe("Aba Transações com os dados da página", () => {
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     falhar(new Error("fora do ar"));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as transações. Atualize a página.", expect.anything()));
+    await vi.waitFor(() => expect(screen.getByText("Não foi possível carregar as transações.")).toBeInTheDocument());
     expect(screen.getAllByText("Mercado").length).toBeGreaterThan(0);
-    erro.mockRestore();
     noConsole.mockRestore();
   });
 
@@ -849,7 +899,7 @@ describe("Aba Transações com os dados da página", () => {
     zerarBuscas();
     vi.mocked(listarTransacoes).mockResolvedValue([...transacoes, nova]);
 
-    await user.click(within(modal).getByRole("button", { name: "Salvar transação" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
 
     expect((await screen.findAllByText("Farmácia")).length).toBeGreaterThan(0);
     expect(buscas()).toEqual([1, 1, 1]);
@@ -869,20 +919,17 @@ describe("Aba Transações com os dados da página", () => {
   });
 
   it("se as categorias falharam, avisa na aba e tenta de novo ao abrir", async () => {
-    const erro = vi.spyOn(toast, "error");
     const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(consultarCategoria).mockRejectedValue(new Error("fora do ar"));
     const user = await renderizar();
-    expect(erro).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as categorias. Atualize a página.", expect.anything()));
+    await vi.waitFor(() => expect(screen.getByText("Não foi possível carregar as categorias.")).toBeInTheDocument());
 
     vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: Finalidade.Despesa }]);
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(await within(screen.getByLabelText("Categoria")).findByRole("option", { name: "Categoria" })).toBeInTheDocument();
-    erro.mockRestore();
     noConsole.mockRestore();
   });
 });
@@ -932,7 +979,7 @@ describe("Resumo com os últimos dados", () => {
 
     expect(screen.getByRole("tab", { name: "Cartões" })).toBeInTheDocument();
     expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
-    expect(screen.getByText("Carregando metas...")).toBeInTheDocument();
+    expect(screen.getAllByText("Carregando...").length).toBeGreaterThan(0);
   });
 
   it("busca cada tipo de dado uma vez só ao abrir", async () => {
@@ -1061,7 +1108,7 @@ describe("Próxima fatura depois do vencimento", () => {
     expect(screen.getByTestId("valor-despesas")).toHaveTextContent("R$ 1.000,00");
     expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
     // Janeiro só tem a parcela da fatura, e ela é um lançamento.
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(periodo()).toHaveTextContent("Janeiro de 2027");
@@ -1166,6 +1213,25 @@ describe("Histórico do navegador e mês no endereço", () => {
     await outro.click(screen.getByRole("button", { name: "Mês anterior" }));
     await outro.click(screen.getByRole("link", { name: "Logo" }));
     expect(periodo()).toHaveTextContent("Dezembro de 2026");
+  });
+
+  it("guarda o período da Análise no endereço, e atualizar mantém", async () => {
+    const user = await renderizar("/?aba=analise");
+    await user.click(await screen.findByRole("button", { name: /^Período da análise/ }));
+    await user.click(screen.getByRole("button", { name: "3m" }));
+    expect(endereco()).toBe("/?aba=analise&analise=2026-09_2026-11");
+
+    cleanup();
+    await renderizar("/?aba=analise&analise=2026-09_2026-11");
+    expect(await screen.findByRole("button", { name: "Período da análise: set/26 a nov/26" })).toBeInTheDocument();
+  });
+
+  it("ignora um período inválido no endereço", async () => {
+    await renderizar("/?aba=analise");
+    const padrao = (await screen.findByRole("button", { name: /^Período da análise/ })).getAttribute("aria-label");
+    cleanup();
+    await renderizar("/?aba=analise&analise=2026-11_2026-09");
+    expect(await screen.findByRole("button", { name: padrao! })).toBeInTheDocument();
   });
 
   it("Parceladas, na aba Cartões, mantém o mês", async () => {

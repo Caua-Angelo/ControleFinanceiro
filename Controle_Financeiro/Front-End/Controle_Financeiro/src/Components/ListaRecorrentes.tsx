@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
 
 import {
   atualizarRecorrencia,
   deletarRecorrencia,
+  deletarRecorrenciaAoSair,
   listarRecorrencias,
   pausarRecorrencia,
   retomarRecorrencia,
@@ -20,15 +20,23 @@ import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { semEscondidos, useExclusao } from "../Utils/useExclusao";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useTelaPequena } from "../Utils/useTelaPequena";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { Button } from "./Button";
 import { CampoValor } from "./CampoValor";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { ModalExcluir } from "./ModalExcluir";
-import { Informacao } from "./Informacao";
+import { usePreferenciaDaLista } from "../Utils/ordemDaLista";
+import { CLASSE_CAMPO, CLASSE_ROTULO } from "./pecas";
+import { Janela } from "./Janela";
+import { ListaVazia } from "./ListaVazia";
+import { Paginacao } from "./Paginacao";
 
 const SITUACOES = {
   ativa: { rotulo: "Ativa", classe: "bg-receita/10 text-receita" },
@@ -61,10 +69,16 @@ interface ListaRecorrentesProps {
 export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: ListaRecorrentesProps) {
   const { oculto } = useValoresVisiveis();
 
-  const [recorrencias, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
-  const [falhou, setFalhou] = useState(false);
+  const celular = useTelaPequena();
+  const [todas, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
+  const { escondidos, excluir: excluirComDesfazer } = useExclusao();
+  const recorrencias = todas && semEscondidos(todas, escondidos);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [processando, setProcessando] = useState<number | null>(null);
   const [excluindo, setExcluindo] = useState<RecorrenciaResponse | null>(null);
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = usePreferenciaDaLista("porPagina");
   const [emEdicao, setEmEdicao] = useState<RecorrenciaResponse | null>(null);
 
   useEffect(() => {
@@ -73,18 +87,17 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
       .then((dados) => {
         if (cancelado) return;
         setRecorrencias(dados);
-        setFalhou(false);
+        setFalha(null);
       })
       .catch((error) => {
         if (cancelado) return;
         console.error(error);
-        setFalhou(true);
-        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as transações que se repetem."));
+        setFalha(mensagemErroCarregar(error, "Não foi possível carregar as transações que se repetem."));
       });
     return () => {
       cancelado = true;
     };
-  }, [versao]);
+  }, [versao, tentativa]);
 
   async function executar(id: number, acao: () => Promise<void>, sucesso: string, erroPadrao: string) {
     try {
@@ -100,38 +113,44 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
     }
   }
 
-  function excluir(recorrencia: RecorrenciaResponse) {
-    executar(
-      recorrencia.id,
-      () => deletarRecorrencia(recorrencia.id),
-      "Repetição excluída. As transações que já entraram continuam.",
-      "Não foi possível excluir a repetição. Tente de novo.",
-    );
+  function excluir({ id }: RecorrenciaResponse) {
+    excluirComDesfazer([id], {
+      texto: "Repetição excluída. As transações que já entraram continuam.",
+      falha: "Não foi possível excluir a repetição. Ela voltou para a lista.",
+      enviar: () => deletarRecorrencia(id),
+      aoSair: () => deletarRecorrenciaAoSair(id),
+      depois: onAlterou,
+    });
   }
 
-  if (recorrencias === null) {
-    return (
-      <p className="py-8 text-center text-sm text-texto-suave">
-        {falhou ? "Não foi possível carregar as transações que se repetem." : "Carregando..."}
-      </p>
-    );
-  }
+  const aviso = falha && (
+    <FalhaAoCarregar
+      mensagem={falha}
+      onTentar={() => {
+        setFalha(null);
+        setTentativa((atual) => atual + 1);
+      }}
+      className="mb-4"
+    />
+  );
+
+  if (recorrencias === null) return aviso ?? <p role="status" className="min-h-40 text-sm text-texto-suave">Carregando...</p>;
 
   if (recorrencias.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
-        <p className="font-semibold text-texto-suave">Nenhuma transação se repete todo mês</p>
-        <p className="mt-1 text-sm text-texto-suave">
-          Para criar uma, toque em "+ Nova transação" e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
-        </p>
-      </div>
+      <ListaVazia titulo="Nenhuma transação se repete todo mês">
+        Para criar uma, toque em {celular ? '"+"' : '"+ Nova transação"'} e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
+      </ListaVazia>
     );
   }
 
+  const paginaAtual = Math.min(pagina, Math.ceil(recorrencias.length / porPagina));
+
   return (
     <>
-      <ul className="space-y-3">
-        {recorrencias.map((recorrencia) => {
+      {aviso}
+      <ul className="divide-y divide-borda">
+        {recorrencias.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina).map((recorrencia) => {
           const situacao = SITUACOES[recorrencia.situacao];
           const ocupada = processando === recorrencia.id;
           const detalhes = [
@@ -146,7 +165,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
             <li
               key={recorrencia.id}
               aria-label={recorrencia.descricao}
-              className="grid gap-3 rounded-xl border border-borda bg-superficie p-4 md:grid-cols-[1fr_150px_290px] md:items-center"
+              className="grid gap-3 py-4 first:pt-0 md:grid-cols-[1fr_150px_290px] md:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +176,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
               </div>
 
               <p className={`font-semibold ${classeTextoDoTipo(recorrencia.tipo)}`}>
-                {recorrencia.tipo === TipoTransacao.Receita ? "+ " : "- "}
+                {recorrencia.tipo === TipoTransacao.Receita ? "+ " : "− "}
                 {formatarValor(recorrencia.valor, { oculto })}
               </p>
 
@@ -199,6 +218,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
           );
         })}
       </ul>
+      <Paginacao id="todo-mes" nome="transações" total={recorrencias.length} pagina={paginaAtual} onPagina={setPagina} porPagina={porPagina} onPorPagina={setPorPagina} />
 
       {excluindo && (
         <ModalExcluir titulo={`Excluir a repetição de "${excluindo.descricao}"?`} onFechar={() => setExcluindo(null)} onConfirmar={() => excluir(excluindo)}>
@@ -227,10 +247,6 @@ interface ModalEditarRecorrenciaProps {
   onSalvou: () => Promise<void>;
 }
 
-const CLASSE_CAMPO =
-  `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
-const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
-
 function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, onSalvou }: ModalEditarRecorrenciaProps) {
   const [descricao, setDescricao] = useState(recorrencia.descricao);
   const [valor, setValor] = useState(valorParaCampo(recorrencia.valor));
@@ -239,6 +255,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   const [cartaoId, setCartaoId] = useState<number | "">(recorrencia.cartaoId ?? "");
   const [mesFinal, setMesFinal] = useState(recorrencia.mesFinal ?? "");
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const erros = useErrosDosCampos();
   const campos = { descricao, valor, diaDoMes, categoriaId, cartaoId, mesFinal };
   const [iniciais] = useState(campos);
@@ -262,6 +279,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
 
     try {
       setSalvando(true);
+      setErro(null);
       await atualizarRecorrencia(recorrencia.id, {
         descricao: descricao.trim(),
         valor: valorNumerico,
@@ -275,46 +293,25 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       await onSalvou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a repetição. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a repetição. Tente de novo."));
       setSalvando(false);
     }
   }
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Editar repetição"
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      dialogo={dialogo}
+      titulo="Editar repetição"
+      sobre="a edição"
+      informacao="Vale para as próximas transações. As que já entraram não mudam."
+      rotuloFechar="Fechar edição"
+      onFechar={fechar}
+      ocupado={salvando}
+      largura="max-w-lg"
+      onMudar={erros.aoMudar}
+      onEnviar={() => void salvar()}
+      confirmacao={confirmacao}
     >
-      <form
-        noValidate
-        onChange={erros.aoMudar}
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          void salvar();
-        }}
-        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
-      >
-        <button
-          type="button"
-          aria-label="Fechar edição"
-          onClick={fechar}
-          disabled={salvando}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-
-        <div className="flex items-center gap-1 text-texto-suave pr-10 mb-5">
-          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Editar repetição</h2>
-          <Informacao sobre="a edição">Vale para as próximas transações. As que já entraram não mudam.</Informacao>
-        </div>
-
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="recorrencia-descricao" className={CLASSE_ROTULO}>
@@ -396,26 +393,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
           )}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={fechar}
-            disabled={salvando}
-            className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={salvando}
-            className="botao-cheio rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
-          >
-            {salvando ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
-      </form>
-      {confirmacao}
-    </div>,
-    document.body,
+        <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
+    </Janela>
   );
 }
