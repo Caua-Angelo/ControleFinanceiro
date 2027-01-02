@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { pedirRecuperacaoSenha } from "../Services/AuthService";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { ErroAoEnviar } from "./ErroAoEnviar";
 
 interface CriarSenhaProps {
   email: string;
@@ -38,11 +39,7 @@ export function CriarSenha({ email, classeBotao, motivo }: CriarSenhaProps) {
           {situacao === "enviando" ? "Enviando..." : "Criar senha"}
         </button>
       )}
-      {erro && (
-        <p role="alert" className="rounded-lg bg-despesa/10 px-3 py-2 text-despesa">
-          {erro}
-        </p>
-      )}
+      <ErroAoEnviar mensagem={erro} />
     </div>
   );
 }

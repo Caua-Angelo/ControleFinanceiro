@@ -186,7 +186,7 @@ describe("ImpostoDeRenda", () => {
     render(<ImpostoDeRenda />, { wrapper: MemoryRouter });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível carregar/);
-    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar"]);
+    expect(screen.getAllByRole("button").map((botao) => botao.textContent)).toEqual(["← Voltar", "Tentar de novo"]);
   });
 
   it("sem transações, explica e não oferece baixar", async () => {

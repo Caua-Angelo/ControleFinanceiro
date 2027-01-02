@@ -16,7 +16,7 @@ interface GestaoComDadosProps {
 
 /** A aba Transações com os dados buscados como na página, sem o resto do Resumo. */
 export function GestaoComDados({ onAlterou, ...tela }: GestaoComDadosProps) {
-  const { transacoes, comprasParceladas, cartoes, versao, recarregar, excluir } = useLancamentos();
+  const { transacoes, comprasParceladas, cartoes, versao, recarregar, excluir, excluirCompra } = useLancamentos();
   const [categorias, setCategorias] = useState<CategoriaResponse[]>([]);
   useEffect(() => {
     void consultarCategoria().then(setCategorias);
@@ -36,6 +36,7 @@ export function GestaoComDados({ onAlterou, ...tela }: GestaoComDadosProps) {
         onAlterou?.();
       }}
       onExcluir={excluir}
+      onExcluirCompra={excluirCompra}
     />
   );
 }

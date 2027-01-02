@@ -7,7 +7,6 @@ import "dayjs/locale/pt-br";
 
 
 import {
-  deletarCompraParcelada,
   marcarParcelaComoPaga,
   reabrirParcela,
 } from "../Services/CompraParceladaService";
@@ -75,6 +74,8 @@ interface GestaoTransacoesProps {
   onAlterou: () => Promise<void>;
   /** Tira as transações da lista na hora, com "Desfazer"; a exclusão vai para a API quando o prazo acaba. */
   onExcluir: (ids: number[]) => void;
+  /** O mesmo para uma compra parcelada, já confirmada. */
+  onExcluirCompra: (id: number) => void;
   /** Pagamentos de fatura: as parcelas de uma fatura toda paga aparecem pagas no carnê. */
   pagamentosFatura?: PagamentoFaturaResponse[];
 }
@@ -110,6 +111,7 @@ export function GestaoTransacoes({
   versao,
   onAlterou,
   onExcluir,
+  onExcluirCompra,
   pagamentosFatura = SEM_PAGAMENTOS,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
@@ -187,8 +189,6 @@ export function GestaoTransacoes({
 
   const [compraExcluindo, setCompraExcluindo] = useState<CompraParceladaResponse | null>(null);
 
-  const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
-
   // Despesa antiga com categoria de investimento aparece como Investimento, como nos totais do Resumo.
   function obterDescricaoTipo(tipoTransacao: number, finalidadeCategoria?: number) {
     const rotulos = { receita: "Receita", despesa: "Despesa", investimento: "Investimento" } as const;
@@ -197,25 +197,6 @@ export function GestaoTransacoes({
 
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  async function excluirCompraParcelada(compra: CompraParceladaResponse) {
-    try {
-      setDeletingCompraId(compra.id);
-
-      await deletarCompraParcelada(compra.id);
-
-      await onAlterou();
-
-      toast.success("Compra parcelada excluída.");
-
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroApi(error, "Não foi possível excluir a compra parcelada. Tente de novo."));
-    } finally {
-      setDeletingCompraId(null);
-    }
-  }
 
   async function alternarPagamento(parcelaId: number, paga: boolean) {
     try {
@@ -677,7 +658,6 @@ export function GestaoTransacoes({
             faturasPagas={pagas}
             cartoes={cartoes}
             parcelasProcessando={parcelasProcessando}
-            excluindoId={deletingCompraId}
             edicaoBloqueada={emEdicao !== null}
             onAlternarPagamento={alternarPagamento}
             onEditar={(compra) => setEmEdicao({ compra })}
@@ -711,9 +691,9 @@ export function GestaoTransacoes({
         <ModalExcluir
           titulo={`Excluir a compra "${compraExcluindo.descricao}"?`}
           onFechar={() => setCompraExcluindo(null)}
-          onConfirmar={() => void excluirCompraParcelada(compraExcluindo)}
+          onConfirmar={() => onExcluirCompra(compraExcluindo.id)}
         >
-          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
+          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Você pode desfazer logo depois.
         </ModalExcluir>
       )}
       <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} transacoes={transacoes} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />

@@ -15,7 +15,7 @@ const base = { usuarioId: 1, usuarioNome: "Teste" };
 const aporte = (data: string, valor: number, descricao = "MXRF11", categoriaDescricao = "Ações e fundos"): TransacaoComCartao => ({ ...base, id: id++, descricao, valor, tipo: 3, data, categoriaId: 30, categoriaDescricao, finalidadeCategoria: Finalidade.Investimento });
 const provento = (data: string, valor: number): TransacaoComCartao => ({ ...base, id: id++, descricao: "PETR4", valor, tipo: 1, data, categoriaId: 21, categoriaDescricao: "Rendimentos", finalidadeCategoria: Finalidade.Receita });
 
-const abrir = (transacoes: TransacaoComCartao[], dadosCompletos = true) => render(<AbaInvestimentos transacoes={transacoes} compras={[]} cartoes={[]} periodo={{ de: "2026-09", ate: "2027-03" }} dadosCompletos={dadosCompletos} />);
+const abrir = (transacoes: TransacaoComCartao[]) => render(<AbaInvestimentos transacoes={transacoes} compras={[]} cartoes={[]} periodo={{ de: "2026-09", ate: "2027-03" }} />);
 const texto = (elemento: HTMLElement) => elemento.textContent!.replace(/\s/g, " ");
 const investe = () => screen.getByRole("heading", { level: 2, name: "No que você investe" }).closest("section")!;
 
@@ -60,7 +60,7 @@ describe("AbaInvestimentos", () => {
   });
 
   it("num período só no futuro, diz que não há investimento", () => {
-    render(<AbaInvestimentos transacoes={[aporte("2026-11-07", 600)]} compras={[]} cartoes={[]} periodo={{ de: "2027-02", ate: "2027-08" }} dadosCompletos />);
+    render(<AbaInvestimentos transacoes={[aporte("2026-11-07", 600)]} compras={[]} cartoes={[]} periodo={{ de: "2027-02", ate: "2027-08" }} />);
     expect(investe()).toHaveTextContent("Nenhum investimento no período.");
   });
 
@@ -69,12 +69,6 @@ describe("AbaInvestimentos", () => {
     const { container } = abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40), provento("2027-01-10", 12)]);
     expect(container.textContent).not.toMatch(/R\$\s*\d|\d%/);
     expect(screen.queryByTestId("fatia")).not.toBeInTheDocument();
-  });
-
-  it("não mostra totais quando faltou carregar algum dado", () => {
-    abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40)], false);
-    expect(screen.getByText(/Não foi possível carregar todas as transações/)).toBeInTheDocument();
-    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 
   it("reúne a carteira com o preço atual, o painel, as vendas e onde investiu, nesta ordem", async () => {

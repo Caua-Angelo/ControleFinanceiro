@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RelatorioFinanceiro from "./index";
@@ -688,7 +687,6 @@ describe("Resumo financeiro: escolher o mês clicando nos gráficos", () => {
 describe("Tela inicial: limite de uso da API", () => {
   it("mostra um aviso só quando as consultas são recusadas juntas", async () => {
     const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
     vi.mocked(listarComprasParceladas).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
@@ -699,9 +697,8 @@ describe("Tela inicial: limite de uso da API", () => {
       </MemoryRouter>,
     );
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledTimes(3));
-    // O mesmo id faz cada aviso substituir o anterior na tela.
-    for (const chamada of erro.mock.calls) expect(chamada).toEqual([MUITAS_ACOES, { id: MUITAS_ACOES }]);
+    expect(await screen.findByText(MUITAS_ACOES)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Tentar de novo" })).toHaveLength(1);
     vi.mocked(console.error).mockRestore();
   });
 });

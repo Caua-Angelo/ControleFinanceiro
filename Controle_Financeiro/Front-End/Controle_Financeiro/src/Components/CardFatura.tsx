@@ -25,12 +25,10 @@ import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
 import { rolagemDoMes } from "../Utils/rolagemDoMes";
 import { somarCompras, type CompraDaFatura, type FaturaPorCartao } from "../Utils/fatura";
 import { limiteDoCartao } from "../Utils/limiteDoCartao";
-import { excluirPagamentoFatura, type PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
-import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { LimiteDoCartao } from "./LimiteDoCartao";
 import { ModalExcluir } from "./ModalExcluir";
 import { ModalPagarFatura } from "./ModalPagarFatura";
-import toast from "react-hot-toast";
 import { formatarValor } from "../Utils/formatarValor";
 import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
@@ -61,8 +59,10 @@ interface CardFaturaProps {
   comprasNasFaturas?: CompraDaFatura[];
   /** Pagamentos de fatura registrados, de todos os cartões. */
   pagamentosFatura?: PagamentoFaturaResponse[];
-  /** Depois de registrar ou excluir um pagamento; termina com a tela já atualizada. */
+  /** Depois de registrar um pagamento; termina com a tela já atualizada. */
   onPagamentos?: () => Promise<void>;
+  /** Tira o pagamento da fatura na hora, com "Desfazer". */
+  onExcluirPagamento?: (id: number) => void;
 }
 
 const SEM_COMPRAS: CompraDaFatura[] = [];
@@ -88,6 +88,7 @@ export function CardFatura({
   comprasNasFaturas = SEM_COMPRAS,
   pagamentosFatura = SEM_PAGAMENTOS,
   onPagamentos = async () => {},
+  onExcluirPagamento,
 }: CardFaturaProps) {
   const [pagando, setPagando] = useState(false);
   const [excluindo, setExcluindo] = useState<PagamentoFaturaResponse | null>(null);
@@ -519,18 +520,9 @@ export function CardFatura({
                             <ModalExcluir
                               titulo={`Excluir o pagamento de ${dataCurta(excluindo.data)}?`}
                               onFechar={() => setExcluindo(null)}
-                              onConfirmar={async () => {
-                                try {
-                                  await excluirPagamentoFatura(excluindo.id);
-                                  await onPagamentos();
-                                  toast.success("Pagamento excluído.");
-                                } catch (error) {
-                                  console.error(error);
-                                  toast.error(mensagemErroApi(error, "Não foi possível excluir o pagamento. Tente de novo."));
-                                }
-                              }}
+                              onConfirmar={() => onExcluirPagamento?.(excluindo.id)}
                             >
-                              O valor de {formatarValor(excluindo.valor)} volta a faltar nesta fatura e a ocupar o limite do cartão.
+                              O valor de {formatarValor(excluindo.valor, { oculto })} volta a faltar nesta fatura e a ocupar o limite do cartão.
                             </ModalExcluir>
                           )}
                         </div>

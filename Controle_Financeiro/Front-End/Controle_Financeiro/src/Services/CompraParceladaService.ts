@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 import { reaproveitar } from "./respostasRecentes";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 
@@ -43,3 +44,6 @@ export async function marcarParcelaComoPaga(parcelaId: number) {
 export async function reabrirParcela(parcelaId: number) {
   await api.patch(`/CompraParcelada/parcelas/${parcelaId}/reabrir`);
 }
+
+/** A mesma exclusão, para quando a página está fechando. */
+export const deletarCompraParceladaAoSair = (id: number) => pedirAoSair("DELETE", `/CompraParcelada/${id}`);

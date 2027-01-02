@@ -74,14 +74,12 @@ interface AnaliseGastosProps {
   compras: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
   periodo: PeriodoEvolucao;
-  /** Falso quando alguma consulta falhou: uma média de dados incompletos sairia errada. */
-  dadosCompletos: boolean;
   categorias: CategoriaResponse[];
   estadoDasCategorias: "carregando" | "pronto" | "falhou";
 }
 
 /** Aba "Análise" do Resumo: médias e hábitos dos meses do período. */
-export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
+export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarOutras, setMostrarOutras] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
@@ -89,7 +87,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
 
   const mesAtual = dayjs().format("YYYY-MM");
 
-  if (!dadosCompletos || !analise) {
+  if (!analise) {
     const primeiroMes = primeiroMesDaConta(transacoes, compras, cartoes);
     const semLancamento =
       primeiroMes !== null && primeiroMes < mesAtual
@@ -97,11 +95,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
         : "A análise aparece quando terminar o primeiro mês com transações.";
     return (
       <Card titulo="Análise">
-        <Vazio>
-          {dadosCompletos
-            ? semLancamento
-            : "Não foi possível carregar todas as transações. Atualize a página para ver a análise."}
-        </Vazio>
+        <Vazio>{semLancamento}</Vazio>
       </Card>
     );
   }

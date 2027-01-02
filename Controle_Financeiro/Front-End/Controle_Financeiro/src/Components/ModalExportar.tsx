@@ -8,6 +8,8 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { montarRelatorio, nomeDoPeriodo, periodosDoRelatorio, type DadosDoResumo, type Relatorio } from "../Utils/relatorio";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { BotoesDaJanela } from "./BotoesDaJanela";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { Informacao } from "./Informacao";
 
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
@@ -19,42 +21,43 @@ interface ModalExportarProps extends DadosDoResumo {
   mesDaTela: string;
   /** Falso quando alguma consulta falhou: o arquivo sairia com totais errados. */
   dadosCompletos: boolean;
+  onTentarDeNovo: () => void | Promise<void>;
   onFechar: () => void;
 }
 
 /** Escolhe mês ou ano e baixa os lançamentos em Excel ou PDF. O arquivo é montado no navegador. */
-export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCompletos, onFechar }: ModalExportarProps) {
+export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCompletos, onTentarDeNovo, onFechar }: ModalExportarProps) {
   const { oculto } = useValoresVisiveis();
   const dados = useMemo(() => ({ transacoes, compras, cartoes }), [transacoes, compras, cartoes]);
   const { meses, anos } = useMemo(() => periodosDoRelatorio(dados), [dados]);
 
   const [por, setPor] = useState<"mes" | "ano">("mes");
   // Sem lançamento no mês da tela, começa no mais próximo antes dele.
-  const [mes, setMes] = useState(() => meses.find((opcao) => opcao <= mesDaTela) ?? meses[0] ?? "");
-  const [ano, setAno] = useState(() => mes.slice(0, 4));
+  const [mesEscolhido, setMes] = useState<string | null>(null);
+  const mes = mesEscolhido ?? meses.find((opcao) => opcao <= mesDaTela) ?? meses[0] ?? "";
+  const [anoEscolhido, setAno] = useState<string | null>(null);
+  const ano = anoEscolhido ?? mes.slice(0, 4);
   const [formato, setFormato] = useState<Formato>("excel");
   const [gerando, setGerando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const { dialogo } = useDialogo({ onFechar, ocupado: gerando });
 
   async function baixar() {
     try {
       setGerando(true);
+      setErro(null);
       const relatorio = montarRelatorio(dados, await consultarCategoria(), por === "mes" ? mes : ano);
       baixarArquivo(await gerar(relatorio, formato), `${relatorio.arquivo}.${formato === "excel" ? "xlsx" : "pdf"}`);
       toast.success("Arquivo gerado.");
       onFechar();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível gerar o arquivo. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível gerar o arquivo. Tente de novo."));
       setGerando(false);
     }
   }
 
-  const aviso = !dadosCompletos
-    ? "Não foi possível carregar todas as transações. Atualize a página antes de baixar, para o arquivo não sair incompleto."
-    : meses.length === 0
-      ? "Ainda não há transações para baixar."
-      : null;
+  const pronto = dadosCompletos && meses.length > 0;
 
   return createPortal(
     <div
@@ -80,11 +83,13 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
 
         <div className="flex items-center gap-1 pr-10 text-texto-suave">
           <h2 className="text-texto text-2xl font-bold tracking-tight">Exportar</h2>
-          {!aviso && <Informacao sobre="o arquivo">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</Informacao>}
+          {pronto && <Informacao sobre="o arquivo">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</Informacao>}
         </div>
 
-        {aviso ? (
-          <p className="mt-3 text-sm text-texto-suave">{aviso}</p>
+        {!dadosCompletos ? (
+          <FalhaAoCarregar className="mt-3" mensagem="Não foi possível carregar todas as transações, e o arquivo sairia incompleto." onTentar={onTentarDeNovo} />
+        ) : !pronto ? (
+          <p className="mt-3 text-sm text-texto-suave">Ainda não há transações para baixar.</p>
         ) : (
           <>
             <div className="mt-5 space-y-4">
@@ -129,14 +134,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
                 Os valores estão escondidos na tela, mas aparecem no arquivo.
               </p>
             )}
-            <button
-              type="button"
-              onClick={baixar}
-              disabled={gerando}
-              className="botao-cheio mt-6 w-full rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
-            >
-              {gerando ? "Gerando..." : "Baixar"}
-            </button>
+            <BotoesDaJanela onCancelar={onFechar} ocupado={gerando} rotuloOcupado="Gerando..." rotulo="Baixar" onPrincipal={() => void baixar()} erro={erro} />
           </>
         )}
       </div>

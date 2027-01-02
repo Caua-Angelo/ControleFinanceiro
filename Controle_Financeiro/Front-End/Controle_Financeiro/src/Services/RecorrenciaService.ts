@@ -1,6 +1,7 @@
 import type { RecorrenciaResponse } from "../Types/RecorrenciaResponse";
 import type { TipoTransacao } from "../Types/TipoTransacao";
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 
 export interface RecorrenciaRequest {
   descricao: string;
@@ -48,3 +49,6 @@ export async function retomarRecorrencia(id: number) {
 export async function deletarRecorrencia(id: number) {
   await api.delete(`/recorrencias/${id}`);
 }
+
+/** A mesma exclusão, para quando a página está fechando. */
+export const deletarRecorrenciaAoSair = (id: number) => pedirAoSair("DELETE", `/recorrencias/${id}`);

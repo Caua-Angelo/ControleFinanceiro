@@ -128,3 +128,12 @@ export function podeSerDe(chave: string, periodo: PeriodoEvolucao): boolean {
 export function podeSerAte(chave: string, periodo: PeriodoEvolucao, mesDisponivel: (chave: string) => boolean): boolean {
   return chave >= periodo.de && mesDisponivel(chave);
 }
+
+/** O período como fica no endereço: "2026-07_2026-12". */
+export const periodoParaUrl = ({ de, ate }: PeriodoEvolucao) => `${de}_${ate}`;
+
+/** Lê o período do endereço. Nulo se não é um período ou se o começo vem depois do fim. */
+export function periodoDaUrl(texto: string | null): PeriodoEvolucao | null {
+  const partes = /^((?:19|20)\d{2}-(?:0[1-9]|1[0-2]))_((?:19|20)\d{2}-(?:0[1-9]|1[0-2]))$/.exec(texto ?? "");
+  return partes && partes[1] <= partes[2] ? { de: partes[1], ate: partes[2] } : null;
+}

@@ -8,6 +8,7 @@ import { CardMetas } from "./CardMetas";
 import { alterarMeta, criarMeta, excluirMeta, listarMetas } from "../Services/MetaService";
 import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 import { erroDaApi } from "../test/erroDaApi";
+import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 
 vi.mock("../Services/MetaService", () => ({
   listarMetas: vi.fn(),
@@ -240,13 +241,12 @@ describe("CardMetas: criar, editar e excluir", () => {
   });
 
   it("quando a API recusa, mostra o motivo e mantém o modal; o Esc fecha", async () => {
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(alterarMeta).mockRejectedValue(erroDaApi(400, "O valor já guardado é alto demais."));
     const { user, modal } = await abrir("Viagem", "Editar", "Editar meta");
     await user.click(modal.getByRole("button", { name: "Salvar" }));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("O valor já guardado é alto demais."));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("O valor já guardado é alto demais."));
     await user.click(modal.getByLabelText("Nome"));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -268,8 +268,22 @@ describe("CardMetas: criar, editar e excluir", () => {
     vi.mocked(listarMetas).mockResolvedValue([FONE, RESERVA, CURSO]);
     await user.click(modal.getByRole("button", { name: "Excluir" }));
     await user.click(within(screen.getByRole("dialog", { name: 'Excluir a meta "Viagem"?' })).getByRole("button", { name: "Excluir" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // Some na hora, mas a API só recebe depois do prazo de desfazer.
+    expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument();
+    expect(excluirMeta).not.toHaveBeenCalled();
+    await act(() => enviarExclusaoPendente());
     expect(excluirMeta).toHaveBeenCalledWith(2);
-    await vi.waitFor(() => expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument());
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "Viagem" })).not.toBeInTheDocument();
+  });
+
+  it("se as metas não carregam, Tentar de novo busca outra vez", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarMetas).mockRejectedValueOnce(new Error("rede"));
+    render(card());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar as metas");
+
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await linha("Viagem")).toBeInTheDocument();
   });
 });

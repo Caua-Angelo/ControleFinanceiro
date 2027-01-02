@@ -5,6 +5,7 @@ import { bloquearConta, desbloquearConta, desconectarConta, excluirContaDoUsuari
 import type { ContaResponse } from "../Types/ContaResponse";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoSenha } from "./CampoSenha";
 
 export type AcaoNaConta = "desconectar" | "bloquear" | "desbloquear" | "excluir";
@@ -134,31 +135,18 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
             </div>
           </>
         )}
-        {erro && (
-          <p role="alert" className="text-despesa">
-            {erro}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-3">
-          <button
-            ref={cancelar}
-            type="button"
-            onClick={fechar}
-            disabled={fazendo}
-            className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 font-semibold transition hover:bg-espuma disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {erro ? "Fechar" : "Cancelar"}
-          </button>
-          <button
-            type="submit"
-            disabled={!pronto || fazendo}
-            className={`alvo-toque rounded-lg px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-              perigo ? "botao-contorno border border-despesa text-despesa hover:bg-despesa/5" : "botao-cheio bg-tinta text-white hover:bg-tinta-escura"
-            }`}
-          >
-            {fazendo ? "Aguarde..." : textos.botao}
-          </button>
-        </div>
+        <BotoesDaJanela
+          className=""
+          cancelarRef={cancelar}
+          onCancelar={fechar}
+          rotuloCancelar={erro ? "Fechar" : "Cancelar"}
+          ocupado={fazendo}
+          rotuloOcupado="Aguarde..."
+          rotulo={textos.botao}
+          desligado={!pronto}
+          perigo={perigo}
+          erro={erro}
+        />
       </form>
     </div>,
     document.body,

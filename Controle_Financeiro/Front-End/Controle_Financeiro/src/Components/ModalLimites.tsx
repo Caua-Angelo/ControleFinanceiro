@@ -16,6 +16,7 @@ import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos, type ProblemasDosCampos } fro
 import { atributosDoValor, valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { simboloDaMoeda } from "../Utils/moeda";
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { Informacao } from "./Informacao";
 
 type Unidade = "%" | "dinheiro";
@@ -51,6 +52,7 @@ interface ModalLimitesProps {
 /** Janela "Definir limites": o total de gastos e cada categoria de despesa, em % da receita ou em reais. */
 export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou }: ModalLimitesProps) {
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [iniciais] = useState<Record<number, Campo>>(() =>
     Object.fromEntries(limites.map((limite) => [limite.categoriaId ?? TOTAL, campoDo(limite)])),
   );
@@ -78,12 +80,13 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
 
     try {
       setSalvando(true);
+      setErro(null);
       const salvos = await definirOrcamentos(novos);
       toast.success("Limites salvos.");
       onSalvou(salvos);
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível salvar os limites. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar os limites. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -137,23 +140,11 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
           <Informacao sobre="os limites">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</Informacao>
         </div>
 
-        {deDespesa.length === 0 ? (
-          <p className="py-6 text-center text-sm text-texto-suave">Não foi possível carregar as categorias. Atualize a página.</p>
-        ) : (
-          <>
-            <div className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">
-              <div className="rounded-xl bg-espuma p-3">{linha(TOTAL, "Total de gastos")}</div>
-              {deDespesa.map((categoria) => linha(categoria.id, categoria.descricao))}
-            </div>
-            <button
-              type="submit"
-              disabled={salvando}
-              className="botao-cheio mt-5 rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
-            >
-              {salvando ? "Salvando..." : "Salvar limites"}
-            </button>
-          </>
-        )}
+        <div className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">
+          <div className="rounded-xl bg-espuma p-3">{linha(TOTAL, "Total de gastos")}</div>
+          {deDespesa.map((categoria) => linha(categoria.id, categoria.descricao))}
+        </div>
+        <BotoesDaJanela className="mt-5" onCancelar={fechar} ocupado={salvando} rotulo="Salvar limites" erro={erro} />
       </form>
       {confirmacao}
     </div>,
