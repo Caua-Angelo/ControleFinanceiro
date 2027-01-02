@@ -186,7 +186,7 @@ describe("CalendarioMes", () => {
   it("avisa quando o mês não tem lançamento no modo lista", () => {
     render(<CalendarioMes mes="2026-11" lancamentos={[]} hoje="2026-12-20" modoLista />);
 
-    expect(screen.getByText("Nenhuma transação neste mês.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma transação neste mês")).toBeInTheDocument();
   });
 });
 

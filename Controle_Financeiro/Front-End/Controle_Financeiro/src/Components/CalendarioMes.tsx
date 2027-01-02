@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 
 import { useDialogo } from "../Utils/useDialogo";
 
@@ -22,6 +21,8 @@ import { Button } from "./Button";
 import { ICONES } from "./iconesAcao";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { Informacao } from "./Informacao";
+import { Janela } from "./Janela";
+import { ListaVazia } from "./ListaVazia";
 
 interface CalendarioMesProps {
   /** Mês no formato YYYY-MM. */
@@ -181,20 +182,10 @@ function LinhaLancamento({ item, onEditar, onRegistrarDevolucao }: LinhaLancamen
 /** Tudo de um dia que não coube no quadrinho dele. */
 function JanelaDoDia({ titulo, etiqueta, onFechar, children }: { titulo: string; etiqueta: ReactNode; onFechar: () => void; children: ReactNode }) {
   const { dialogo, fechar } = useDialogo({ onFechar });
-  return createPortal(
-    <div ref={dialogo} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-4 outline-none backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl bg-superficie p-5 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-texto text-lg font-bold">{titulo}</h2>
-            {etiqueta}
-          </div>
-          <button type="button" aria-label="Fechar" onClick={fechar} className="alvo-toque flex size-8 items-center justify-center rounded-md text-xl text-texto-suave hover:bg-espuma hover:text-texto">×</button>
-        </div>
-        <ul className="divide-y divide-borda/50">{children}</ul>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Janela dialogo={dialogo} titulo={titulo} aoLado={etiqueta} onFechar={fechar}>
+      <ul className="divide-y divide-borda/50">{children}</ul>
+    </Janela>
   );
 }
 
@@ -234,7 +225,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       <section data-testid="calendario-lista">
         {cabecalho}
         {dias.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-borda px-4 py-6 text-center text-sm text-texto-suave">Nenhuma transação neste mês.</p>
+          <ListaVazia titulo="Nenhuma transação neste mês" />
         ) : (
           <ol className="divide-y divide-borda/50">
             {dias.map((data) => (
@@ -353,7 +344,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           </div>
           {feriadoDoSelecionado && <p className="mt-1 text-sm font-semibold text-aviso">Feriado: {feriadoDoSelecionado}</p>}
           {lancamentosDoSelecionado.length + faturasDoSelecionado.length === 0 ? (
-            <p className="mt-1 text-sm text-texto-suave">Nenhuma transação neste dia.</p>
+            <ListaVazia titulo="Nenhuma transação neste dia" className="py-4" />
           ) : (
             <ul className="divide-y divide-borda">
               {faturasDoSelecionado.map((pagamento) => (

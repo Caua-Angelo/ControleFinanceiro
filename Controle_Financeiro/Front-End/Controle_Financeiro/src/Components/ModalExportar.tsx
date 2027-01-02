@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 
 import { consultarCategoria } from "../Services/CategoriaService";
@@ -10,9 +9,9 @@ import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { BotoesDaJanela } from "./BotoesDaJanela";
 import { FalhaAoCarregar } from "./FalhaAoCarregar";
-import { Informacao } from "./Informacao";
-
-const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
+import { CLASSE_CAMPO, CLASSE_ROTULO, opcaoCurta } from "./pecas";
+import { Janela } from "./Janela";
+import { ListaVazia } from "./ListaVazia";
 
 type Formato = "excel" | "pdf";
 
@@ -59,40 +58,22 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
 
   const pronto = dadosCompletos && meses.length > 0;
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Baixar Excel ou PDF"
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      dialogo={dialogo}
+      titulo="Baixar Excel ou PDF"
+      sobre="o arquivo"
+      informacao={pronto && "O arquivo traz as receitas, as despesas e os investimentos do período escolhido."}
+      onFechar={onFechar}
+      ocupado={gerando}
     >
-      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7">
-        <button
-          type="button"
-          aria-label="Fechar"
-          onClick={onFechar}
-          disabled={gerando}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-
-        <div className="flex items-center gap-1 pr-10 text-texto-suave">
-          <h2 className="text-texto text-2xl font-bold tracking-tight">Exportar</h2>
-          {pronto && <Informacao sobre="o arquivo">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</Informacao>}
-        </div>
-
         {!dadosCompletos ? (
-          <FalhaAoCarregar className="mt-3" mensagem="Não foi possível carregar todas as transações, e o arquivo sairia incompleto." onTentar={onTentarDeNovo} />
+          <FalhaAoCarregar mensagem="Não foi possível carregar todas as transações, e o arquivo sairia incompleto." onTentar={onTentarDeNovo} />
         ) : !pronto ? (
-          <p className="mt-3 text-sm text-texto-suave">Ainda não há transações para baixar.</p>
+          <ListaVazia titulo="Nenhuma transação para baixar" />
         ) : (
           <>
-            <div className="mt-5 space-y-4">
+            <div className="space-y-4">
               <Opcoes
                 rotulo="Período"
                 valor={por}
@@ -110,7 +91,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
                   id="exportar-periodo"
                   value={por === "mes" ? mes : ano}
                   onChange={(e) => (por === "mes" ? setMes : setAno)(e.target.value)}
-                  className="w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition focus:border-tinta focus:ring-4 focus:ring-tinta/15"
+                  className={CLASSE_CAMPO}
                 >
                   {(por === "mes" ? meses : anos).map((opcao) => (
                     <option key={opcao} value={opcao}>
@@ -137,9 +118,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
             <BotoesDaJanela onCancelar={onFechar} ocupado={gerando} rotuloOcupado="Gerando..." rotulo="Baixar" onPrincipal={() => void baixar()} erro={erro} />
           </>
         )}
-      </div>
-    </div>,
-    document.body,
+    </Janela>
   );
 }
 
@@ -167,9 +146,7 @@ function Opcoes<T extends string>({ rotulo, valor, opcoes, onEscolher }: OpcoesP
             type="button"
             aria-pressed={valor === opcao.valor}
             onClick={() => onEscolher(opcao.valor)}
-            className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-              valor === opcao.valor ? "bg-marcado text-white" : "text-texto-suave hover:text-texto"
-            }`}
+            className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${opcaoCurta(valor === opcao.valor)}`}
           >
             {opcao.nome}
           </button>

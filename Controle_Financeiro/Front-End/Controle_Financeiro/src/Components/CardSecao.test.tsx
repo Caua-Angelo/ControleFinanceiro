@@ -40,12 +40,4 @@ describe("CardSecao", () => {
     expect(screen.getByRole("heading", { name: "Fatura do mês" })).toHaveClass("text-white");
     expect(screen.getByTestId("cabecalho-card")).toHaveClass("faixa-larga", "bg-abismo");
   });
-
-  it("as janelas continuam em caixa branca, e a do cadastro tem a faixa roxa", () => {
-    const { rerender } = render(<CardSecao titulo="Evolução" variante="janela" />);
-    expect(secao("Evolução")).toHaveClass("bg-superficie", "rounded-2xl", "shadow-lg");
-    expect(secao("Evolução")).not.toHaveClass("border-t-4");
-    rerender(<CardSecao titulo="Nova transação" variante="formulario" />);
-    expect(secao("Nova transação")).toHaveClass("bg-superficie", "border-t-4", "border-t-tinta");
-  });
 });

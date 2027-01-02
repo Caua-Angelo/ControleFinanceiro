@@ -31,7 +31,7 @@ describe("Botões das janelas", () => {
       readdirSync(pasta)
         .filter((nome) => nome.endsWith(".tsx") && !nome.includes(".test."))
         .map((nome) => `${pasta}/${nome}`)
-        .filter((caminho) => /useDialogo\(/.test(lerArquivo(caminho)) && /<form/.test(lerArquivo(caminho))),
+        .filter((caminho) => /useDialogo\(/.test(lerArquivo(caminho)) && /onEnviar=/.test(lerArquivo(caminho))),
     );
     expect(janelas.length).toBeGreaterThan(5);
     expect(janelas.filter((caminho) => !lerArquivo(caminho).includes("<BotoesDaJanela"))).toEqual([]);

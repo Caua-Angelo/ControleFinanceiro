@@ -111,7 +111,7 @@ describe("ModalImportar", () => {
   it("trocar o tipo pede uma categoria do tipo novo", async () => {
     const user = renderizar();
     await enviar(user, CONTA);
-    await screen.findByText("Conferir extrato");
+    await screen.findByTestId("botoes-da-janela");
 
     await user.selectOptions(linha("Mercado Central").getByLabelText("Tipo"), "Investimento");
 
@@ -173,7 +173,7 @@ describe("ModalImportar", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não encontramos a data, a descrição e o valor");
 
     await enviar(user, CONTA);
-    expect(await screen.findByText("Conferir extrato")).toBeInTheDocument();
+    expect(await screen.findByTestId("botoes-da-janela")).toBeInTheDocument();
   });
 
   it("não mostra a conferência se os lançamentos da conta não carregarem", async () => {
@@ -182,7 +182,7 @@ describe("ModalImportar", () => {
     const user = renderizar();
     await enviar(user, CONTA);
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível ler o arquivo. Tente de novo.");
-    expect(screen.queryByText("Conferir extrato")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("botoes-da-janela")).not.toBeInTheDocument();
   });
 
   it("quando a API recusa, mostra o motivo e mantém o que foi preenchido", async () => {

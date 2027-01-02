@@ -34,6 +34,9 @@ import { UMA_COLUNA, useTelaPequena } from "../Utils/useTelaPequena";
 import { imagemDoCartao } from "../Utils/imagemDoCartao";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { opacidadeDoMes } from "../Utils/opacidadeDoMes";
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, opcaoEmCaixa } from "./pecas";
+import { Informacao } from "./Informacao";
+import { ListaVazia } from "./ListaVazia";
 
 const LARGURA_MINIMA_MES_FATURA = 28;
 
@@ -161,14 +164,14 @@ export function CardFatura({
           </div>
           <button
             onClick={onParceladas}
-            className="alvo-toque inline-flex items-center justify-center rounded-lg bg-superficie px-3 py-2 text-xs font-bold text-texto shadow-sm transition hover:bg-espuma focus:outline-none focus:ring-4 focus:ring-white/20"
+            className={BOTAO_SECUNDARIO}
           >
             Ver compras parceladas
             <span className="ml-1.5">→</span>
           </button>
           <button
             onClick={onGerenciarCartoes}
-            className="botao-cheio alvo-toque inline-flex items-center justify-center rounded-lg bg-tinta px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus:ring-4 focus:ring-white/20"
+            className={BOTAO_PRINCIPAL}
           >
             Gerenciar cartões
             <span className="ml-1.5">→</span>
@@ -248,9 +251,9 @@ export function CardFatura({
 
         {/* Seletor de cartões */}
         <div className="border-t border-borda pt-4">
-          <div className="mb-2">
+          <div className="mb-2 flex items-center gap-1 text-texto-suave">
             <h3 className="text-sm font-bold text-texto">Seus cartões</h3>
-            <p className="text-xs text-texto-suave">Selecione um cartão para ver as compras da fatura.</p>
+            {cartoes.length > 0 && <Informacao sobre="os cartões">Escolha um cartão para ver as compras da fatura.</Informacao>}
           </div>
 
           {cartoes.length > 0 ? (
@@ -264,12 +267,9 @@ export function CardFatura({
                   <button
                     key={cartao.id}
                     type="button"
+                    aria-pressed={selecionado}
                     onClick={() => setCartaoSelecionadoId(cartao.id)}
-                    className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition ${
-                      selecionado
-                        ? "border-receita bg-receita/15 ring-2 ring-receita/40"
-                        : "border-borda bg-superficie hover:border-receita hover:bg-receita/10"
-                    }`}
+                    className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition ${opcaoEmCaixa(selecionado)}`}
                   >
                     <Brilho>
                       {imagemDoCartao(cartao.imagem) ? (
@@ -293,7 +293,7 @@ export function CardFatura({
 
                     <div
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                        selecionado ? "border-receita bg-receita text-texto" : "border-borda"
+                        selecionado ? "border-tinta bg-tinta text-white" : "border-borda"
                       }`}
                     >
                       {selecionado && (
@@ -314,9 +314,7 @@ export function CardFatura({
               })}
             </div>
           ) : (
-            <p className="rounded-lg border border-dashed border-borda p-4 text-center text-sm text-texto-suave">
-              Nenhum cartão cadastrado.
-            </p>
+            <ListaVazia titulo="Nenhum cartão cadastrado">Cadastre o primeiro em "Gerenciar cartões".</ListaVazia>
           )}
 
           {!loadingFaturas &&
@@ -453,10 +451,7 @@ export function CardFatura({
                         </div>
                         </>
                       ) : (
-                        <div className="py-4 text-center">
-                          <p className="font-semibold">Nenhuma compra encontrada</p>
-                          <p className="mt-1 text-sm text-texto-suave">Não há compras neste cartão na fatura de {mesFatura}.</p>
-                        </div>
+                        <ListaVazia titulo={`Nenhuma compra na fatura de ${mesFatura}`} className="py-4" />
                       )}
 
                       <div className="my-4 border-t-2 border-dashed border-borda" />
@@ -482,7 +477,7 @@ export function CardFatura({
                             <button
                               type="button"
                               onClick={() => setPagando(true)}
-                              className="botao-cheio alvo-toque w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie"
+                              className={BOTAO_PRINCIPAL}
                             >
                               Paguei a fatura
                             </button>
@@ -546,9 +541,7 @@ export function CardFatura({
         )}
 
         {!loadingFaturas && faturasPorCartao.length === 0 && (
-          <p className="rounded-lg border border-dashed border-borda px-4 py-3 text-center text-sm text-texto-suave">
-            Nenhuma compra nas faturas de {mesFatura}.
-          </p>
+          <ListaVazia titulo={`Nenhuma compra nas faturas de ${mesFatura}`} className="py-4" />
         )}
         </div>
       </div>

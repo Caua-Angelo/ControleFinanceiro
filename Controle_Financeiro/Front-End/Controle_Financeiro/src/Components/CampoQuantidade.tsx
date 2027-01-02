@@ -33,7 +33,7 @@ function textoDoResultado(resultado: ResultadoDaVenda, valorDaVenda: number | nu
     const contaInteira = "Por isso, a venda conta inteira como receita.";
     if (resultado.motivo === "venda-sem-quantidade") return null;
     if (resultado.motivo === "faltam-quantidades") {
-      const plural = resultado.semQuantidade === 1 ? "1 lançamento anterior" : `${resultado.semQuantidade} lançamentos anteriores`;
+      const plural = resultado.semQuantidade === 1 ? "1 transação anterior" : `${resultado.semQuantidade} transações anteriores`;
       return `Falta a quantidade em ${plural} de ${ativo}. ${contaInteira}`;
     }
     if (resultado.motivo === "sem-compras") return `Não há compra de ${ativo} com quantidade antes desta data. ${contaInteira}`;

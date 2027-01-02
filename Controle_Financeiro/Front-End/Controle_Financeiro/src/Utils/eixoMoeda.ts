@@ -6,7 +6,7 @@ import { moedaAtual, simboloDaMoeda } from "./moeda";
 export function formatarEixoMoeda(valor: number, { oculto = false, moeda = moedaAtual() }: OpcoesOcultar = {}): string {
   if (oculto) return "";
   const absoluto = Math.abs(valor);
-  const sinal = valor < 0 ? "-" : "";
+  const sinal = valor < 0 ? "−" : "";
   const simbolo = simboloDaMoeda(moeda);
 
   if (absoluto < 1000) return `${sinal}${simbolo} ${Math.round(absoluto)}`;

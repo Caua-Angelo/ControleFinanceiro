@@ -7,8 +7,8 @@ const comTexto = (texto: RegExp) => telas.filter((c) => texto.test(lerArquivo(c)
 
 // As regras estão no DESIGN.md, na raiz do repositório.
 describe("visual sem cards", () => {
-  it("nenhum bloco das telas tem sombra de card: só as janelas e a caixinha do gráfico", () => {
-    expect(comTexto(/shadow-lg shadow-abismo\/25/)).toEqual(["src/Components/CaixaDoMes.tsx", "src/Components/CardSecao.tsx"]);
+  it("nenhum bloco das telas tem sombra de card: só a caixinha do gráfico", () => {
+    expect(comTexto(/shadow-lg shadow-abismo\/25/)).toEqual(["src/Components/CaixaDoMes.tsx"]);
   });
 
   it("nenhum título tem degradê", () => {

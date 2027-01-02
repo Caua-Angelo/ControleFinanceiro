@@ -14,5 +14,3 @@ export function CardDaAnalise({ titulo, legenda, children }: { titulo: string; l
     </Entrada>
   );
 }
-
-export const Vazio = ({ children }: { children: ReactNode }) => <p className="pt-3 text-sm text-texto-suave">{children}</p>;

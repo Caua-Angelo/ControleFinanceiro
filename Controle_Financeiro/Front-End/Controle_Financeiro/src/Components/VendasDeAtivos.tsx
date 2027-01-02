@@ -1,16 +1,20 @@
 import dayjs from "dayjs";
+import { useState } from "react";
 
 import type { Vendas } from "../Utils/carteira";
 import { formatarValor } from "../Utils/formatarValor";
 import { CardDaAnalise } from "./CardDaAnalise";
 import { Informacao } from "./Informacao";
-
-const AO_ABRIR = 5;
+import { usePreferenciaDaLista } from "../Utils/ordemDaLista";
+import { Paginacao } from "./Paginacao";
 
 const resultado = (lucro: number, oculto: boolean) => `${lucro < 0 && !oculto ? "Prejuízo" : "Lucro"} de ${formatarValor(Math.abs(lucro), { oculto })}`;
 
 /** Quanto a pessoa ganhou ou perdeu em cada venda, da mais nova para a mais antiga. */
 export function VendasDeAtivos({ vendas: { linhas, lucro }, oculto }: { vendas: Vendas; oculto: boolean }) {
+  const [escolhida, setEscolhida] = useState(1);
+  const [porPagina, setPorPagina] = usePreferenciaDaLista("porPagina");
+  const pagina = Math.min(escolhida, Math.max(1, Math.ceil(linhas.length / porPagina)));
   const dinheiro = (valor: number) => formatarValor(valor, { oculto });
   const item = ({ id, nome, data, vendido, pago, lucro: ganho }: Vendas["linhas"][number]) => (
     <li key={id} className="flex items-center justify-between gap-4 border-t border-borda/50 py-3 tabular-nums">
@@ -36,13 +40,8 @@ export function VendasDeAtivos({ vendas: { linhas, lucro }, oculto }: { vendas: 
 
   return (
     <CardDaAnalise titulo="Vendas" legenda={lucro === null ? undefined : `${resultado(lucro, oculto)} no total`}>
-      <ul className="mt-3 text-sm text-texto">{linhas.slice(0, AO_ABRIR).map(item)}</ul>
-      {linhas.length > AO_ABRIR && (
-        <details className="group text-sm text-texto">
-          <summary className="flex min-h-10 cursor-pointer items-center border-t border-borda/50 font-semibold text-barra-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-barra-tinta group-open:hidden">Ver as {linhas.length} vendas</summary>
-          <ul>{linhas.slice(AO_ABRIR).map(item)}</ul>
-        </details>
-      )}
+      <ul className="mt-3 text-sm text-texto">{linhas.slice((pagina - 1) * porPagina, pagina * porPagina).map(item)}</ul>
+      <Paginacao id="vendas" nome="vendas" total={linhas.length} pagina={pagina} onPagina={setEscolhida} porPagina={porPagina} onPorPagina={setPorPagina} />
     </CardDaAnalise>
   );
 }

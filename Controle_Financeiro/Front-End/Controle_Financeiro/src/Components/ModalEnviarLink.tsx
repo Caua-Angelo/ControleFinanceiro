@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { enviarLinkParaConta, type TipoDeLink } from "../Services/AdminUsuariosService";
 import type { ContaResponse } from "../Types/ContaResponse";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 import { BotoesDaJanela } from "./BotoesDaJanela";
+import { Janela } from "./Janela";
 
 interface ModalEnviarLinkProps {
   conta: ContaResponse;
@@ -27,7 +27,7 @@ export function ModalEnviarLink({ conta, tipo, onFechar }: ModalEnviarLinkProps)
     setErro(null);
     try {
       await enviarLinkParaConta(conta.id, tipo);
-      toast.success(`Link enviado para ${conta.email}`);
+      toast.success(`Link enviado para ${conta.email}.`);
       onFechar();
     } catch (error) {
       setErro(mensagemErroApi(error, "Não foi possível enviar o link. Tente de novo."));
@@ -35,21 +35,9 @@ export function ModalEnviarLink({ conta, tipo, onFechar }: ModalEnviarLinkProps)
     }
   };
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-enviar-link"
-      aria-describedby="texto-enviar-link"
-      className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
-    >
-      <div className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-enviar-link" className="text-texto text-xl font-bold tracking-tight">
-          {titulo}
-        </h2>
-        <p id="texto-enviar-link" className="mt-3 wrap-anywhere">
+  return (
+    <Janela dialogo={dialogo} descritaPor="texto-enviar-link" titulo={titulo}>
+        <p id="texto-enviar-link" className="wrap-anywhere">
           {conta.nome} vai receber o link em <strong>{conta.email}</strong>.
         </p>
         <BotoesDaJanela
@@ -62,8 +50,6 @@ export function ModalEnviarLink({ conta, tipo, onFechar }: ModalEnviarLinkProps)
           onPrincipal={() => void enviar()}
           erro={erro}
         />
-      </div>
-    </div>,
-    document.body,
+    </Janela>
   );
 }

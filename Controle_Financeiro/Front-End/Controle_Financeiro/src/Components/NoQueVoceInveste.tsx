@@ -2,8 +2,9 @@ import type { Analise } from "../Utils/analise";
 import { formatarParte } from "../Utils/formatarValor";
 import { noPeriodo } from "../Utils/periodoEvolucao";
 import { valorSemCentavos } from "../Utils/resumo";
-import { CardDaAnalise, Vazio } from "./CardDaAnalise";
+import { CardDaAnalise } from "./CardDaAnalise";
 import { Rosca } from "./Rosca";
+import { ListaVazia } from "./ListaVazia";
 
 const ATIVOS = 3;
 
@@ -29,7 +30,7 @@ export function NoQueVoceInveste({ analise, oculto }: { analise: Analise | null;
   return (
     <CardDaAnalise titulo="No que você investe">
       {ativos.length === 0 ? (
-        <Vazio>Nenhum investimento no período.</Vazio>
+        <ListaVazia titulo="Nenhum investimento no período" />
       ) : (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-9 gap-y-6">
           <Rosca fatias={grupos.map((grupo, i) => ({ valor: grupo.total, cor: CORES_DOS_INVESTIMENTOS[i % CORES_DOS_INVESTIMENTOS.length].fatia }))} oculto={oculto} className="size-48">

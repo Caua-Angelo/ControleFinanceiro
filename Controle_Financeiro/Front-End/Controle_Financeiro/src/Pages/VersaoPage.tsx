@@ -14,6 +14,7 @@ import {
   type Mudanca,
 } from "../Services/VersaoService";
 import { NaoEncontradaPage } from "./NaoEncontradaPage";
+import { BOTAO_PRINCIPAL } from "../Components/pecas";
 
 const INTERVALO_MS = 15_000;
 // Uma publicação normal leva poucos minutos. Depois disso, é mais provável que tenha falhado.
@@ -232,7 +233,7 @@ export function VersaoPage() {
             type="button"
             onClick={() => void conferirAgora()}
             disabled={conferindo}
-            className="botao-cheio mt-2 w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`${BOTAO_PRINCIPAL} mt-2`}
           >
             {conferindo ? "Conferindo..." : estado.tipo === "erro" ? "Tentar de novo" : "Conferir agora"}
           </button>

@@ -73,6 +73,8 @@ import { NoCabecalho } from "../Components/LugarNoCabecalho";
 import { Informacao } from "../Components/Informacao";
 import { RegiaoEscura } from "../theme/RegiaoEscura";
 import { valorDaDespesa, valorNosTotais } from "../Utils/valorNosTotais";
+import { BOTAO_PRINCIPAL } from "../Components/pecas";
+import { ListaVazia } from "../Components/ListaVazia";
 
 dayjs.extend(customParseFormat);
 
@@ -98,7 +100,7 @@ const CARREGANDO_ABA = (
     Carregando...
   </div>
 );
-const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-texto">Carregando...</p>;
+const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-texto-suave">Carregando...</p>;
 
 export default function RelatorioFinanceiro() {
   const navigate = useNavigate();
@@ -567,7 +569,7 @@ export default function RelatorioFinanceiro() {
       <button
         type="button"
         onClick={() => setCadastro({})}
-        className="botao-cheio alvo-toque shrink-0 whitespace-nowrap rounded-lg bg-tinta px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta-clara sm:px-4"
+        className={`${BOTAO_PRINCIPAL} shrink-0 whitespace-nowrap max-sm:px-3`}
       >
         + Nova transação
       </button>
@@ -812,9 +814,7 @@ export default function RelatorioFinanceiro() {
         {/* A aba Transações tem a própria mensagem de lista vazia, que também considera as parceladas. */}
         {/* Um mês futuro pode ter só parcelas e compras no cartão, que contam nas despesas e não aparecem no resumo por usuário. */}
         {!loading && aba === "visao-geral" && !nadaParaMostrar && !mostrarGuia && resumoPorUsuario.length === 0 && totalGeralDespesas === 0 && (
-          <div className="rounded-xl border border-dashed border-borda bg-superficie p-4 text-center text-sm text-texto-suave">
-            Nenhuma transação para os filtros escolhidos.
-          </div>
+          <ListaVazia titulo="Nenhuma transação para os filtros escolhidos" />
         )}
       </div>
       <Suspense fallback={null}>

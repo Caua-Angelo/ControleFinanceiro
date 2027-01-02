@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { logout } from "../Services/AuthService";
 import { excluirConta } from "../Services/UsuarioService";
@@ -8,20 +7,20 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { esquecerSimulacao } from "../Utils/simulacao";
 import { contaAberta } from "../Utils/token";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoSenha } from "./CampoSenha";
+import { CLASSE_CAMPO, CLASSE_ROTULO } from "./pecas";
+import { Janela } from "./Janela";
 
 export const MENSAGEM_CONTA_EXCLUIDA = "Sua conta e os seus dados foram excluídos.";
 
 interface ModalExcluirContaProps {
-  classeCampo: string;
-  classeRotulo: string;
   onFechar: () => void;
 }
 
 /** Último passo antes de excluir a conta: avisa que não tem volta e pede a senha. */
-export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: ModalExcluirContaProps) {
+export function ModalExcluirConta({ onFechar }: ModalExcluirContaProps) {
   const [senha, setSenha] = useState("");
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -29,8 +28,7 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
   const { dialogo } = useDialogo({ onFechar, ocupado: excluindo });
   const navigate = useNavigate();
 
-  async function aoExcluir(evento: FormEvent) {
-    evento.preventDefault();
+  async function aoExcluir() {
     if (erros.conferir([["senha-excluir", senha === "" && "Digite a sua senha."]])) return;
     setExcluindo(true);
     setErro(null);
@@ -48,19 +46,8 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
     }
   }
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-excluir-conta"
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
-    >
-      <form noValidate onChange={erros.aoMudar} onSubmit={aoExcluir} className="w-full max-w-md space-y-4 rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-excluir-conta" className="text-texto text-xl font-bold tracking-tight">
-          Excluir a sua conta?
-        </h2>
+  return (
+    <Janela dialogo={dialogo} titulo="Excluir a sua conta?" ocupado={excluindo} onMudar={erros.aoMudar} onEnviar={() => void aoExcluir()} className="space-y-4">
         <p>
           Todas as transações, cartões, compras parceladas, limites e metas serão apagados. <strong>Não dá para desfazer.</strong>
         </p>
@@ -72,15 +59,13 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
           .
         </p>
         <div>
-          <label htmlFor="senha-excluir" className={classeRotulo}>
+          <label htmlFor="senha-excluir" className={CLASSE_ROTULO}>
             Digite a sua senha para confirmar
           </label>
-          <CampoSenha id="senha-excluir" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${classeCampo} ${CLASSE_CAMPO_COM_ERRO}`} {...erros.marcar("senha-excluir")} />
+          <CampoSenha id="senha-excluir" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={CLASSE_CAMPO} {...erros.marcar("senha-excluir")} />
           {erros.mensagem("senha-excluir")}
         </div>
         <BotoesDaJanela className="" onCancelar={onFechar} ocupado={excluindo} rotuloOcupado="Excluindo..." rotulo="Excluir minha conta" perigo erro={erro} />
-      </form>
-    </div>,
-    document.body,
+    </Janela>
   );
 }

@@ -8,6 +8,7 @@ import { TelaCentral } from "../Components/TelaCentral";
 import { confirmarEmail, logout } from "../Services/AuthService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 const MENSAGEM_LINK_INVALIDO = "Este link não vale mais: ele venceu ou já foi usado. Entre na sua conta para pedir outro.";
 
@@ -63,7 +64,7 @@ export function ConfirmarEmailPage() {
           type="button"
           onClick={terminou ? () => navigate("/") : aoConfirmar}
           disabled={situacao === "enviando"}
-          className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className={BOTAO_PRINCIPAL_LARGO}
         >
           {terminou ? "Entrar no Octapod" : situacao === "enviando" ? "Confirmando..." : "Confirmar e-mail"}
         </button>

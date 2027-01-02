@@ -27,6 +27,7 @@ Nenhuma.
 - `formularios`: aparência das janelas.
 - `layout-telas`: listas em linhas, lista vazia, carregando e páginas.
 - `textos-do-site`: nomes e formatos.
+- `ocultar-valores`: o sinal de menos dos valores escondidos.
 - `regras-para-agentes`: `DESIGN.md` com as medidas.
 
 ## Impact

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
 
@@ -14,7 +13,7 @@ import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
@@ -24,6 +23,8 @@ import { CampoQuantidade } from "./CampoQuantidade";
 import { CampoValor } from "./CampoValor";
 import { AvisoReembolso, CaixaDevolucao, CATEGORIA_REEMBOLSOS } from "./CaixaDevolucao";
 import { Informacao } from "./Informacao";
+import { CLASSE_CAMPO, CLASSE_ROTULO, opcaoEmCaixa } from "./pecas";
+import { Janela } from "./Janela";
 
 type TransacaoComCartao = TransacaoResponse & { cartaoId?: number | null };
 
@@ -71,9 +72,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
   const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
   const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado: salvando, alterado });
 
-  const classeCampo =
-    `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave ${CLASSE_CAMPO_COM_ERRO}`;
-
   const categoriasDoTipo = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipo === "") return false;
 
@@ -102,14 +100,14 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
   const campoCategoria = (
     <div className="mb-4">
-      <label htmlFor="categoria-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+      <label htmlFor="categoria-edit" className={CLASSE_ROTULO}>
         Categoria
       </label>
 
       <select
         id="categoria-edit"
         {...erros.marcar("categoria-edit")}
-        className={classeCampo}
+        className={CLASSE_CAMPO}
         value={categoriaId}
         onChange={(e) => setCategoriaId(e.target.value === "" ? "" : Number(e.target.value))}
       >
@@ -250,65 +248,43 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     }
   }
 
-  return createPortal(
-    <div
-      data-testid="modal-edicao"
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label={compra ? "Editar compra parcelada" : "Editar transação"}
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      testid="modal-edicao"
+      dialogo={dialogo}
+      titulo={compra ? "Editar compra parcelada" : "Editar transação"}
+      rotuloFechar="Fechar edição"
+      onFechar={fechar}
+      ocupado={salvando}
+      largura="max-w-lg"
+      onMudar={erros.aoMudar}
+      onEnviar={() => void salvar()}
+      confirmacao={confirmacao}
     >
-      <form
-        noValidate
-        onChange={erros.aoMudar}
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          void salvar();
-        }}
-        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
-      >
-        <button
-          type="button"
-          aria-label="Fechar edição"
-          onClick={fechar}
-          disabled={salvando}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-
-        <h2 className="text-texto mb-2 pr-10 text-2xl font-bold tracking-tight">
-          {compra ? "Editar Compra Parcelada" : "Editar Transação"}
-        </h2>
-
         <div className="mb-4">
-          <label htmlFor="input-descricao" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+          <label htmlFor="input-descricao" className={CLASSE_ROTULO}>
             Descrição
           </label>
 
-          <input id="input-descricao" {...erros.marcar("input-descricao")} className={classeCampo} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <input id="input-descricao" {...erros.marcar("input-descricao")} className={CLASSE_CAMPO} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           {erros.mensagem("input-descricao")}
         </div>
 
         <div className="mb-4">
-          <label htmlFor="input-valor" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+          <label htmlFor="input-valor" className={CLASSE_ROTULO}>
             {compra ? "Valor total" : "Valor"}
           </label>
 
-          <CampoValor id="input-valor" {...travado} {...erros.marcar("input-valor")} className={classeCampo} valor={valor} onMudar={setValor} />
+          <CampoValor id="input-valor" {...travado} {...erros.marcar("input-valor")} className={CLASSE_CAMPO} valor={valor} onMudar={setValor} />
           {erros.mensagem("input-valor")}
         </div>
 
         <div className="mb-4">
-          <label htmlFor="input-data" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+          <label htmlFor="input-data" className={CLASSE_ROTULO}>
             {compra ? "Data da compra" : ehDevolucao ? "Data em que o dinheiro voltou" : "Data"}
           </label>
 
-          <input id="input-data" {...travado} {...erros.marcar("input-data")} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={classeCampo} value={data} onChange={(e) => setData(e.target.value)} />
+          <input id="input-data" {...travado} {...erros.marcar("input-data")} type="date" max={compra ? dayjs().format("YYYY-MM-DD") : undefined} className={CLASSE_CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
           {erros.mensagem("input-data")}
         </div>
 
@@ -317,7 +293,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             {campoCategoria}
 
             <div className="mb-4">
-              <label htmlFor="parcelas-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="parcelas-edit" className={CLASSE_ROTULO}>
                 Quantidade de parcelas
               </label>
 
@@ -325,7 +301,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                 id="parcelas-edit"
                 {...travado}
                 {...erros.marcar("parcelas-edit")}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 value={quantidadeParcelas}
                 onChange={(e) => setQuantidadeParcelas(e.target.value)}
               >
@@ -339,7 +315,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
             </div>
 
             <div className="mb-4">
-              <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="cartao-edit" className={CLASSE_ROTULO}>
                 Cartão de crédito
               </label>
 
@@ -347,7 +323,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                 id="cartao-edit"
                 {...travado}
                 {...erros.marcar("cartao-edit")}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 value={cartaoId}
                 onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
               >
@@ -371,14 +347,14 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
         ) : (
           <>
             <div className="mb-4">
-              <label htmlFor="tipo-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+              <label htmlFor="tipo-edit" className={CLASSE_ROTULO}>
                 Tipo
               </label>
 
               <select
                 id="tipo-edit"
                 {...erros.marcar("tipo-edit")}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 value={tipo}
                 onChange={(e) => {
                   const novoTipo = e.target.value === "" ? "" : Number(e.target.value) as TipoTransacao;
@@ -410,7 +386,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
               <div className="mb-4">
                 <CampoQuantidade
                   id="quantidade-edit"
-                  className={classeCampo}
+                  className={CLASSE_CAMPO}
                   valor={quantidade}
                   onMudar={setQuantidade}
                   erros={erros}
@@ -436,11 +412,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
                       setQuantidadeParcelas("1");
                     }}
-                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                      formaPagamento === "dinheiro"
-                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                    }`}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${opcaoEmCaixa(formaPagamento === "dinheiro")}`}
                   >
                     Dinheiro / Débito / Pix
                   </button>
@@ -451,11 +423,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                       erros.limpar("forma-pagamento-edit-grupo");
                       setFormaPagamento("cartao");
                     }}
-                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                      formaPagamento === "cartao"
-                        ? "border-tinta bg-espuma text-texto ring-2 ring-tinta/20"
-                        : "border-borda bg-superficie text-texto-suave hover:border-borda"
-                    }`}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${opcaoEmCaixa(formaPagamento === "cartao")}`}
                   >
                     Cartão de crédito
                   </button>
@@ -491,7 +459,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
 
                   <select
                     id="parcelas-normal-edit"
-                    className={classeCampo}
+                    className={CLASSE_CAMPO}
                     value={quantidadeParcelas}
                     onChange={(e) => setQuantidadeParcelas(e.target.value)}
                   >
@@ -507,14 +475,14 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
                 )}
 
                 <div className="mb-4">
-                  <label htmlFor="cartao-edit" className="mb-1.5 block text-sm font-semibold text-texto-suave">
+                  <label htmlFor="cartao-edit" className={CLASSE_ROTULO}>
                     Cartão de crédito
                   </label>
 
                   <select
                     id="cartao-edit"
                     {...erros.marcar("cartao-edit")}
-                    className={classeCampo}
+                    className={CLASSE_CAMPO}
                     value={cartaoId}
                     onChange={(e) => setCartaoId(e.target.value === "" ? "" : Number(e.target.value))}
                   >
@@ -534,9 +502,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
         )}
 
         <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
-      </form>
-      {confirmacao}
-    </div>,
-    document.body,
+    </Janela>
   );
 }

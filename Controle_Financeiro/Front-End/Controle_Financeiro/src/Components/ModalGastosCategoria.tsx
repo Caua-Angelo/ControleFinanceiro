@@ -8,6 +8,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { IconeCategoria } from "./IconeCategoria";
 import { ValorAnimado } from "./ValorAnimado";
+import { FUNDO_DA_JANELA, BotaoFechar } from "./Janela";
 
 interface ModalGastosCategoriaProps {
   categoria: string;
@@ -21,7 +22,7 @@ interface ModalGastosCategoriaProps {
 }
 
 function detalhe({ data, cartao, parcela }: Despesa): string {
-  const dia = data ? dayjs(data).format("DD/MM/YY") : null;
+  const dia = data ? dayjs(data).format("DD/MM/YYYY") : null;
   const partes = parcela ? [`Parcela ${parcela.numero} de ${parcela.quantidade}`, dia && `vence ${dia}`, cartao] : [dia, cartao];
   return partes.filter(Boolean).join(" · ");
 }
@@ -37,33 +38,23 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
   return createPortal(
     <div
       data-testid="fundo-modal-gastos"
-      className="fixed inset-0 z-1000 flex items-center justify-center bg-abismo/55 p-3 backdrop-blur-sm sm:p-6"
+      className={`${FUNDO_DA_JANELA} items-center p-3 sm:p-5`}
     >
       <div
         ref={painelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-gastos-categoria"
-        className="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-superficie p-5 shadow-2xl sm:p-6"
+        className="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-superficie p-5 shadow-2xl sm:p-7"
       >
-        <button
-          ref={fecharRef}
-          type="button"
-          aria-label="Fechar gastos da categoria"
-          onClick={onFechar}
-          className="alvo-toque absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <BotaoFechar botaoRef={fecharRef} rotulo="Fechar gastos da categoria" onFechar={onFechar} />
 
         <div className="flex items-center gap-3 pr-10">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
             <IconeCategoria nome={categoria} className="size-6" />
           </span>
           <div className="min-w-0">
-            <h2 id="titulo-gastos-categoria" className="text-texto text-xl font-bold tracking-tight wrap-break-word">
+            <h2 id="titulo-gastos-categoria" className="text-texto text-2xl font-bold tracking-tight wrap-break-word">
               {categoria}
             </h2>
             <p className="text-sm text-texto-suave">{periodo}</p>

@@ -35,7 +35,8 @@ describe("ModalPagarFatura", () => {
     abrir();
 
     const janela = screen.getByRole("dialog", { name: "Paguei a fatura Nubank" });
-    expect(janela).toHaveAccessibleDescription(/Faltam R\$\s1\.500,00.*não vira despesa/);
+    expect(janela).toHaveAccessibleDescription(/Faltam R\$\s1\.500,00\.$/);
+    expect(screen.getByRole("button", { name: "Sobre o pagamento" })).toBeInTheDocument();
     expect(screen.getByLabelText("Valor pago")).toHaveValue("R$ 1.500,00");
     expect(screen.getByLabelText("Valor pago")).toHaveFocus();
     expect(screen.getByLabelText("Dia em que pagou")).toHaveValue("2026-12-28");

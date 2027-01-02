@@ -7,6 +7,7 @@ import { desligarLembretePeloLink } from "../Services/UsuarioService";
 import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useTitulo } from "../Utils/useTitulo";
+import { BOTAO_PRINCIPAL } from "../Components/pecas";
 
 const MENSAGEM_LINK_INVALIDO = "Este link não vale. Para desligar o lembrete, entre no site e use o Perfil.";
 
@@ -65,7 +66,7 @@ export function DesligarLembretePage() {
           type="button"
           onClick={terminou ? () => navigate("/") : aoDesligar}
           disabled={situacao === "enviando"}
-          className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className={BOTAO_PRINCIPAL}
         >
           {terminou ? "Ir para o Octapod" : situacao === "enviando" ? "Desligando..." : "Desligar"}
         </button>

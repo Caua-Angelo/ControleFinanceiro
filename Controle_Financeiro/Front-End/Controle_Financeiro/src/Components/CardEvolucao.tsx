@@ -79,8 +79,7 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
 
   return (
         <CardSecao
-          variante="janela"
-          className="min-w-0"
+          className="min-w-0 *:first:pr-10 [&_h2]:text-2xl"
           titulo="Evolução financeira"
           acoes={controles}
         >

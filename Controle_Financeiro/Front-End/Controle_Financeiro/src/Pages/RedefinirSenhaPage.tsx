@@ -10,7 +10,8 @@ import { lerTokenDaUrl, limparTokenDaUrl } from "../Utils/tokenDaUrl";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { MINIMO_DA_SENHA, problemaNaConfirmacao, problemaNaSenhaNova } from "../Utils/senha";
 import { limparSessao } from "../Utils/sessao";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 export const MENSAGEM_SENHA_ALTERADA = "Senha alterada. Entre com a nova senha.";
 const MENSAGEM_LINK_INVALIDO = "Este link não vale mais: ele venceu ou já foi usado. Peça um novo.";
@@ -50,7 +51,6 @@ export function RedefinirSenhaPage() {
     }
   };
 
-  const classeCampo = `w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
 
   return (
     <TelaCentral>
@@ -64,7 +64,7 @@ export function RedefinirSenhaPage() {
         {token && !linkInvalido ? (
           <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="nova-senha" className="block text-sm text-texto mb-1">
+              <label htmlFor="nova-senha" className={CLASSE_ROTULO}>
                 Nova senha
               </label>
               <CampoSenha
@@ -73,7 +73,7 @@ export function RedefinirSenhaPage() {
                 placeholder="••••••••"
                 value={novaSenha}
                 onChange={(e) => setNovaSenha(e.target.value)}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 aria-describedby="ajuda-senha-nova"
                 {...erros.marcar("nova-senha", "ajuda-senha-nova")}
               />
@@ -82,7 +82,7 @@ export function RedefinirSenhaPage() {
             </div>
 
             <div>
-              <label htmlFor="confirmacao-senha" className="block text-sm text-texto mb-1">
+              <label htmlFor="confirmacao-senha" className={CLASSE_ROTULO}>
                 Confirme a nova senha
               </label>
               <CampoSenha
@@ -91,7 +91,7 @@ export function RedefinirSenhaPage() {
                 placeholder="••••••••"
                 value={confirmacao}
                 onChange={(e) => setConfirmacao(e.target.value)}
-                className={classeCampo}
+                className={CLASSE_CAMPO}
                 {...erros.marcar("confirmacao-senha")}
               />
               {erros.mensagem("confirmacao-senha")}
@@ -101,7 +101,7 @@ export function RedefinirSenhaPage() {
 
             <button
               type="submit"
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BOTAO_PRINCIPAL_LARGO}
               disabled={enviando}
             >
               {enviando ? "Salvando..." : "Salvar nova senha"}
@@ -113,7 +113,7 @@ export function RedefinirSenhaPage() {
             <button
               type="button"
               onClick={() => navigate("/esqueci-senha")}
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition"
+              className={BOTAO_PRINCIPAL_LARGO}
             >
               Pedir um novo link
             </button>

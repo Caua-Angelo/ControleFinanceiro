@@ -135,6 +135,13 @@ describe("CardFatura", () => {
     expect(lista).not.toHaveClass("max-h-[38rem]", "overflow-y-auto");
   });
 
+  it("marca o cartão escolhido em roxo, sem o verde das receitas", () => {
+    renderizar([]);
+    const escolhido = screen.getAllByRole("button", { pressed: true }).find((botao) => botao.querySelector("img, svg"))!;
+    expect(escolhido).toHaveClass("border-tinta", "bg-tinta/10");
+    expect(escolhido.outerHTML).not.toMatch(/receita/);
+  });
+
   it("sem parcela paga, não mostra o valor já pago", () => {
     renderizar([MERCADO, NOTEBOOK]);
 
@@ -152,8 +159,8 @@ describe("CardFatura", () => {
   it("mês sem compra diz que não há compras, sem falar em pendentes", () => {
     renderizar([]);
 
-    expect(screen.getByText("Não há compras neste cartão na fatura de dezembro de 2026.")).toBeInTheDocument();
-    expect(screen.getByText("Nenhuma compra nas faturas de dezembro de 2026.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma compra na fatura de dezembro de 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma compra nas faturas de dezembro de 2026")).toBeInTheDocument();
     expect(screen.queryByText(/pendente/)).not.toBeInTheDocument();
   });
 

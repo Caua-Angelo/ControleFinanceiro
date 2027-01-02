@@ -222,7 +222,7 @@ describe("GestaoTransacoes: busca", () => {
   it("fica só no mês quando a pessoa pede, e volta ao mês ao limpar", async () => {
     renderizar({ mes: "2026-11" });
     await buscar("petr4");
-    await userEvent.click(screen.getByRole("button", { name: "Só nov/2026" }));
+    await userEvent.click(screen.getByRole("button", { name: "Só nov/26" }));
 
     expect(screen.getByText("2 transações")).toBeInTheDocument();
     expect(screen.queryByText("08/08/2026")).not.toBeInTheDocument();
@@ -256,7 +256,7 @@ describe("GestaoTransacoes: busca", () => {
     expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
     expect(soma()).toHaveTextContent("Despesas R$ 300,00");
 
-    await userEvent.click(screen.getByRole("button", { name: "Só nov/2026" }));
+    await userEvent.click(screen.getByRole("button", { name: "Só nov/26" }));
     expect(soma()).toHaveTextContent("Despesas R$ 150,00");
   });
 
@@ -313,7 +313,8 @@ describe("GestaoTransacoes: paginação", () => {
 
     await excluirSegurando(screen.getAllByRole("button", { name: "Excluir" })[0]);
 
-    expect(await screen.findByText("Página 1 de 1")).toBeInTheDocument();
+    // Os 10 que sobraram cabem numa página, e o rodapé sai da tela.
+    await vi.waitFor(() => expect(screen.queryByText(/^Página/)).not.toBeInTheDocument());
     expect(screen.getAllByText("Compra 1").length).toBeGreaterThan(0);
   });
 });
@@ -438,7 +439,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.type(within(modal).getByLabelText(/Data/), "2026-11-20");
     await user.selectOptions(within(modal).getByLabelText("Tipo"), "receita");
     await user.selectOptions(await within(modal).findByLabelText(/Categoria/), "1");
-    await user.click(within(modal).getByRole("button", { name: "Salvar transação" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(criarTransacao).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Freela", valor: 1500 })));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Nova transação" })).not.toBeInTheDocument());
@@ -461,7 +462,7 @@ describe("GestaoTransacoes: cadastro em modal", () => {
     await user.selectOptions(within(modal).getByLabelText(/Cartão/, { selector: "select" }), "10");
     await user.selectOptions(within(modal).getByLabelText(/Parcelas/), "8");
     await user.selectOptions(within(modal).getByLabelText(/Categoria/), "2");
-    await user.click(within(modal).getByRole("button", { name: "Salvar compra parcelada" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() =>
       expect(criarCompraParcelada).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Geladeira", valorTotal: 3200, quantidadeParcelas: 8, cartaoId: 10 })),
@@ -671,7 +672,7 @@ describe("GestaoTransacoes: valores escondidos pelo olhinho", () => {
     expect(screen.getAllByText("Notebook").length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/R\$\s?\d/);
     expect(screen.getAllByText("+ R$ ••••").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("- R$ ••••").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("− R$ ••••").length).toBeGreaterThan(0);
   });
 
   it("continua mostrando no formulário o valor digitado e a prévia das parcelas", async () => {

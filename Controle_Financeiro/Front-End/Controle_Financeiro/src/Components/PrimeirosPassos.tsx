@@ -5,6 +5,7 @@ import { CardSecao } from "./CardSecao";
 import { ExemploCalendario, ExemploFatura, ExemploLimites, ExemploTotais, ParteDoExemplo } from "./ExemplosDoOctapod";
 import { IconeAlvo, IconeCalendario, IconeFatura, IconeMais } from "./IconesSecao";
 import { ItensQueAcendem } from "./ItensQueAcendem";
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO } from "./pecas";
 
 /** O que cada passo preenche no Octapod e o nome do botão que o faz. */
 const EXEMPLOS = {
@@ -37,7 +38,7 @@ export function PrimeirosPassos({ passos, onDispensar }: { passos: Passo[]; onDi
         <button
           type="button"
           onClick={onDispensar}
-          className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 text-sm font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+          className={BOTAO_SECUNDARIO}
         >
           Dispensar
         </button>
@@ -96,7 +97,7 @@ function PassosComExemplo({ passos }: { passos: Passo[] }) {
           type="button"
           onClick={passo.onAbrir}
           disabled={!passo.onAbrir}
-          className="botao-cheio mt-4 w-full rounded-lg bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie disabled:cursor-not-allowed"
+          className={`${BOTAO_PRINCIPAL} mt-4`}
         >
           {EXEMPLOS[passo.id].acao}
         </button>

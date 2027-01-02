@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BOTAO_SECUNDARIO } from "./pecas";
 
 interface FalhaAoCarregarProps {
   /** O que não carregou: "Não foi possível carregar os cartões." */
@@ -37,7 +38,7 @@ export function FalhaAoCarregar({ mensagem, onTentar, className = "" }: FalhaAoC
         type="button"
         aria-disabled={tentando}
         onClick={() => void tentar()}
-        className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+        className={BOTAO_SECUNDARIO}
       >
         {tentando ? "Tentando..." : "Tentar de novo"}
       </button>
