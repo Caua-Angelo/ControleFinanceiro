@@ -9,7 +9,9 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoValor } from "./CampoValor";
 
 interface ModalPagarFaturaProps {
@@ -36,6 +38,10 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
   const [valor, setValor] = useState(iniciais.valor);
   const [data, setData] = useState(iniciais.data);
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  // Com os valores escondidos, o que falta não aparece nem no campo, até a pessoa digitar outro valor.
+  const { oculto } = useValoresVisiveis();
+  const [valorMexido, setValorMexido] = useState(false);
   const erros = useErrosDosCampos();
   const campoValor = useRef<HTMLInputElement>(null);
   const alterado = valor !== iniciais.valor || data !== iniciais.data;
@@ -52,7 +58,7 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
             ? /^[\d.,\s]*$/.test(valor) && !/[1-9]/.test(valor)
               ? "O valor pago deve ser maior que zero."
               : VALOR_INVALIDO
-            : numero > falta + 0.004 && `O valor passa do que falta pagar, ${formatarValor(falta)}.`,
+            : numero > falta + 0.004 && `O valor passa do que falta pagar, ${formatarValor(falta, { oculto })}.`,
       ],
       ["pagamento-data", data === "" ? "Escolha o dia em que você pagou." : data > hoje && "A data não pode ser depois de hoje."],
     ]);
@@ -60,13 +66,14 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
 
     try {
       setSalvando(true);
+      setErro(null);
       await registrarPagamentoFatura({ cartaoId, mes, valor: numero, data });
       await onRegistrou();
       toast.success(numero >= falta - 0.004 ? "Fatura paga. O limite foi liberado." : "Pagamento registrado. O limite foi liberado.");
       onFechar();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível registrar o pagamento. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível registrar o pagamento. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -94,7 +101,7 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
           Paguei a fatura {cartaoNome}
         </h2>
         <p id="texto-pagar-fatura" className="mt-2 text-texto-suave">
-          Fatura de {mesPorExtenso}. Faltam {formatarValor(falta)}. Pode ser uma parte, e antes do vencimento. O pagamento não vira despesa,
+          Fatura de {mesPorExtenso}. Faltam {formatarValor(falta, { oculto })}. Pode ser uma parte, e antes do vencimento. O pagamento não vira despesa,
           porque as compras já contam nos gastos do mês.
         </p>
 
@@ -105,8 +112,10 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
           ref={campoValor}
           id="pagamento-valor"
           valor={valor}
+          escondido={oculto && !valorMexido}
           onMudar={(novo) => {
             setValor(novo);
+            setValorMexido(true);
             erros.limpar("pagamento-valor");
           }}
           className={CLASSE_CAMPO}
@@ -128,14 +137,7 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
         />
         {erros.mensagem("pagamento-data")}
 
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={fechar} disabled={salvando} className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 font-semibold transition hover:bg-espuma disabled:opacity-50">
-            Cancelar
-          </button>
-          <button type="submit" disabled={salvando} className="botao-cheio alvo-toque rounded-lg bg-tinta px-4 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50">
-            {salvando ? "Salvando..." : "Registrar pagamento"}
-          </button>
-        </div>
+        <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Registrar pagamento" erro={erro} />
       </form>
       {confirmacao}
     </div>,

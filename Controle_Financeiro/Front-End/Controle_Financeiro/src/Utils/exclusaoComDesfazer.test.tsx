@@ -2,15 +2,16 @@ import { act, render, screen } from "@testing-library/react";
 import { Toaster } from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { excluirTransacoes, excluirTransacoesAoSair } from "../Services/TransacaoService";
-
 import { PRAZO_DESFAZER, enviarExclusaoPendente, excluirComDesfazer, temExclusaoPendente } from "./exclusaoComDesfazer";
 
-vi.mock("../Services/TransacaoService", () => ({ excluirTransacoes: vi.fn(), excluirTransacoesAoSair: vi.fn() }));
+const enviar = vi.fn();
+const aoSair = vi.fn();
+const texto = "Meta excluída.";
+const falha = "Não foi possível excluir a meta. Ela voltou para a lista.";
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.mocked(excluirTransacoes).mockResolvedValue(undefined as never);
+  enviar.mockReset().mockResolvedValue(undefined);
   render(<Toaster />);
 });
 
@@ -20,68 +21,82 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-const callbacks = () => ({ aoDesfazer: vi.fn(), aoTerminar: vi.fn() });
+const pedido = () => ({ texto, falha, enviar, aoSair, aoDesfazer: vi.fn(), aoTerminar: vi.fn() });
 
 describe("excluirComDesfazer", () => {
   it("mostra o aviso com Desfazer e só envia quando o prazo acaba", async () => {
-    const { aoDesfazer, aoTerminar } = callbacks();
-    act(() => excluirComDesfazer([7], { aoDesfazer, aoTerminar }));
+    const exclusao = pedido();
+    const { aoDesfazer, aoTerminar } = exclusao;
+    act(() => excluirComDesfazer(exclusao));
 
-    expect(screen.getByText("Transação excluída.")).toBeInTheDocument();
+    expect(screen.getByText(texto)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Desfazer" })).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(PRAZO_DESFAZER - 1));
-    expect(excluirTransacoes).not.toHaveBeenCalled();
+    expect(enviar).not.toHaveBeenCalled();
 
     await act(() => vi.advanceTimersByTimeAsync(1));
-    expect(excluirTransacoes).toHaveBeenCalledWith([7]);
+    expect(enviar).toHaveBeenCalledOnce();
     expect(aoTerminar).toHaveBeenCalledWith(true);
     expect(aoDesfazer).not.toHaveBeenCalled();
     expect(temExclusaoPendente()).toBe(false);
   });
 
   it("Desfazer não envia nada", async () => {
-    const { aoDesfazer, aoTerminar } = callbacks();
-    act(() => excluirComDesfazer([1, 2], { aoDesfazer, aoTerminar }));
-    expect(screen.getByText("2 transações excluídas.")).toBeInTheDocument();
+    const exclusao = pedido();
+    const { aoDesfazer, aoTerminar } = exclusao;
+    act(() => excluirComDesfazer(exclusao));
+    expect(screen.getByText(texto)).toBeInTheDocument();
 
     act(() => screen.getByRole("button", { name: "Desfazer" }).click());
     await act(() => vi.advanceTimersByTimeAsync(PRAZO_DESFAZER * 2));
 
     expect(aoDesfazer).toHaveBeenCalledOnce();
-    expect(excluirTransacoes).not.toHaveBeenCalled();
+    expect(enviar).not.toHaveBeenCalled();
     expect(aoTerminar).not.toHaveBeenCalled();
   });
 
   it("avisa e devolve a transação quando a API recusa", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(excluirTransacoes).mockRejectedValue(new Error("falhou"));
-    const { aoDesfazer, aoTerminar } = callbacks();
-    act(() => excluirComDesfazer([3], { aoDesfazer, aoTerminar }));
+    enviar.mockRejectedValue(new Error("falhou"));
+    const exclusao = pedido();
+    const { aoTerminar } = exclusao;
+    act(() => excluirComDesfazer(exclusao));
 
     await act(() => vi.advanceTimersByTimeAsync(PRAZO_DESFAZER));
 
     expect(aoTerminar).toHaveBeenCalledWith(false);
-    expect(screen.getByText(/Ela voltou para a lista\./)).toBeInTheDocument();
+    expect(screen.getByText(falha)).toBeInTheDocument();
   });
 
   it("uma exclusão nova confirma a anterior na hora", async () => {
-    const primeira = callbacks();
-    const segunda = callbacks();
-    act(() => excluirComDesfazer([1], primeira));
-    await act(async () => excluirComDesfazer([2], segunda));
+    const primeira = pedido();
+    const segunda = { ...pedido(), enviar: vi.fn().mockResolvedValue(undefined) };
+    act(() => excluirComDesfazer(primeira));
+    await act(async () => excluirComDesfazer(segunda));
 
-    expect(excluirTransacoes).toHaveBeenCalledTimes(1);
-    expect(excluirTransacoes).toHaveBeenCalledWith([1]);
+    expect(enviar).toHaveBeenCalledOnce();
+    expect(segunda.enviar).not.toHaveBeenCalled();
     expect(primeira.aoTerminar).toHaveBeenCalledWith(true);
     expect(temExclusaoPendente()).toBe(true);
   });
 
+  it("quem sai da tela só envia a exclusão que pediu", async () => {
+    const dono = {};
+    act(() => excluirComDesfazer({ ...pedido(), dono }));
+
+    await act(() => enviarExclusaoPendente({}));
+    expect(enviar).not.toHaveBeenCalled();
+    await act(() => enviarExclusaoPendente(dono));
+    expect(enviar).toHaveBeenCalledOnce();
+  });
+
   it("fechar a página dentro do prazo envia a exclusão mesmo assim", () => {
-    act(() => excluirComDesfazer([9], callbacks()));
+    act(() => excluirComDesfazer(pedido()));
 
     window.dispatchEvent(new Event("pagehide"));
 
-    expect(excluirTransacoesAoSair).toHaveBeenCalledWith([9]);
+    expect(aoSair).toHaveBeenCalledOnce();
+    expect(enviar).not.toHaveBeenCalled();
     expect(temExclusaoPendente()).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 import { reaproveitar } from "./respostasRecentes";
 
 /** Meta de economia. O total guardado hoje é o valor daqui mais a sobra dos meses, calculada em `Utils/metas.ts`. */
@@ -37,3 +38,6 @@ export async function alterarMeta(id: number, data: MetaRequest) {
 export async function excluirMeta(id: number) {
   await api.delete(`/metas/${id}`);
 }
+
+/** A mesma exclusão, para quando a página está fechando. */
+export const excluirMetaAoSair = (id: number) => pedirAoSair("DELETE", `/metas/${id}`);

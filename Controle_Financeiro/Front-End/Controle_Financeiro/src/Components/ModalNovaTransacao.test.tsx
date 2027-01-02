@@ -296,28 +296,54 @@ describe("ModalNovaTransacao: repetir todo mês", () => {
   });
 });
 
+describe("ModalNovaTransacao: Cancelar", () => {
+  it("com algo digitado, pergunta, e Descartar fecha e deixa vazia para a próxima vez", async () => {
+    const user = await abrir();
+    await user.type(screen.getByLabelText("Descrição"), "Padaria");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Padaria");
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(modal()).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText("Descrição")).toHaveValue("");
+  });
+
+  it("sem nada digitado, fecha sem perguntar; o X guarda o que foi digitado", async () => {
+    const user = await abrir();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(modal()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    await user.type(screen.getByLabelText("Descrição"), "Padaria");
+    await user.click(screen.getByRole("button", { name: /^Fechar/ }));
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(screen.getByLabelText("Descrição")).toHaveValue("Padaria");
+  });
+});
+
 describe("ModalNovaTransacao: limites da API", () => {
   it("mostra a mensagem da API ao chegar no limite de transações e continua aberto", async () => {
     const limite = "Você chegou ao limite de 10.000 transações. Exclua alguma para criar outra.";
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     vi.mocked(criarTransacao).mockRejectedValue(erroDaApi(409, limite));
     const user = await abrir();
     await preencherReceita(user);
     await user.click(screen.getByRole("button", { name: "Salvar transação" }));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(limite));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(limite));
     expect(modal()).toBeInTheDocument();
   });
 
   it("explica o limite quando as opções do formulário não carregam", async () => {
     const MUITAS_ACOES = "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     vi.mocked(consultarCategoria).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
     await abrir();
 
-    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MUITAS_ACOES));
   });
 });
 
@@ -388,7 +414,7 @@ describe("ModalNovaTransacao: data, Enter e parcelas", () => {
 describe("ModalNovaTransacao: salvar e adicionar outra", () => {
   it("os dois botões têm a mesma letra e os mesmos cantos", async () => {
     await abrir();
-    for (const name of ["Salvar transação", "Salvar e adicionar outra"]) expect(screen.getByRole("button", { name })).toHaveClass("rounded-lg", "text-sm", "font-medium");
+    for (const name of ["Salvar transação", "Salvar e adicionar outra"]) expect(screen.getByRole("button", { name })).toHaveClass("rounded-lg", "text-sm", name === "Salvar transação" ? "font-semibold" : "font-semibold!");
   });
 
   it("grava e continua aberta com o mesmo tipo, data, pagamento e cartão, e o foco na descrição", async () => {

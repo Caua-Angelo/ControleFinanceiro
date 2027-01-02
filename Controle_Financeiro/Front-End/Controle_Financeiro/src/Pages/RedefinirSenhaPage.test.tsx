@@ -54,7 +54,7 @@ describe("RedefinirSenhaPage", () => {
 
     await preencher("senhaNova123", "senhaNova124");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
+    expect(screen.getByLabelText("Confirme a nova senha")).toHaveAccessibleDescription("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
     expect(redefinir).not.toHaveBeenCalled();
   });
 
@@ -63,7 +63,7 @@ describe("RedefinirSenhaPage", () => {
 
     await preencher("1234567", "1234567");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("A senha deve ter no mínimo 8 caracteres.");
+    expect(screen.getByLabelText("Nova senha")).toHaveAccessibleDescription("No mínimo 8 caracteres. A senha deve ter no mínimo 8 caracteres.");
     expect(redefinir).not.toHaveBeenCalled();
   });
 

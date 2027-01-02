@@ -20,7 +20,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
-- "Desfazer" por alguns segundos depois de excluir uma transação.
+- "Desfazer" por alguns segundos depois de excluir uma transação, um cartão, uma compra parcelada, uma meta, uma repetição ou um pagamento da fatura.
 - Selecionar várias transações para excluir de uma vez ou trocar a categoria.
 - Valores que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.

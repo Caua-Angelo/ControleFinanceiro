@@ -3,7 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { logout } from "../Services/AuthService";
 import { trocarSenha } from "../Services/UsuarioService";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { MINIMO_DA_SENHA, problemaNaConfirmacao, problemaNaSenhaNova } from "../Utils/senha";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { CampoSenha } from "./CampoSenha";
+import { ErroAoEnviar } from "./ErroAoEnviar";
 
 export const MENSAGEM_SENHA_TROCADA = "Senha alterada. Entre com a nova senha.";
 
@@ -20,17 +23,20 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
   const [confirmacao, setConfirmacao] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const erros = useErrosDosCampos();
   const navigate = useNavigate();
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (nova !== confirmacao) {
-      setErro("As duas senhas estão diferentes. Digite a mesma nas duas caixas.");
-      return;
-    }
+    setErro(null);
+    const temErro = erros.conferir([
+      ["senha-de-hoje", atual === "" && "Escreva a senha atual."],
+      ["senha-nova", problemaNaSenhaNova(nova)],
+      ["senha-confirmacao", problemaNaConfirmacao(nova, confirmacao)],
+    ]);
+    if (temErro) return;
 
     setEnviando(true);
-    setErro(null);
     try {
       await trocarSenha(atual, nova);
       logout();
@@ -42,12 +48,13 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
   }
 
   return (
-    <form aria-label="Trocar a senha" onSubmit={aoEnviar} className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+    <form noValidate onChange={erros.aoMudar} aria-label="Trocar a senha" onSubmit={aoEnviar} className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2 sm:w-[calc(50%-0.5rem)]">
         <label htmlFor="senha-de-hoje" className={classeRotulo}>
           Senha atual
         </label>
-        <CampoSenha id="senha-de-hoje" autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={classeCampo} required />
+        <CampoSenha id="senha-de-hoje" autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={classeCampo} {...erros.marcar("senha-de-hoje")} />
+        {erros.mensagem("senha-de-hoje")}
       </div>
       <div>
         <label htmlFor="senha-nova" className={classeRotulo}>
@@ -56,31 +63,28 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
         <CampoSenha
           id="senha-nova"
           autoComplete="new-password"
-          minLength={8}
           aria-describedby="ajuda-senha-nova"
           value={nova}
           onChange={(e) => setNova(e.target.value)}
           className={classeCampo}
-          required
+          {...erros.marcar("senha-nova", "ajuda-senha-nova")}
         />
+        {erros.mensagem("senha-nova")}
         <p id="ajuda-senha-nova" className="mt-1 text-xs text-texto-suave">
-          No mínimo 8 caracteres.
+          No mínimo {MINIMO_DA_SENHA} caracteres.
         </p>
       </div>
       <div>
         <label htmlFor="senha-confirmacao" className={classeRotulo}>
           Confirme a nova senha
         </label>
-        <CampoSenha id="senha-confirmacao" autoComplete="new-password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} className={classeCampo} required />
+        <CampoSenha id="senha-confirmacao" autoComplete="new-password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} className={classeCampo} {...erros.marcar("senha-confirmacao")} />
+        {erros.mensagem("senha-confirmacao")}
       </div>
+      <ErroAoEnviar mensagem={erro} className="sm:col-span-2" />
       <button type="submit" disabled={enviando} className={classeBotao}>
         {enviando ? "Trocando..." : "Trocar senha"}
       </button>
-      {erro && (
-        <p role="alert" className="rounded-lg bg-despesa/10 px-3 py-2 text-sm text-despesa sm:col-span-2">
-          {erro}
-        </p>
-      )}
     </form>
   );
 }

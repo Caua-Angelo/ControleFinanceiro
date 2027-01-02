@@ -13,9 +13,11 @@ import {
   periodoComProximo,
   periodoDaExpansao,
   periodoDaLinha,
+  periodoDaUrl,
   periodoDoAtalho,
   periodoDosProventos,
   periodoFechado,
+  periodoParaUrl,
   periodoTudo,
   periodoTudoAte,
   podeSerAte,
@@ -114,5 +116,16 @@ describe("periodoEvolucao", () => {
     expect(podeSerAte("2026-03", periodo, mesDisponivel)).toBe(true);
     expect(podeSerAte("2027-02", periodo, mesDisponivel)).toBe(false);
     expect(podeSerAte("2027-03", periodo, mesDisponivel)).toBe(true);
+  });
+});
+
+describe("período no endereço", () => {
+  it("volta do endereço igual ao que foi guardado", () => {
+    expect(periodoParaUrl({ de: "2026-07", ate: "2027-12" })).toBe("2026-07_2027-12");
+    expect(periodoDaUrl("2026-07_2027-12")).toEqual({ de: "2026-07", ate: "2027-12" });
+  });
+
+  it.each([null, "", "2026-07", "2026-13_2026-12", "2026-12_2026-07", "0001-01_2026-07", "2026-07_2026-12x"])("ignora %s", (texto) => {
+    expect(periodoDaUrl(texto)).toBeNull();
   });
 });

@@ -3,14 +3,18 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { BotaoGoogle } from "../Components/BotaoGoogle";
 import { CampoSenha } from "../Components/CampoSenha";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { login } from "../Services/AuthService";
 import { lerTelaDepoisDoLogin } from "../Utils/telaDepoisDoLogin";
 import { contaAberta } from "../Utils/token";
-import toast from "react-hot-toast";
 import axios from "axios";
+import { problemaNoEmail } from "../Utils/email";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+
+const CAMPO = `w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
 
 function motivoDaFalha(erro: unknown): string {
   const status = axios.isAxiosError(erro) ? erro.response?.status : undefined;
@@ -28,6 +32,8 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [manterConectado, setManterConectado] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const erros = useErrosDosCampos();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,13 +44,19 @@ export function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErro(null);
+    const temErro = erros.conferir([
+      ["email", problemaNoEmail(email)],
+      ["senha", password === "" && "Escreva a senha."],
+    ]);
+    if (temErro) return;
     setIsLoading(true);
 
     try {
       await login(email, password, manterConectado);
       navigate(guardada?.caminho ?? "/");
     } catch (error) {
-      toast.error(motivoDaFalha(error));
+      setErro(motivoDaFalha(error));
     } finally {
       setIsLoading(false);
     }
@@ -92,7 +104,7 @@ export function LoginPage() {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
             <label htmlFor="email" className="block text-sm text-texto mb-1">
@@ -105,9 +117,10 @@ export function LoginPage() {
               placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
+              className={CAMPO}
+              {...erros.marcar("email")}
             />
+            {erros.mensagem("email")}
           </div>
 
           {/* Senha */}
@@ -121,9 +134,10 @@ export function LoginPage() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30"
-              required
+              className={CAMPO}
+              {...erros.marcar("senha")}
             />
+            {erros.mensagem("senha")}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <label className="alvo-toque flex cursor-pointer items-center gap-2 text-sm text-texto">
                 <input
@@ -144,6 +158,7 @@ export function LoginPage() {
             </div>
           </div>
 
+          <ErroAoEnviar mensagem={erro} />
           {/* Botão */}
           <button type="submit" className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}

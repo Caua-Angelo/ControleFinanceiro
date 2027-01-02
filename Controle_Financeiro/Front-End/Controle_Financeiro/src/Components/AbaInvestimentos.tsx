@@ -11,7 +11,6 @@ import { taxaDeProventos, totalInvestido } from "../Utils/projecao";
 import { analisarProventos } from "../Utils/proventos";
 import { useCotacoes } from "../Utils/useCotacoes";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { CardDaAnalise, Vazio } from "./CardDaAnalise";
 import { Entrada } from "./Entrada";
 import { NoQueVoceInveste } from "./NoQueVoceInveste";
 import { ProjecaoDeDividendos } from "./ProjecaoDeDividendos";
@@ -24,12 +23,10 @@ interface AbaInvestimentosProps {
   compras: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
   periodo: PeriodoEvolucao;
-  /** Falso quando alguma consulta falhou: um total de dados incompletos sairia errado. */
-  dadosCompletos: boolean;
 }
 
 /** Aba "Investimentos" do Resumo: a carteira, os proventos, a projeção de dividendos, as vendas e onde o dinheiro foi investido. */
-export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosCompletos }: AbaInvestimentosProps) {
+export function AbaInvestimentos({ transacoes, compras, cartoes, periodo }: AbaInvestimentosProps) {
   const { oculto } = useValoresVisiveis();
   const [verProjecao, setVerProjecao] = useState(false);
   const analise = useMemo(() => analisar(transacoes, compras, cartoes, periodo, dayjs()), [transacoes, compras, cartoes, periodo]);
@@ -40,14 +37,6 @@ export function AbaInvestimentos({ transacoes, compras, cartoes, periodo, dadosC
   const cotacoes = useCotacoes();
   const carteira = useMemo(() => montarCarteira(transacoes, cotacoes.precos, dayjs()), [transacoes, cotacoes.precos]);
   const vendas = useMemo(() => montarVendas(transacoes, dayjs()), [transacoes]);
-
-  if (!dadosCompletos) {
-    return (
-      <CardDaAnalise titulo="Investimentos">
-        <Vazio>Não foi possível carregar todas as transações. Atualize a página para ver os investimentos.</Vazio>
-      </CardDaAnalise>
-    );
-  }
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { entrarNaConta } from "../test/sessao";
 import { erroDaApi } from "../test/erroDaApi";
 import { Finalidade } from "../Types/Finalidade";
 import { TipoTransacao } from "../Types/TipoTransacao";
+import { definirValoresVisiveis } from "../Utils/valoresVisiveis";
 
 vi.mock("../Services/TransacaoService", () => ({ importarTransacoes: vi.fn(), listarTransacoes: vi.fn() }));
 vi.mock("../Services/CompraParceladaService", () => ({ listarComprasParceladas: vi.fn() }));
@@ -195,5 +196,15 @@ describe("ModalImportar", () => {
     await vi.waitFor(() => expect(onFechar).toHaveBeenCalled());
     expect(importarTransacoes).toHaveBeenCalledTimes(1);
     expect(sucesso).toHaveBeenCalledWith("0 transações importadas. 1 já estava importada.");
+  });
+
+  it("com o olhinho fechado, esconde o valor de cada linha", async () => {
+    act(() => definirValoresVisiveis(false));
+    await enviar(renderizar(), CONTA);
+    await screen.findByText("extrato.csv · 4 linhas");
+
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/6\.200|312,40|89,90|1\.045/);
+    expect(screen.getAllByText(/R\$\s••••/).length).toBeGreaterThan(0);
+    act(() => definirValoresVisiveis(true));
   });
 });

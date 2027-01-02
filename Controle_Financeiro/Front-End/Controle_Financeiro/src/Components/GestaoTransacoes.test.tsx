@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import dayjs from "dayjs";
 import toast, { Toaster } from "react-hot-toast";
@@ -417,6 +417,9 @@ describe("GestaoTransacoes: excluir compra parcelada", () => {
 
     await userEvent.click(excluir);
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /Excluir compra/ })).not.toBeInTheDocument());
+    expect(deletarCompraParcelada).not.toHaveBeenCalled();
+    await act(() => enviarExclusaoPendente());
     expect(deletarCompraParcelada).toHaveBeenCalledWith(1);
   });
 });
@@ -674,16 +677,6 @@ describe("GestaoTransacoes: limites da API", () => {
     await excluirSegurando(screen.getAllByRole("button", { name: "Excluir" })[0]);
 
     await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES));
-    vi.restoreAllMocks();
-  });
-
-  it("explica o limite quando os dados não carregam", async () => {
-    const erro = vi.spyOn(toast, "error");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(listarTransacoes).mockRejectedValue(erroDaApi(429, MUITAS_ACOES));
-    renderizar();
-
-    await vi.waitFor(() => expect(erro).toHaveBeenLastCalledWith(MUITAS_ACOES, { id: MUITAS_ACOES }));
     vi.restoreAllMocks();
   });
 });

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import {
   atualizarRecorrencia,
   deletarRecorrencia,
+  deletarRecorrenciaAoSair,
   listarRecorrencias,
   pausarRecorrencia,
   retomarRecorrencia,
@@ -20,14 +21,17 @@ import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { semEscondidos, useExclusao } from "../Utils/useExclusao";
 import { useDialogo } from "../Utils/useDialogo";
 import { useTelaPequena } from "../Utils/useTelaPequena";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { Button } from "./Button";
 import { CampoValor } from "./CampoValor";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { ModalExcluir } from "./ModalExcluir";
 import { Informacao } from "./Informacao";
 
@@ -63,8 +67,11 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
   const { oculto } = useValoresVisiveis();
 
   const celular = useTelaPequena();
-  const [recorrencias, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
-  const [falhou, setFalhou] = useState(false);
+  const [todas, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
+  const { escondidos, excluir: excluirComDesfazer } = useExclusao();
+  const recorrencias = todas && semEscondidos(todas, escondidos);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   const [processando, setProcessando] = useState<number | null>(null);
   const [excluindo, setExcluindo] = useState<RecorrenciaResponse | null>(null);
   const [emEdicao, setEmEdicao] = useState<RecorrenciaResponse | null>(null);
@@ -75,18 +82,17 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
       .then((dados) => {
         if (cancelado) return;
         setRecorrencias(dados);
-        setFalhou(false);
+        setFalha(null);
       })
       .catch((error) => {
         if (cancelado) return;
         console.error(error);
-        setFalhou(true);
-        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as transações que se repetem."));
+        setFalha(mensagemErroCarregar(error, "Não foi possível carregar as transações que se repetem."));
       });
     return () => {
       cancelado = true;
     };
-  }, [versao]);
+  }, [versao, tentativa]);
 
   async function executar(id: number, acao: () => Promise<void>, sucesso: string, erroPadrao: string) {
     try {
@@ -102,22 +108,28 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
     }
   }
 
-  function excluir(recorrencia: RecorrenciaResponse) {
-    executar(
-      recorrencia.id,
-      () => deletarRecorrencia(recorrencia.id),
-      "Repetição excluída. As transações que já entraram continuam.",
-      "Não foi possível excluir a repetição. Tente de novo.",
-    );
+  function excluir({ id }: RecorrenciaResponse) {
+    excluirComDesfazer([id], {
+      texto: "Repetição excluída. As transações que já entraram continuam.",
+      falha: "Não foi possível excluir a repetição. Ela voltou para a lista.",
+      enviar: () => deletarRecorrencia(id),
+      aoSair: () => deletarRecorrenciaAoSair(id),
+      depois: onAlterou,
+    });
   }
 
-  if (recorrencias === null) {
-    return (
-      <p className="py-8 text-center text-sm text-texto-suave">
-        {falhou ? "Não foi possível carregar as transações que se repetem." : "Carregando..."}
-      </p>
-    );
-  }
+  const aviso = falha && (
+    <FalhaAoCarregar
+      mensagem={falha}
+      onTentar={() => {
+        setFalha(null);
+        setTentativa((atual) => atual + 1);
+      }}
+      className="mb-4"
+    />
+  );
+
+  if (recorrencias === null) return aviso ?? <p className="py-8 text-center text-sm text-texto-suave">Carregando...</p>;
 
   if (recorrencias.length === 0) {
     return (
@@ -132,6 +144,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
 
   return (
     <>
+      {aviso}
       <ul className="space-y-3">
         {recorrencias.map((recorrencia) => {
           const situacao = SITUACOES[recorrencia.situacao];
@@ -241,6 +254,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
   const [cartaoId, setCartaoId] = useState<number | "">(recorrencia.cartaoId ?? "");
   const [mesFinal, setMesFinal] = useState(recorrencia.mesFinal ?? "");
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const erros = useErrosDosCampos();
   const campos = { descricao, valor, diaDoMes, categoriaId, cartaoId, mesFinal };
   const [iniciais] = useState(campos);
@@ -264,6 +278,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
 
     try {
       setSalvando(true);
+      setErro(null);
       await atualizarRecorrencia(recorrencia.id, {
         descricao: descricao.trim(),
         valor: valorNumerico,
@@ -277,7 +292,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
       await onSalvou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a repetição. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a repetição. Tente de novo."));
       setSalvando(false);
     }
   }
@@ -398,23 +413,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
           )}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={fechar}
-            disabled={salvando}
-            className="botao-contorno rounded-xl border border-borda bg-superficie px-4 py-2.5 text-sm font-semibold text-texto-suave transition hover:bg-espuma disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={salvando}
-            className="botao-cheio rounded-xl bg-tinta px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
-          >
-            {salvando ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
+        <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
       </form>
       {confirmacao}
     </div>,

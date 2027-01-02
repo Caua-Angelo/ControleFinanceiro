@@ -19,7 +19,7 @@ import { valorParaCampo } from "../Utils/valorEmReais";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 
-import { Button } from "./Button";
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoQuantidade } from "./CampoQuantidade";
 import { CampoValor } from "./CampoValor";
 import { Informacao } from "./Informacao";
@@ -59,6 +59,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
   );
   const [quantidade, setQuantidade] = useState(quantidadeParaCampo(compra ? null : transacao.quantidade));
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   const erros = useErrosDosCampos();
   const campos = { descricao, valor, tipo, categoriaId, data, cartaoId, quantidadeParcelas, formaPagamento, quantidade };
@@ -136,10 +137,10 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
       ["quantidade-edit", mostraQuantidade && quantidade.trim() !== "" && quantidadeLida === null && QUANTIDADE_INVALIDA],
     ]);
 
+    setErro(null);
     if (comErro || valorNumerico === null) return;
 
     if (compra) {
-
       try {
         setSalvando(true);
 
@@ -164,7 +165,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
       } catch (error) {
         console.error(error);
 
-        toast.error(mensagemErroApi(error, "Não foi possível salvar a compra parcelada. Tente de novo."));
+        setErro(mensagemErroApi(error, "Não foi possível salvar a compra parcelada. Tente de novo."));
       } finally {
         setSalvando(false);
       }
@@ -173,7 +174,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     }
 
     if (Number(tipo) !== 2 && cartaoId !== "") {
-      toast.error("Só despesas podem ser pagas com cartão de crédito.");
+      setErro("Só despesas podem ser pagas com cartão de crédito.");
 
       return;
     }
@@ -184,12 +185,6 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
       // Converter uma despesa normal em compra parcelada quando selecionado cartão e 2+ parcelas.
 
       if (Number(tipo) === 2 && formaPagamento === "cartao" && Number(quantidadeParcelas) >= 2) {
-        if (!cartaoId) {
-          toast.error("Selecione um cartão para parcelar a compra.");
-
-          return;
-        }
-
         await criarCompraParcelada({
           descricao: descricao.trim(),
 
@@ -240,7 +235,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
     } finally {
       setSalvando(false);
     }
@@ -511,15 +506,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
           </>
         )}
 
-        <div className="flex justify-center gap-2">
-          <Button tipo="submit" label={salvando ? "Salvando..." : "Salvar"} variant="saveModal" disabled={salvando} />
-
-          <Button
-            onClick={fechar}
-            label="Cancelar"
-            variant="cancelModal"
-          />
-        </div>
+        <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
       </form>
       {confirmacao}
     </div>,

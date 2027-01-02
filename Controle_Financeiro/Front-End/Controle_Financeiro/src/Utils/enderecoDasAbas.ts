@@ -3,7 +3,11 @@ import { useLocation } from "react-router-dom";
 
 import type { IdAbaResumo } from "./resumo";
 
-// O mês e a fatura que estavam no Resumo, para voltar a eles por uma aba. Só em memória: outra visita abre no mês de sempre.
+/** O que do Resumo fica no endereço e volta com ele: o mês, a fatura e o período de cada lugar. */
+export const PERIODOS_NO_ENDERECO = ["analise", "investimentos", "gastos", "faturas"] as const;
+const LEMBRADOS = ["mes", "fatura", ...PERIODOS_NO_ENDERECO];
+
+// O mês, a fatura e os períodos que estavam no Resumo, para voltar a eles por uma aba. Só em memória: outra visita abre no mês de sempre.
 let mesesDoResumo = new URLSearchParams();
 
 /** Guarda os meses do Resumo enquanto ele está aberto. Fica no layout, que continua montado na troca de tela. */
@@ -12,7 +16,7 @@ export function useLembrarMeses() {
 
   useEffect(() => {
     if (pathname !== "/") return;
-    mesesDoResumo = new URLSearchParams([...new URLSearchParams(search)].filter(([nome]) => nome === "mes" || nome === "fatura"));
+    mesesDoResumo = new URLSearchParams([...new URLSearchParams(search)].filter(([nome]) => LEMBRADOS.includes(nome)));
   }, [pathname, search]);
 }
 

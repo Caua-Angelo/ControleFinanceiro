@@ -151,7 +151,7 @@ Cada transação da lista SHALL ter "Duplicar", que abre o cadastro preenchido c
 - **THEN** o cadastro abre com a descrição, o valor, a categoria e o pagamento iguais, em 28/12/2026
 
 ### Requirement: Desfazer a exclusão
-Depois de excluir uma ou várias transações, o site SHALL mostrar por 6 segundos um aviso com "Desfazer". A transação SHALL sair da lista e dos totais na hora, e "Desfazer" SHALL trazê-la de volta igual. Fechar a página antes do prazo SHALL manter a exclusão. Se a exclusão falhar, a transação SHALL voltar com um aviso.
+Depois de excluir uma ou várias transações, um cartão, uma compra parcelada, uma meta, uma repetição ou um pagamento da fatura, o site SHALL mostrar por 6 segundos um aviso com "Desfazer". O item SHALL sair da lista e dos totais na hora, e "Desfazer" SHALL trazê-lo de volta igual. Fechar a página antes do prazo SHALL manter a exclusão. Se a exclusão falhar ou for recusada, o item SHALL voltar com o motivo.
 
 #### Scenario: Desfazer a tempo
 - **WHEN** a pessoa exclui "Mercado" e clica em "Desfazer"
@@ -164,6 +164,14 @@ Depois de excluir uma ou várias transações, o site SHALL mostrar por 6 segund
 #### Scenario: Sem resposta da API
 - **WHEN** o prazo acaba e a API não responde
 - **THEN** a transação volta à lista, com o aviso de que não foi excluída
+
+#### Scenario: Meta excluída por engano
+- **WHEN** a pessoa confirma a exclusão da meta "Viagem" e clica em "Desfazer"
+- **THEN** a meta volta na mesma ordem e com o mesmo valor guardado
+
+#### Scenario: Cartão com compras
+- **WHEN** o prazo acaba e a API recusa excluir o cartão porque ele tem compras
+- **THEN** o cartão volta à lista, com o aviso "Este cartão tem compras e não pode ser excluído."
 
 ### Requirement: Selecionar várias transações
 A lista de transações SHALL ter o botão "Selecionar", que mostra uma caixinha em cada transação e a opção de marcar todas as do filtro atual, em todas as páginas. O site SHALL mostrar quantas estão marcadas. Mudar um filtro SHALL limpar a seleção. Compras parceladas e repetições MUST NOT ter caixinha.

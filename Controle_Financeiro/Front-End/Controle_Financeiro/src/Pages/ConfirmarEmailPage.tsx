@@ -2,6 +2,7 @@ import { useTitulo } from "../Utils/useTitulo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
 import { Marca } from "../Components/Marca";
 import { TelaCentral } from "../Components/TelaCentral";
 import { confirmarEmail, logout } from "../Services/AuthService";
@@ -55,11 +56,7 @@ export function ConfirmarEmailPage() {
             {ehTroca ? "E-mail trocado. Entre com o e-mail novo e a mesma senha." : "E-mail confirmado."}
           </p>
         )}
-        {erro && (
-          <p role="alert" className="mb-4 text-sm text-despesa">
-            {erro}
-          </p>
-        )}
+        <ErroAoEnviar mensagem={erro} className="mb-4" />
 
         {/* Sem login, "/" leva para a tela de login. */}
         <button

@@ -1,7 +1,41 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { expect, it } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { expect, it, vi } from "vitest";
+import { MolduraAberta } from "../routes/MolduraAberta";
+import { entrarNaConta } from "../test/sessao";
 import { PrivacidadePage } from "./PrivacidadePage";
+
+vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn().mockResolvedValue({ id: 1, nome: "Ana", dataNascimento: null, email: "ana@teste.com", emailConfirmado: true }) }));
+
+const naMoldura = () =>
+  render(
+    <MemoryRouter initialEntries={["/privacidade"]}>
+      <Routes>
+        <Route element={<MolduraAberta />}>
+          <Route path="/privacidade" element={<PrivacidadePage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+
+it("com a conta aberta, tem o menu do site e Voltar", () => {
+  entrarNaConta("1");
+  naMoldura();
+
+  expect(screen.getByRole("button", { name: "Voltar" })).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "Transações" }).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "Criar conta" })).not.toBeInTheDocument();
+  localStorage.clear();
+});
+
+it("sem login, tem Entrar e Criar conta no topo, sem Voltar", () => {
+  localStorage.clear();
+  naMoldura();
+
+  expect(screen.getByRole("link", { name: "Entrar" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Criar conta" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Voltar" })).not.toBeInTheDocument();
+});
 
 it("abre sem login e diz o que é guardado, com quem, por quanto tempo e o contato", () => {
   localStorage.clear();

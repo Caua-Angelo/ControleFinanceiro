@@ -1,5 +1,6 @@
 
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 import { reaproveitar } from "./respostasRecentes";
 
 export interface CartaoRequest {
@@ -46,3 +47,6 @@ export async function alterarCartao(
 export async function deletarCartao(id: number) {
   return api.delete(`/Cartao/${id}`);
 }
+
+/** A mesma exclusão, para quando a página está fechando. */
+export const deletarCartaoAoSair = (id: number) => pedirAoSair("DELETE", `/Cartao/${id}`);

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 
 import { Entrada } from "../Components/Entrada";
 import { BotaoVoltar } from "../Components/BotaoVoltar";
+import { FalhaAoCarregar } from "../Components/FalhaAoCarregar";
 import { Pagina } from "../Components/Pagina";
 import { ValorAnimado } from "../Components/ValorAnimado";
 import { Informacao } from "../Components/Informacao";
@@ -44,6 +45,7 @@ export function ImpostoDeRenda() {
   useTitulo("Imposto de renda");
   const [conta, setConta] = useState<Conta | null>(null);
   const [falhou, setFalhou] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let ativo = true;
@@ -59,7 +61,7 @@ export function ImpostoDeRenda() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [tentativa]);
 
   if (conta && anosDoImposto(conta.dados).length > 0) return <Resumo {...conta} />;
 
@@ -69,13 +71,20 @@ export function ImpostoDeRenda() {
       <Entrada>
         <section>
           <h1 className="text-texto text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
-          <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
-            {falhou
-              ? "Não foi possível carregar todas as transações. Atualize a página para tentar de novo."
-              : conta
-                ? "Ainda não há transações para resumir."
-                : "Carregando..."}
-          </p>
+          {falhou ? (
+            <FalhaAoCarregar
+              className="mt-2"
+              mensagem="Não foi possível carregar todas as transações."
+              onTentar={() => {
+                setFalhou(false);
+                setTentativa(tentativa + 1);
+              }}
+            />
+          ) : (
+            <p role="status" className="mt-2 text-sm text-texto-suave">
+              {conta ? "Ainda não há transações para resumir." : "Carregando..."}
+            </p>
+          )}
         </section>
       </Entrada>
     </Pagina>

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import { RedirecionaTransacao } from "./routes/RedirecionaTransacao";
-import { MolduraDoContato } from "./routes/MolduraDoContato";
+import { MolduraAberta } from "./routes/MolduraAberta";
 import Layout from "./Components/layout.tsx";
 import { LoginPage } from "./Pages/LoginPage.tsx";
 import { PrivateRoute } from "./routes/PrivateRoute";
@@ -44,10 +44,10 @@ function App() {
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
         <Route path="/conheca" element={<ConhecaPage />} />
-        <Route path="/contato" element={<MolduraDoContato />}>
-          <Route index element={<ContatoPage />} />
+        <Route element={<MolduraAberta />}>
+          <Route path="/contato" element={<ContatoPage />} />
+          <Route path="/privacidade" element={<PrivacidadePage />} />
         </Route>
-        <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
         <Route path="/desligar-lembrete" element={<DesligarLembretePage />} />
 
