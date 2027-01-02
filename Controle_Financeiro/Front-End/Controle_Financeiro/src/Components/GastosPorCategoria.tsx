@@ -13,6 +13,9 @@ import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
 import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { Informacao } from "./Informacao";
+import { ListaVazia } from "./ListaVazia";
+
+const CARREGANDO = "Carregando...";
 
 const QUANTIDADE_INICIAL = 5;
 
@@ -86,8 +89,8 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   const todosOsMeses = mes === "todos";
   const semCategorias = !carregando && estadoDasCategorias === "falhou";
   let aviso: string | null = null;
-  if (carregando || estadoDasCategorias === "carregando") aviso = "Carregando...";
-  else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda." : "Nenhum gasto neste mês.";
+  if (carregando || estadoDasCategorias === "carregando") aviso = CARREGANDO;
+  else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda" : "Nenhum gasto neste mês";
 
   return (
     <section data-testid="gastos-por-categoria">
@@ -108,8 +111,10 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
 
       {semCategorias ? (
         <FalhaAoCarregar className="pt-3" mensagem="Não foi possível carregar as categorias." onTentar={onTentarDeNovo} />
-      ) : aviso ? (
+      ) : aviso === CARREGANDO ? (
         <p className="pt-3 text-sm text-texto-suave">{aviso}</p>
+      ) : aviso ? (
+        <ListaVazia titulo={aviso} />
       ) : (
         <>
           <ul className="mt-1.5">

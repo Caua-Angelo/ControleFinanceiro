@@ -489,7 +489,7 @@ describe("Resumo com abas", () => {
     await user.type(janela.getByLabelText("Total de gastos"), "50");
     await user.type(janela.getByLabelText("Categoria"), "10");
     expect(janela.getByText(/R\$\s620,00 pela receita de dez/)).toBeInTheDocument();
-    await user.click(janela.getByRole("button", { name: "Salvar limites" }));
+    await user.click(janela.getByRole("button", { name: "Salvar" }));
 
     expect(await screen.findByTestId("limite-total")).toHaveTextContent(/50% da receita.*Você passou R\$\s610,15 do limite\./);
     expect(within(screen.getByTestId("gastos-por-categoria")).getByText("Categoria").closest("li")).toHaveTextContent(/Limite de R\$\s620,00Passou R\$\s3\.090,15/);
@@ -526,10 +526,10 @@ describe("Resumo com abas", () => {
     await user.click(card.getByRole("button", { name: /^Categoria/ }));
     const gastos = within(screen.getByRole("dialog", { name: "Categoria" })).getAllByRole("listitem");
     expect(gastos.map((gasto) => gasto.textContent)).toEqual([
-      expect.stringMatching(/^Aluguel10\/12\/26R\$\s1\.800,00$/),
-      expect.stringMatching(/^NotebookParcela 1 de 2 · vence 10\/12\/26 · NubankR\$\s1\.000,00$/),
-      expect.stringMatching(/^Mercado09\/12\/26R\$\s700,00$/),
-      expect.stringMatching(/^Jantar12\/12\/26 · NubankR\$\s210,15$/),
+      expect.stringMatching(/^Aluguel10\/12\/2026R\$\s1\.800,00$/),
+      expect.stringMatching(/^NotebookParcela 1 de 2 · vence 10\/12\/2026 · NubankR\$\s1\.000,00$/),
+      expect.stringMatching(/^Mercado09\/12\/2026R\$\s700,00$/),
+      expect.stringMatching(/^Jantar12\/12\/2026 · NubankR\$\s210,15$/),
     ]);
     await user.keyboard("{Escape}");
 
@@ -653,7 +653,7 @@ describe("Resumo com abas", () => {
     await renderizar("/?aba=transacoes");
 
     expect(await screen.findByText("Nenhuma transação encontrada")).toBeInTheDocument();
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
   });
 
   it("mês só com compra parcelada não mostra mensagem de lista vazia na aba Transações", async () => {
@@ -662,7 +662,7 @@ describe("Resumo com abas", () => {
 
     expect((await screen.findAllByText("Notebook")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Nenhuma transação encontrada")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
   });
 
   it("excluir pela aba Transações recarrega o Resumo e atualiza os totais", async () => {
@@ -740,8 +740,8 @@ describe("Resumo com abas", () => {
     expect(mesDoTitulo).toHaveClass("first-letter:uppercase");
     expect(mesDoTitulo).not.toHaveClass("capitalize");
     // Área de toque de 40px nos botões da aba Cartões.
-    expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("alvo-toque");
-    expect(screen.getByRole("button", { name: /^Ver compras parceladas/ })).toHaveClass("alvo-toque");
+    expect(screen.getByRole("button", { name: /^Gerenciar cartões/ })).toHaveClass("min-h-10");
+    expect(screen.getByRole("button", { name: /^Ver compras parceladas/ })).toHaveClass("min-h-10");
 
     await user.click(screen.getByRole("button", { name: /^Gerenciar cartões/ }));
 
@@ -899,7 +899,7 @@ describe("Aba Transações com os dados da página", () => {
     zerarBuscas();
     vi.mocked(listarTransacoes).mockResolvedValue([...transacoes, nova]);
 
-    await user.click(within(modal).getByRole("button", { name: "Salvar transação" }));
+    await user.click(within(modal).getByRole("button", { name: "Salvar" }));
 
     expect((await screen.findAllByText("Farmácia")).length).toBeGreaterThan(0);
     expect(buscas()).toEqual([1, 1, 1]);
@@ -979,7 +979,7 @@ describe("Resumo com os últimos dados", () => {
 
     expect(screen.getByRole("tab", { name: "Cartões" })).toBeInTheDocument();
     expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
-    expect(screen.getByText("Carregando metas...")).toBeInTheDocument();
+    expect(screen.getAllByText("Carregando...").length).toBeGreaterThan(0);
   });
 
   it("busca cada tipo de dado uma vez só ao abrir", async () => {
@@ -1108,7 +1108,7 @@ describe("Próxima fatura depois do vencimento", () => {
     expect(screen.getByTestId("valor-despesas")).toHaveTextContent("R$ 1.000,00");
     expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
     // Janeiro só tem a parcela da fatura, e ela é um lançamento.
-    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhuma transação para os filtros escolhidos")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(periodo()).toHaveTextContent("Janeiro de 2027");

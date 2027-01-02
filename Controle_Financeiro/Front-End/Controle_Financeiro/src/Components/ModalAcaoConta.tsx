@@ -1,5 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { bloquearConta, desbloquearConta, desconectarConta, excluirContaDoUsuario } from "../Services/AdminUsuariosService";
 import type { ContaResponse } from "../Types/ContaResponse";
@@ -7,6 +6,8 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoSenha } from "./CampoSenha";
+import { CLASSE_CAMPO, CLASSE_ROTULO } from "./pecas";
+import { Janela } from "./Janela";
 
 export type AcaoNaConta = "desconectar" | "bloquear" | "desbloquear" | "excluir";
 
@@ -15,33 +16,31 @@ const ACOES = {
     titulo: "Desconectar?",
     texto: (nome: string) => `${nome} sai da conta em todos os aparelhos e pode entrar de novo.`,
     botao: "Desconectar",
-    feito: "Conta desconectada",
+    feito: "Conta desconectada.",
     falha: "Não foi possível desconectar a conta. Tente de novo.",
   },
   bloquear: {
     titulo: "Bloquear a conta?",
     texto: (nome: string) => `${nome} sai da conta em todos os aparelhos e não consegue entrar até você desbloquear. Os dados continuam guardados.`,
     botao: "Bloquear",
-    feito: "Conta bloqueada",
+    feito: "Conta bloqueada.",
     falha: "Não foi possível bloquear a conta. Tente de novo.",
   },
   desbloquear: {
     titulo: "Desbloquear a conta?",
     texto: (nome: string) => `${nome} volta a conseguir entrar.`,
     botao: "Desbloquear",
-    feito: "Conta desbloqueada",
+    feito: "Conta desbloqueada.",
     falha: "Não foi possível desbloquear a conta. Tente de novo.",
   },
   excluir: {
     titulo: "Excluir a conta?",
     texto: (nome: string) => `A conta de ${nome} e tudo que é dela serão apagados.`,
     botao: "Excluir conta",
-    feito: "Conta excluída",
+    feito: "Conta excluída.",
     falha: "Não foi possível excluir a conta. Tente de novo.",
   },
 };
-
-const CAMPO = "w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30";
 
 interface ModalAcaoContaProps {
   conta: ContaResponse;
@@ -73,8 +72,7 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
     return excluirContaDoUsuario(conta.id, email.trim(), senha);
   };
 
-  async function aoConfirmar(evento: FormEvent) {
-    evento.preventDefault();
+  async function aoConfirmar() {
     if (!pronto || fazendo) return;
     setFazendo(true);
     setErro(null);
@@ -90,20 +88,8 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
     }
   }
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-acao-conta"
-      aria-describedby="texto-acao-conta"
-      className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
-    >
-      <form onSubmit={(evento) => void aoConfirmar(evento)} className="w-full max-w-md space-y-4 rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-acao-conta" className="text-texto text-xl font-bold tracking-tight">
-          {textos.titulo}
-        </h2>
+  return (
+    <Janela dialogo={dialogo} descritaPor="texto-acao-conta" titulo={textos.titulo} ocupado={fazendo} onEnviar={() => void aoConfirmar()} className="space-y-4">
         <p id="texto-acao-conta" className="wrap-anywhere">
           {textos.texto(conta.nome)}
           {excluir && <strong> Não dá para desfazer.</strong>}
@@ -111,7 +97,7 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
         {excluir && (
           <>
             <div>
-              <label htmlFor="email-da-conta" className="mb-1 block font-medium wrap-anywhere">
+              <label htmlFor="email-da-conta" className={`${CLASSE_ROTULO} wrap-anywhere`}>
                 Digite {conta.email} para confirmar
               </label>
               <input
@@ -124,14 +110,14 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
                 spellCheck={false}
                 value={email}
                 onChange={(evento) => setEmail(evento.target.value)}
-                className={CAMPO}
+                className={CLASSE_CAMPO}
               />
             </div>
             <div>
-              <label htmlFor="sua-senha" className="mb-1 block font-medium">
+              <label htmlFor="sua-senha" className={CLASSE_ROTULO}>
                 Sua senha
               </label>
-              <CampoSenha id="sua-senha" autoComplete="current-password" value={senha} onChange={(evento) => setSenha(evento.target.value)} className={CAMPO} />
+              <CampoSenha id="sua-senha" autoComplete="current-password" value={senha} onChange={(evento) => setSenha(evento.target.value)} className={CLASSE_CAMPO} />
             </div>
           </>
         )}
@@ -147,8 +133,6 @@ export function ModalAcaoConta({ conta, acao, onFechar, onFeito }: ModalAcaoCont
           perigo={perigo}
           erro={erro}
         />
-      </form>
-    </div>,
-    document.body,
+    </Janela>
   );
 }

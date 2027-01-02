@@ -7,7 +7,8 @@ import { TelaCentral } from "../Components/TelaCentral";
 import { pedirRecuperacaoSenha } from "../Services/AuthService";
 import { problemaNoEmail } from "../Utils/email";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 const MENSAGEM_NEUTRA = "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.";
 
@@ -53,7 +54,7 @@ export function EsqueciSenhaPage() {
         ) : (
           <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email-recuperacao" className="block text-sm text-texto mb-1">
+              <label htmlFor="email-recuperacao" className={CLASSE_ROTULO}>
                 E-mail
               </label>
               <input
@@ -62,7 +63,7 @@ export function EsqueciSenhaPage() {
                 placeholder="E-mail"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`}
+                className={CLASSE_CAMPO}
                 {...erros.marcar("email-recuperacao")}
               />
               {erros.mensagem("email-recuperacao")}
@@ -72,7 +73,7 @@ export function EsqueciSenhaPage() {
 
             <button
               type="submit"
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BOTAO_PRINCIPAL_LARGO}
               disabled={enviando}
             >
               {enviando ? "Enviando..." : "Enviar link"}

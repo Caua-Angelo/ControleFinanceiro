@@ -6,13 +6,13 @@ As classes de botão, campo e janela estão repetidas em cada arquivo, e por iss
 
 ## Decisions
 
-### Um componente para cada peça
+### Uma peça única para cada coisa
 
-Botão, campo e janela passam a ter um componente cada. Um teste procura nas telas as classes antigas, para a diferença não voltar.
+A janela e a lista vazia passam a ter um componente cada. Botão, campo e opção escolhida têm uma classe única, em `Components/pecas.ts`, porque os campos usam elementos diferentes. Um teste procura nas telas as classes antigas, para a diferença não voltar.
 
 ### Medidas
 
-- Botão principal e "Cancelar": 40px de altura, canto de 8px, letra de 14px em 600. Ocupa a largura toda só no login, no cadastro e nas telas de senha. O "+" do menu de baixo continua redondo.
+- Botão principal e "Cancelar": 40px de altura, canto de 8px, letra de 14px em 600. Ocupa a largura toda só no login, no cadastro e nas telas de senha e de confirmar o e-mail. O "+" do menu de baixo continua redondo.
 - Campo: 46px de altura, canto de 12px, letra de 14px no computador e de 16px no celular. Com menos de 16px, o iPhone aproxima a tela ao tocar no campo.
 - Janela: fundo azul com desfoque, canto de 16px, título de 24px e X de ícone. Pergunta de confirmação tem título de 20px e não tem X.
 

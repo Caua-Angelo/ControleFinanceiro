@@ -12,7 +12,7 @@ import type { TransacaoComCartao } from "../Utils/mesesLancamento";
 import { nomeDoPeriodo, noPeriodo, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
 import { valorSemCentavos } from "../Utils/resumo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
-import { CardDaAnalise as Card, Vazio } from "./CardDaAnalise";
+import { CardDaAnalise as Card } from "./CardDaAnalise";
 import { CurvasDaAnalise } from "./CurvasDaAnalise";
 import { Entrada } from "./Entrada";
 import { IconeCartao } from "./IconeCartao";
@@ -21,6 +21,7 @@ import { ModalGastosCategoria } from "./ModalGastosCategoria";
 import { Rosca } from "./Rosca";
 import { ValorAnimado } from "./ValorAnimado";
 import { Informacao } from "./Informacao";
+import { ListaVazia } from "./ListaVazia";
 
 const FATIAS = 6;
 const MUDANCAS = 4;
@@ -89,13 +90,13 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categoria
 
   if (!analise) {
     const primeiroMes = primeiroMesDaConta(transacoes, compras, cartoes);
-    const semLancamento =
+    const vazia =
       primeiroMes !== null && primeiroMes < mesAtual
-        ? "Não há transações neste período. Escolha outro para ver a análise."
-        : "A análise aparece quando terminar o primeiro mês com transações.";
+        ? { titulo: "Nenhuma transação neste período", dica: "Escolha outro para ver a análise." }
+        : { titulo: "Ainda não há análise", dica: "Ela aparece quando terminar o primeiro mês com transações." };
     return (
       <Card titulo="Análise">
-        <Vazio>{semLancamento}</Vazio>
+        <ListaVazia titulo={vazia.titulo}>{vazia.dica}</ListaVazia>
       </Card>
     );
   }
@@ -183,7 +184,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categoria
       <div className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Card titulo="No que você gasta" legenda={`Média por mês ${quando}`}>
           {maiores.length === 0 ? (
-            <Vazio>Nenhum gasto no período.</Vazio>
+            <ListaVazia titulo="Nenhum gasto no período" />
           ) : (
             <div className="mt-5 flex flex-col items-center gap-7 sm:flex-row sm:items-start sm:gap-10">
               <Rosca fatias={gastosDaRosca.map(({ total }, i) => ({ valor: total, cor: CORES_DOS_GASTOS[i].fatia }))} oculto={oculto} className="size-60 xl:size-72">
@@ -214,7 +215,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categoria
         </Card>
 
         <Card titulo="Como você paga">
-          {analise.formasDePagar.length === 0 && <Vazio>Nenhum gasto no período.</Vazio>}
+          {analise.formasDePagar.length === 0 && <ListaVazia titulo="Nenhum gasto no período" />}
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
             {analise.formasDePagar.map((forma) => {
               const cartao = cartoes.find((c) => c.nome.trim() === forma.nome);
@@ -234,7 +235,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categoria
 
       <div className="grid items-stretch gap-10 lg:grid-cols-2">
         <Card titulo={`O que mudou em ${nomeDoMes(ultimo, terminaNoMesPassado || ultimo === mesAtual ? "MMMM" : "MMMM [de] YYYY")}`} legenda="Comparado com a média dos meses anteriores">
-          {analise.mudancas.length === 0 && <Vazio>Ainda não há dois meses para comparar, ou os gastos ficaram iguais.</Vazio>}
+          {analise.mudancas.length === 0 && <ListaVazia titulo="Nenhuma mudança">Ainda não há dois meses para comparar, ou os gastos ficaram iguais.</ListaVazia>}
           <ul className="mt-5 grid grid-cols-2 gap-3">
             {analise.mudancas.slice(0, MUDANCAS).map((mudanca) => {
               const sobe = mudanca.diferenca > 0;
@@ -256,7 +257,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categoria
         </Card>
 
         <Card titulo="Gastos que se repetem" legenda="Quanto cada um custa, em média, por mês">
-          {analise.repetidos.length === 0 && <Vazio>Aqui aparecem os gastos que se repetem em pelo menos 3 meses. Ainda não há nenhum.</Vazio>}
+          {analise.repetidos.length === 0 && <ListaVazia titulo="Nenhum gasto repetido">Aqui aparecem os gastos que se repetem em pelo menos 3 meses.</ListaVazia>}
           <ul className="mt-4 flex flex-wrap gap-2.5">
             {analise.repetidos.slice(0, REPETIDOS).map((repetido) => (
               <li key={repetido.descricao} className="max-w-full rounded-3xl border border-borda px-4 py-2 text-texto wrap-break-word">

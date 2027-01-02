@@ -1,5 +1,6 @@
 import { MonthPicker } from "./MonthPicker";
 import { atalhoDoPeriodo, podeSerAte, podeSerDe, type Atalho, type PeriodoEvolucao } from "../Utils/periodoEvolucao";
+import { opcaoCurta } from "./pecas";
 
 export interface CamposDoPeriodoProps {
   /** Começo dos ids dos campos, para poder haver mais de um na página. */
@@ -71,7 +72,7 @@ export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel
             type="button"
             aria-pressed={atalhoAtivo === nome}
             onClick={() => onPeriodo(doAtalho)}
-            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${atalhoAtivo === nome ? "bg-superficie text-texto shadow-sm" : "text-texto-suave hover:text-texto"}`}
+            className={`alvo-toque rounded-md px-2.5 py-1.5 text-xs font-bold transition ${opcaoCurta(atalhoAtivo === nome)}`}
           >
             {nome}
           </button>

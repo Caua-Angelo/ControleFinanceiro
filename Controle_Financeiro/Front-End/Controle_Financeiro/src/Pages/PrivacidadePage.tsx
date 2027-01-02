@@ -42,8 +42,8 @@ export function PrivacidadePage() {
           </ul>
           <p>O Octapod não pede o número do cartão nem a senha do banco.</p>
           <p>
-            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, o dia do último acesso, a forma de entrar e a quantidade de lançamentos de cada conta, para ajudar
-            quem não consegue entrar. Ela não mostra valores nem lançamentos.
+            Quem cuida do site tem uma página com o nome, o e-mail, a data de cadastro, o dia do último acesso, a forma de entrar e a quantidade de transações de cada conta, para ajudar
+            quem não consegue entrar. Ela não mostra valores nem transações.
           </p>
           <p>Por essa página, quem cuida do site também pode desconectar, bloquear ou excluir uma conta. Uma conta bloqueada não entra no site, mas os dados continuam guardados.</p>
         </Parte>

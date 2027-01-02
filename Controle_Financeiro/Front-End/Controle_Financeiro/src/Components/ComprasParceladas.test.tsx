@@ -60,6 +60,16 @@ afterEach(() => {
 });
 
 describe("ComprasParceladas: lista e carnê", () => {
+  it("separa as compras por uma linha fina, sem caixa, e marca a escolhida com um fundo leve", () => {
+    render(<ComprasParceladas {...propriedades()} />);
+    const escolhida = screen.getByRole("button", { pressed: true });
+    expect(escolhida).toHaveClass("bg-espuma");
+    expect(screen.getAllByRole("button", { pressed: false })[0]).not.toHaveClass("bg-espuma");
+    const lista = escolhida.closest("ul")!;
+    expect(lista).toHaveClass("divide-y", "divide-borda");
+    expect(lista.parentElement!.className).not.toMatch(/rounded|border/);
+  });
+
   it("abre o carnê da primeira compra e troca ao escolher outra", async () => {
     render(<ComprasParceladas {...propriedades()} />);
 

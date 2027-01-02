@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import toast from "react-hot-toast";
@@ -15,7 +14,7 @@ import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { semEscondidos, useExclusao } from "../Utils/useExclusao";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { useCores } from "../theme/useCores";
@@ -29,9 +28,9 @@ import { CardSecao } from "./CardSecao";
 import SloshGauge from "./reactBits/SloshGauge";
 import { Informacao } from "./Informacao";
 import { simboloDaMoeda } from "../Utils/moeda";
-
-const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
-const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
+import { CLASSE_CAMPO, CLASSE_ROTULO } from "./pecas";
+import { Janela } from "./Janela";
+import { ListaVazia } from "./ListaVazia";
 
 const hojeTexto = () => dayjs().format("YYYY-MM-DD");
 const nomeDoMes = (somar: number) => dayjs().startOf("month").add(somar, "month").locale("pt-br").format("MMMM");
@@ -127,14 +126,14 @@ export function CardMetas({ sobraDe, dadosCompletos, onTentarDeNovo }: CardMetas
             onTentar={tentarDeNovo}
           />
         ) : (
-          carregando && <p className="text-sm text-texto-suave">Carregando metas...</p>
+          carregando && <p className="text-sm text-texto-suave">Carregando...</p>
         )}
         {pronto && antigas && <FalhaAoCarregar mensagem="Não foi possível atualizar as metas. Elas podem ter mudado." onTentar={buscarDeNovo} className="mb-4" />}
         {pronto &&
           (metas.length === 0 ? (
-            <p className="text-sm text-texto-suave">
-              Crie uma meta para o que quer juntar, como uma viagem ou uma reserva. O que sobrar em cada mês entra nela sozinho.
-            </p>
+            <ListaVazia titulo="Nenhuma meta ainda" className="py-4">
+              Crie uma para o que quer juntar, como uma viagem ou uma reserva. O que sobrar em cada mês entra nela sozinho.
+            </ListaVazia>
           ) : (
             <>
               {!oculto && <Sobra {...calculo.sobra} />}
@@ -270,6 +269,8 @@ function ModalMeta({ meta, metas, onFechar, onMudou, onExcluir }: ModalMetaProps
   const campos = { nome, valor, prazo, guardado, lugar };
   const [iniciais] = useState(campos);
   const alterado = (Object.keys(campos) as (keyof typeof campos)[]).some((campo) => campos[campo] !== iniciais[campo]);
+  const ocupado = salvando || confirmando;
+  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado, alterado });
 
   const meses = mesesFinais(hojeTexto());
   // Um prazo que já passou não está entre os próximos meses.
@@ -309,10 +310,16 @@ function ModalMeta({ meta, metas, onFechar, onMudou, onExcluir }: ModalMetaProps
   }
 
   return (
-    <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando || confirmando} alterado={alterado} onFechar={onFechar} onEnviar={salvar} onMudar={erros.aoMudar}>
-      {(fechar) => (
-      <>
-      <div className="mt-5 space-y-4">
+    <Janela
+      dialogo={dialogo}
+      titulo={meta ? "Editar meta" : "Nova meta"}
+      onFechar={fechar}
+      ocupado={ocupado}
+      onMudar={erros.aoMudar}
+      onEnviar={() => void salvar()}
+      confirmacao={confirmacao}
+    >
+      <div className="space-y-4">
         <div>
           <label htmlFor="meta-nome" className={CLASSE_ROTULO}>
             Nome
@@ -376,7 +383,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou, onExcluir }: ModalMetaProps
       <BotoesDaJanela
         onCancelar={fechar}
         ocupado={salvando}
-        rotulo={meta ? "Salvar" : "Criar meta"}
+        rotulo="Salvar"
         erro={erro}
         inicio={meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => setConfirmando(true)} disabled={salvando} />}
       />
@@ -385,63 +392,6 @@ function ModalMeta({ meta, metas, onFechar, onMudou, onExcluir }: ModalMetaProps
           A sobra que estava nela passa para as outras metas. As suas transações e o saldo não mudam.
         </ModalExcluir>
       )}
-      </>
-      )}
-    </Modal>
-  );
-}
-
-interface ModalProps {
-  titulo: string;
-  ocupado: boolean;
-  /** Com algo mudado e não salvo, fechar pergunta antes. */
-  alterado: boolean;
-  onFechar: () => void;
-  onEnviar: () => void;
-  /** Recebe cada mudança dos campos, para limpar o erro do campo. */
-  onMudar: (evento: FormEvent<HTMLElement>) => void;
-  /** Os campos e os botões, que recebem o `fechar` para o Cancelar (ele pergunta antes de descartar). */
-  children: (fechar: () => void) => ReactNode;
-}
-
-function Modal({ titulo, ocupado, alterado, onFechar, onEnviar, onMudar, children }: ModalProps) {
-  const { dialogo, fechar, confirmacao } = useDialogo({ onFechar, ocupado, alterado });
-
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label={titulo}
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
-    >
-      <form
-        noValidate
-        onChange={onMudar}
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          // O Enter também envia com o botão desabilitado em alguns navegadores.
-          if (!ocupado) onEnviar();
-        }}
-        className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
-      >
-        <button
-          type="button"
-          aria-label="Fechar"
-          onClick={fechar}
-          disabled={ocupado}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-        <h2 className="text-texto pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
-        {children(fechar)}
-      </form>
-      {confirmacao}
-    </div>,
-    document.body,
+    </Janela>
   );
 }

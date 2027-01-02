@@ -15,6 +15,10 @@ import { criarBusca } from "../Utils/busca";
 import { iniciais } from "../Utils/iniciais";
 import { mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { useTitulo } from "../Utils/useTitulo";
+import { usePreferenciaDaLista } from "../Utils/ordemDaLista";
+import { CLASSE_CAMPO } from "../Components/pecas";
+import { ListaVazia } from "../Components/ListaVazia";
+import { Paginacao } from "../Components/Paginacao";
 
 // As mesmas colunas no cabeçalho e em cada conta. Em telas menores, cada conta vira um bloco.
 const GRADE = "xl:grid xl:grid-cols-[minmax(0,2.4fr)_1fr_1fr_1.2fr_1.2fr_0.9fr_2.5rem] xl:items-center xl:gap-4";
@@ -96,7 +100,7 @@ function LinhaConta({ conta, onEnviar, onAgir }: LinhaContaProps) {
           </span>
         </Campo>
         <Campo nome="Entra com">{formaDeEntrar(conta)}</Campo>
-        <Campo nome="Lançamentos">{conta.lancamentos.toLocaleString("pt-BR")}</Campo>
+        <Campo nome="Transações">{conta.lancamentos.toLocaleString("pt-BR")}</Campo>
       </dl>
       {!conta.dono && (
         <div className="absolute top-4 right-0 xl:static">
@@ -123,6 +127,8 @@ export function UsuariosPage() {
   const [contas, setContas] = useState<ContaResponse[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [naoEncontrada, setNaoEncontrada] = useState(false);
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = usePreferenciaDaLista("porPagina");
   const [busca, setBusca] = useState("");
   const [envio, setEnvio] = useState<{ conta: ContaResponse; tipo: TipoDeLink } | null>(null);
   const [acao, setAcao] = useState<{ conta: ContaResponse; acao: AcaoNaConta } | null>(null);
@@ -152,6 +158,7 @@ export function UsuariosPage() {
 
   const combina = criarBusca(busca);
   const achadas = (contas ?? []).filter((conta) => combina(`${conta.nome} ${conta.email}`, []));
+  const paginaAtual = Math.min(pagina, Math.max(1, Math.ceil(achadas.length / porPagina)));
 
   return (
     <Pagina>
@@ -160,7 +167,7 @@ export function UsuariosPage() {
       <CardSecao
         titulo="Usuários"
         descricao={contas ? resumir(contas) : undefined}
-        informacao="Aqui aparecem só os dados da conta. Os valores e os lançamentos de cada pessoa não são mostrados."
+        informacao="Aqui aparecem só os dados da conta. Os valores e as transações de cada pessoa não são mostrados."
         acoes={
           contas && (
             <input
@@ -169,13 +176,13 @@ export function UsuariosPage() {
               placeholder="Buscar por nome ou e-mail"
               value={busca}
               onChange={(evento) => setBusca(evento.target.value)}
-              className="h-10 w-full rounded-lg border border-borda bg-superficie px-3 text-sm text-texto outline-none placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 sm:w-72"
+              className={`${CLASSE_CAMPO} sm:w-72`}
             />
           )
         }
       >
         {!contas && !erro && (
-          <p role="status" className="text-sm text-texto-suave">
+          <p role="status" className="min-h-40 text-sm text-texto-suave">
             Carregando...
           </p>
         )}
@@ -191,9 +198,9 @@ export function UsuariosPage() {
         )}
 
         {contas && achadas.length === 0 && (
-          <p role="status" className="py-8 text-center text-sm text-texto-suave">
-            Nenhuma conta encontrada.
-          </p>
+          <div role="status">
+            <ListaVazia titulo="Nenhuma conta encontrada">Confira o nome ou o e-mail da busca.</ListaVazia>
+          </div>
         )}
 
         {achadas.length > 0 && (
@@ -204,13 +211,14 @@ export function UsuariosPage() {
               <span>Último acesso</span>
               <span>E-mail</span>
               <span>Entra com</span>
-              <span>Lançamentos</span>
+              <span>Transações</span>
             </div>
             <ul aria-label="Contas">
-              {achadas.map((conta) => (
+              {achadas.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina).map((conta) => (
                 <LinhaConta key={conta.id} conta={conta} onEnviar={(tipo) => setEnvio({ conta, tipo })} onAgir={(acao) => setAcao({ conta, acao })} />
               ))}
             </ul>
+            <Paginacao id="contas" nome="contas" total={achadas.length} pagina={paginaAtual} onPagina={setPagina} porPagina={porPagina} onPorPagina={setPorPagina} />
           </>
         )}
       </CardSecao>

@@ -102,10 +102,10 @@ describe("GastosPorCategoria", () => {
 
   it("avisa quando não há gasto no período", async () => {
     const { rerender } = render(<GastosPorCategoria {...CATEGORIAS} mes="2026-12" despesas={[]} />);
-    expect(await screen.findByText("Nenhum gasto neste mês.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhum gasto neste mês")).toBeInTheDocument();
 
     rerender(<GastosPorCategoria {...CATEGORIAS} mes="todos" despesas={[]} />);
-    expect(screen.getByText("Nenhum gasto ainda.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum gasto ainda")).toBeInTheDocument();
     expect(screen.getByText("todos os meses")).toBeInTheDocument();
   });
 
@@ -114,7 +114,7 @@ describe("GastosPorCategoria", () => {
     await act(async () => {});
 
     expect(screen.getByText("Carregando...")).toBeInTheDocument();
-    expect(screen.queryByText("Nenhum gasto neste mês.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhum gasto neste mês")).not.toBeInTheDocument();
   });
 
   it("espera as categorias e avisa quando elas não carregam", () => {
@@ -134,9 +134,9 @@ describe("GastosPorCategoria", () => {
     expect(modal.getByText("3 gastos · 75% do total")).toBeInTheDocument();
     expect(modal.getByTestId("total-gastos-categoria")).toHaveTextContent(/^R\$\s750,00$/);
     const [feira, freezer, padaria, ...outros] = modal.getAllByRole("listitem");
-    expect(feira).toHaveTextContent(/^Feira29\/11\/26 · NubankR\$\s620,00$/);
-    expect(freezer).toHaveTextContent(/^FreezerParcela 2 de 3 · vence 17\/12\/26 · NubankR\$\s100,00$/);
-    expect(padaria).toHaveTextContent(/^Padaria11\/12\/26R\$\s30,00$/);
+    expect(feira).toHaveTextContent(/^Feira29\/11\/2026 · NubankR\$\s620,00$/);
+    expect(freezer).toHaveTextContent(/^FreezerParcela 2 de 3 · vence 17\/12\/2026 · NubankR\$\s100,00$/);
+    expect(padaria).toHaveTextContent(/^Padaria11\/12\/2026R\$\s30,00$/);
     expect(outros).toHaveLength(0);
   });
 

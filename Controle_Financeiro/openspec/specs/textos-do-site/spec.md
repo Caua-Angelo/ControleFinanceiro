@@ -6,7 +6,7 @@ Palavras e jeito de escrever de tudo que o site e a API dizem para a pessoa.
 ## Requirements
 
 ### Requirement: Uma palavra para cada coisa
-O site e a API SHALL chamar cada coisa sempre pelo mesmo nome: "transação" para o que a pessoa adiciona, "Receitas" e "Despesas" para o que entra e o que sai, "Todo mês" para o que se repete, "Limites de gasto" para o teto dos gastos e "E-mail" com hífen. Os textos MUST NOT usar "lançamento", "recorrência" nem "saldo final".
+O site e a API SHALL chamar cada coisa sempre pelo mesmo nome: "transação" para o que a pessoa adiciona, "Receitas" e "Despesas" para o que entra e o que sai, "Todo mês" para o que se repete, "Limites de gasto" para o teto dos gastos e "E-mail" com hífen. Uma janela SHALL ter o mesmo nome da opção que a abre. Os textos MUST NOT usar "lançamento", "recorrência" nem "saldo final".
 
 #### Scenario: Conta sem transações
 - **WHEN** a busca não acha nada
@@ -15,6 +15,14 @@ O site e a API SHALL chamar cada coisa sempre pelo mesmo nome: "transação" par
 #### Scenario: Transação que se repete
 - **WHEN** a transação foi criada por uma repetição
 - **THEN** ela mostra a etiqueta "Todo mês"
+
+#### Scenario: Baixar os dados
+- **WHEN** a pessoa escolhe "Baixar Excel ou PDF"
+- **THEN** a janela que abre tem o título "Baixar Excel ou PDF"
+
+#### Scenario: Página Usuários
+- **WHEN** o dono abre a página Usuários
+- **THEN** a coluna com a quantidade se chama "Transações"
 
 ### Requirement: Avisos que dizem o que fazer
 Um aviso de erro SHALL dizer o que aconteceu e, quando houver, o próximo passo. Faltando um campo, o aviso SHALL dizer o nome dele. Um valor que não dá para ler SHALL ser avisado com um exemplo. A API MUST NOT mostrar nomes internos nem números de identificação.
@@ -70,3 +78,14 @@ Nas telas com login, um texto que só explica como algo funciona MUST NOT ficar 
 #### Scenario: Excluir a conta
 - **WHEN** a pessoa abre "Excluir a conta" no Perfil
 - **THEN** a tela diz, sem precisar do "i", que não dá para desfazer
+
+### Requirement: Mesmo jeito de escrever
+Títulos e botões SHALL ter maiúscula só na primeira palavra e em nomes próprios. O botão que grava um cadastro ou uma edição SHALL se chamar "Salvar"; um que faz outra coisa diz o que faz, como "Registrar pagamento". Um dia com o ano SHALL aparecer como "19/01/2027", e um mês abreviado, como "jan/27". O dinheiro que sai SHALL usar o sinal "−" em todas as telas. Avisos de uma frase SHALL terminar com ponto e MUST NOT ter exclamação.
+
+#### Scenario: Editar
+- **WHEN** a pessoa abre a edição de uma transação e a de uma meta
+- **THEN** os títulos são "Editar transação" e "Editar meta", e os dois botões dizem "Salvar"
+
+#### Scenario: Mesma despesa em duas telas
+- **WHEN** uma despesa de R$ 58,00 aparece em Transações e em Todo mês
+- **THEN** as duas mostram "− R$ 58,00", com o mesmo sinal

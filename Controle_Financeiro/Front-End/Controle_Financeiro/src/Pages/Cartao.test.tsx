@@ -30,6 +30,34 @@ describe("Cartões: cores da paleta Octapod", () => {
   });
 });
 
+describe("Cartões: lista", () => {
+  const abrir = (quantidade: number) => {
+    vi.mocked(consultarCartoes).mockResolvedValue(Array.from({ length: quantidade }, (_, i) => ({ id: i + 1, nome: `Cartão ${i + 1}`, imagem: "", diaFechamento: 10, diaVencimento: 17 })));
+    render(
+      <MemoryRouter>
+        <Cartao />
+      </MemoryRouter>,
+    );
+  };
+
+  it("separa os cartões por uma linha fina, sem caixa, e sem rodapé quando cabem em 10", async () => {
+    abrir(2);
+    const cartao = (await screen.findByText("Cartão 1")).closest("article")!;
+    expect(cartao.className).not.toMatch(/rounded|border|shadow/);
+    expect(cartao.parentElement).toHaveClass("divide-y", "divide-borda");
+    expect(screen.queryByRole("button", { name: "Próxima" })).not.toBeInTheDocument();
+  });
+
+  it("com 12 cartões, mostra 10 e o mesmo rodapé de Transações", async () => {
+    abrir(12);
+    await screen.findByText("Cartão 1");
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+    expect(screen.getByText("Mostrando 1–10 de 12 cartões")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+});
+
 describe("Cartões: layout dos cards", () => {
   function renderizar() {
     render(
@@ -140,7 +168,7 @@ describe("Cartões: excluir", () => {
 
     await user.click(screen.getByRole("button", { name: "Excluir" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
-    expect(await screen.findByText("Nenhum cartão cadastrado.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhum cartão cadastrado")).toBeInTheDocument();
     expect(deletarCartao).not.toHaveBeenCalled();
     await act(() => enviarExclusaoPendente());
     expect(deletarCartao).toHaveBeenCalledWith(1);
@@ -186,7 +214,7 @@ describe("Cartões: janela do formulário", () => {
   it("marca cada campo com erro, leva o foco ao primeiro e não salva", async () => {
     const user = await abrirNovo();
     await user.type(screen.getByLabelText("Dia de fechamento"), "40");
-    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(screen.getByLabelText("Nome do cartão")).toHaveAccessibleDescription("Escreva o nome do cartão.");
     expect(screen.getByLabelText("Imagem do cartão")).toHaveAccessibleDescription("Escolha a imagem do cartão.");
@@ -210,7 +238,7 @@ describe("Cartões: janela do formulário", () => {
 
     await user.type(screen.getByLabelText("Limite do cartão (opcional)"), "500000");
     expect(screen.getByLabelText("Limite do cartão (opcional)")).toHaveValue("R$ 5.000,00");
-    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(criarCartao).toHaveBeenCalledWith({ nome: "Inter", imagem: "inter.png", diaFechamento: 3, diaVencimento: 10, limite: 5000 }));
   });
@@ -222,7 +250,7 @@ describe("Cartões: janela do formulário", () => {
     await user.selectOptions(screen.getByLabelText("Imagem do cartão"), "inter.png");
     await user.type(screen.getByLabelText("Dia de fechamento"), "3");
     await user.type(screen.getByLabelText("Dia de vencimento"), "10");
-    await user.click(screen.getByRole("button", { name: "Cadastrar cartão" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(criarCartao).toHaveBeenCalledWith(expect.objectContaining({ limite: null })));
   });
@@ -264,7 +292,7 @@ describe("Cartões: falha e desfazer", () => {
     abrir();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar os cartões.");
-    expect(screen.queryByText("Nenhum cartão cadastrado.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nenhum cartão cadastrado")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Nubank")).toBeInTheDocument();
