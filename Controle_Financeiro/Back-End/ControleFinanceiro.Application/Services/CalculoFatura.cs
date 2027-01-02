@@ -21,6 +21,38 @@ namespace ControleFinanceiro.Application.Services
         public static DateOnly VencimentoNoMes(int diaVencimento, DateOnly mes) =>
             new(mes.Year, mes.Month, Math.Min(diaVencimento, DateTime.DaysInMonth(mes.Year, mes.Month)));
 
+        /// <summary>
+        /// Crédito que chega à fatura do mês: quando as devoluções de uma fatura passam das compras e parcelas dela,
+        /// a diferença abate a fatura seguinte do mesmo cartão, e assim por diante até acabar.
+        /// Devolução entra em <paramref name="compras"/> com valor negativo.
+        /// </summary>
+        public static decimal CreditoAnterior(CartaoDaFatura cartao, IEnumerable<CompraNoCartao> compras, IEnumerable<ParcelaNoCartao> parcelas, DateOnly mes)
+        {
+            var inicio = new DateOnly(mes.Year, mes.Month, 1);
+            var porMes = new SortedDictionary<DateOnly, decimal>();
+            foreach (var compra in compras.Where(c => c.CartaoId == cartao.Id))
+            {
+                var mesDaCompra = MesDaCompra(compra.Data, cartao.DiaFechamento);
+                if (mesDaCompra < inicio)
+                    porMes[mesDaCompra] = porMes.GetValueOrDefault(mesDaCompra) + compra.Valor;
+            }
+            foreach (var parcela in parcelas.Where(p => p.CartaoId == cartao.Id))
+            {
+                var mesDaParcela = new DateOnly(parcela.Vencimento.Year, parcela.Vencimento.Month, 1);
+                if (mesDaParcela < inicio)
+                    porMes[mesDaParcela] = porMes.GetValueOrDefault(mesDaParcela) + parcela.Valor;
+            }
+
+            // Um mês sem nada no meio não muda o crédito, que só acaba quando é usado.
+            var credito = 0m;
+            foreach (var soma in porMes.Values)
+            {
+                var saldo = soma - credito;
+                credito = saldo < 0 ? -saldo : 0;
+            }
+            return credito;
+        }
+
         /// <summary>Faturas do mês de cada cartão; cartão sem compra no mês fica de fora.</summary>
         public static IReadOnlyList<FaturaCalculada> FaturasDoMes(
             IEnumerable<CartaoDaFatura> cartoes,
@@ -43,10 +75,12 @@ namespace ControleFinanceiro.Application.Services
                 var doMes = listaParcelas
                     .Where(p => p.CartaoId == cartao.Id && p.Vencimento.Year == inicio.Year && p.Vencimento.Month == inicio.Month)
                     .ToList();
-                if (aVista.Count + doMes.Count == 0)
+                var credito = CreditoAnterior(cartao, listaCompras, listaParcelas, inicio);
+                if (aVista.Count + doMes.Count == 0 && credito == 0)
                     continue;
 
-                var total = aVista.Sum(c => c.Valor) + doMes.Sum(p => p.Valor);
+                // Com mais devolução e crédito do que compras, a fatura fica em zero e a diferença vai para a seguinte.
+                var total = Math.Max(0, aVista.Sum(c => c.Valor) + doMes.Sum(p => p.Valor) - credito);
                 var pagoNoCarne = doMes.Where(p => p.Paga).Sum(p => p.Valor);
                 var pagoRegistrado = listaPagamentos
                     .Where(p => p.CartaoId == cartao.Id && p.Mes.Year == inicio.Year && p.Mes.Month == inicio.Month)

@@ -114,15 +114,48 @@ describe("montarLinhas", () => {
     ]);
   });
 
-  it("desmarca parcela, estorno e pagamento no cartão", async () => {
+  it("desmarca parcela e pagamento no cartão, e marca o estorno como devolução", async () => {
     const linhas = await montar(
       [linha("Notebook - Parcela 2/10", -350), linha("Curso 1 de 3", -40), linha("Estorno Loja", 20), linha("Pagamento recebido", 900), linha("Jantar", -60)],
       {},
       NUBANK,
     );
     expect(linhas.map((l) => l.aviso)).toEqual([
-      'É uma parcela. Cadastre a compra inteira em "Nova transação"', 'É uma parcela. Cadastre a compra inteira em "Nova transação"', "Dinheiro devolvido no cartão (estorno)", "Pagamento da fatura, não é uma receita", null,
+      'É uma parcela. Cadastre a compra inteira em "Nova transação"', 'É uma parcela. Cadastre a compra inteira em "Nova transação"', null, "Pagamento da fatura, não é uma receita", null,
     ]);
+    expect(linhas.map((l) => [l.tipo, l.devolucao])).toEqual([
+      [TipoTransacao.Despesa, false],
+      [TipoTransacao.Despesa, false],
+      [TipoTransacao.Despesa, true],
+      [TipoTransacao.Receita, false],
+      [TipoTransacao.Despesa, false],
+    ]);
+  });
+
+  it("o estorno vem marcado, na categoria da despesa mais recente da mesma loja", async () => {
+    const transacoes = [
+      transacao({ id: 1, descricao: "Loja X", categoriaId: 3, data: "2026-11-01T00:00:00" }),
+      transacao({ id: 2, descricao: "Loja X", categoriaId: 2, data: "2026-10-01T00:00:00" }),
+    ];
+
+    // Na fatura, a maioria das linhas são compras: é por elas que o site sabe de que lado está o sinal.
+    const [, , estorno] = await montar([linha("Jantar", -60), linha("Padaria", -12), linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
+
+    expect(estorno).toMatchObject({ tipo: TipoTransacao.Despesa, devolucao: true, categoriaId: 3, escolhida: true, aviso: null });
+  });
+
+  it("o estorno de uma compra já lançada, com o mesmo valor, não vira aviso de lançamento parecido", async () => {
+    const transacoes = [transacao({ descricao: "Loja X", valor: 90, data: "2026-12-08T00:00:00", cartaoId: NUBANK })];
+
+    const [, , estorno] = await montar([linha("Jantar", -60), linha("Padaria", -12), linha("Estorno Loja X", 90)], { transacoes }, NUBANK);
+
+    expect(estorno).toMatchObject({ devolucao: true, escolhida: true, aviso: null });
+  });
+
+  it("crédito na conta corrente continua como receita", async () => {
+    const [credito] = await montar([linha("Reembolso consulta", 200)]);
+
+    expect(credito).toMatchObject({ tipo: TipoTransacao.Receita, devolucao: false });
   });
 
   it("no cartão, aceita bancos que escrevem a compra como positiva", async () => {

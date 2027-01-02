@@ -34,3 +34,9 @@ export function valorNaLista(t: Lancamento): number {
   }
   return Number(t.valor) || 0;
 }
+
+/** Quanto uma despesa soma nos gastos: a devolução (estorno ou reembolso) entra negativa e abate o que foi gasto. */
+export function valorDaDespesa(t: Pick<TransacaoResponse, "valor" | "devolucao">): number {
+  const valor = Number(t.valor) || 0;
+  return t.devolucao ? -valor : valor;
+}

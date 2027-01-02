@@ -12,7 +12,7 @@ import type { CategoriaResponse } from "../Types/CategoriaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { ErroExtrato, lerExtrato, type Extrato } from "../Utils/extrato";
 import { formatarValor } from "../Utils/formatarValor";
-import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, type DadosDaConta, type LinhaExtrato } from "../Utils/linhasDoExtrato";
+import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, sugerirCategoriaDaDevolucao, type DadosDaConta, type LinhaExtrato } from "../Utils/linhasDoExtrato";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -26,6 +26,15 @@ const TIPOS = [
   { valor: TipoTransacao.Despesa, nome: "Despesa", plural: "Despesas" },
   { valor: TipoTransacao.Investimento, nome: "Investimento", plural: "Investimentos" },
 ];
+
+/** Tipos da linha na conferência. A devolução é uma despesa marcada como dinheiro devolvido. */
+const TIPOS_DA_LINHA = [...TIPOS.map(({ valor, nome }) => ({ valor: String(valor), nome })), { valor: "devolucao", nome: "Devolução" }];
+
+const tipoDaLinha = ({ tipo, devolucao }: Pick<LinhaExtrato, "tipo" | "devolucao">) => (devolucao ? "devolucao" : String(tipo));
+
+function lerTipoDaLinha(valor: string): Pick<LinhaExtrato, "tipo" | "devolucao"> {
+  return valor === "devolucao" ? { tipo: TipoTransacao.Despesa, devolucao: true } : { tipo: Number(valor) as TipoTransacao, devolucao: false };
+}
 
 interface ArquivoLido {
   nome: string;
@@ -95,7 +104,9 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
           if (linha.identificador !== identificador) return linha;
           const nova = { ...linha, ...mudanca };
           // A categoria é de um tipo só, então trocar o tipo pede outra.
-          if (dados && nova.tipo !== linha.tipo) nova.categoriaId = sugerirCategoria(nova.descricao, nova.tipo, dados);
+          if (dados && (nova.tipo !== linha.tipo || nova.devolucao !== linha.devolucao)) {
+            nova.categoriaId = nova.devolucao ? sugerirCategoriaDaDevolucao(nova.descricao, dados) : sugerirCategoria(nova.descricao, nova.tipo, dados);
+          }
           return nova;
         }),
       ),
@@ -120,7 +131,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
     setOcupado("importando");
     try {
       const { importadas, repetidas } = await importarTransacoes(
-        escolhidas.map(({ identificador, data, descricao, valor, tipo, categoriaId }) => ({
+        escolhidas.map(({ identificador, data, descricao, valor, tipo, devolucao, categoriaId }) => ({
           identificador,
           data,
           descricao,
@@ -129,6 +140,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
           categoriaId: categoriaId!,
           // Só despesa pode estar em um cartão.
           cartaoId: tipo === TipoTransacao.Despesa ? cartaoId : null,
+          ...(devolucao && tipo === TipoTransacao.Despesa && { devolucao: true }),
         })),
       );
       const jaEstavam = repetidas > 0 ? ` ${contar(repetidas, "já estava importada", "já estavam importadas")}.` : "";
@@ -293,7 +305,7 @@ const LinhaConferencia = memo(function LinhaConferencia({ linha, categorias, des
         className="h-5 w-5 accent-tinta"
       />
       <span className="text-sm text-texto-suave">{dayjs(linha.data).format("DD/MM")}</span>
-      <span className={`text-right text-sm font-bold whitespace-nowrap md:order-last ${classeTextoDoTipo(tipo)}`}>{formatarValor(linha.valor, { oculto })}</span>
+      <span className={`text-right text-sm font-bold whitespace-nowrap md:order-last ${linha.devolucao ? "text-receita" : classeTextoDoTipo(tipo)}`}>{formatarValor(linha.valor, { oculto })}</span>
       <div className="col-span-2 col-start-2 min-w-0 md:col-span-1 md:col-start-auto">
         {escolhida ? (
           <input
@@ -313,12 +325,12 @@ const LinhaConferencia = memo(function LinhaConferencia({ linha, categorias, des
         <div className="col-span-2 col-start-2 grid grid-cols-2 gap-2 md:contents">
           <select
             aria-label="Tipo"
-            value={tipo}
+            value={tipoDaLinha(linha)}
             disabled={desativada}
-            onChange={(e) => onAlterar(identificador, { tipo: Number(e.target.value) })}
+            onChange={(e) => onAlterar(identificador, lerTipoDaLinha(e.target.value))}
             className={CLASSE_CAMPO}
           >
-            {TIPOS.map(({ valor, nome }) => (
+            {TIPOS_DA_LINHA.map(({ valor, nome }) => (
               <option key={valor} value={valor}>
                 {nome}
               </option>

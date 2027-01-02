@@ -16,5 +16,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
 
         /// <summary>Só em investimentos e vendas. Com ela, o site calcula o preço médio e o lucro da venda.</summary>
         public decimal? Quantidade { get; set; }
+
+        /// <summary>Despesa que é dinheiro devolvido (estorno ou reembolso): diminui os gastos em vez de somar.</summary>
+        public bool Devolucao { get; set; }
     }
 }

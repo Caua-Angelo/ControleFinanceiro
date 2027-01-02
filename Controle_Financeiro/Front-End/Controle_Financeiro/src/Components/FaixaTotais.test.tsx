@@ -51,6 +51,13 @@ describe("FaixaTotais", () => {
     expect(linha("despesas")).not.toContain("−");
   });
 
+  it("mostra as despesas já com as devoluções descontadas, sem nenhum texto sobre elas", () => {
+    render(<FaixaTotais {...dezembro} despesas={3180.1} saldo={2519.9} />);
+
+    expect(texto("valor-despesas")).toBe("R$ 3.180,10");
+    expect(screen.queryByText(/devolvid|devolução|estorno/i)).not.toBeInTheDocument();
+  });
+
   it("mostra o investimento negativo do mês como resgatado", () => {
     render(<FaixaTotais receitas={50} despesas={0} investimentos={-200} saldo={250} />);
     expect(texto("valor-investimentos")).toBe("R$ 200,00 resgatado");

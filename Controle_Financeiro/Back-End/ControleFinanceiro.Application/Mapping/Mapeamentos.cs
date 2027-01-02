@@ -57,7 +57,8 @@ namespace ControleFinanceiro.Application.Mapping
             CartaoNome = transacao.Cartao?.Nome,
             RecorrenciaId = transacao.RecorrenciaId,
             IdentificadorImportacao = transacao.IdentificadorImportacao,
-            Quantidade = transacao.Quantidade
+            Quantidade = transacao.Quantidade,
+            Devolucao = transacao.Devolucao
         };
     }
 }

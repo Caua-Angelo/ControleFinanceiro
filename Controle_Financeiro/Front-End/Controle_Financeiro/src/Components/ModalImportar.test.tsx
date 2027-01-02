@@ -120,6 +120,25 @@ describe("ModalImportar", () => {
     expect(within(categoria).getAllByRole("option").map((o) => o.textContent)).toEqual(["Categoria", "Reserva"]);
   });
 
+  it("a linha pode virar devolução, com as categorias de despesa, e vai com a marca", async () => {
+    const user = renderizar();
+    await enviar(user, CONTA);
+    await screen.findByTestId("botoes-da-janela");
+    const tipo = linha("Salário").getByLabelText("Tipo");
+    expect(within(tipo).getAllByRole("option").map((o) => o.textContent)).toEqual(["Receita", "Despesa", "Investimento", "Devolução"]);
+
+    await user.selectOptions(tipo, "Devolução");
+    const categoria = linha("Salário").getByLabelText("Categoria");
+    expect(within(categoria).getAllByRole("option").map((o) => o.textContent)).toEqual(["Categoria", "Mercado", "Saúde"]);
+    await user.selectOptions(categoria, "Saúde");
+    await user.selectOptions(linha("Farmácia").getByLabelText("Categoria"), "Saúde");
+    await user.click(screen.getByRole("button", { name: "Importar 3 transações" }));
+
+    await vi.waitFor(() =>
+      expect(importarTransacoes).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ descricao: "Salário", tipo: TipoTransacao.Despesa, categoriaId: 3, devolucao: true })])),
+    );
+  });
+
   it("na fatura, só mostra as linhas depois de escolher o cartão", async () => {
     const user = renderizar();
     await enviar(user, FATURA);

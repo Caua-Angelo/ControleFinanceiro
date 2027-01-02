@@ -31,7 +31,9 @@ function detalhe({ data, cartao, parcela }: Despesa): string {
 export function ModalGastosCategoria({ categoria, periodo, total, percentual, gastos, onFechar }: ModalGastosCategoriaProps) {
   const { oculto } = useValoresVisiveis();
   const { painelRef, fecharRef } = usePainelModal(onFechar);
-  const ordenados = [...gastos].sort((a, b) => b.valor - a.valor || (b.data ?? "").localeCompare(a.data ?? ""));
+  // A devolução não aparece como item: o total da categoria já vem com ela descontada.
+  const compras = gastos.filter((gasto) => !gasto.devolucao);
+  const ordenados = [...compras].sort((a, b) => b.valor - a.valor || (b.data ?? "").localeCompare(a.data ?? ""));
 
   return createPortal(
     <div
@@ -61,7 +63,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
 
         <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-borda pb-3">
           <span className="text-sm text-texto-suave">
-            {gastos.length} {gastos.length === 1 ? "gasto" : "gastos"} · {percentual} do total
+            {compras.length} {compras.length === 1 ? "gasto" : "gastos"} · {percentual} do total
           </span>
           <strong data-testid="total-gastos-categoria" className="whitespace-nowrap text-xl tabular-nums text-despesa">
             <ValorAnimado valor={total} oculto={oculto} />

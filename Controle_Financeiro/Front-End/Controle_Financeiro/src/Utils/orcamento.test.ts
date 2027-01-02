@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import type { TotaisDoMes } from "./historicoTotais";
-import { despesasDoPeriodo, escreverPercentual, lerPercentual, limiteDoTotal, limiteEmReais, linhasDoOrcamento, receitaDosLimites } from "./orcamento";
+import { despesasDoPeriodo, escreverPercentual, lerPercentual, limiteDoTotal, limiteEmReais, linhasDoOrcamento, receitaDosLimites, somarGastos } from "./orcamento";
 import type { TransacaoComCartao } from "./mesesLancamento";
+import { lerArquivo, listarArquivos } from "../test/arquivos";
 
 const NUBANK = { id: 10, nome: "Nubank", imagem: "", diaFechamento: 10, diaVencimento: 17 };
 
@@ -166,3 +167,45 @@ describe("limites em % da receita", () => {
   });
 });
 
+
+describe("devolução nas despesas", () => {
+  it("entra negativa e diminui a categoria no mês em que o dinheiro voltou", () => {
+    const transacoes = [gasto(5, 300, "2026-12-02", { id: 1 }), gasto(5, 200, "2026-12-20", { id: 2, devolucao: true })];
+
+    const despesas = despesasDoPeriodo(transacoes, [], [NUBANK], "2026-12");
+
+    expect(despesas.map((d) => d.valor)).toEqual([300, -200]);
+    expect(despesas[1]).toMatchObject({ chave: "t-2", devolucao: true });
+    expect(somarGastos(despesas)).toBe(100);
+  });
+
+  it("no cartão, segue a mesma regra de fechamento da compra", () => {
+    const estorno = gasto(1, 60, "2026-12-11", { cartaoId: 10, devolucao: true });
+
+    expect(despesasDoPeriodo([estorno], [], [NUBANK], "2026-12")).toEqual([]);
+    expect(despesasDoPeriodo([estorno], [], [NUBANK], "2027-01").map((d) => d.valor)).toEqual([-60]);
+  });
+
+  it("o total nunca fica abaixo de zero, também no limite do total e no da categoria", () => {
+    const despesas = despesasDoPeriodo([gasto(5, 120, "2026-12-05", { devolucao: true })], [], [NUBANK], "2026-12");
+    const receita = { mes: "2026-12", valor: 1000, doMesAnterior: false };
+
+    expect(somarGastos(despesas)).toBe(0);
+    expect(limiteDoTotal([{ categoriaId: null, valor: 500, percentual: null }] as never, despesas, receita)).toMatchObject({ gasto: 0 });
+    const categorias = [{ id: 5, descricao: "Viagens", finalidade: Finalidade.Despesa }] as never;
+    expect(linhasDoOrcamento([{ categoriaId: 5, valor: 500, percentual: null }] as never, categorias, despesas, 1000)).toMatchObject([{ gasto: 0 }]);
+  });
+});
+
+describe("toda soma de despesa passa por despesasDoPeriodo", () => {
+  // Uma soma de despesa feita à mão esquece a devolução, que vem negativa. Quem precisa do valor de uma despesa usa valorDaDespesa.
+  const arquivos = listarArquivos("src", (caminho) => /\.tsx?$/.test(caminho) && !/\.test\.tsx?$/.test(caminho) && !caminho.startsWith("src/test/"));
+
+  it("nenhum arquivo soma o valor cru de uma despesa", () => {
+    const somaCrua = /despesas?\s*\+=\s*\w+\.valor\b|tipo === (?:2|TipoTransacao\.Despesa)\)?[^\n;]*\+=\s*\w+\.valor\b/i;
+    const comSomaCrua = arquivos.filter((caminho) => somaCrua.test(lerArquivo(caminho)));
+
+    expect(arquivos.length).toBeGreaterThan(50);
+    expect(comSomaCrua).toEqual([]);
+  });
+});

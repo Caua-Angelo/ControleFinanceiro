@@ -14,6 +14,8 @@ export interface TransacaoRequest {
   cartaoId?: number | null;
   /** Só em investimentos e vendas. */
   quantidade?: number | null;
+  /** Só em despesas: dinheiro que voltou (estorno ou reembolso). */
+  devolucao?: boolean;
 }
 
 export function listarTransacoes() {
@@ -38,6 +40,8 @@ export interface LinhaImportarRequest {
   categoriaId: number;
   data: string;
   cartaoId: number | null;
+  /** Estorno no cartão lido do extrato. */
+  devolucao?: boolean;
 }
 
 /** Grava todas as linhas ou nenhuma. As que já tinham sido importadas voltam contadas em `repetidas`. */

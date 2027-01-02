@@ -6,6 +6,7 @@ import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { TipoTransacao } from "../Types/TipoTransacao";
 import { proximoDiaUtil } from "./diasUteis";
 import { cartaoIdDaTransacao, lerData, mesCompetenciaTransacao, type TransacaoComCartao } from "./mesesLancamento";
+import { valorDaDespesa } from "./valorNosTotais";
 
 export interface CompraDaFatura {
   id: number;
@@ -14,12 +15,23 @@ export interface CompraDaFatura {
   mes: string;
   dataCompra: string;
   descricaoCompra: string;
-  origem: "parcela" | "avista";
+  /**
+   * "credito" é o valor que passa de uma fatura para a seguinte quando as devoluções são maiores que os gastos:
+   * positivo na fatura de onde sai (ela fica em zero) e negativo na seguinte. Não tem categoria.
+   */
+  origem: "parcela" | "avista" | "credito";
   /** Só a parcela tem marca de paga; a compra à vista fica sempre `false`. */
   paga: boolean;
   cartaoId: number;
   categoriaId: number;
+  /** Estorno ou reembolso no cartão: o valor vem negativo e abate a fatura. */
+  devolucao?: boolean;
+  /** No crédito: mês ("YYYY-MM") da fatura de onde ele saiu, na fatura seguinte, ou para onde vai, na de origem. */
+  mesDoCredito?: string;
 }
+
+/** Categoria das linhas de crédito, que não são gasto de nenhuma categoria. */
+export const SEM_CATEGORIA = -1;
 
 export interface FaturaPorCartao {
   cartaoId: number;
@@ -68,7 +80,9 @@ export interface PagamentoDeFatura {
 
 /**
  * Tudo o que entra nas faturas dos cartões cadastrados, de todos os meses. Compra no cartão conta no mês da fatura
- * e parcela no mês em que vence, paga ou não. O total, o gráfico e a aba usam esta mesma lista, para nunca discordarem.
+ * e parcela no mês em que vence, paga ou não. A devolução no cartão entra negativa, pela mesma regra de fechamento da
+ * compra, e o que ela passar da fatura vira crédito na seguinte do mesmo cartão (`levarCredito`). O total, o gráfico,
+ * o limite e a aba usam esta mesma lista, para nunca discordarem. A API faz a mesma conta em `CalculoFatura`.
  */
 export function comprasDasFaturas(
   transacoes: TransacaoComCartao[],
@@ -106,7 +120,7 @@ export function comprasDasFaturas(
     return [
       {
         id: transacao.id,
-        valor: Number(transacao.valor) || 0,
+        valor: valorDaDespesa(transacao),
         mes: mes.format("YYYY-MM"),
         dataCompra: transacao.data,
         descricaoCompra: transacao.descricao,
@@ -114,11 +128,79 @@ export function comprasDasFaturas(
         paga: false,
         cartaoId,
         categoriaId: transacao.categoriaId,
+        ...(transacao.devolucao ? { devolucao: true } : {}),
       },
     ];
   });
 
-  return [...parcelas, ...aVista];
+  const itens = [...parcelas, ...aVista];
+  return [...itens, ...levarCredito(itens)];
+}
+
+const mesSeguinte = (mes: string) => dayjs(`${mes}-01`).add(1, "month").format("YYYY-MM");
+
+/**
+ * Linhas de crédito de cada cartão, do mês mais antigo ao mais novo: quando uma fatura fica negativa, uma linha
+ * positiva a deixa em zero e uma negativa leva o mesmo valor à fatura seguinte, que pode ficar negativa também.
+ * No último mês com lançamento no cartão, o crédito fica só como a linha positiva, à espera da próxima fatura.
+ */
+function levarCredito(itens: CompraDaFatura[]): CompraDaFatura[] {
+  const porCartao = new Map<number, Map<string, { centavos: number; ultimaData: string }>>();
+  for (const item of itens) {
+    const meses = porCartao.get(item.cartaoId) ?? new Map<string, { centavos: number; ultimaData: string }>();
+    const doMes = meses.get(item.mes) ?? { centavos: 0, ultimaData: "" };
+    doMes.centavos += Math.round(item.valor * 100);
+    if (item.dataCompra > doMes.ultimaData) doMes.ultimaData = item.dataCompra;
+    meses.set(item.mes, doMes);
+    porCartao.set(item.cartaoId, meses);
+  }
+
+  const creditos: CompraDaFatura[] = [];
+  let id = -1;
+  const linha = (cartaoId: number, mes: string, centavos: number, mesDoCredito: string, dataCompra: string): CompraDaFatura => ({
+    id: id--,
+    valor: centavos / 100,
+    mes,
+    // A data da última linha da fatura de origem: o crédito não conta no limite antes de existir.
+    dataCompra,
+    descricaoCompra: centavos > 0 ? "Crédito para a próxima fatura" : "Crédito da fatura anterior",
+    origem: "credito",
+    paga: false,
+    cartaoId,
+    categoriaId: SEM_CATEGORIA,
+    mesDoCredito,
+  });
+
+  porCartao.forEach((meses, cartaoId) => {
+    const chaves = [...meses.keys()].sort();
+    const ultimo = chaves[chaves.length - 1];
+    let credito = 0;
+    let dataDoCredito = "";
+    let mesDeOrigem = "";
+    for (let mes = chaves[0]; mes <= ultimo; mes = mesSeguinte(mes)) {
+      const doMes = meses.get(mes);
+      if (credito > 0) creditos.push(linha(cartaoId, mes, -credito, mesDeOrigem, dataDoCredito));
+      const saldo = (doMes?.centavos ?? 0) - credito;
+      if (doMes && doMes.ultimaData > dataDoCredito) dataDoCredito = doMes.ultimaData;
+      credito = 0;
+      if (saldo < 0) {
+        credito = -saldo;
+        mesDeOrigem = mes;
+        creditos.push(linha(cartaoId, mes, credito, mesSeguinte(mes), dataDoCredito));
+      }
+    }
+  });
+  return creditos;
+}
+
+/** As linhas da fatura sem as de crédito, que não são gasto de nenhuma categoria. */
+export function semCredito(compras: CompraDaFatura[]): CompraDaFatura[] {
+  return compras.filter((compra) => compra.origem !== "credito");
+}
+
+/** Quanto passa para a próxima fatura: as linhas de crédito positivas. Zero quando a fatura não fica negativa. */
+export function creditoParaAProxima(compras: CompraDaFatura[]): number {
+  return emCentavos(somarCompras(compras.filter((compra) => compra.origem === "credito" && compra.valor > 0)));
 }
 
 export function somarCompras(compras: CompraDaFatura[]): number {
@@ -175,7 +257,7 @@ export function vencimentoNoMes(diaVencimento: number, mes: string): string {
   return inicio.date(Math.min(diaVencimento, inicio.daysInMonth())).format("YYYY-MM-DD");
 }
 
-/** Fatura do mês de cada cartão; cartão sem compra no mês fica de fora. */
+/** Fatura do mês de cada cartão; cartão sem compra nem crédito no mês fica de fora. */
 export function faturasDoMes(
   compras: CompraDaFatura[],
   cartoes: CartaoResponse[],
@@ -189,15 +271,16 @@ export function faturasDoMes(
       return {
         cartaoId: cartao.id,
         cartaoNome: cartao.nome,
-        total: somarCompras(doCartao),
-        quantidade: doCartao.length,
+        total: Math.max(0, emCentavos(somarCompras(doCartao))),
+        // A linha de crédito não é uma compra.
+        quantidade: doCartao.filter((compra) => compra.origem !== "credito").length,
         compras: doCartao,
         vencimento,
         pagamento: proximoDiaUtil(vencimento),
         situacao: situacaoDaFatura(doCartao, pagamentosDaFatura(pagamentos, cartao.id, mes)),
       };
     })
-    .filter((fatura) => fatura.quantidade > 0);
+    .filter((fatura) => fatura.compras.length > 0);
 }
 
 /** Faturas pagas no mês "YYYY-MM", inclusive a do mês anterior que o fim de semana ou o feriado empurrou para este. */
@@ -221,6 +304,7 @@ export function pagamentosDoMes(
         paga: fatura.situacao.paga,
       })),
     )
-    .filter((pagamento) => pagamento.data.startsWith(mes))
+    // Fatura que as devoluções zeraram não tem o que pagar e não vai para o calendário.
+    .filter((pagamento) => pagamento.data.startsWith(mes) && pagamento.total > 0)
     .sort((a, b) => a.data.localeCompare(b.data));
 }

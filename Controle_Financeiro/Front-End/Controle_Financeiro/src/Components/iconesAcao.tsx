@@ -1,4 +1,4 @@
-// Ícones das ações de editar, duplicar e excluir, usados nos botões das listas e no carnê.
+// Ícones das ações de editar, duplicar, registrar devolução e excluir, usados nos botões das listas e no carnê.
 const iconeEditar = (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
     <path d="M12 20h9" />
@@ -21,4 +21,12 @@ const iconeDuplicar = (
   </svg>
 );
 
-export const ICONES = { editar: iconeEditar, excluir: iconeExcluir, duplicar: iconeDuplicar } as const;
+// Seta voltando: o dinheiro de uma compra que volta.
+const iconeDevolucao = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </svg>
+);
+
+export const ICONES = { editar: iconeEditar, excluir: iconeExcluir, duplicar: iconeDuplicar, devolucao: iconeDevolucao } as const;

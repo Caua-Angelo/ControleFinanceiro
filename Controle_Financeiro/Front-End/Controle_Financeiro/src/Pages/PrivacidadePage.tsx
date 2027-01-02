@@ -35,7 +35,7 @@ export function PrivacidadePage() {
             <li>Da sua conta: nome, e-mail, data de nascimento, se você informar, e preferências, como o modo escuro e a moeda.</li>
             <li>A sua senha embaralhada, de um jeito que ninguém consegue ler, nem quem cuida do site.</li>
             <li>Se você entra pelo Google: um código que identifica a sua conta do Google, além do nome e do e-mail dela. O Octapod não vê a sua senha do Google nem acessa mais nada dessa conta.</li>
-            <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
+            <li>O que você adiciona: transações, com a quantidade dos investimentos e das vendas, se você informar, e a marca de dinheiro devolvido nas despesas, cartões (nome, dias de fechamento e vencimento e, se você informar, o limite), pagamentos das faturas, compras parceladas, limites e metas.</li>
             <li>O que você escreve na página de contato chega por e-mail a quem cuida do site, com o nome e o e-mail que você informar. A mensagem fica na caixa de entrada, e não no banco de dados.</li>
             <li>O dia em que você usou o site pela última vez, sem a hora, o lugar nem o aparelho. Serve para quem cuida do site saber quais contas estão em uso.</li>
             <li>Quais faturas já tiveram o lembrete por e-mail, para ele não sair duas vezes.</li>

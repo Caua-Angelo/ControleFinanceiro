@@ -710,4 +710,60 @@ public class TransacaoControllerTests : IClassFixture<CustomWebApplicationFactor
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
         db.Transacao.Count(t => t.CategoriaId == categoria.Id).Should().Be(0);
     }
+
+    [Fact]
+    public async Task Devolucao_EmDespesa_GravaEditaEDevolve()
+    {
+        var token = await CriarUsuarioEObterTokenAsync($"devolucao_{Guid.NewGuid():N}@teste.com");
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var roupas = await CriarCategoriaAsync("Roupas e acessórios", FinalidadeCategoria.Despesa);
+
+        var criada = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Estorno Renner",
+            Valor = 89.90m,
+            Tipo = TipoTransacao.Despesa,
+            CategoriaId = roupas.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Devolucao = true
+        });
+        criada.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await criada.Content.ReadFromJsonAsync<TransacaoConsultarDTO>())!.Id;
+        (await _client.GetFromJsonAsync<TransacaoConsultarDTO>($"/api/transacoes/{id}"))!.Devolucao.Should().BeTrue();
+
+        var editada = await _client.PutAsJsonAsync($"/api/transacoes/{id}", new TransacaoAtualizarDTO
+        {
+            Descricao = "Renner",
+            Valor = 89.90m,
+            Tipo = TipoTransacao.Despesa,
+            CategoriaId = roupas.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Devolucao = false
+        });
+        editada.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _client.GetFromJsonAsync<TransacaoConsultarDTO>($"/api/transacoes/{id}"))!.Devolucao.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Devolucao_EmReceita_DeveRetornar400()
+    {
+        var token = await CriarUsuarioEObterTokenAsync($"devolucao_receita_{Guid.NewGuid():N}@teste.com");
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var reembolsos = await CriarCategoriaAsync("Reembolsos", FinalidadeCategoria.Receita);
+
+        var response = await _client.PostAsJsonAsync("/api/transacoes", new TransacaoCriarDTO
+        {
+            Descricao = "Reembolso consulta",
+            Valor = 250,
+            Tipo = TipoTransacao.Receita,
+            CategoriaId = reembolsos.Id,
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Devolucao = true
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
+        db.Transacao.Count(t => t.CategoriaId == reembolsos.Id).Should().Be(0);
+    }
 }

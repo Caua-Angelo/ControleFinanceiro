@@ -504,6 +504,34 @@ describe("GestaoTransacoes: duplicar", () => {
   });
 });
 
+describe("GestaoTransacoes: registrar devolução", () => {
+  it("só a despesa tem a ação, que abre a nova transação marcada, com a compra e a data de hoje", async () => {
+    const user = userEvent.setup();
+    renderizar({ mes: "2026-11" });
+
+    await user.click((await screen.findAllByRole("button", { name: 'Registrar devolução de "Mercado de novembro"' }))[0]);
+    const modal = screen.getByRole("dialog", { name: "Nova transação" });
+
+    expect(within(modal).getByRole("switch", { name: "Dinheiro devolvido (estorno ou reembolso)" })).toBeChecked();
+    expect(within(modal).getByLabelText("Descrição")).toHaveValue("Mercado de novembro");
+    expect(within(modal).getByLabelText("Valor")).toHaveValue("R$ 100,00");
+    expect(within(modal).getByLabelText("Tipo")).toHaveValue("despesa");
+    expect(within(modal).getByLabelText("Data em que o dinheiro voltou")).toHaveValue(dayjs().format("YYYY-MM-DD"));
+    expect(screen.queryByRole("button", { name: 'Registrar devolução de "Salário de novembro"' })).not.toBeInTheDocument();
+    expect(criarTransacao).not.toHaveBeenCalled();
+  });
+
+  it("a devolução aparece em verde, com +, a etiqueta e o tipo Devolução, e não tem a ação", async () => {
+    vi.mocked(listarTransacoes).mockResolvedValue([{ ...transacao("Estorno do mercado", "2026-11-12", 2, Finalidade.Despesa), valor: 40, devolucao: true }]);
+    renderizar({ mes: "2026-11" });
+
+    const valores = await screen.findAllByText("+ R$ 40,00");
+    expect(valores[0]).toHaveClass("text-receita");
+    expect(screen.getAllByText("Devolução").length).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: /^Registrar devolução/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("GestaoTransacoes: fechar o modal de edição", () => {
   async function abrirEdicao(lista: TipoLancamento, botao: string) {
     const user = userEvent.setup();

@@ -454,6 +454,11 @@ partial class ApplicationDBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<bool>("Devolucao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<string>("IdentificadorImportacao")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");

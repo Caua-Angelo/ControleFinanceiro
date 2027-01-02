@@ -159,3 +159,28 @@ describe("venda de ativo no calendário", () => {
     expect(lancamentosDoMes([venda(null)], [], "2026-11")).toMatchObject([{ valor: 250, tipo: "entrada" }]);
   });
 });
+
+describe("devolução no calendário", () => {
+  const compra = transacao({ id: 40, descricao: "Tênis", valor: 150, data: "2026-11-10", cartaoId: 10 });
+  const estorno = transacao({ id: 41, descricao: "Estorno tênis", valor: 60, data: "2026-11-12", cartaoId: 10, devolucao: true });
+  const reembolso = transacao({ id: 42, descricao: "Reembolso consulta", valor: 200, data: "2026-11-20", devolucao: true });
+
+  it("aparece no dia em que o dinheiro voltou, com etiqueta própria e sinal de +", () => {
+    const itens = lancamentosDoMes([compra, estorno, reembolso], [], "2026-11");
+
+    expect(itens.map((item) => [item.descricao, item.tipo])).toEqual([
+      ["Tênis", "cartao"],
+      ["Estorno tênis", "devolucao"],
+      ["Reembolso consulta", "devolucao"],
+    ]);
+    expect(valorCurto(itens[1])).toBe("+60,00");
+    expect(valorCurto(itens[1], { oculto: true })).toBe("+••••");
+  });
+
+  it("só a despesa que não é devolução pode receber uma", () => {
+    const salario = transacao({ id: 43, data: "2026-11-05", tipo: 1, finalidadeCategoria: Finalidade.Receita });
+    const itens = lancamentosDoMes([compra, estorno, salario], [{ id: 1, descricao: "Notebook", valorTotal: 2400, quantidadeParcelas: 6, dataCompra: "2026-11-20T00:00:00" }], "2026-11");
+
+    expect(itens.filter((item) => item.podeDevolver).map((item) => item.descricao)).toEqual(["Tênis"]);
+  });
+});

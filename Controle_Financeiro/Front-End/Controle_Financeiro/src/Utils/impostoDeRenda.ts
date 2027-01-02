@@ -32,6 +32,7 @@ export interface GastoDedutivel {
   /** Data da compra ou do vencimento da parcela ("YYYY-MM-DD"). */
   data: string;
   cartao: string;
+  /** Negativo na devolução (estorno ou reembolso), que abate o total do grupo. */
   valor: number;
   /** Ano da compra, só quando é diferente do ano em que ela conta. */
   compradoEm: string | null;
@@ -169,7 +170,7 @@ export function avisosDoImposto({ ano, limites, anoDosLimites }: ResumoImposto) 
     vendas: `Até ${semCentavos(limites.vendasNoMes)} em vendas no mês, o lucro com ações é isento. Para criptomoedas, o limite é ${semCentavos(limites.criptoNoMes)}. Lucro com fundo imobiliário paga imposto em qualquer valor.`,
     vendasNoMes: `Passou de ${semCentavos(limites.vendasNoMes)}. Confira se há imposto a pagar.`,
     vendasNoAno: `As vendas do ano passaram de ${semCentavos(limites.vendasNoAno)}. Quem vende mais que isso em bolsa precisa declarar.`,
-    gastos: "Esses descontos só valem no modelo completo da declaração. Guarde os recibos e não conte o que o plano de saúde devolveu. Compra no cartão conta no ano da fatura.",
+    gastos: "Esses descontos só valem no modelo completo da declaração. Guarde os recibos. O que você lançou como dinheiro devolvido, como o reembolso do plano de saúde, já sai do total. Compra no cartão conta no ano da fatura.",
     educacao: `até ${semCentavos(limites.educacao)} por pessoa`,
     educacaoAcima: `O desconto de Educação vai até ${semCentavos(limites.educacao)} por pessoa.`,
     salario: "Este é o valor que caiu na conta. Na declaração vai o valor bruto, que está no informe da empresa.",

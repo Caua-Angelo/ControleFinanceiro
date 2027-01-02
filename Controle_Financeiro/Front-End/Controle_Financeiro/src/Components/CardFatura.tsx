@@ -23,7 +23,7 @@ import { indiceDoClique } from "../Utils/colunaClicada";
 import { dataComDiaDaSemana, motivoDoAdiamento } from "../Utils/diasUteis";
 import { SeletorPeriodo, type PeriodoEscolhivel } from "./SeletorPeriodo";
 import { rolagemDoMes } from "../Utils/rolagemDoMes";
-import { somarCompras, type CompraDaFatura, type FaturaPorCartao } from "../Utils/fatura";
+import { creditoParaAProxima, somarCompras, type CompraDaFatura, type FaturaPorCartao } from "../Utils/fatura";
 import { limiteDoCartao } from "../Utils/limiteDoCartao";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
 import { LimiteDoCartao } from "./LimiteDoCartao";
@@ -419,8 +419,10 @@ export function CardFatura({
                           tabIndex={0}
                           className="rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-tinta lg:max-h-[38rem] lg:overflow-y-auto lg:pr-1"
                         >
-                          {fatura.compras.map((compra) => {
-                            const categoria = categorias.find((item) => item.id === compra.categoriaId)?.descricao;
+                          {/* O crédito que sai desta fatura aparece embaixo do total, não como linha. */}
+                          {fatura.compras.filter((compra) => !(compra.origem === "credito" && compra.valor > 0)).map((compra) => {
+                            const credito = compra.origem === "credito";
+                            const categoria = credito ? undefined : categorias.find((item) => item.id === compra.categoriaId)?.descricao;
                             const acesa = compra.categoriaId === categoriaAcesa;
                             // As outras compras clareiam pela cor, não por transparência, para continuarem legíveis.
                             const luz = categoriaAcesa === null ? "" : acesa ? "bg-tinta/10 ring-2 ring-inset ring-barra-tinta" : "text-texto-suave";
@@ -433,11 +435,13 @@ export function CardFatura({
                                   <div className={`flex items-baseline gap-2 text-sm ${categoriaAcesa === null || acesa ? "font-semibold" : ""}`}>
                                     <p className="wrap-anywhere min-w-0">{compra.descricaoCompra}</p>
                                     <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-borda" />
-                                    <p className="shrink-0 tabular-nums">{formatarValor(compra.valor, { oculto })}</p>
+                                    <p className={`shrink-0 tabular-nums ${compra.valor < 0 ? "text-receita" : ""}`}>{formatarValor(compra.valor, { oculto })}</p>
                                   </div>
                                   <p className="mt-0.5 text-xs text-texto-suave">
-                                    {dayjs(compra.dataCompra).format("DD/MM/YYYY")} · {compra.origem === "parcela" ? "Parcela" : "Compra à vista"}
-                                    {(compra.paga || situacao?.paga) && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
+                                    {credito
+                                      ? `Da fatura de ${dayjs(`${compra.mesDoCredito}-01`).locale("pt-br").format("MMMM [de] YYYY")}`
+                                      : `${dayjs(compra.dataCompra).format("DD/MM/YYYY")} · ${compra.origem === "parcela" ? "Parcela" : compra.devolucao ? "Devolução" : "Compra à vista"}`}
+                                    {!credito && (compra.paga || situacao?.paga) && <span className="ml-2 rounded bg-receita/10 px-1.5 py-0.5 font-bold text-receita">Paga</span>}
                                     {compra.origem === "avista" && <EtiquetaPrevisto data={compra.dataCompra} hoje={hoje} className="ml-2" />}
                                   </p>
                                 </div>
@@ -454,12 +458,18 @@ export function CardFatura({
 
                       <div data-testid="total-cupom" className="flex flex-wrap items-baseline justify-between gap-x-3">
                         <p className="text-sm font-bold">
-                          Total{!loadingFaturas && fatura && ` · ${fatura.compras.length} ${fatura.compras.length === 1 ? "compra" : "compras"}`}
+                          Total{!loadingFaturas && fatura && ` · ${fatura.quantidade} ${fatura.quantidade === 1 ? "compra" : "compras"}`}
                         </p>
                         <div className="whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
                           <ValorAnimado valor={fatura?.total ?? 0} oculto={oculto} />
                         </div>
                       </div>
+
+                      {!loadingFaturas && fatura && creditoParaAProxima(fatura.compras) > 0 && (
+                        <p data-testid="credito-da-fatura" className="mt-3 rounded-lg bg-receita/10 px-3 py-2 text-sm font-semibold text-receita">
+                          Crédito de {formatarValor(creditoParaAProxima(fatura.compras), { oculto })} para a próxima fatura
+                        </p>
+                      )}
 
                       {!loadingFaturas && fatura && situacao && (
                         <div data-testid="pagamentos-da-fatura" className="mt-4 space-y-3">

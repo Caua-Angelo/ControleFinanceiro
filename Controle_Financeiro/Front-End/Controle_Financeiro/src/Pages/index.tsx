@@ -14,6 +14,7 @@ import { useTelaPequena } from "../Utils/useTelaPequena";
 import { Finalidade } from "../Types/Finalidade";
 
 import { cartaoIdDaTransacao, isMesDisponivel, mesesComLancamento, temLancamentoAposAno } from "../Utils/mesesLancamento";
+import type { ModeloDeTransacao } from "../Components/ModalNovaTransacao";
 
 import { MonthPicker, TODOS_OS_MESES } from "../Components/MonthPicker";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -46,7 +47,7 @@ import { SeletorPeriodo, type PeriodoEscolhivel } from "../Components/SeletorPer
 import { historicoTotais, totaisDoMes } from "../Utils/historicoTotais";
 import { chaveDaCompra, chaveDaTransacao, lancamentosDoMes, type LancamentoDoDia } from "../Utils/calendario";
 import { AbasResumo, type AbaResumo } from "../Components/AbasResumo";
-import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites } from "../Utils/orcamento";
+import { despesasDoPeriodo, limiteDoTotal, receitaDosLimites, somarGastos } from "../Utils/orcamento";
 import { useLancamentos } from "../Utils/useLancamentos";
 import { mesDeAbertura } from "../Utils/mesDeAbertura";
 import { usePrimeirosPassosDispensados } from "../Utils/primeirosPassos";
@@ -71,7 +72,7 @@ import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { NoCabecalho } from "../Components/LugarNoCabecalho";
 import { Informacao } from "../Components/Informacao";
 import { RegiaoEscura } from "../theme/RegiaoEscura";
-import { valorNosTotais } from "../Utils/valorNosTotais";
+import { valorDaDespesa, valorNosTotais } from "../Utils/valorNosTotais";
 import { BOTAO_PRINCIPAL } from "../Components/pecas";
 import { ListaVazia } from "../Components/ListaVazia";
 
@@ -137,7 +138,7 @@ export default function RelatorioFinanceiro() {
   const loading = telaCompleta === null;
 
   // Cadastro aberto pelo "+ Nova transação" da Visão geral, por um dia do calendário ou pelo "+" do menu de baixo, que avisa pelo estado do endereço.
-  const [cadastroDaqui, setCadastro] = useState<{ dia?: string } | null>(null);
+  const [cadastroDaqui, setCadastro] = useState<{ dia?: string; modelo?: ModeloDeTransacao } | null>(null);
   const abertoPeloMenu = (local.state as { novaTransacao?: boolean } | null)?.novaTransacao === true;
   const cadastro = abertoPeloMenu ? {} : cadastroDaqui;
   const fecharCadastro = () => {
@@ -328,7 +329,7 @@ export default function RelatorioFinanceiro() {
       usuario.totalInvestimentos += parte.investimento;
       usuario.totalReceitas += parte.receita;
       if (!ehInvestimento && transacao.tipo === 2) {
-        usuario.totalDespesas += transacao.valor;
+        usuario.totalDespesas += valorDaDespesa(transacao);
       }
 
       usuario.saldoFinal = usuario.totalReceitas - usuario.totalDespesas - usuario.totalInvestimentos;
@@ -358,7 +359,7 @@ export default function RelatorioFinanceiro() {
     [soCartao, transacoesDaVisao, comprasParceladas, cartoes, mesSelecionado, despesasDoMes],
   );
   // Receitas e investimentos não têm despesas; as parcelas também são despesas.
-  const totalGeralDespesas = tipoSelecionado === "todos" || tipoSelecionado === 2 ? despesasFiltradas.reduce((total, despesa) => total + despesa.valor, 0) : 0;
+  const totalGeralDespesas = tipoSelecionado === "todos" || tipoSelecionado === 2 ? somarGastos(despesasFiltradas) : 0;
 
   const totalGeralInvestimentos = useMemo(() => resumoPorUsuario.reduce((acc, curr) => acc + curr.totalInvestimentos, 0), [resumoPorUsuario]);
 
@@ -508,6 +509,22 @@ export default function RelatorioFinanceiro() {
     const compra = comprasParceladas.find((c) => chave === chaveDaCompra(c.id));
     if (transacao) setEmEdicao({ transacao });
     else if (compra) setEmEdicao({ compra });
+  };
+
+  // "Registrar devolução" no calendário: a nova transação já vem com a despesa e a caixa de devolução marcada, na data de hoje.
+  const registrarDevolucaoDoCalendario = ({ chave }: LancamentoDoDia) => {
+    const transacao = transacoes.find((t) => chave === chaveDaTransacao(t.id));
+    if (!transacao) return;
+    setCadastro({
+      modelo: {
+        descricao: transacao.descricao,
+        valor: transacao.valor,
+        tipo: transacao.tipo,
+        categoriaId: transacao.categoriaId,
+        cartaoId: cartaoIdDaTransacao(transacao),
+        devolucao: true,
+      },
+    });
   };
 
   // Só com tudo carregado: uma busca que falhou não quer dizer conta vazia.
@@ -683,6 +700,7 @@ export default function RelatorioFinanceiro() {
                       modoLista={telaCelular}
                       onNovaNoDia={(dia) => setCadastro({ dia })}
                       onEditar={editarDoCalendario}
+                      onRegistrarDevolucao={registrarDevolucaoDoCalendario}
                     />
                   )}
                 </Entrada>
@@ -800,7 +818,7 @@ export default function RelatorioFinanceiro() {
         )}
       </div>
       <Suspense fallback={null}>
-        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} transacoes={transacoes} onFechar={fecharCadastro} onCriou={recarregar} />}
+        {cadastroJaAberto && <ModalNovaTransacao aberto={cadastro !== null} dia={cadastro?.dia} modelo={cadastro?.modelo} transacoes={transacoes} onFechar={fecharCadastro} onCriou={recarregar} />}
         {emEdicao && (
           <ModalEditarLancamento lancamento={emEdicao} categorias={limites.categorias} cartoes={cartoes} transacoes={transacoes} onFechar={() => setEmEdicao(null)} onAlterou={recarregar} />
         )}

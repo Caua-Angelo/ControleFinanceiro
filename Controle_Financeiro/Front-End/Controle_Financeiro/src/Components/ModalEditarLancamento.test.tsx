@@ -169,3 +169,61 @@ describe("ModalEditarLancamento", () => {
     expect(screen.queryByText(/já tem parcela paga/)).not.toBeInTheDocument();
   });
 });
+
+describe("ModalEditarLancamento: dinheiro devolvido", () => {
+  const caixa = () => screen.getByRole("switch", { name: "Dinheiro devolvido (estorno ou reembolso)" });
+
+  it("marca uma despesa como devolução e tira as parcelas", async () => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    abrir(MERCADO);
+    await userEvent.click(screen.getByRole("button", { name: "Cartão de crédito" }));
+    expect(screen.getByLabelText("Parcelas")).toBeInTheDocument();
+
+    await userEvent.click(caixa());
+
+    expect(screen.queryByLabelText("Parcelas")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Data em que o dinheiro voltou")).toHaveValue("2026-11-09");
+    await userEvent.selectOptions(screen.getByLabelText("Cartão de crédito", { selector: "select" }), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(onFechar).toHaveBeenCalledTimes(1));
+    expect(alterarTransacao).toHaveBeenCalledWith(7, { descricao: "Supermercado", valor: 1234.5, tipo: 2, categoriaId: 2, data: "2026-11-09", cartaoId: 10, devolucao: true });
+  });
+
+  it("abre marcada numa devolução, e desmarcar grava sem a marca", async () => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    abrir({ transacao: { ...MERCADO.transacao!, devolucao: true } });
+    expect(caixa()).toBeChecked();
+
+    await userEvent.click(caixa());
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(alterarTransacao).mock.calls[0][1]).not.toHaveProperty("devolucao");
+  });
+
+  it("converte um reembolso antigo: receita de Reembolsos vira despesa com a devolução", async () => {
+    vi.mocked(alterarTransacao).mockResolvedValue(undefined as never);
+    const comReembolsos = [...categorias, { id: 9, descricao: "Reembolsos", finalidade: Finalidade.Receita }];
+    render(
+      <ModalEditarLancamento
+        lancamento={{ transacao: { ...MERCADO.transacao!, descricao: "Reembolso consulta", valor: 200, tipo: 1, categoriaId: 9, categoriaDescricao: "Reembolsos", finalidadeCategoria: Finalidade.Receita } }}
+        categorias={comReembolsos}
+        cartoes={cartoes}
+        onFechar={onFechar}
+        onAlterou={onAlterou}
+      />,
+    );
+    expect(screen.getByTestId("aviso-reembolso")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Tipo"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Dinheiro / Débito / Pix" }));
+    await userEvent.click(caixa());
+    await userEvent.selectOptions(screen.getByLabelText("Categoria"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(alterarTransacao).toHaveBeenCalledTimes(1));
+    expect(alterarTransacao).toHaveBeenCalledWith(7, expect.objectContaining({ tipo: 2, categoriaId: 2, cartaoId: null, devolucao: true }));
+  });
+});
+

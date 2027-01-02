@@ -17,6 +17,8 @@ export interface LinhaExtrato {
   /** Sempre positivo: o sinal vira o tipo. */
   valor: number;
   tipo: TipoTransacao;
+  /** Despesa marcada como dinheiro devolvido: o estorno no cartão, ou o que a pessoa trocou para devolução. */
+  devolucao: boolean;
   categoriaId: number | null;
   escolhida: boolean;
   /** Já importada ou com data futura: não pode ser escolhida. */
@@ -52,13 +54,16 @@ export async function montarLinhas(extrato: Extrato, cartaoId: number | null, da
   return extrato.linhas.map((linha, indice) => {
     const identificador = identificadores[indice];
     const entrada = linha.valor * sinal > 0;
-    const tipo = entrada ? TipoTransacao.Receita : TipoTransacao.Despesa;
+    // Crédito no cartão que não é o pagamento da fatura é dinheiro devolvido de uma compra (estorno).
+    const devolucao = cartaoId !== null && entrada && !ehPagamentoDaFatura(linha.descricao);
+    const tipo = entrada && !devolucao ? TipoTransacao.Receita : TipoTransacao.Despesa;
     const descricao = limparDescricao(linha.descricao);
-    const base = { identificador, data: linha.data, descricao, valor: Math.abs(linha.valor), tipo };
+    const base = { identificador, data: linha.data, descricao, valor: Math.abs(linha.valor), tipo, devolucao };
 
     const bloqueio = importados.has(identificador) ? "Já importada" : linha.data > hoje ? "Data futura" : null;
     const aviso = bloqueio ?? avisoDaDescricao(linha.descricao, entrada, cartaoId !== null) ?? avisoDeParecido(base, cartaoId, existentes, dados.cartoes);
-    return { ...base, categoriaId: sugerirCategoria(descricao, tipo, dados), escolhida: !aviso, bloqueada: bloqueio !== null, aviso };
+    const categoriaId = devolucao ? sugerirCategoriaDaDevolucao(descricao, dados) : sugerirCategoria(descricao, tipo, dados);
+    return { ...base, categoriaId, escolhida: !aviso, bloqueada: bloqueio !== null, aviso };
   });
 }
 
@@ -71,6 +76,18 @@ export function sugerirCategoria(descricao: string, tipo: TipoTransacao, { trans
   );
   if (iguais.length === 0) return null;
   return iguais.reduce((recente, atual) => (atual.data > recente.data ? atual : recente)).categoriaId;
+}
+
+/** Palavras que os bancos põem antes ou depois do nome da loja num estorno ("Estorno Loja X", "Loja X - reembolso"). */
+const PALAVRAS_DO_ESTORNO = /\b(estorno|estornado|estornada|reembolso|devolucao|devolvido|cancelamento|cancelado|cancelada|credito( de)?|ajuste)\b/g;
+
+/**
+ * Categoria da despesa mais recente com a mesma descrição, sem as palavras do estorno. Uma devolução já lançada com
+ * a mesma descrição também serve.
+ */
+export function sugerirCategoriaDaDevolucao(descricao: string, dados: Pick<DadosDaConta, "transacoes" | "categorias">) {
+  const daLoja = semAcento(descricao).replace(PALAVRAS_DO_ESTORNO, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return sugerirCategoria(daLoja, TipoTransacao.Despesa, dados) ?? sugerirCategoria(descricao, TipoTransacao.Despesa, dados);
 }
 
 /** Troca o que a API não aceita na descrição ("PAG*LOJA/SP" vira "PAG LOJA SP"). */
@@ -112,11 +129,14 @@ function compraVemPositiva({ formato, linhas }: Extrato) {
   return positivas === negativas ? formato === "csv" : positivas > negativas;
 }
 
+const ehPagamentoDaFatura = (original: string) => /\b(pagamento|pagto|pgto)\b/.test(semAcento(original));
+
 function avisoDaDescricao(original: string, entrada: boolean, noCartao: boolean) {
   const texto = semAcento(original);
   if (/^saldo\b/.test(texto)) return "Parece um saldo, não uma transação";
   if (noCartao) {
-    if (entrada) return /\b(pagamento|pagto|pgto)\b/.test(texto) ? "Pagamento da fatura, não é uma receita" : "Dinheiro devolvido no cartão (estorno)";
+    // O estorno vem marcado como devolução, sem aviso.
+    if (entrada) return ehPagamentoDaFatura(original) ? "Pagamento da fatura, não é uma receita" : null;
     const parcela = /\b(\d{1,2})\s?(?:\/|de)\s?(\d{1,2})\b/.exec(texto);
     if (parcela && Number(parcela[2]) >= 2 && Number(parcela[1]) >= 1 && Number(parcela[1]) <= Number(parcela[2])) {
       return 'É uma parcela. Cadastre a compra inteira em "Nova transação"';
@@ -135,6 +155,7 @@ interface Existente {
   cartaoId: number | null;
   centavos: number;
   tipo: number;
+  devolucao: boolean;
   identificador?: string | null;
   usado: boolean;
 }
@@ -151,6 +172,7 @@ function lancamentosExistentes({ transacoes, compras, cartoes }: DadosDaConta): 
         cartaoId: cartaoIdDaTransacao(transacao),
         centavos: Math.round(transacao.valor * 100),
         tipo: transacao.tipo,
+        devolucao: Boolean(transacao.devolucao),
         identificador: transacao.identificadorImportacao,
         usado: false,
       },
@@ -168,6 +190,7 @@ function lancamentosExistentes({ transacoes, compras, cartoes }: DadosDaConta): 
           cartaoId: compra.cartaoId,
           centavos: Math.round(parcela.valor * 100),
           tipo: TipoTransacao.Despesa,
+          devolucao: false,
           usado: false,
         },
       ];
@@ -181,7 +204,7 @@ function lancamentosExistentes({ transacoes, compras, cartoes }: DadosDaConta): 
  * Cada lançamento explica uma linha só: com duas compras iguais e uma já lançada, a outra continua marcada.
  */
 function avisoDeParecido(
-  linha: Pick<LinhaExtrato, "data" | "valor" | "tipo">,
+  linha: Pick<LinhaExtrato, "data" | "valor" | "tipo" | "devolucao">,
   cartaoId: number | null,
   existentes: Existente[],
   cartoes: CartaoResponse[],
@@ -194,6 +217,8 @@ function avisoDeParecido(
     (existente) =>
       !existente.usado &&
       existente.tipo === linha.tipo &&
+      // O estorno tem o mesmo valor da compra, mas não é ela.
+      existente.devolucao === linha.devolucao &&
       existente.centavos === centavos &&
       (Math.abs(existente.data.diff(data, "day")) <= DIAS_PARECIDOS ||
         (cartaoId !== null && existente.cartaoId === cartaoId && existente.fatura === fatura)),

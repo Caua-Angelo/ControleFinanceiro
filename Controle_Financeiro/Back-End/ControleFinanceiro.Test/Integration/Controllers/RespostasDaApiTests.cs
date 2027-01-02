@@ -92,7 +92,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
         string Esperada(string usuarioNome) => $$"""
             {"id":{{id}},"descricao":"Jantar","valor":60.5,"tipo":2,"usuarioId":{{usuario}},"usuarioNome":{{usuarioNome}},
             "categoriaId":{{categoria}},"categoriaDescricao":"Mercado","finalidadeCategoria":1,"data":"2026-12-09",
-            "cartaoId":{{cartao}},"cartaoNome":"Nubank","recorrenciaId":null,"identificadorImportacao":null,"quantidade":null}
+            "cartaoId":{{cartao}},"cartaoNome":"Nubank","recorrenciaId":null,"identificadorImportacao":null,"quantidade":null,"devolucao":false}
             """;
         DeveSer(criada, Esperada("\"Conta Teste\""));
         DeveSer(await ConsultarAsync(client, $"/api/transacoes/{id}"), Esperada("\"Conta Teste\""));
@@ -125,7 +125,7 @@ public class RespostasDaApiTests : IClassFixture<CustomWebApplicationFactory>
         DeveSer(alterada, $$"""
             {"id":{{id}},"descricao":"Padaria","valor":12,"tipo":2,"usuarioId":{{usuario}},"usuarioNome":"Conta Teste",
             "categoriaId":{{categoria}},"categoriaDescricao":"Mercado","finalidadeCategoria":1,"data":"2026-12-08",
-            "cartaoId":null,"cartaoNome":null,"recorrenciaId":null,"identificadorImportacao":"{{identificador}}","quantidade":null}
+            "cartaoId":null,"cartaoNome":null,"recorrenciaId":null,"identificadorImportacao":"{{identificador}}","quantidade":null,"devolucao":false}
             """);
     }
 

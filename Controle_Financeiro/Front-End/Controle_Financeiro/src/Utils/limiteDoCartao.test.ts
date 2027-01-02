@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
-import type { CompraDaFatura } from "./fatura";
+import { Finalidade } from "../Types/Finalidade";
+import { TipoTransacao } from "../Types/TipoTransacao";
+import { comprasDasFaturas, type CompraDaFatura } from "./fatura";
+import type { TransacaoComCartao } from "./mesesLancamento";
 import { limiteDoCartao } from "./limiteDoCartao";
 
 // Vence no dia 10; em janeiro e fevereiro de 2027 o dia 10 é dia útil.
@@ -65,5 +68,34 @@ describe("limiteDoCartao", () => {
 
   it("só conta as compras do próprio cartão", () => {
     expect(limiteDoCartao(NUBANK, [compra(300, "2027-01", "2026-12-20", { cartaoId: 20 })], [], HOJE)).toMatchObject({ usado: 0 });
+  });
+
+  it("o estorno numa fatura aberta libera o limite, e excluí-lo ocupa de novo", () => {
+    const compras = [compra(2000, "2027-01")];
+    const estorno = compra(300, "2027-01", "2026-12-22", { valor: -300, devolucao: true });
+
+    expect(limiteDoCartao(NUBANK, compras, [], HOJE)).toMatchObject({ usado: 2000, disponivel: 3000 });
+    expect(limiteDoCartao(NUBANK, [...compras, estorno], [], HOJE)).toMatchObject({ usado: 1700, disponivel: 3300 });
+  });
+
+  it("o crédito levado à próxima fatura continua liberando o limite", () => {
+    const transacao = (id: number, valor: number, data: string, devolucao = false): TransacaoComCartao => ({
+      id,
+      descricao: "Compra",
+      valor,
+      tipo: TipoTransacao.Despesa,
+      usuarioId: 1,
+      usuarioNome: "T",
+      categoriaId: 1,
+      categoriaDescricao: "",
+      finalidadeCategoria: Finalidade.Despesa,
+      data: `${data}T00:00:00`,
+      cartaoId: 10,
+      devolucao,
+    });
+    // Janeiro: R$ 50,00 e um estorno de R$ 200,00. Fevereiro: R$ 400,00, que ficam R$ 250,00 com o crédito.
+    const compras = comprasDasFaturas([transacao(1, 50, "2026-12-05"), transacao(2, 200, "2026-12-20", true), transacao(3, 400, "2027-01-05")], [], [NUBANK]);
+
+    expect(limiteDoCartao(NUBANK, compras, [], "2027-01-06")).toMatchObject({ usado: 250, disponivel: 4750 });
   });
 });

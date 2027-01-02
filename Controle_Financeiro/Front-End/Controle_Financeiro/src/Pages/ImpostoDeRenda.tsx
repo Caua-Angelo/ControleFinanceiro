@@ -362,7 +362,7 @@ function Gasto({ gasto, desmarcados, dinheiro, onMarcar }: { gasto: GastoDedutiv
           <input type="checkbox" checked={marcado} onChange={() => onMarcar([gasto], !marcado)} className={CLASSE_MARCA} />
           <span className="min-w-0">
             <span className="block wrap-anywhere">{gasto.descricao}</span>
-            <span className="block text-xs text-texto-suave">{[dayjs(gasto.data).format("DD/MM/YYYY"), gasto.cartao].filter(Boolean).join(" · ")}</span>
+            <span className="block text-xs text-texto-suave">{[dayjs(gasto.data).format("DD/MM/YYYY"), gasto.cartao, gasto.valor < 0 && "Devolução"].filter(Boolean).join(" · ")}</span>
             {aviso && <span className="mt-1 block text-xs font-semibold text-despesa">{aviso}</span>}
           </span>
         </span>

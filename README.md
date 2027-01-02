@@ -34,10 +34,11 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Transações que se repetem todo mês, como salário e aluguel, criadas sozinhas.
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
+- Dinheiro devolvido (estorno ou reembolso): a despesa marcada como devolução diminui os gastos da categoria, e "Registrar devolução" na lista e no calendário já abre com os dados da compra.
 - "Desfazer" por alguns segundos depois de excluir uma transação, um cartão, uma compra parcelada, uma meta, uma repetição ou um pagamento da fatura.
 - Selecionar várias transações para excluir de uma vez ou trocar a categoria.
 - Valores que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
-- Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar.
+- Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar. O estorno na fatura do cartão vem como devolução, na categoria da compra.
 
 **Cartões**
 
@@ -45,6 +46,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Compras parceladas, com as parcelas geradas sozinhas, marcadas como pagas ou reabertas.
 - "Paguei a fatura", inteira ou uma parte, também antes do vencimento. O pagamento não vira despesa.
 - Limite do cartão, opcional, com o usado e o disponível. Pagar a fatura libera o limite na hora.
+- Estorno no cartão abate a fatura em que caiu. O que passar da fatura vira crédito na seguinte do mesmo cartão.
 - Lembrete por e-mail 3 dias antes de pagar cada fatura com algo em aberto. Pode ser desligado no Perfil ou pelo link do próprio e-mail.
 
 **Planejamento e análise**
@@ -72,6 +74,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 
 - Uma transação é **Receita**, **Despesa** ou **Investimento**, com valor maior que zero e categoria do mesmo tipo. As 33 categorias são fixas e iguais para todas as contas.
 - Só despesas vão para o cartão. A compra no cartão conta no mês da fatura, e a parcela, no mês em que vence.
+- Só despesas podem ser marcadas como dinheiro devolvido. A devolução abate os gastos e os totais nunca ficam abaixo de zero.
 - Pagar a fatura libera o limite do cartão, mas não vira despesa.
 - Com a quantidade em todas as compras e vendas de um ativo, a venda conta só o lucro como receita. Sem ela, conta o valor inteiro.
 - A carteira usa o último preço da B3, fornecido pela [brapi](https://brapi.dev), que não recebe nenhum dado das contas.

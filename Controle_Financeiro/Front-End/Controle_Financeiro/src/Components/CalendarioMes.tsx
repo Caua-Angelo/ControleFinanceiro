@@ -18,6 +18,7 @@ import type { PagamentoDeFatura } from "../Utils/fatura";
 import { formatarValor } from "../Utils/formatarValor";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { Button } from "./Button";
+import { ICONES } from "./iconesAcao";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { Informacao } from "./Informacao";
 import { Janela } from "./Janela";
@@ -37,6 +38,8 @@ interface CalendarioMesProps {
   onNovaNoDia: (data: string) => void;
   /** Edição de um lançamento do dia. */
   onEditar: (item: LancamentoDoDia) => void;
+  /** Nova transação com a devolução marcada, a partir de uma despesa do dia. */
+  onRegistrarDevolucao?: (item: LancamentoDoDia) => void;
 }
 
 const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -47,6 +50,8 @@ const ESTILO_DA_ETIQUETA: Record<TipoEtiqueta, { rotulo: string; valor: string; 
   investimento: { rotulo: "Investimento", valor: "text-investimento-escuro", texto: "text-investimento", ponto: "bg-barra-investimento" },
   // Também é despesa; o que a diferencia é o ícone de cartão.
   cartao: { rotulo: "Cartão", valor: "text-despesa-escura", texto: "text-despesa", ponto: "bg-barra-despesa" },
+  // Dinheiro de uma despesa que voltou: verde e com "+".
+  devolucao: { rotulo: "Devolução", valor: "text-receita-escura", texto: "text-receita", ponto: "bg-barra-receita" },
 };
 
 function MiniCartao() {
@@ -133,15 +138,21 @@ function Etiqueta({ item }: { item: LancamentoDoDia }) {
   );
 }
 
-function LinhaLancamento({ item, onEditar }: { item: LancamentoDoDia; onEditar: (item: LancamentoDoDia) => void }) {
+interface LinhaLancamentoProps {
+  item: LancamentoDoDia;
+  onEditar: (item: LancamentoDoDia) => void;
+  onRegistrarDevolucao?: (item: LancamentoDoDia) => void;
+}
+
+function LinhaLancamento({ item, onEditar, onRegistrarDevolucao }: LinhaLancamentoProps) {
   const estilo = ESTILO_DA_ETIQUETA[item.tipo];
   const { oculto } = useValoresVisiveis();
   return (
-    <li data-tipo={item.tipo}>
+    <li data-tipo={item.tipo} className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => onEditar(item)}
-        className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+        className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
       >
         <span className="sr-only">Editar </span>
         <span className="min-w-0">
@@ -153,6 +164,17 @@ function LinhaLancamento({ item, onEditar }: { item: LancamentoDoDia; onEditar: 
         </span>
         <span className={`shrink-0 whitespace-nowrap tabular-nums font-bold ${estilo.texto}`}>{valorCurto(item, { oculto })}</span>
       </button>
+      {onRegistrarDevolucao && item.podeDevolver && (
+        <button
+          type="button"
+          onClick={() => onRegistrarDevolucao(item)}
+          aria-label={`Registrar devolução de "${item.descricao}"`}
+          title="Registrar devolução"
+          className="alvo-toque flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-receita text-receita transition hover:bg-receita/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
+        >
+          {ICONES.devolucao}
+        </button>
+      )}
     </li>
   );
 }
@@ -169,7 +191,7 @@ function JanelaDoDia({ titulo, etiqueta, onFechar, children }: { titulo: string;
 
 const SEM_PAGAMENTOS: PagamentoDeFatura[] = [];
 
-export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, onNovaNoDia, onEditar }: CalendarioMesProps) {
+export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, hoje, modoLista = false, onNovaNoDia, onEditar, onRegistrarDevolucao }: CalendarioMesProps) {
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(() => (hoje.startsWith(mes) ? hoje : null));
 
@@ -219,7 +241,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                     <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
                   ))}
                   {porDia.get(data)?.map((item) => (
-                    <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} />
+                    <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} onRegistrarDevolucao={onRegistrarDevolucao} />
                   ))}
                 </ul>
               </li>
@@ -307,7 +329,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       {diaAberto && (
         <JanelaDoDia titulo={`Transações de ${dataExtensa(diaAberto)}`} etiqueta={previsto(diaAberto)} onFechar={() => setDiaAberto(null)}>
           {faturasPorDia.get(diaAberto)?.map((pagamento) => <LinhaFatura key={pagamento.chave} pagamento={pagamento} />)}
-          {porDia.get(diaAberto)?.map((item) => <LinhaLancamento key={item.chave} item={item} onEditar={(escolhido) => { setDiaAberto(null); onEditar(escolhido); }} />)}
+          {porDia.get(diaAberto)?.map((item) => <LinhaLancamento key={item.chave} item={item} onEditar={(escolhido) => { setDiaAberto(null); onEditar(escolhido); }} onRegistrarDevolucao={onRegistrarDevolucao && ((escolhido) => { setDiaAberto(null); onRegistrarDevolucao(escolhido); })} />)}
         </JanelaDoDia>
       )}
 
@@ -329,7 +351,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                 <LinhaFatura key={pagamento.chave} pagamento={pagamento} />
               ))}
               {lancamentosDoSelecionado.map((item) => (
-                <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} />
+                <LinhaLancamento key={item.chave} item={item} onEditar={onEditar} onRegistrarDevolucao={onRegistrarDevolucao} />
               ))}
             </ul>
           )}

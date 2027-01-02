@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CompraParceladaResponse } from "../Types/CompraParceladaResponse";
 import { Finalidade } from "../Types/Finalidade";
 import type { PagamentoFaturaResponse } from "../Services/PagamentoFaturaService";
-import { comprasDasFaturas, faturasDoMes, faturasPagas, pagamentosDoMes, somarCompras, vencimentoNoMes } from "./fatura";
+import { comprasDasFaturas, creditoParaAProxima, faturasDoMes, faturasPagas, pagamentosDoMes, semCredito, somarCompras, vencimentoNoMes } from "./fatura";
 import type { TransacaoComCartao } from "./mesesLancamento";
 import exemplos from "./exemplosDeFatura.json";
 
@@ -176,7 +176,9 @@ describe("exemplos compartilhados com a API", () => {
   const cartoes = exemplos.cartoes.map((cartao) => ({ ...cartao, imagem: "" }));
 
   it.each(exemplos.exemplos)("$nome", (exemplo) => {
-    const transacoes = exemplo.compras.map((item, indice) => compra(indice + 1, item.valor, item.data, { cartaoId: item.cartaoId }));
+    const transacoes = exemplo.compras.map((item, indice) =>
+      compra(indice + 1, item.valor, item.data, { cartaoId: item.cartaoId, devolucao: "devolucao" in item ? item.devolucao : false }),
+    );
     const parceladas: CompraParceladaResponse[] = exemplo.parcelas.map((parcela, indice) => ({
       id: indice + 1,
       descricao: `Parcelada ${indice + 1}`,
@@ -205,5 +207,46 @@ describe("exemplos compartilhados com a API", () => {
       expect(fatura.situacao.paga).toBe(esperada.paga);
       expect(fatura.pagamento).toBe(esperada.pagamento);
     });
+  });
+});
+
+describe("devolução e crédito na fatura", () => {
+  // Nubank: fecha no dia 10 e vence no 17.
+  it("o estorno entra negativo na fatura em que caiu, pela regra de fechamento", () => {
+    const compras = comprasDasFaturas([compra(1, 800, "2026-12-05"), compra(2, 120, "2026-12-09", { devolucao: true })], [], [NUBANK]);
+    const [fatura] = faturasDoMes(compras, [NUBANK], "2026-12");
+
+    expect(fatura.total).toBe(680);
+    expect(fatura.quantidade).toBe(2);
+    expect(fatura.compras.find((item) => item.id === 2)).toMatchObject({ valor: -120, devolucao: true, origem: "avista" });
+    expect(creditoParaAProxima(fatura.compras)).toBe(0);
+  });
+
+  it("o que passa da fatura fica em zero nela e vira crédito na seguinte do mesmo cartão", () => {
+    const transacoes = [compra(1, 50, "2027-01-05"), compra(2, 200, "2027-01-08", { devolucao: true }), compra(3, 400, "2027-01-15"), compra(4, 90, "2027-01-15", { cartaoId: 20 })];
+    const compras = comprasDasFaturas(transacoes, [], [NUBANK, INTER]);
+
+    const [janeiro] = faturasDoMes(compras, [NUBANK], "2027-01");
+    expect(janeiro).toMatchObject({ total: 0, quantidade: 2 });
+    expect(janeiro.situacao).toMatchObject({ falta: 0, paga: true, sobra: 0 });
+    expect(creditoParaAProxima(janeiro.compras)).toBe(150);
+
+    const fevereiro = faturasDoMes(compras, [NUBANK, INTER], "2027-02");
+    expect(fevereiro.map((fatura) => [fatura.cartaoNome, fatura.total])).toEqual([["Nubank", 250], ["Inter", 90]]);
+    expect(fevereiro[0].compras.find((item) => item.origem === "credito")).toMatchObject({ valor: -150, descricaoCompra: "Crédito da fatura anterior", mesDoCredito: "2027-01" });
+  });
+
+  it("as linhas de crédito não têm categoria e saem das contas por categoria", () => {
+    const compras = comprasDasFaturas([compra(1, 50, "2027-01-05"), compra(2, 200, "2027-01-08", { devolucao: true }), compra(3, 400, "2027-01-15")], [], [NUBANK]);
+
+    expect(semCredito(compras).map((item) => item.id)).toEqual([1, 2, 3]);
+    expect(compras.filter((item) => item.origem === "credito").every((item) => item.categoriaId === -1)).toBe(true);
+  });
+
+  it("fatura que as devoluções zeraram não aparece no calendário", () => {
+    const compras = comprasDasFaturas([compra(1, 50, "2027-01-05"), compra(2, 200, "2027-01-08", { devolucao: true }), compra(3, 400, "2027-01-15")], [], [NUBANK]);
+
+    expect(pagamentosDoMes(compras, [NUBANK], "2027-01")).toEqual([]);
+    expect(pagamentosDoMes(compras, [NUBANK], "2027-02")).toMatchObject([{ total: 250 }]);
   });
 });

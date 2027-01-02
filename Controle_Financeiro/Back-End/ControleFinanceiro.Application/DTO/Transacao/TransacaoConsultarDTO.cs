@@ -30,5 +30,8 @@ namespace ControleFinanceiro.Application.DTO.Transacao
 
         /// <summary>Quantidade comprada ou vendida, em investimentos e vendas. Vazia nos lançamentos antigos.</summary>
         public decimal? Quantidade { get; set; }
+
+        /// <summary>Despesa que é dinheiro devolvido (estorno ou reembolso).</summary>
+        public bool Devolucao { get; set; }
     }
 }

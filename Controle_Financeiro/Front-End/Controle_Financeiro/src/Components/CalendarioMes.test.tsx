@@ -314,3 +314,33 @@ describe("CalendarioMes: criar e editar pelo dia", () => {
     expect(screen.getByText(/^Fatura Nubank de/).closest("button")).toBeNull();
   });
 });
+
+describe("CalendarioMes: devolução", () => {
+  const compra: LancamentoDoDia = { chave: "t-80", data: "2026-11-10", descricao: "Tênis", valor: 150, tipo: "cartao", podeDevolver: true };
+  const estorno: LancamentoDoDia = { chave: "t-81", data: "2026-11-12", descricao: "Estorno tênis", valor: 60, tipo: "devolucao" };
+
+  it("mostra a devolução em verde, com + e a etiqueta Devolução, na grade e na lista", () => {
+    const { unmount } = render(<CalendarioMes mes="2026-11" lancamentos={[compra, estorno]} hoje="2026-12-20" />);
+    const valor = within(dia("2026-11-12")).getByText("+60,00");
+    expect(valor.closest("[data-tipo]")).toHaveAttribute("data-tipo", "devolucao");
+    expect(valor).toHaveClass("text-receita-escura");
+    unmount();
+
+    render(<CalendarioMes mes="2026-11" lancamentos={[compra, estorno]} hoje="2026-12-20" modoLista />);
+    const linha = screen.getByText("Estorno tênis").closest("li")!;
+    expect(within(linha).getByText("Devolução")).toHaveClass("text-receita");
+    expect(within(linha).getByText("+60,00")).toHaveClass("text-receita");
+  });
+
+  it("a despesa do dia tem o botão Registrar devolução, e a devolução não", async () => {
+    const onRegistrarDevolucao = vi.fn();
+    onEditar.mockClear();
+    render(<CalendarioMes mes="2026-11" lancamentos={[compra, estorno]} hoje="2026-12-20" modoLista onRegistrarDevolucao={onRegistrarDevolucao} />);
+
+    expect(screen.queryByRole("button", { name: 'Registrar devolução de "Estorno tênis"' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: 'Registrar devolução de "Tênis"' }));
+
+    expect(onRegistrarDevolucao).toHaveBeenCalledWith(compra);
+    expect(onEditar).not.toHaveBeenCalled();
+  });
+});

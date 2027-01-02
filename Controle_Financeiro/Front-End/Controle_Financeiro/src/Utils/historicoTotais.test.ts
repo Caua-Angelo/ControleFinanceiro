@@ -78,3 +78,29 @@ describe("historicoTotais", () => {
     expect(semCusto).toMatchObject({ receitas: 250, investimentos: 0, saldo: 250 });
   });
 });
+
+describe("devoluções nos totais", () => {
+  const despesa = (id: number, valor: number, data: string, devolucao = false): TransacaoComCartao => ({
+    ...base,
+    id,
+    valor,
+    tipo: 2,
+    finalidadeCategoria: Finalidade.Despesa,
+    data: `${data}T00:00:00`,
+    devolucao,
+  });
+
+  it("as despesas do mês já vêm com as devoluções descontadas, e a sobra também", () => {
+    const doMes = [
+      { ...base, id: 1, valor: 6000, tipo: 1, finalidadeCategoria: Finalidade.Receita, data: "2027-01-05T00:00:00" },
+      despesa(2, 3640, "2027-01-10"),
+      despesa(3, 459.9, "2027-01-12", true),
+    ];
+
+    expect(totaisDoMes(doMes, [], cartoes, "todos", "2027-01")).toMatchObject({ despesas: 3180.1, saldo: 2819.9 });
+  });
+
+  it("um mês só com devolução mostra zero em despesas, nunca um valor negativo", () => {
+    expect(totaisDoMes([despesa(1, 120, "2027-01-10", true)], [], cartoes, "todos", "2027-01")).toMatchObject({ despesas: 0, saldo: 0 });
+  });
+});

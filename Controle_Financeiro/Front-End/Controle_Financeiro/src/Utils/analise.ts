@@ -81,9 +81,10 @@ function somarPorNome(itens: Array<{ nome: string; valor: number }>): GrupoSomad
     grupo.soma += centavos(valor);
     grupos.set(semAcento(nome), grupo);
   }
-  const total = [...grupos.values()].reduce((soma, grupo) => soma + grupo.soma, 0);
-  return [...grupos.values()]
-    .filter((grupo) => grupo.soma > 0)
+  // Grupo que as devoluções (ou as vendas) deixaram em zero ou menos sai, e a % é só entre os que ficam.
+  const positivos = [...grupos.values()].filter((grupo) => grupo.soma > 0);
+  const total = positivos.reduce((soma, grupo) => soma + grupo.soma, 0);
+  return positivos
     .map((grupo) => ({ nome: grupo.nome, total: reais(grupo.soma), percentual: (grupo.soma / total) * 100 }))
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
 }
@@ -114,10 +115,11 @@ export function analisar(
 
   const despesasPorMes = doPeriodo.map((chave) => despesasDoPeriodo(transacoes, compras, cartoes, chave));
   const despesas = despesasPorMes.flat();
-  const totalDespesas = despesas.reduce((soma, d) => soma + centavos(d.valor), 0);
+  // Categoria que ficou em zero ou menos com as devoluções sai da lista, e a % é só entre as que ficam.
+  const comGasto = [...somarPorCategoria(despesas)].filter(([, soma]) => soma > 0);
+  const totalDespesas = comGasto.reduce((soma, [, valor]) => soma + valor, 0);
 
-  const categorias = [...somarPorCategoria(despesas)]
-    .filter(([, soma]) => soma > 0)
+  const categorias = comGasto
     .map(([categoriaId, soma]) => ({ categoriaId, total: reais(soma), media: reais(soma / meses.length), percentual: (soma / totalDespesas) * 100 }))
     .sort((a, b) => b.total - a.total || a.categoriaId - b.categoriaId);
 
@@ -175,13 +177,13 @@ function mesesComDespesa(transacoes: TransacaoComCartao[], compras: CompraParcel
   return [...comuns, ...parcelas].flatMap((data) => data?.format("YYYY-MM") ?? []);
 }
 
-/** Mesma descrição em pelo menos 3 meses e em metade do período. Parcela não entra: ela tem data para acabar. */
+/** Mesma descrição em pelo menos 3 meses e em metade do período. Parcela não entra: ela tem data para acabar. Devolução também não: ela não é um gasto. */
 function gastosRepetidos(despesasPorMes: Despesa[][]): GastoRepetido[] {
   const minimo = Math.max(3, Math.ceil(despesasPorMes.length / 2));
   const grupos = new Map<string, { descricao: string; meses: Set<number>; soma: number }>();
   despesasPorMes.forEach((despesas, mes) => {
-    for (const { descricao, valor, parcela } of despesas) {
-      if (parcela) continue;
+    for (const { descricao, valor, parcela, devolucao } of despesas) {
+      if (parcela || devolucao) continue;
       const grupo = grupos.get(semAcento(descricao)) ?? { descricao: descricao.trim(), meses: new Set(), soma: 0 };
       grupo.meses.add(mes);
       grupo.soma += centavos(valor);
