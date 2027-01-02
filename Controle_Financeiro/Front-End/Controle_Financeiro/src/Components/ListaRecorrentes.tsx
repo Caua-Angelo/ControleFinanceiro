@@ -21,6 +21,7 @@ import { formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
 import { useDialogo } from "../Utils/useDialogo";
+import { useTelaPequena } from "../Utils/useTelaPequena";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
@@ -61,6 +62,7 @@ interface ListaRecorrentesProps {
 export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: ListaRecorrentesProps) {
   const { oculto } = useValoresVisiveis();
 
+  const celular = useTelaPequena();
   const [recorrencias, setRecorrencias] = useState<RecorrenciaResponse[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [processando, setProcessando] = useState<number | null>(null);
@@ -122,7 +124,7 @@ export function ListaRecorrentes({ categorias, cartoes, versao, onAlterou }: Lis
       <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
         <p className="font-semibold text-texto-suave">Nenhuma transação se repete todo mês</p>
         <p className="mt-1 text-sm text-texto-suave">
-          Para criar uma, toque em "+ Nova transação" e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
+          Para criar uma, toque em {celular ? '"+"' : '"+ Nova transação"'} e ligue "Repetir todo mês". Serve para salário, aluguel e assinaturas.
         </p>
       </div>
     );

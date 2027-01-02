@@ -25,7 +25,7 @@ export function PrivacidadePage() {
         <header>
           <Marca className="mb-6" />
           <h1 className="text-texto text-2xl font-bold">Política de privacidade</h1>
-          <p className="mt-1 text-sm text-texto-suave">Última atualização: 1º de janeiro de 2027.</p>
+          <p className="mt-1 text-sm text-texto-suave">Última atualização: 2 de janeiro de 2027.</p>
         </header>
 
         <Parte titulo="O que o Octapod guarda">
@@ -71,8 +71,8 @@ export function PrivacidadePage() {
 
         <Parte titulo="O que fica no seu navegador">
           <p>
-            O seu login, a moeda escolhida e uma cópia dos últimos dados, para o site abrir mais rápido. Os três são apagados quando você clica em Sair. Escolhas como o modo escuro, os filtros
-            e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
+            O seu login, a moeda escolhida e uma cópia dos últimos dados, para o site abrir mais rápido. Os três são apagados quando você clica em Sair. Escolhas como o modo escuro, a
+            ordem das listas e os números da sua simulação de proventos continuam no navegador. “Excluir conta” também apaga a simulação.
           </p>
         </Parte>
 

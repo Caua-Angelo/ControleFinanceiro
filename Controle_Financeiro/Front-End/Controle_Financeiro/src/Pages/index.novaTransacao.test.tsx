@@ -65,7 +65,7 @@ function Endereco() {
   return <p data-testid="endereco">{local.pathname + local.search}</p>;
 }
 
-async function renderizar(rota = "/") {
+async function renderizar(rota: string | { pathname: string; search?: string; state: unknown } = "/") {
   const user = userEvent.setup();
   render(
     <MemoryRouter initialEntries={[rota]}>
@@ -81,17 +81,9 @@ async function renderizar(rota = "/") {
 }
 
 const texto = (elemento: HTMLElement) => (elemento.textContent ?? "").replace(/\s/g, " ");
-/** Na Visão geral há dois no código (computador e celular) e o CSS mostra um de cada vez. */
-const botoesNova = () => screen.queryAllByRole("button", { name: "+ Nova transação" });
-const botaoNova = () => botoesNova()[0] ?? null;
+const botaoNova = () => screen.queryByRole("button", { name: "+ Nova transação" });
 
-function esperarBotaoNaLinhaDoMes() {
-  const [noComputador, noCelular] = botoesNova();
-  expect(botoesNova()).toHaveLength(2);
-  expect(screen.getByTestId("faixa-do-mes")).toContainElement(noComputador);
-  expect(noComputador.closest(".max-sm\\:hidden")).not.toBeNull();
-  expect(noCelular.closest(".sm\\:hidden")).not.toBeNull();
-}
+const esperarBotaoNaLinhaDoMes = () => expect(screen.getByTestId("faixa-do-mes")).toContainElement(botaoNova());
 
 async function preencherDespesa(user: ReturnType<typeof userEvent.setup>, descricao: string, valor: string) {
   await user.click(botaoNova()!);
@@ -196,6 +188,16 @@ describe("Nova transação pela Visão geral", () => {
 
     await user.click(botaoNova()!);
     expect(screen.getByLabelText("Descrição")).toHaveValue("Mercado");
+  });
+
+  it("vindo do + do menu de baixo, abre sobre a aba do endereço e não reabre depois de fechar", async () => {
+    const user = await renderizar({ pathname: "/", search: "?aba=cartoes", state: { novaTransacao: true } });
+    expect(await screen.findByRole("dialog", { name: "Nova transação" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Cartões/ })).toHaveAttribute("aria-selected", "true");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByTestId("endereco")).toHaveTextContent("/?aba=cartoes");
   });
 
   it("não aparece na aba Cartões e não se repete na aba Transações", async () => {
