@@ -522,7 +522,7 @@ describe("ModalNovaTransacao: dinheiro devolvido", () => {
     expect(dentro.queryByRole("switch", { name: "Repetir todo mês" })).not.toBeInTheDocument();
     expect(dentro.getByLabelText("Data em que o dinheiro voltou")).toHaveValue("2026-11-20");
     expect(dentro.getByRole("group", { name: "Onde o dinheiro voltou?" })).toBeInTheDocument();
-    await user.click(dentro.getByRole("button", { name: "Salvar transação" }));
+    await user.click(dentro.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(modal()).not.toBeInTheDocument());
     expect(criarTransacao).toHaveBeenCalledWith({
@@ -589,6 +589,6 @@ describe("ModalNovaTransacao: dinheiro devolvido", () => {
     await user.selectOptions(dentro.getByLabelText("Categoria"), "5");
 
     expect(dentro.getByTestId("aviso-reembolso")).toHaveTextContent("Dinheiro devolvido");
-    expect(dentro.getByRole("button", { name: "Salvar transação" })).toBeEnabled();
+    expect(dentro.getByRole("button", { name: "Salvar" })).toBeEnabled();
   });
 });

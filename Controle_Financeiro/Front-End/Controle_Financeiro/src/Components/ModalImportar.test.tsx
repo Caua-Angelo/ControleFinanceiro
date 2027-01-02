@@ -123,7 +123,7 @@ describe("ModalImportar", () => {
   it("a linha pode virar devolução, com as categorias de despesa, e vai com a marca", async () => {
     const user = renderizar();
     await enviar(user, CONTA);
-    await screen.findByText("Conferir extrato");
+    await screen.findByTestId("botoes-da-janela");
     const tipo = linha("Salário").getByLabelText("Tipo");
     expect(within(tipo).getAllByRole("option").map((o) => o.textContent)).toEqual(["Receita", "Despesa", "Investimento", "Devolução"]);
 
