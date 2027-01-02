@@ -21,3 +21,11 @@ it("o modelo de PR pede antes, depois, proposta, testes e WAVE", () => {
 
   for (const parte of ["**Antes:**", "**Depois:**", "**Proposta:**", "## Testes", "WAVE"]) expect(modelo).toContain(parte);
 });
+
+it("a página Versão e o SECURITY.md usam o nome atual do repositório", () => {
+  const servico = readFileSync("src/Services/VersaoService.ts", "utf-8");
+
+  expect(servico).toContain('"https://api.github.com/repos/Caua-Angelo/Octapod"');
+  expect(ler("SECURITY.md")).toContain("https://github.com/Caua-Angelo/Octapod/security/advisories/new");
+  for (const texto of [servico, ler("SECURITY.md"), ler("README.md")]) expect(texto).not.toContain("Caua-Angelo/ControleFinanceiro");
+});

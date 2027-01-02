@@ -1,6 +1,6 @@
 import { api } from "./ApiService";
 
-const GITHUB = "https://api.github.com/repos/Caua-Angelo/ControleFinanceiro";
+const GITHUB = "https://api.github.com/repos/Caua-Angelo/Octapod";
 
 export const PASTA_SITE = "Controle_Financeiro/Front-End/";
 export const PASTA_API = "Controle_Financeiro/Back-End/";
