@@ -31,3 +31,13 @@ export function simularTela({ movimentoReduzido = false } = {}) {
 
   return { entrarNaTela: () => avisar(true), continuarForaDaTela: () => avisar(false), esperando: () => observadores.size };
 }
+
+/** Faz a tela ter largura de celular. Desfaça com vi.unstubAllGlobals. */
+export function simularCelular() {
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    matches: media.includes("639px") || media.includes("767px") || media.includes("prefers-reduced-motion"),
+    media,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}

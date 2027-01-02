@@ -28,4 +28,4 @@ O último `mes` e `fatura` do Resumo ficam em memória e entram no endereço dos
 
 - A barra ocupa cerca de 65px da tela. Em troca, a linha das abas e a do "+ Nova transação" saem do topo.
 - Barra fixa pode cobrir o fim da página, um campo ou o teclado do celular. O conteúdo ganha espaço embaixo, e a barra some enquanto um campo de texto está em uso.
-- Os nomes precisam caber em 320px, com a letra em 200%. Conferir num navegador de verdade, porque o Vitest não mede posições.
+- Os nomes precisam caber em 320px, também com a letra do navegador em 200%. Conferir num navegador de verdade, porque o Vitest não mede posições.
