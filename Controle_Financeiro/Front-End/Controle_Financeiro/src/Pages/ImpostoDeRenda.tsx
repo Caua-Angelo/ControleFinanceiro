@@ -31,8 +31,9 @@ import {
 } from "../Utils/impostoDeRenda";
 import type { DadosDoResumo } from "../Utils/relatorio";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { CAMPO_SEM_LARGURA, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO } from "../Components/pecas";
+import { ListaVazia } from "../Components/ListaVazia";
 
-const CLASSE_BOTAO = "h-11 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 interface Conta {
   usuarioId: number;
@@ -80,9 +81,11 @@ export function ImpostoDeRenda() {
                 setTentativa(tentativa + 1);
               }}
             />
+          ) : conta ? (
+            <ListaVazia titulo="Nenhuma transação para resumir" />
           ) : (
             <p role="status" className="mt-2 text-sm text-texto-suave">
-              {conta ? "Ainda não há transações para resumir." : "Carregando..."}
+              Carregando...
             </p>
           )}
         </section>
@@ -158,12 +161,12 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
               </div>
               <p className="mt-0.5 text-sm text-texto-suave">Declaração de {Number(ano) + 1}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label="Ano"
                 value={ano}
                 onChange={(e) => setAno(e.target.value)}
-                className="h-11 rounded-xl border border-borda bg-superficie px-3 text-sm font-semibold text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
+                className={CAMPO_SEM_LARGURA}
               >
                 {anos.map((opcao) => (
                   <option key={opcao} value={opcao}>
@@ -171,10 +174,10 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={`${CLASSE_BOTAO} botao-contorno border border-borda text-texto hover:bg-espuma`}>
+              <button type="button" disabled={gerando} onClick={() => baixar("xlsx")} className={BOTAO_SECUNDARIO}>
                 Baixar Excel
               </button>
-              <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={`${CLASSE_BOTAO} botao-cheio bg-tinta text-white hover:bg-tinta-escura`}>
+              <button type="button" disabled={gerando} onClick={() => baixar("pdf")} className={BOTAO_PRINCIPAL}>
                 Baixar PDF
               </button>
             </div>
@@ -186,7 +189,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="flex min-w-0 flex-col gap-10">
           <Card titulo="Proventos" total={proventos.total} cor="text-receita" explicacao={avisos.proventos}>
-            <Lista vazia="Nenhum provento neste ano.">
+            <Lista vazia="Nenhum provento neste ano">
               {proventos.ativos.map((ativo) => (
                 <Linha key={ativo.nome} nome={ativo.nome} valor={dinheiro(ativo.valor)}>
                   {ativo.pagamentos} {ativo.pagamentos === 1 ? "pagamento" : "pagamentos"}
@@ -197,7 +200,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
 
           <Card titulo="Vendas" total={vendas.total} cor="text-texto" explicacao={`Valor vendido, não o lucro. Receitas da categoria Vendas. ${avisos.vendas}`}>
             {vendas.acimaDoLimite && <Alerta>{avisos.vendasNoAno}</Alerta>}
-            <Lista vazia="Nenhuma venda neste ano.">
+            <Lista vazia="Nenhuma venda neste ano">
               {vendas.meses.map((mes) => (
                 <Linha key={mes.nome} nome={mes.nome} valor={dinheiro(mes.total)}>
                   {[...new Set(mes.itens.map((item) => item.descricao))].join(", ")}
@@ -216,9 +219,9 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
             explicacao={`São as despesas dedutíveis. Desmarque o que não diminui o imposto, como remédio de farmácia e curso livre. ${avisos.gastos}`}
           >
             <Subtitulo nome="Saúde · sem limite de desconto" total={dinheiro(saude)} />
-            <Lista vazia="Nenhum gasto de Saúde neste ano.">{gastosDo("Saúde")}</Lista>
+            <Lista vazia="Nenhum gasto de Saúde neste ano">{gastosDo("Saúde")}</Lista>
             <Subtitulo nome={`Educação · ${avisos.educacao}`} total={dinheiro(educacao)} />
-            <Lista vazia="Nenhum gasto de Educação neste ano.">{gastosDo("Educação")}</Lista>
+            <Lista vazia="Nenhum gasto de Educação neste ano">{gastosDo("Educação")}</Lista>
             {educacao > resumo.limites.educacao && <Alerta>{avisos.educacaoAcima}</Alerta>}
           </Card>
 
@@ -268,7 +271,7 @@ function Subtitulo({ nome, total }: { nome: string; total: string }) {
 }
 
 function Lista({ vazia, children }: { vazia?: string; children: ReactNode[] }) {
-  if (children.length === 0) return <p className="border-t border-borda py-3 text-sm text-texto-suave">{vazia}</p>;
+  if (children.length === 0) return <ListaVazia titulo={vazia ?? ""} className="border-t border-borda py-6" />;
   return <ul>{children}</ul>;
 }
 

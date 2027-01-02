@@ -55,7 +55,7 @@ describe("CampoQuantidade", () => {
   it("diz que a venda conta inteira quando falta quantidade numa compra", async () => {
     render(<Tela valorDaVenda={250} transacoes={[{ ...compra, quantidade: null }]} />);
     await userEvent.type(campo(), "10");
-    expect(campo()).toHaveAccessibleDescription(/Falta a quantidade em 1 lançamento anterior de PETR4\. Por isso, a venda conta inteira como receita\.$/);
+    expect(campo()).toHaveAccessibleDescription(/Falta a quantidade em 1 transação anterior de PETR4\. Por isso, a venda conta inteira como receita\.$/);
   });
 
   it("diz quantas a pessoa tinha quando vende mais", async () => {

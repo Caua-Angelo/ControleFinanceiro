@@ -10,7 +10,7 @@ A opção escolhida SHALL usar o roxo da marca: fundo roxo nas opções curtas, 
 - **THEN** ele fica com contorno roxo e fundo roxo claro, sem verde
 
 ### Requirement: Botão principal de um tamanho só
-O botão principal de toda tela e janela SHALL ter 40px de altura, com a mesma letra e os mesmos cantos. Ele SHALL ocupar a largura toda só no login, no cadastro e nas telas de senha. O "+" do menu de baixo é a exceção.
+O botão principal de toda tela e janela SHALL ter 40px de altura, com a mesma letra e os mesmos cantos. Ele SHALL ocupar a largura toda só no login, no cadastro e nas telas de senha e de confirmar o e-mail. O "+" do menu de baixo é a exceção.
 
 #### Scenario: Comparar telas
 - **WHEN** a pessoa vê "+ Nova transação", "+ Novo cartão" e "Enviar mensagem"

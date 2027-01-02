@@ -7,6 +7,7 @@ import { gastosPorCategoria } from "../Utils/gastosPorCategoria";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { IconeCategoria } from "./IconeCategoria";
 import { Informacao } from "./Informacao";
+import { opcaoEmCaixa } from "./pecas";
 
 const QUANTIDADE_INICIAL = 5;
 
@@ -50,7 +51,7 @@ export function CategoriasDaFatura({ compras, categorias, escolhida, onEscolher 
                 aria-pressed={acesa}
                 onClick={() => onEscolher(acesa ? null : categoriaId)}
                 className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
-                  acesa ? "border-tinta bg-tinta/10" : "border-transparent bg-espuma hover:border-borda"
+                  acesa ? opcaoEmCaixa(true) : "border-transparent bg-espuma hover:border-borda"
                 }`}
               >
                 <span className={acesa ? "text-tinta" : "text-texto-suave"}>

@@ -141,7 +141,7 @@ describe("UsuariosPage: busca", () => {
     renderizar();
     await userEvent.type(await screen.findByRole("searchbox"), "zebra");
 
-    expect(screen.getByText("Nenhuma conta encontrada.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma conta encontrada")).toBeInTheDocument();
   });
 });
 
@@ -159,7 +159,7 @@ describe("UsuariosPage: envio dos links", () => {
     await userEvent.click(within(janela).getByRole("button", { name: "Enviar" }));
 
     expect(enviarLinkParaConta).toHaveBeenCalledExactlyOnceWith(2, "confirmacao");
-    expect(await screen.findByText("Link enviado para conta2@teste.com")).toBeInTheDocument();
+    expect(await screen.findByText("Link enviado para conta2@teste.com.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(botao).toHaveFocus();
   });
@@ -219,7 +219,7 @@ describe("UsuariosPage: ações na conta", () => {
     await userEvent.click(within(janela).getByRole("button", { name: "Desconectar" }));
 
     expect(desconectarConta).toHaveBeenCalledExactlyOnceWith(2);
-    expect(await screen.findByText("Conta desconectada")).toBeInTheDocument();
+    expect(await screen.findByText("Conta desconectada.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -273,7 +273,7 @@ describe("UsuariosPage: ações na conta", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Senha incorreta.");
     expect(within(janela).getByLabelText("Sua senha")).toHaveValue("");
-    expect(screen.queryByText("Conta excluída")).not.toBeInTheDocument();
+    expect(screen.queryByText("Conta excluída.")).not.toBeInTheDocument();
     expect(await linha("João Almeida")).toBeInTheDocument();
   });
 

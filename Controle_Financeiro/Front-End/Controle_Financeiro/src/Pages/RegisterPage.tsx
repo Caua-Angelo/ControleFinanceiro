@@ -12,9 +12,8 @@ import { problemaNoEmail } from "../Utils/email";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { MINIMO_DA_SENHA, problemaNaSenhaNova } from "../Utils/senha";
 import { contaAberta } from "../Utils/token";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
-
-const CAMPO = `w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO } from "../Components/pecas";
 
 export function RegisterPage() {
   useTitulo("Criar conta");
@@ -72,7 +71,7 @@ export function RegisterPage() {
         <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
           {/* Nome */}
           <div>
-            <label htmlFor="nome" className="block text-sm text-texto mb-1">
+            <label htmlFor="nome" className={CLASSE_ROTULO}>
               Nome
             </label>
             <input
@@ -82,7 +81,7 @@ export function RegisterPage() {
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className={CAMPO}
+              className={CLASSE_CAMPO}
               {...erros.marcar("nome")}
             />
             {erros.mensagem("nome")}
@@ -90,7 +89,7 @@ export function RegisterPage() {
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm text-texto mb-1">
+            <label htmlFor="email" className={CLASSE_ROTULO}>
               E-mail
             </label>
             <input
@@ -100,7 +99,7 @@ export function RegisterPage() {
               placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={CAMPO}
+              className={CLASSE_CAMPO}
               {...erros.marcar("email")}
             />
             {erros.mensagem("email")}
@@ -108,7 +107,7 @@ export function RegisterPage() {
 
           {/* Senha */}
           <div>
-            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+            <label htmlFor="senha" className={CLASSE_ROTULO}>
               Senha
             </label>
             <CampoSenha
@@ -118,7 +117,7 @@ export function RegisterPage() {
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               aria-describedby="ajuda-senha-nova"
-              className={CAMPO}
+              className={CLASSE_CAMPO}
               {...erros.marcar("senha", "ajuda-senha-nova")}
             />
             {erros.mensagem("senha")}
@@ -129,7 +128,7 @@ export function RegisterPage() {
             {/* Botão de registrar */}
             <button
               type="submit"
-              className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BOTAO_PRINCIPAL_LARGO}
               disabled={isLoading}
             >
               {isLoading ? "Criando..." : "Criar conta"}

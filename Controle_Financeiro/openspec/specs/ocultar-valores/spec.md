@@ -44,7 +44,7 @@ Com os valores escondidos, todo valor em dinheiro exibido para consulta SHALL se
 #### Scenario: Lista de transações escondida
 - **WHEN** os valores estão escondidos e a pessoa abre a aba Transações
 - **THEN** cada transação mostra a descrição, a data e a categoria normalmente
-- **AND** o valor aparece como `+ R$ ••••` ou `- R$ ••••`, conforme o tipo
+- **AND** o valor aparece como `+ R$ ••••` ou `− R$ ••••`, conforme o tipo
 
 #### Scenario: Calendário e fatura escondidos
 - **WHEN** os valores estão escondidos

@@ -109,7 +109,7 @@ describe("ModalLimites: limites em % da receita", () => {
     await user.keyboard("5");
     await user.clear(modal.getByLabelText("Total de gastos"));
     await user.type(modal.getByLabelText("Total de gastos"), "55,5");
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     expect(definirOrcamentos).toHaveBeenCalledWith([
       { categoriaId: null, valor: null, percentual: 55.5 },
@@ -139,7 +139,7 @@ describe("ModalLimites", () => {
     await user.click(unidade(modal, "Saúde", "R$"));
     await user.type(modal.getByLabelText("Saúde"), "25050");
     await user.clear(modal.getByLabelText("Lazer"));
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     expect(definirOrcamentos).toHaveBeenCalledWith([
       { categoriaId: 1, valor: 1000, percentual: null },
@@ -167,7 +167,7 @@ describe("ModalLimites", () => {
     vi.mocked(definirOrcamentos).mockRejectedValue(erroDaApi(409, "Os limites acabaram de mudar."));
     const { user, modal } = await abrirModal();
     await user.type(modal.getByLabelText("Saúde"), "90");
-    await user.click(modal.getByRole("button", { name: "Salvar limites" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Os limites acabaram de mudar."));
     expect(modal.getByLabelText("Saúde")).toHaveValue("90");

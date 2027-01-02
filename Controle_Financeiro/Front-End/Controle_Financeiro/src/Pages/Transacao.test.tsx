@@ -107,8 +107,7 @@ describe("Transações: layout dos cards", () => {
 
     const lista = (await screen.findByRole("heading", { level: 2, name: "Transações" })).closest("section");
     await userEvent.click(screen.getByRole("button", { name: "+ Nova transação" }));
-    const adicionar = screen.getByRole("heading", { level: 2, name: "Nova transação" }).closest("section");
-    expect(adicionar).toHaveAttribute("data-variante", "formulario");
+    expect(screen.getByRole("dialog", { name: "Nova transação" }).querySelector("form, .rounded-2xl")).toHaveClass("rounded-2xl", "bg-superficie");
     expect(lista).toHaveAttribute("data-variante", "folha");
   });
 

@@ -174,7 +174,7 @@ describe("AnaliseGastos", () => {
   it("explica quando ainda não há mês completo", () => {
     abrir([gasto("2026-12", 50)]);
 
-    expect(screen.getByText("A análise aparece quando terminar o primeiro mês com transações.")).toBeInTheDocument();
+    expect(screen.getByText("Ela aparece quando terminar o primeiro mês com transações.")).toBeInTheDocument();
   });
 
   it("num período antigo, diz de quando a quando em vez de últimos meses", async () => {
@@ -196,7 +196,7 @@ describe("AnaliseGastos", () => {
   it("diz que não há lançamentos quando o período termina antes do primeiro", () => {
     abrir(TRES_MESES, [], { de: "2025-01", ate: "2025-06" });
 
-    expect(screen.getByText("Não há transações neste período. Escolha outro para ver a análise.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma transação neste período")).toBeInTheDocument();
   });
 
   it("num período longo, mostra todos os meses na curva e só alguns nomes, com o ano", async () => {

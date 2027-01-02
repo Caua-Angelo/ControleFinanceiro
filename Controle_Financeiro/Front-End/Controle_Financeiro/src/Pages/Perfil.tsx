@@ -23,13 +23,10 @@ import { escolherMoeda } from "../Utils/moedaDaConta";
 import { definirProximaFatura } from "../Utils/proximaFatura";
 import { useProximoPasso } from "../Utils/passosNaTela";
 import { problemaNoEmail } from "../Utils/email";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL, BOTAO_DE_PERIGO } from "../Components/pecas";
 
-const CAMPO = `w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma ${CLASSE_CAMPO_COM_ERRO}`;
-const ROTULO = "mb-1 block text-sm font-medium text-texto";
 const FORMULARIO = "grid grid-cols-1 items-start gap-4 sm:grid-cols-2";
-const BOTAO =
-  "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
 const SECOES = ["dados", "moeda", "cartoes", "email", "senha", "excluir"] as const;
 type IdSecao = (typeof SECOES)[number];
@@ -217,7 +214,7 @@ export function Perfil() {
               <CardSecao titulo="Dados pessoais">
                 <form noValidate onChange={erros.aoMudar} onSubmit={aoSalvar} className={FORMULARIO}>
                   <div>
-                    <label htmlFor="perfil-nome" className={ROTULO}>
+                    <label htmlFor="perfil-nome" className={CLASSE_ROTULO}>
                       Nome
                     </label>
                     <input
@@ -227,13 +224,13 @@ export function Perfil() {
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
                       disabled={!carregado}
-                      className={CAMPO}
+                      className={CLASSE_CAMPO}
                       {...erros.marcar("perfil-nome")}
                     />
                     {erros.mensagem("perfil-nome")}
                   </div>
                   <div>
-                    <label htmlFor="perfil-nascimento" className={ROTULO}>
+                    <label htmlFor="perfil-nascimento" className={CLASSE_ROTULO}>
                       Data de nascimento (opcional)
                     </label>
                     <input
@@ -244,13 +241,13 @@ export function Perfil() {
                       onChange={(e) => setDataNascimento(e.target.value)}
                       max={dayjs().subtract(1, "day").format("YYYY-MM-DD")}
                       disabled={!carregado}
-                      className={CAMPO}
+                      className={CLASSE_CAMPO}
                       {...erros.marcar("perfil-nascimento")}
                     />
                     {erros.mensagem("perfil-nascimento")}
                   </div>
                   <ErroAoEnviar mensagem={erroDados} className="sm:col-span-2" />
-                  <button type="submit" disabled={!carregado || salvando} className={BOTAO}>
+                  <button type="submit" disabled={!carregado || salvando} className={`${BOTAO_PRINCIPAL} justify-self-start sm:col-span-2`}>
                     {salvando ? "Salvando..." : "Salvar"}
                   </button>
                 </form>
@@ -264,8 +261,8 @@ export function Perfil() {
             resumo: "O símbolo dos valores no site",
             icone: <IconeMoeda />,
             conteudo: (
-              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais.">
-                <label htmlFor="perfil-moeda" className={ROTULO}>
+              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de renda continua em reais.">
+                <label htmlFor="perfil-moeda" className={CLASSE_ROTULO}>
                   Moeda
                 </label>
                 <select
@@ -273,7 +270,7 @@ export function Perfil() {
                   value={moeda}
                   onChange={(e) => void aoTrocarMoeda(e.target.value)}
                   disabled={!carregado || salvandoMoeda}
-                  className={`${CAMPO} sm:max-w-xs`}
+                  className={`${CLASSE_CAMPO} sm:max-w-xs`}
                 >
                   {MOEDAS.map(({ codigo, nome: nomeDaMoeda }) => (
                     <option key={codigo} value={codigo}>
@@ -347,7 +344,7 @@ export function Perfil() {
                 {temSenha ? (
                   <form noValidate onChange={erros.aoMudar} aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
                     <div>
-                      <label htmlFor="perfil-novo-email" className={ROTULO}>
+                      <label htmlFor="perfil-novo-email" className={CLASSE_ROTULO}>
                         Novo e-mail
                       </label>
                       <input
@@ -357,13 +354,13 @@ export function Perfil() {
                         value={novoEmail}
                         onChange={(e) => setNovoEmail(e.target.value)}
                         disabled={!carregado}
-                        className={CAMPO}
+                        className={CLASSE_CAMPO}
                         {...erros.marcar("perfil-novo-email")}
                       />
                       {erros.mensagem("perfil-novo-email")}
                     </div>
                     <div>
-                      <label htmlFor="perfil-senha" className={ROTULO}>
+                      <label htmlFor="perfil-senha" className={CLASSE_ROTULO}>
                         Senha atual
                       </label>
                       <CampoSenha
@@ -372,13 +369,13 @@ export function Perfil() {
                         value={senha}
                         onChange={(e) => setSenha(e.target.value)}
                         disabled={!carregado}
-                        className={CAMPO}
+                        className={CLASSE_CAMPO}
                         {...erros.marcar("perfil-senha")}
                       />
                       {erros.mensagem("perfil-senha")}
                     </div>
                     <ErroAoEnviar mensagem={erroTroca} className="sm:col-span-2" />
-                    <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
+                    <button type="submit" disabled={!carregado || enviando} className={`${BOTAO_PRINCIPAL} justify-self-start sm:col-span-2`}>
                       {enviando ? "Enviando..." : "Enviar link de confirmação"}
                     </button>
 
@@ -389,7 +386,7 @@ export function Perfil() {
                     )}
                   </form>
                 ) : (
-                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Para trocar o e-mail, crie uma senha antes." />
+                  <CriarSenha email={email} motivo="Para trocar o e-mail, crie uma senha antes." />
                 )}
               </CardSecao>
             ),
@@ -403,9 +400,9 @@ export function Perfil() {
             conteudo: (
               <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`}>
                 {temSenha ? (
-                  <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
+                  <FormTrocarSenha />
                 ) : (
-                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Você entra pelo Google e ainda não tem senha." />
+                  <CriarSenha email={email} motivo="Você entra pelo Google e ainda não tem senha." />
                 )}
               </CardSecao>
             ),
@@ -422,19 +419,19 @@ export function Perfil() {
                   <button
                     type="button"
                     onClick={() => setExcluirAberto(true)}
-                    className="botao-contorno alvo-toque self-start justify-self-start rounded-lg border border-despesa px-5 py-2 font-semibold text-despesa transition hover:bg-despesa/10"
+                    className={`${BOTAO_DE_PERIGO} self-start justify-self-start`}
                   >
                     Excluir conta
                   </button>
                 ) : (
-                  <CriarSenha email={email} classeBotao={BOTAO} motivo="Para excluir a conta, crie uma senha antes." />
+                  <CriarSenha email={email} motivo="Para excluir a conta, crie uma senha antes." />
                 )}
               </CardSecao>
             ),
           },
         ]}
       />
-      {excluirAberto && <ModalExcluirConta classeCampo={CAMPO} classeRotulo={ROTULO} onFechar={() => setExcluirAberto(false)} />}
+      {excluirAberto && <ModalExcluirConta onFechar={() => setExcluirAberto(false)} />}
     </Pagina>
   );
 }

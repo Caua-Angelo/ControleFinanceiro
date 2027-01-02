@@ -12,9 +12,8 @@ import { contaAberta } from "../Utils/token";
 import axios from "axios";
 import { problemaNoEmail } from "../Utils/email";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
-
-const CAMPO = `w-full border border-borda rounded-lg px-3 py-2 focus:outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL_LARGO, BOTAO_SECUNDARIO_LARGO } from "../Components/pecas";
 
 function motivoDaFalha(erro: unknown): string {
   const status = axios.isAxiosError(erro) ? erro.response?.status : undefined;
@@ -107,7 +106,7 @@ export function LoginPage() {
         <form noValidate onChange={erros.aoMudar} onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm text-texto mb-1">
+            <label htmlFor="email" className={CLASSE_ROTULO}>
               E-mail
             </label>
             <input
@@ -117,7 +116,7 @@ export function LoginPage() {
               placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={CAMPO}
+              className={CLASSE_CAMPO}
               {...erros.marcar("email")}
             />
             {erros.mensagem("email")}
@@ -125,7 +124,7 @@ export function LoginPage() {
 
           {/* Senha */}
           <div>
-            <label htmlFor="senha" className="block text-sm text-texto mb-1">
+            <label htmlFor="senha" className={CLASSE_ROTULO}>
               Senha
             </label>
             <CampoSenha
@@ -134,7 +133,7 @@ export function LoginPage() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={CAMPO}
+              className={CLASSE_CAMPO}
               {...erros.marcar("senha")}
             />
             {erros.mensagem("senha")}
@@ -160,7 +159,7 @@ export function LoginPage() {
 
           <ErroAoEnviar mensagem={erro} />
           {/* Botão */}
-          <button type="submit" className="botao-cheio w-full bg-tinta text-white py-2 rounded-lg font-semibold hover:bg-tinta-escura transition" disabled={isLoading}>
+          <button type="submit" className={BOTAO_PRINCIPAL_LARGO} disabled={isLoading}>
             {isLoading ? "Entrando..." : "Entrar"}
           </button>
           <BotaoGoogle manterConectado={manterConectado} />
@@ -168,7 +167,7 @@ export function LoginPage() {
             {/* Botão de entrar */}
             <button
               type="button"
-              className="botao-contorno w-full border border-tinta text-tinta py-2 rounded-lg font-semibold hover:bg-tinta/10 transition"
+              className={BOTAO_SECUNDARIO_LARGO}
               onClick={() => navigate("/register")}
               disabled={isLoading}
             >
@@ -177,7 +176,7 @@ export function LoginPage() {
           </div>
           <Link
             to="/conheca"
-            className="botao-contorno block w-full rounded-lg border border-borda py-2 text-center font-semibold text-texto transition hover:bg-espuma"
+            className={BOTAO_SECUNDARIO_LARGO}
           >
             Conheça o Octapod
           </Link>

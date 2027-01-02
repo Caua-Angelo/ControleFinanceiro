@@ -25,6 +25,6 @@ describe("formatarEixoMoeda", () => {
   });
 
   it("mantém o sinal de valores negativos", () => {
-    expect(formatarEixoMoeda(-2000)).toBe("-R$ 2 mil");
+    expect(formatarEixoMoeda(-2000)).toBe("−R$ 2 mil");
   });
 });

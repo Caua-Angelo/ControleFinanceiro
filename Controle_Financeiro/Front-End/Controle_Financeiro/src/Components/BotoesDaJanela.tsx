@@ -1,11 +1,7 @@
 import type { ReactNode, Ref } from "react";
 
 import { ErroAoEnviar } from "./ErroAoEnviar";
-
-const BOTAO = "alvo-toque inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
-export const CLASSE_CANCELAR = `botao-contorno ${BOTAO} border border-borda bg-superficie text-texto hover:bg-espuma`;
-const PRINCIPAL = `botao-cheio ${BOTAO} bg-tinta text-white hover:bg-tinta-escura`;
-const PERIGO = `botao-contorno ${BOTAO} border border-despesa text-despesa hover:bg-despesa/10`;
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, BOTAO_DE_PERIGO } from "./pecas";
 
 interface BotoesDaJanelaProps {
   onCancelar: () => void;
@@ -52,11 +48,11 @@ export function BotoesDaJanela({
       <ErroAoEnviar mensagem={erro} className="mb-4" />
       <div data-testid="botoes-da-janela" className="flex flex-wrap-reverse items-center justify-end gap-3">
         {inicio && <span className="mr-auto flex">{inicio}</span>}
-        <button ref={cancelarRef} type="button" onClick={onCancelar} disabled={ocupado} className={CLASSE_CANCELAR}>
+        <button ref={cancelarRef} type="button" onClick={onCancelar} disabled={ocupado} className={BOTAO_SECUNDARIO}>
           {rotuloCancelar}
         </button>
         {meio}
-        <button type={onPrincipal ? "button" : "submit"} onClick={onPrincipal} disabled={ocupado || desligado} className={perigo ? PERIGO : PRINCIPAL}>
+        <button type={onPrincipal ? "button" : "submit"} onClick={onPrincipal} disabled={ocupado || desligado} className={perigo ? BOTAO_DE_PERIGO : BOTAO_PRINCIPAL}>
           {ocupado ? rotuloOcupado : rotulo}
         </button>
       </div>

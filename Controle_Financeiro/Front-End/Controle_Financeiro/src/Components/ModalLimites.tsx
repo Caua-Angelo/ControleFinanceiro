@@ -1,5 +1,4 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import toast from "react-hot-toast";
@@ -12,12 +11,13 @@ import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { lerValor } from "../Utils/lerValor";
 import { lerPercentual, limiteEmReais, type ReceitaDosLimites } from "../Utils/orcamento";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos, type ProblemasDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos, type ProblemasDosCampos } from "../Utils/useErrosDosCampos";
 import { atributosDoValor, valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { simboloDaMoeda } from "../Utils/moeda";
 import { BotoesDaJanela } from "./BotoesDaJanela";
-import { Informacao } from "./Informacao";
+import { CAMPO_SEM_LARGURA } from "./pecas";
+import { Janela } from "./Janela";
 
 type Unidade = "%" | "dinheiro";
 interface Campo {
@@ -106,49 +106,26 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
     />
   );
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Limites de gasto"
-      className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      dialogo={dialogo}
+      titulo="Limites de gasto"
+      sobre="os limites"
+      informacao="Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite."
+      rotuloFechar="Fechar limites"
+      onFechar={fechar}
+      ocupado={salvando}
+      largura="max-w-lg"
+      className="flex flex-col"
+      onEnviar={salvar}
+      confirmacao={confirmacao}
     >
-      <form
-        noValidate
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          salvar();
-        }}
-        className="relative flex max-h-[92vh] w-full max-w-lg flex-col rounded-2xl border border-superficie/60 bg-superficie p-5 shadow-2xl sm:p-7"
-      >
-        <button
-          type="button"
-          aria-label="Fechar limites"
-          onClick={fechar}
-          disabled={salvando}
-          className="alvo-toque absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-texto-suave transition hover:bg-espuma hover:text-texto disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-
-        <div className="flex items-center gap-1 text-texto-suave pr-10 mb-4">
-          <h2 className="text-texto text-2xl font-bold tracking-tight">Limites de gasto</h2>
-          <Informacao sobre="os limites">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</Informacao>
-        </div>
-
         <div className="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">
           <div className="rounded-xl bg-espuma p-3">{linha(TOTAL, "Total de gastos")}</div>
           {deDespesa.map((categoria) => linha(categoria.id, categoria.descricao))}
         </div>
-        <BotoesDaJanela className="mt-5" onCancelar={fechar} ocupado={salvando} rotulo="Salvar limites" erro={erro} />
-      </form>
-      {confirmacao}
-    </div>,
-    document.body,
+        <BotoesDaJanela className="mt-5" onCancelar={fechar} ocupado={salvando} rotulo="Salvar" erro={erro} />
+    </Janela>
   );
 }
 
@@ -161,7 +138,7 @@ interface LinhaDoLimiteProps {
   onMudar: (campo: Campo) => void;
 }
 
-const CLASSE_ENTRADA = `w-28 shrink-0 rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 sm:w-36 ${CLASSE_CAMPO_COM_ERRO}`;
+const CLASSE_ENTRADA = `min-w-0 max-sm:flex-1 sm:w-36 sm:shrink-0 ${CAMPO_SEM_LARGURA}`;
 
 function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimiteProps) {
   const { oculto } = useValoresVisiveis();
@@ -174,8 +151,8 @@ function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimi
 
   return (
     <div>
-    <div className="flex items-center justify-between gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex items-center justify-between gap-2 max-sm:flex-wrap">
+      <div className="min-w-0 flex-1 max-sm:basis-full">
         <label htmlFor={id} className="block text-sm font-semibold text-texto wrap-break-word">
           {nome}
         </label>
@@ -196,8 +173,8 @@ function LinhaDoLimite({ id, nome, campo, receita, erros, onMudar }: LinhaDoLimi
               if (unidade !== campo.unidade) onMudar({ texto: "", unidade });
               entrada.current?.focus();
             }}
-            className={`h-10 w-10 text-sm font-bold outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-tinta ${
-              campo.unidade === unidade ? "bg-marcado text-white" : "text-texto-suave hover:bg-espuma"
+            className={`h-11 w-10 text-sm font-bold outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-tinta ${
+              campo.unidade === unidade ? "bg-tinta text-white" : "text-texto-suave hover:bg-espuma"
             }`}
           >
             {unidade === "dinheiro" ? simboloDaMoeda() : unidade}

@@ -13,8 +13,9 @@ import { EMAIL_DE_CONTATO } from "../theme/contato";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { problemaNoEmail } from "../Utils/email";
 import { useComMenu } from "../Utils/useComMenu";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { useTitulo } from "../Utils/useTitulo";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, opcaoCurta } from "../Components/pecas";
 
 const LIMITE = 1000;
 
@@ -24,9 +25,6 @@ const ASSUNTOS: Array<{ id: MensagemDeContato["assunto"]; nome: string; papel: s
   { id: "sugestao", nome: "Sugestão", papel: "Lê todas as sugestões", dica: "O que deixaria o Octapod melhor para você?" },
   { id: "conta", nome: "Minha conta", papel: "Cuida do acesso e dos dados", dica: "É sobre o acesso, o e-mail ou os seus dados?" },
 ];
-
-const CAMPO = `w-full rounded-xl border border-borda bg-superficie px-4 py-2.5 text-texto placeholder:text-texto-suave focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
-const ROTULO = "mb-1.5 block text-sm font-semibold text-texto";
 
 function Atalho({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
   return (
@@ -106,7 +104,7 @@ export function ContatoPage() {
               <button
                 type="button"
                 onClick={() => setEnviada(false)}
-                className="botao-contorno mt-6 rounded-full border border-tinta px-5 py-2.5 text-sm font-semibold text-tinta transition hover:bg-tinta/5"
+                className={`${BOTAO_SECUNDARIO} mt-6`}
               >
                 Enviar outra
               </button>
@@ -114,17 +112,17 @@ export function ContatoPage() {
           ) : (
             <form noValidate onChange={erros.aoMudar} onSubmit={enviar} aria-label="Contato" className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="contato-nome" className={ROTULO}>Nome</label>
-                <input id="contato-nome" autoComplete="name" maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} {...erros.marcar("contato-nome")} />
+                <label htmlFor="contato-nome" className={CLASSE_ROTULO}>Nome</label>
+                <input id="contato-nome" autoComplete="name" maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} className={CLASSE_CAMPO} {...erros.marcar("contato-nome")} />
                 {erros.mensagem("contato-nome")}
               </div>
               <div>
-                <label htmlFor="contato-email" className={ROTULO}>E-mail</label>
-                <input id="contato-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={CAMPO} {...erros.marcar("contato-email")} />
+                <label htmlFor="contato-email" className={CLASSE_ROTULO}>E-mail</label>
+                <input id="contato-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={CLASSE_CAMPO} {...erros.marcar("contato-email")} />
                 {erros.mensagem("contato-email")}
               </div>
               <fieldset className="sm:col-span-2">
-                <legend className={ROTULO}>Qual é o assunto?</legend>
+                <legend className={CLASSE_ROTULO}>Qual é o assunto?</legend>
                 <div className="flex flex-wrap gap-2">
                   {ASSUNTOS.map((opcao) => (
                     <button
@@ -132,9 +130,7 @@ export function ContatoPage() {
                       type="button"
                       aria-pressed={opcao === assunto}
                       onClick={() => setAssunto(opcao)}
-                      className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${
-                        opcao === assunto ? "botao-cheio border-transparent bg-tinta text-white" : "border-borda text-texto hover:bg-espuma"
-                      }`}
+                      className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta ${opcaoCurta(opcao === assunto)}`}
                     >
                       {opcao.nome}
                     </button>
@@ -143,7 +139,7 @@ export function ContatoPage() {
               </fieldset>
               <div className="sm:col-span-2">
                 <div className="flex items-baseline justify-between">
-                  <label htmlFor="contato-mensagem" className={ROTULO}>Mensagem</label>
+                  <label htmlFor="contato-mensagem" className={CLASSE_ROTULO}>Mensagem</label>
                   <span className="text-sm text-texto-suave tabular-nums">{mensagem.length} / {LIMITE}</span>
                 </div>
                 <textarea
@@ -153,7 +149,7 @@ export function ContatoPage() {
                   placeholder={assunto.dica}
                   value={mensagem}
                   onChange={(e) => setMensagem(e.target.value)}
-                  className={`${CAMPO} block resize-y`}
+                  className={`${CLASSE_CAMPO} block resize-y`}
                   {...erros.marcar("contato-mensagem")}
                 />
                 {erros.mensagem("contato-mensagem")}
@@ -162,7 +158,7 @@ export function ContatoPage() {
               <button
                 type="submit"
                 disabled={enviando}
-                className="botao-cheio flex items-center justify-center gap-2 rounded-full bg-tinta px-6 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-superficie disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
+                className={`${BOTAO_PRINCIPAL} justify-self-start`}
               >
                 {enviando ? "Enviando..." : "Enviar mensagem"}
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">

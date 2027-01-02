@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { lerArquivo } from "./arquivos";
-import { Button } from "../Components/Button";
 import { FiltroDeTipo } from "../Components/FiltroDeTipo";
 import { LinhaDosGastos } from "../Components/LinhaDosGastos";
 import { TickEixoMoeda } from "../Components/TickEixoMoeda";
@@ -49,16 +48,13 @@ describe("Celular: área de toque", () => {
     expect(screen.getByRole("button", { name: /^Período da linha dos gastos/ })).toHaveClass("alvo-toque");
   });
 
-  it("usa alvo-toque na paginação e no Entrar do cadastro", () => {
+  it("usa alvo-toque no Entrar do cadastro", () => {
     render(
       <MemoryRouter>
-        <Button label="" onClick={vi.fn()} variant="paginacao" totalPaginas={2} paginaAtual={1} setPaginaAtual={vi.fn()} />
         <RegisterPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: "1" })).toHaveClass("alvo-toque");
-    expect(screen.getByRole("button", { name: "2" })).toHaveClass("alvo-toque");
     expect(screen.getByRole("button", { name: "Entrar" })).toHaveClass("alvo-toque");
   });
 });

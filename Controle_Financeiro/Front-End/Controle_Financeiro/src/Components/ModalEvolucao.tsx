@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { usePainelModal } from "../Utils/usePainelModal";
+import { FUNDO_DA_JANELA, BotaoFechar } from "./Janela";
 
 interface ModalEvolucaoProps {
   onFechar: () => void;
@@ -18,7 +19,7 @@ export function ModalEvolucao({ onFechar, children }: ModalEvolucaoProps) {
   return createPortal(
     <div
       data-testid="fundo-modal-evolucao"
-      className="fixed inset-0 z-1000 flex items-start justify-center overflow-y-auto bg-abismo/55 backdrop-blur-sm sm:p-6"
+      className={`${FUNDO_DA_JANELA} items-start sm:p-5`}
     >
       <div
         ref={painelRef}
@@ -26,22 +27,10 @@ export function ModalEvolucao({ onFechar, children }: ModalEvolucaoProps) {
         aria-modal="true"
         aria-label="Evolução financeira"
         data-testid="modal-evolucao"
-        className="relative min-h-full w-full bg-espuma sm:my-auto sm:min-h-0 sm:max-w-5xl sm:rounded-2xl sm:bg-transparent"
+        className="relative min-h-full w-full bg-superficie p-5 shadow-2xl sm:my-auto sm:min-h-0 sm:max-w-5xl sm:rounded-2xl sm:p-7"
       >
-        <div className="flex justify-end px-3 pt-3 sm:px-0 sm:pt-0 sm:pb-2">
-          <button
-            ref={fecharRef}
-            type="button"
-            aria-label="Fechar gráfico expandido"
-            onClick={onFechar}
-            className="alvo-toque flex h-9 w-9 items-center justify-center rounded-full bg-superficie text-texto shadow-md transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-        <div className="p-3 pt-2 sm:p-0">{children}</div>
+        <BotaoFechar botaoRef={fecharRef} rotulo="Fechar gráfico expandido" onFechar={onFechar} />
+        {children}
       </div>
     </div>,
     document.body,

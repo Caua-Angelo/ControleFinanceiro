@@ -20,10 +20,11 @@ describe("VendasDeAtivos", () => {
     expect(screen.getByText(/no total/).textContent!.replace(/\s/g, " ")).toBe("Lucro de R$ 77,33 no total");
   });
 
-  it("deixa as mais antigas para quando a pessoa pedir", () => {
-    const linhas = Array.from({ length: 8 }, (_, i) => ({ ...VENDAS.linhas[1], id: i }));
+  it("deixa as mais antigas na próxima página", () => {
+    const linhas = Array.from({ length: 12 }, (_, i) => ({ ...VENDAS.linhas[1], id: i }));
     render(<VendasDeAtivos vendas={{ linhas, lucro: 800 }} oculto={false} />);
-    expect(screen.getByText("Ver as 8 vendas").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
+    expect(screen.getByText("Mostrando 1–10 de 12 vendas")).toBeInTheDocument();
   });
 
   it("com o olhinho fechado, não mostra valores nem se foi prejuízo", () => {

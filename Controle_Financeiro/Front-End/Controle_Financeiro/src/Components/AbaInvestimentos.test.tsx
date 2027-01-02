@@ -61,7 +61,7 @@ describe("AbaInvestimentos", () => {
 
   it("num período só no futuro, diz que não há investimento", () => {
     render(<AbaInvestimentos transacoes={[aporte("2026-11-07", 600)]} compras={[]} cartoes={[]} periodo={{ de: "2027-02", ate: "2027-08" }} />);
-    expect(investe()).toHaveTextContent("Nenhum investimento no período.");
+    expect(investe()).toHaveTextContent("Nenhum investimento no período");
   });
 
   it("com o olhinho fechado, não mostra nenhum valor da conta", () => {

@@ -17,9 +17,11 @@ const CLASSE_BOTAO =
 
 /** Rodapé de uma lista: o que está na tela, quantos por página e a troca de página. */
 export function Paginacao({ id, nome, total, pagina, onPagina, porPagina, onPorPagina }: PaginacaoProps) {
+  // Tudo cabe na menor página: não há o que trocar.
+  if (total <= TAMANHOS_DA_PAGINA[0]) return null;
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   return (
-    <div className="mb-6 mt-4 flex flex-col items-center justify-between gap-3 border-b border-borda pb-6 lg:flex-row">
+    <div className="mt-4 flex flex-col items-center justify-between gap-3 lg:flex-row">
       <p className="text-sm text-texto-suave">
         Mostrando {(pagina - 1) * porPagina + 1}–{Math.min(pagina * porPagina, total)} de {total} {nome}
       </p>

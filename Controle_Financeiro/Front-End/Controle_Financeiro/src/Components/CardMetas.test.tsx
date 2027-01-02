@@ -146,7 +146,7 @@ describe("CardMetas: sobra do mês", () => {
   it("espera os lançamentos e, se faltarem, avisa em vez de calcular", async () => {
     const { rerender } = render(card({}, null));
     await act(async () => {});
-    expect(screen.getByText("Carregando metas...")).toBeInTheDocument();
+    expect(screen.getByText("Carregando...")).toBeInTheDocument();
 
     rerender(card({}, false));
     expect(screen.getByText(/Não foi possível calcular as metas/)).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe("CardMetas: criar, editar e excluir", () => {
     vi.mocked(criarMeta).mockResolvedValue(VIAGEM);
     const user = userEvent.setup();
     render(card());
-    expect(await screen.findByText(/Crie uma meta para o que quer juntar/)).toBeInTheDocument();
+    expect(await screen.findByText(/Crie uma para o que quer juntar/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Nova meta" }));
     const modal = within(screen.getByRole("dialog", { name: "Nova meta" }));
@@ -172,7 +172,7 @@ describe("CardMetas: criar, editar e excluir", () => {
     await user.selectOptions(modal.getByLabelText("Até (opcional)"), EM_SEIS_MESES);
     await user.type(modal.getByLabelText("Quanto você já tem guardado (opcional)"), "30000");
     expect(modal.queryByLabelText("Qual meta recebe a sobra primeiro")).not.toBeInTheDocument();
-    await user.click(modal.getByRole("button", { name: "Criar meta" }));
+    await user.click(modal.getByRole("button", { name: "Salvar" }));
 
     expect(criarMeta).toHaveBeenCalledWith({ nome: "Viagem", valor: 2000, prazo: EM_SEIS_MESES, guardado: 300 });
     expect(await linha("Viagem")).toHaveTextContent(/R\$\s300,00 de R\$\s2\.000,00/);

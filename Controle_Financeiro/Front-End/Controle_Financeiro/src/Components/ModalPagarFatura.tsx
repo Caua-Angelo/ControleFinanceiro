@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 
 import { registrarPagamentoFatura } from "../Services/PagamentoFaturaService";
@@ -7,12 +6,14 @@ import { formatarValor } from "../Utils/formatarValor";
 import { lerValor, VALOR_INVALIDO } from "../Utils/lerValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
-import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
+import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { BotoesDaJanela } from "./BotoesDaJanela";
 import { CampoValor } from "./CampoValor";
+import { CLASSE_CAMPO } from "./pecas";
+import { Janela } from "./Janela";
 
 interface ModalPagarFaturaProps {
   cartaoId: number;
@@ -29,8 +30,6 @@ interface ModalPagarFaturaProps {
   /** Termina com a tela já atualizada. */
   onRegistrou: () => Promise<void>;
 }
-
-const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
 
 /** "Paguei a fatura": já vem com o que falta e a data de hoje. Pode ser uma parte, e antes do vencimento. Não vira despesa. */
 export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, falta, hoje, onFechar, onRegistrou }: ModalPagarFaturaProps) {
@@ -78,31 +77,21 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
     }
   }
 
-  return createPortal(
-    <div
-      ref={dialogo}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-pagar-fatura"
-      aria-describedby="texto-pagar-fatura"
-      className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
+  return (
+    <Janela
+      dialogo={dialogo}
+      titulo={`Paguei a fatura ${cartaoNome}`}
+      sobre="o pagamento"
+      informacao="Pode ser uma parte, e antes do vencimento. O pagamento não vira despesa, porque as compras já contam nos gastos do mês."
+      descritaPor="texto-pagar-fatura"
+      onFechar={fechar}
+      ocupado={salvando}
+      onMudar={erros.aoMudar}
+      onEnviar={() => void salvar()}
+      confirmacao={confirmacao}
     >
-      <form
-        noValidate
-        onChange={erros.aoMudar}
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          if (!salvando) void salvar();
-        }}
-        className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl"
-      >
-        <h2 id="titulo-pagar-fatura" className="text-texto text-xl font-bold tracking-tight wrap-anywhere">
-          Paguei a fatura {cartaoNome}
-        </h2>
-        <p id="texto-pagar-fatura" className="mt-2 text-texto-suave">
-          Fatura de {mesPorExtenso}. Faltam {formatarValor(falta, { oculto })}. Pode ser uma parte, e antes do vencimento. O pagamento não vira despesa,
-          porque as compras já contam nos gastos do mês.
+        <p id="texto-pagar-fatura" className="text-texto-suave">
+          Fatura de {mesPorExtenso}. Faltam {formatarValor(falta, { oculto })}.
         </p>
 
         <label htmlFor="pagamento-valor" className="mb-1.5 mt-4 block font-semibold text-texto-suave">
@@ -138,9 +127,6 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
         {erros.mensagem("pagamento-data")}
 
         <BotoesDaJanela onCancelar={fechar} ocupado={salvando} rotulo="Registrar pagamento" erro={erro} />
-      </form>
-      {confirmacao}
-    </div>,
-    document.body,
+    </Janela>
   );
 }

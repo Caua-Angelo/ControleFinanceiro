@@ -7,17 +7,12 @@ import { MINIMO_DA_SENHA, problemaNaConfirmacao, problemaNaSenhaNova } from "../
 import { useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { CampoSenha } from "./CampoSenha";
 import { ErroAoEnviar } from "./ErroAoEnviar";
+import { CLASSE_CAMPO, CLASSE_ROTULO, BOTAO_PRINCIPAL } from "./pecas";
 
 export const MENSAGEM_SENHA_TROCADA = "Senha alterada. Entre com a nova senha.";
 
-interface FormTrocarSenhaProps {
-  classeCampo: string;
-  classeRotulo: string;
-  classeBotao: string;
-}
-
 /** Troca a senha com a atual. A API encerra todas as sessões, então a pessoa volta para o login. */
-export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: FormTrocarSenhaProps) {
+export function FormTrocarSenha() {
   const [atual, setAtual] = useState("");
   const [nova, setNova] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
@@ -50,14 +45,14 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
   return (
     <form noValidate onChange={erros.aoMudar} aria-label="Trocar a senha" onSubmit={aoEnviar} className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2 sm:w-[calc(50%-0.5rem)]">
-        <label htmlFor="senha-de-hoje" className={classeRotulo}>
+        <label htmlFor="senha-de-hoje" className={CLASSE_ROTULO}>
           Senha atual
         </label>
-        <CampoSenha id="senha-de-hoje" autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={classeCampo} {...erros.marcar("senha-de-hoje")} />
+        <CampoSenha id="senha-de-hoje" autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={CLASSE_CAMPO} {...erros.marcar("senha-de-hoje")} />
         {erros.mensagem("senha-de-hoje")}
       </div>
       <div>
-        <label htmlFor="senha-nova" className={classeRotulo}>
+        <label htmlFor="senha-nova" className={CLASSE_ROTULO}>
           Nova senha
         </label>
         <CampoSenha
@@ -66,7 +61,7 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
           aria-describedby="ajuda-senha-nova"
           value={nova}
           onChange={(e) => setNova(e.target.value)}
-          className={classeCampo}
+          className={CLASSE_CAMPO}
           {...erros.marcar("senha-nova", "ajuda-senha-nova")}
         />
         {erros.mensagem("senha-nova")}
@@ -75,14 +70,14 @@ export function FormTrocarSenha({ classeCampo, classeRotulo, classeBotao }: Form
         </p>
       </div>
       <div>
-        <label htmlFor="senha-confirmacao" className={classeRotulo}>
+        <label htmlFor="senha-confirmacao" className={CLASSE_ROTULO}>
           Confirme a nova senha
         </label>
-        <CampoSenha id="senha-confirmacao" autoComplete="new-password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} className={classeCampo} {...erros.marcar("senha-confirmacao")} />
+        <CampoSenha id="senha-confirmacao" autoComplete="new-password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} className={CLASSE_CAMPO} {...erros.marcar("senha-confirmacao")} />
         {erros.mensagem("senha-confirmacao")}
       </div>
       <ErroAoEnviar mensagem={erro} className="sm:col-span-2" />
-      <button type="submit" disabled={enviando} className={classeBotao}>
+      <button type="submit" disabled={enviando} className={`${BOTAO_PRINCIPAL} justify-self-start sm:col-span-2`}>
         {enviando ? "Trocando..." : "Trocar senha"}
       </button>
     </form>

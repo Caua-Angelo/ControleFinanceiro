@@ -85,7 +85,10 @@ describe("ListaRecorrentes", () => {
     const aluguel = await item("Aluguel");
     expect(aluguel).toHaveTextContent("Despesa · Todo dia 10 · próxima em 10/01/2027 · até dezembro de 2027");
     expect(aluguel).toHaveTextContent("Ativa");
-    expect(aluguel).toHaveTextContent(/- R\$\s1\.800,00/);
+    // Uma linha por item, sem caixa em volta.
+    expect(aluguel.className).not.toMatch(/rounded|border|bg-/);
+    expect(aluguel.parentElement).toHaveClass("divide-y", "divide-borda");
+    expect(aluguel).toHaveTextContent(/− R\$\s1\.800,00/);
     expect(within(aluguel).getAllByRole("button").map((b) => b.textContent)).toEqual(["Editar", "Pausar", "Excluir"]);
 
     const streaming = await item("Streaming");
@@ -105,7 +108,7 @@ describe("ListaRecorrentes", () => {
 
     act(() => definirValoresVisiveis(false));
 
-    expect(aluguel).toHaveTextContent("- R$ ••••");
+    expect(aluguel).toHaveTextContent("− R$ ••••");
     expect(aluguel).not.toHaveTextContent("1.800");
   });
 
