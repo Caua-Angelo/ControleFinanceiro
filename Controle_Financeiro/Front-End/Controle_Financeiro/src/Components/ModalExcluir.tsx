@@ -32,7 +32,7 @@ export function ModalExcluir({ titulo, children, onFechar, onConfirmar }: ModalE
       className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-excluir" className="titulo-degrade text-xl font-bold tracking-tight wrap-anywhere">
+        <h2 id="titulo-excluir" className="text-texto text-xl font-bold tracking-tight wrap-anywhere">
           {titulo}
         </h2>
         <p id="texto-excluir" className="mt-3">

@@ -49,9 +49,9 @@ export function ProventosEmArea({ proventos, oculto }: { proventos: Proventos; o
 
   return (
     <>
-      <div className="px-5 sm:px-6 sm:pr-64">
+      <div className="sm:pr-64">
         <div className="flex items-center gap-1 text-tinta-clara">
-          <h2 className="titulo-degrade degrade-claro text-lg font-bold">
+          <h2 className="text-white text-lg font-bold">
             Seus proventos{" "}
             {temFuturos ? `até ${nomeDoMes(futuros[futuros.length - 1].data.slice(0, 7), "MMMM [de] YYYY")}` : recebidoQuando}
           </h2>

@@ -13,7 +13,7 @@ export function BotaoVoltar({ seNaoHouver }: { seNaoHouver: string }) {
     <button
       type="button"
       onClick={() => (primeiraTela ? navigate(seNaoHouver) : navigate(-1))}
-      className="alvo-toque inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
+      className="alvo-toque -ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-texto transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta"
     >
       <span aria-hidden="true">←</span> Voltar
     </button>

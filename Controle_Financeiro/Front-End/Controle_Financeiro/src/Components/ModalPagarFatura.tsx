@@ -90,7 +90,7 @@ export function ModalPagarFatura({ cartaoId, cartaoNome, mes, mesPorExtenso, fal
         }}
         className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl"
       >
-        <h2 id="titulo-pagar-fatura" className="titulo-degrade text-xl font-bold tracking-tight wrap-anywhere">
+        <h2 id="titulo-pagar-fatura" className="text-texto text-xl font-bold tracking-tight wrap-anywhere">
           Paguei a fatura {cartaoNome}
         </h2>
         <p id="texto-pagar-fatura" className="mt-2 text-texto-suave">

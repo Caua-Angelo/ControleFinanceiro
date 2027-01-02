@@ -162,14 +162,14 @@ export function Perfil() {
 
   return (
     <Pagina>
-      <h1 className="sr-only text-white">Perfil</h1>
+      <h1 className="sr-only text-texto">Perfil</h1>
       <SecoesEmAbas
         rotulo="Seções do perfil"
         ativa={secao}
         onTrocar={trocarSecao}
         topo={
-          <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-white">
-            <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-superficie text-2xl font-bold text-tinta">
+          <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-texto">
+            <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-tinta text-2xl font-bold text-white">
               {iniciais(nomeSalvo)}
             </span>
             <div className="min-w-0">
@@ -186,7 +186,7 @@ export function Perfil() {
             resumo: "Nome e data de nascimento",
             icone: <IconePessoa />,
             conteudo: (
-              <CardSecao titulo="Dados pessoais" icone={<IconePessoa />}>
+              <CardSecao titulo="Dados pessoais">
                 <form onSubmit={aoSalvar} className={FORMULARIO}>
                   <div>
                     <label htmlFor="perfil-nome" className={ROTULO}>
@@ -232,7 +232,7 @@ export function Perfil() {
             resumo: "O símbolo dos valores no site",
             icone: <IconeMoeda />,
             conteudo: (
-              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais." icone={<IconeMoeda />}>
+              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais.">
                 <label htmlFor="perfil-moeda" className={ROTULO}>
                   Moeda
                 </label>
@@ -260,7 +260,7 @@ export function Perfil() {
             icone: <IconeFatura />,
             conteudo: (
               <div className="space-y-6">
-                <CardSecao titulo="Mês que abre primeiro" informacao="Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês." icone={<IconeFatura />}>
+                <CardSecao titulo="Mês que abre primeiro" informacao="Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.">
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
                     <input
@@ -277,7 +277,7 @@ export function Perfil() {
                     />
                   </label>
                 </CardSecao>
-                <CardSecao titulo="Lembrete da fatura" informacao={`Vai para ${email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.`} icone={<IconeEnvelope />}>
+                <CardSecao titulo="Lembrete da fatura" informacao={`Vai para ${email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.`}>
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Avisar por e-mail 3 dias antes de pagar a fatura</span>
                     <input
@@ -311,7 +311,6 @@ export function Perfil() {
                     Você entra com <strong className="wrap-anywhere text-texto">{email || "..."}</strong>
                   </>
                 }
-                icone={<IconeEnvelope />}
               >
                 {temSenha ? (
                   <form aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
@@ -372,7 +371,7 @@ export function Perfil() {
             resumo: temSenha ? "Troque a senha da conta" : "Crie a senha da conta",
             icone: <IconeCadeado />,
             conteudo: (
-              <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`} icone={<IconeCadeado />}>
+              <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`}>
                 {temSenha ? (
                   <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
                 ) : (
@@ -388,7 +387,7 @@ export function Perfil() {
             resumo: "Apaga a conta e as transações",
             icone: <IconeLixeira />,
             conteudo: (
-              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer." icone={<IconeLixeira />}>
+              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer.">
                 {temSenha ? (
                   <button
                     type="button"

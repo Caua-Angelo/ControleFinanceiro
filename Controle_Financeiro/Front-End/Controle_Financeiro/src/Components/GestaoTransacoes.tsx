@@ -45,7 +45,6 @@ import { ModalNovaTransacao, type ModeloDeTransacao } from "./ModalNovaTransacao
 import { ICONES } from "./iconesAcao";
 import { Paginacao } from "./Paginacao";
 import { BarraDaSelecao } from "./SelecaoDeTransacoes";
-import { IconeLista } from "./IconesSecao";
 
 import filtro from "../assets/filtro.png";
 
@@ -385,7 +384,7 @@ export function GestaoTransacoes({
   const outrosFiltros = (
     <>
       <div>
-        <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+        <label htmlFor="filtro-categoria" className="mb-1.5 block text-sm font-semibold text-texto-suave">Categoria</label>
 
         <select
           id="filtro-categoria"
@@ -404,7 +403,7 @@ export function GestaoTransacoes({
       </div>
 
       <div>
-        <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
+        <label htmlFor="ordem-da-lista" className="mb-1.5 block text-sm font-semibold text-texto-suave">Ordenar por</label>
 
         <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
           {ORDENS.map((opcao) => (
@@ -434,10 +433,8 @@ export function GestaoTransacoes({
       {/* LISTAGEM UNIFICADA */}
 
       <CardSecao
-        sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
-        icone={<IconeLista />}
-        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{nomeDoMes}</span>}
+        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{buscando ? `Resultado da busca em ${nomeDoMes.toLowerCase()}` : nomeDoMes}</span>}
         informacao={verRecorrentes ? "As transações que se repetem entram sozinhas todo mês." : undefined}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
@@ -524,14 +521,14 @@ export function GestaoTransacoes({
               </div>
             ) : (
               <>
-                <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
+                <div className="mb-4 flex items-center gap-2 text-sm font-bold text-texto-suave">
                   <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
                   Filtros
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
+                    <label htmlFor="busca-transacoes" className="mb-1.5 block text-sm font-semibold text-texto-suave">Buscar</label>
 
                     {campoDeBusca}
                   </div>
@@ -597,19 +594,17 @@ export function GestaoTransacoes({
           ))}
 
         {transacoesPaginadas.length > 0 && (
-          <div data-testid="titulos-da-lista" className={`mb-2 hidden px-4 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
+          <div data-testid="titulos-da-lista" className={`hidden border-b border-borda pb-2 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
             {["Descrição", "Valor", "Data", "Tipo", "Cartão", "Ações"].map((coluna) => (
               <span key={coluna}>{coluna}</span>
             ))}
           </div>
         )}
 
-        {transacoesPaginadas.map((t, index) => (
+        {transacoesPaginadas.map((t) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
-                index % 2 === 0 ? "bg-superficie" : "bg-espuma"
-              } hover:bg-tinta/5`}
+              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center border-b border-borda py-4 transition-colors hover:bg-tinta/5`}
             >
               <div className="min-w-0 font-medium text-texto wrap-break-word">
                 {selecionando && caixinha(t, "md")}
@@ -641,7 +636,7 @@ export function GestaoTransacoes({
               </div>
             </div>
 
-            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-superficie px-3.5 py-3 shadow-sm md:hidden">
+            <div data-testid="transacao-celular" className="border-b border-borda py-3 md:hidden">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0 font-semibold text-texto wrap-break-word">
                   {selecionando && caixinha(t, "celular")}
@@ -696,10 +691,6 @@ export function GestaoTransacoes({
 
         {!carregando && !verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
           <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
-              <span className="text-xl">⌕</span>
-            </div>
-
             <p className="font-semibold text-texto-suave">Nenhuma transação encontrada</p>
 
             <p className="mt-1 text-sm text-texto-suave">Mude a busca e os filtros, ou adicione uma transação.</p>

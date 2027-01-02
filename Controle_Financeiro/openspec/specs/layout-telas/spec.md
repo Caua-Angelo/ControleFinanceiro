@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define como as telas logadas do Octapod organizam o conteúdo em cards, para que tenham a mesma largura, o mesmo desenho e fiquem legíveis tanto no computador quanto no celular.
+Define como as telas logadas do Octapod organizam o conteúdo numa folha única, para que tenham a mesma largura e fiquem legíveis tanto no computador quanto no celular.
 
 ## Requirements
 
@@ -114,18 +114,6 @@ Os botões de ação das listas (Editar e Excluir) SHALL ter o mesmo tamanho e o
 - **THEN** o botão de cadastrar cartão tem fundo roxo cheio
 - **AND** os botões Editar e Excluir da lista têm fundo branco com contorno roxo e vermelho
 
-### Requirement: Mesmo card de seção nas telas logadas
-Cada bloco de conteúdo das telas logadas SHALL ser apresentado num card com fundo branco, sem borda, com sombra, cantos arredondados e espaçamento interno iguais, e com o cabeçalho no mesmo formato: sobretítulo opcional, título, descrição opcional e ações à direita.
-
-#### Scenario: Cada tipo de card com identidade própria
-- **WHEN** o usuário abre o Resumo, Transações ou Cartões
-- **THEN** cada card tem um selo de ícone ao lado do título, os formulários de cadastro têm uma faixa roxa no topo, a Fatura do mês tem cabeçalho escuro e os indicadores do Resumo têm o valor na cor de Receitas, Despesas e Investimentos
-- **AND** todo texto continua com contraste de pelo menos 4,5:1
-
-#### Scenario: Cartões com o mesmo card do Resumo
-- **WHEN** o usuário abre Cartões
-- **THEN** os blocos têm o mesmo fundo branco, sem borda, e o mesmo tamanho de título dos blocos do Resumo e de Transações
-
 ### Requirement: Uso por teclado e leitor de tela
 Nas telas logadas, o primeiro Tab SHALL chegar em "Pular para o conteúdo". Toda tela SHALL ter um título principal. Todo campo SHALL ter um nome para o leitor de tela, e o nome de um botão MUST conter o texto que aparece nele. Botões e links pequenos SHALL ter pelo menos 24px de altura.
 
@@ -236,3 +224,44 @@ Trocar de aba ou abrir outra tela por um link do site SHALL mostrar a tela nova 
 #### Scenario: Trocar o mês
 - **WHEN** a pessoa está no meio da Visão geral e escolhe outro mês
 - **THEN** a página não volta para o topo
+
+### Requirement: Folha única nas telas logadas
+Nas telas com o menu do site, o conteúdo SHALL ficar direto sobre uma folha de uma cor só, na cor de superfície do modo claro ou do escuro. O azul da marca SHALL ficar no cabeçalho, na faixa do mês e no rodapé. Os blocos MUST NOT ter sombra nem cantos arredondados em volta, e SHALL ser separados por espaço ou por uma linha fina. Cada bloco SHALL ter o título no mesmo formato, com descrição opcional e ações à direita, sem ícone decorativo ao lado e sem linha em maiúsculas em cima.
+
+#### Scenario: Abrir a Visão geral
+- **WHEN** a pessoa abre a Visão geral
+- **THEN** os totais, a barra da receita, o calendário e os gastos aparecem na mesma folha, sem cards
+
+#### Scenario: Modo escuro
+- **WHEN** a pessoa liga o modo escuro
+- **THEN** a folha fica azul-escura, e todo texto tem contraste de pelo menos 4,5:1
+
+#### Scenario: Duas colunas
+- **WHEN** a pessoa abre a Visão geral numa janela de 1440px
+- **THEN** uma linha vertical separa o calendário da coluna dos gastos
+
+#### Scenario: Caixas com função
+- **WHEN** a pessoa abre a fatura, o carnê das parceladas ou uma janela de cadastro
+- **THEN** o cupom, as parcelas e a janela continuam em caixas próprias
+
+### Requirement: Faixas azuis de ponta a ponta
+O resumo da Análise, o título da Fatura do mês e os proventos SHALL ficar numa faixa da largura da janela, com texto claro e sem cantos arredondados. As faixas MUST NOT criar rolagem horizontal.
+
+#### Scenario: Abrir a Análise
+- **WHEN** a pessoa abre a Análise
+- **THEN** o gasto médio e o gráfico aparecem numa faixa azul que continua a do topo
+
+#### Scenario: Celular estreito
+- **WHEN** a pessoa abre Investimentos numa tela de 320px
+- **THEN** a faixa dos proventos vai de uma borda à outra, sem rolagem horizontal
+
+### Requirement: Listas em linhas
+A lista de Transações SHALL mostrar cada transação numa linha, separada da seguinte por uma linha fina, sem caixa em volta. As seções do Perfil SHALL ser uma lista simples, com a seção aberta destacada por um fundo leve.
+
+#### Scenario: Transações no computador
+- **WHEN** a pessoa abre Transações numa janela de 1440px
+- **THEN** cada transação ocupa uma linha, com Editar, Copiar e Excluir à direita
+
+#### Scenario: Seção aberta no Perfil
+- **WHEN** a pessoa abre "Senha" no Perfil
+- **THEN** só "Senha" tem o fundo de destaque

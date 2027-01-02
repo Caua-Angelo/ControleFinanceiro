@@ -79,7 +79,7 @@ export function ModalExportar({ transacoes, compras, cartoes, mesDaTela, dadosCo
         </button>
 
         <div className="flex items-center gap-1 pr-10 text-texto-suave">
-          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Exportar</h2>
+          <h2 className="text-texto text-2xl font-bold tracking-tight">Exportar</h2>
           {!aviso && <Informacao sobre="o arquivo">O arquivo traz as receitas, as despesas e os investimentos do período escolhido.</Informacao>}
         </div>
 

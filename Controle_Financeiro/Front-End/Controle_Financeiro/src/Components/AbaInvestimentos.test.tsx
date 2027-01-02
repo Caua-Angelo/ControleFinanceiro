@@ -96,9 +96,9 @@ describe("AbaInvestimentos", () => {
     expect(investe()).toBeInTheDocument();
   });
 
-  it("o título do painel tem o tamanho dos outros, e a cor dele acompanha os cards no escuro", () => {
+  it("o título do painel tem o tamanho dos outros, e o painel é uma faixa azul da largura da janela", () => {
     abrir([aporte("2026-11-07", 600), provento("2026-11-10", 40)]);
     expect(screen.getByRole("heading", { level: 2, name: /^Seus proventos/ })).toHaveClass("text-lg");
-    expect(screen.getByTestId("painel-dos-proventos")).toHaveClass("painel-escuro");
+    expect(screen.getByTestId("painel-dos-proventos")).toHaveClass("faixa-larga", "bg-abismo", "text-white");
   });
 });

@@ -87,10 +87,10 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda." : "Nenhum gasto neste mês.";
 
   return (
-    <section data-testid="gastos-por-categoria" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
+    <section data-testid="gastos-por-categoria">
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex items-center gap-1 text-texto-suave">
-          <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
+          <h2 className="text-texto text-lg font-bold">Gastos por categoria</h2>
           {!aviso && !oculto && linhas.some(({ limite }) => limite !== null) && (
             <Informacao sobre="o risco nas barras">
               O risco na barra é o limite da categoria.
@@ -119,7 +119,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                   {...(gasto > 0 && { type: "button", "aria-haspopup": "dialog", title: `Ver os gastos em ${nomeDa(categoriaId)}`, onClick: () => setCategoriaAberta(categoriaId) })}
                   className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${gasto > 0 ? "transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta" : ""}`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
+                  <span className="flex size-6 shrink-0 items-center justify-center text-texto">
                     <IconeCategoria nome={nomeDa(categoriaId)} />
                   </span>
                   <span className="min-w-0 flex-1">

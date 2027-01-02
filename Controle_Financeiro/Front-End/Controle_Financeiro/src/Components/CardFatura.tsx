@@ -12,7 +12,6 @@ import { ValorAnimado } from "./ValorAnimado";
 import { EtiquetaPrevisto } from "./EtiquetaPrevisto";
 import { IconeCategoria } from "./IconeCategoria";
 import { IconeCartao } from "./IconeCartao";
-import { IconeFatura } from "./IconesSecao";
 import { MesesDoGrafico } from "./MesesDoGrafico";
 import { MonthPicker } from "./MonthPicker";
 import type { CartaoResponse } from "../Services/CartaoService";
@@ -142,9 +141,7 @@ export function CardFatura({
     <CardSecao
       variante="escura"
       className="min-w-0"
-      sobretitulo="Cartões de crédito"
       titulo="Fatura do mês"
-      icone={<IconeFatura />}
       descricao={<span data-testid="mes-fatura-titulo" className="inline-block first-letter:uppercase">{mesFatura}</span>}
       informacao={explicacaoDoMes}
       acoes={

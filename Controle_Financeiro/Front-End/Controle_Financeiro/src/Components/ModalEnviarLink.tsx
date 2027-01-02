@@ -45,7 +45,7 @@ export function ModalEnviarLink({ conta, tipo, onFechar }: ModalEnviarLinkProps)
       className="fixed inset-0 z-1010 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-enviar-link" className="titulo-degrade text-xl font-bold tracking-tight">
+        <h2 id="titulo-enviar-link" className="text-texto text-xl font-bold tracking-tight">
           {titulo}
         </h2>
         <p id="texto-enviar-link" className="mt-3 wrap-anywhere">

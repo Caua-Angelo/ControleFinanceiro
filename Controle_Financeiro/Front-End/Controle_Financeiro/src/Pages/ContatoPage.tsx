@@ -25,11 +25,10 @@ const ASSUNTOS: Array<{ id: MensagemDeContato["assunto"]; nome: string; papel: s
 const CAMPO =
   "w-full rounded-xl border border-borda bg-superficie px-4 py-2.5 text-texto placeholder:text-texto-suave focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30";
 const ROTULO = "mb-1.5 block text-sm font-semibold text-texto";
-const CARD = "rounded-2xl bg-superficie shadow-lg shadow-abismo/25";
 
 function Atalho({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
   return (
-    <li className={`${CARD} flex items-center gap-3 px-5 py-4 text-sm`}>
+    <li className="flex items-center gap-3 border-b border-borda py-4 text-sm">
       <span className="shrink-0 text-tinta">{icone}</span>
       <span className="text-texto-suave">{rotulo}</span>
       <span className="ml-auto min-w-0 text-right font-semibold break-words text-texto">{children}</span>
@@ -83,13 +82,13 @@ export function ContatoPage() {
 
   return (
     <Pagina className="max-w-[1180px]!">
-      <h1 className="py-2 text-3xl font-bold tracking-tight text-white sm:py-5 sm:text-[40px] sm:leading-tight">Fale com a gente</h1>
-      <div className="grid items-start gap-4 lg:grid-cols-[1.7fr_1fr] lg:gap-6">
+      <h1 className="py-2 text-3xl font-bold tracking-tight text-texto sm:py-5 sm:text-[40px] sm:leading-tight">Fale com a gente</h1>
+      <div className="grid items-start gap-10 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
         <Entrada>
           {enviada ? (
-            <section className={`${CARD} flex flex-col items-center px-6 py-16 text-center`}>
+            <section className="flex flex-col items-center py-16 text-center">
               <img src={mascote} alt="" className="h-36" />
-              <h2 ref={confirmacao} tabIndex={-1} className="titulo-degrade mt-5 text-2xl font-bold outline-none">Mensagem enviada</h2>
+              <h2 ref={confirmacao} tabIndex={-1} className="text-texto mt-5 text-2xl font-bold outline-none">Mensagem enviada</h2>
               <p className="mt-2 text-texto-suave">
                 A resposta vai para <strong className="text-texto">{email}</strong>.
               </p>
@@ -102,7 +101,7 @@ export function ContatoPage() {
               </button>
             </section>
           ) : (
-            <form onSubmit={enviar} aria-label="Contato" className={`${CARD} grid gap-5 p-5 sm:grid-cols-2 sm:p-8`}>
+            <form onSubmit={enviar} aria-label="Contato" className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="contato-nome" className={ROTULO}>Nome</label>
                 <input id="contato-nome" autoComplete="name" required maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} />
@@ -165,13 +164,13 @@ export function ContatoPage() {
         </Entrada>
 
         <Entrada className="space-y-3">
-          <section aria-label="Quem responde" aria-live="polite" className={`${CARD} p-5 sm:p-6`}>
+          <section aria-label="Quem responde" aria-live="polite">
             <div className="flex items-center gap-4">
               <span className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-full bg-oceano ring-1 ring-borda">
                 <img src={mascote} alt="" className="size-15 object-contain" />
               </span>
               <div>
-                <h2 className="titulo-degrade text-lg font-bold">Equipe Octapod</h2>
+                <h2 className="text-texto text-lg font-bold">Equipe Octapod</h2>
                 <p className="text-sm text-texto-suave">{assunto.papel}</p>
               </div>
             </div>
@@ -182,7 +181,7 @@ export function ContatoPage() {
               </div>
             </dl>
           </section>
-          <ul className="space-y-2">
+          <ul>
             <Atalho icone={<IconeEnvelope />} rotulo="E-mail"><a href={`mailto:${EMAIL_DE_CONTATO}`} className="hover:underline">{EMAIL_DE_CONTATO}</a></Atalho>
             <Atalho icone={<IconeLista />} rotulo="Como funciona"><Link to="/conheca" className="hover:underline">Conheça o Octapod</Link></Atalho>
             <Atalho icone={<IconeCadeado />} rotulo="Seus dados"><Link to="/privacidade" className="hover:underline">Privacidade</Link></Atalho>

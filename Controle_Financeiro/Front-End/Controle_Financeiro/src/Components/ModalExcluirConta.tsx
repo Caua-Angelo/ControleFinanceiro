@@ -54,7 +54,7 @@ export function ModalExcluirConta({ classeCampo, classeRotulo, onFechar }: Modal
       className="fixed inset-0 z-1000 flex items-center justify-center overflow-y-auto bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <form onSubmit={aoExcluir} className="w-full max-w-md space-y-4 rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-excluir-conta" className="titulo-degrade text-xl font-bold tracking-tight">
+        <h2 id="titulo-excluir-conta" className="text-texto text-xl font-bold tracking-tight">
           Excluir a sua conta?
         </h2>
         <p>

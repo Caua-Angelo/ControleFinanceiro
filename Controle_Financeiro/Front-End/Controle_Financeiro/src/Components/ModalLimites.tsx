@@ -133,7 +133,7 @@ export function ModalLimites({ categorias, limites, receita, onFechar, onSalvou 
         </button>
 
         <div className="flex items-center gap-1 text-texto-suave pr-10 mb-4">
-          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Limites de gasto</h2>
+          <h2 className="text-texto text-2xl font-bold tracking-tight">Limites de gasto</h2>
           <Informacao sobre="os limites">Valem para todos os meses, em % da receita ou em reais. Deixe vazio para não ter limite.</Informacao>
         </div>
 

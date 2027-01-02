@@ -6,7 +6,6 @@ import axios from "axios";
 import { CLASSE_ACAO, CLASSE_ACAO_PERIGO } from "../Components/Button";
 import { CardSecao } from "../Components/CardSecao";
 import { Entrada } from "../Components/Entrada";
-import { IconeFatura } from "../Components/IconesSecao";
 import { IconeCartao } from "../Components/IconeCartao";
 import { ModalExcluir } from "../Components/ModalExcluir";
 import { Pagina } from "../Components/Pagina";
@@ -191,12 +190,11 @@ export default function Cartao() {
   return (
     <Fragment>
       <Pagina>
-      <h1 className="sr-only text-white">Gerenciar cartões</h1>
+      <h1 className="sr-only text-texto">Gerenciar cartões</h1>
         <BotaoVoltar seNaoHouver="/?aba=cartoes" />
         <Entrada>
           <CardSecao
             titulo="Cartões"
-            icone={<IconeFatura />}
             acoes={
               <button
                 type="button"
@@ -497,7 +495,7 @@ function JanelaDoCartao({ titulo, alterado, ocupado, onFechar, children }: Janel
     >
       <div className="my-auto w-full max-w-lg rounded-xl bg-superficie p-6 shadow-xl">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <h2 id="titulo-cartao" className="titulo-degrade text-2xl font-semibold">
+          <h2 id="titulo-cartao" className="text-texto text-2xl font-semibold">
             {titulo}
           </h2>
 

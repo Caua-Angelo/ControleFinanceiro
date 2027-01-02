@@ -22,7 +22,6 @@ import { valorParaCampo } from "../Utils/valorEmReais";
 import { Button, CLASSE_ACAO } from "./Button";
 import { CampoValor } from "./CampoValor";
 import { CardSecao } from "./CardSecao";
-import { IconeMais } from "./IconesSecao";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
@@ -309,7 +308,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         <CardSecao
           titulo="Nova transação"
           variante="formulario"
-          icone={<IconeMais />}
+         
         >
 
           <form

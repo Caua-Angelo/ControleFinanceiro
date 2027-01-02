@@ -9,6 +9,7 @@ import { erroDaApi } from "../test/erroDaApi";
 import { entrarNaConta } from "../test/sessao";
 import { definirEmailPendente } from "../Utils/emailPendente";
 import { ContatoPage } from "./ContatoPage";
+import { MolduraDoContato } from "../routes/MolduraDoContato";
 
 vi.mock("../Services/ContatoService", () => ({ enviarContato: vi.fn() }));
 vi.mock("../Services/UsuarioService", () => ({ getUsuarioLogado: vi.fn() }));
@@ -47,6 +48,16 @@ describe("ContatoPage", () => {
     expect(screen.getByRole("link", { name: "Conheça o Octapod" })).toHaveAttribute("href", "/conheca");
     expect(screen.getByRole("link", { name: "Privacidade" })).toHaveAttribute("href", "/privacidade");
     expect(document.body.textContent).not.toMatch(/dias? út/);
+  });
+
+  it("sem login, a página também fica na folha, entre o topo e o rodapé azuis", () => {
+    render(
+      <MemoryRouter>
+        <MolduraDoContato />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("main")).toHaveClass("bg-superficie");
+    expect(screen.getByRole("main").parentElement).toHaveClass("bg-oceano");
   });
 
   it("com a conta aberta, traz o nome e o e-mail sem apagar o que a pessoa já escreveu", async () => {

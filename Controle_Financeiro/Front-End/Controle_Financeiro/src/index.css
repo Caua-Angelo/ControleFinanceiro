@@ -49,11 +49,8 @@
   --color-na-barra: #FFFFFF;
   --color-balao: #0B1D33;
   --color-resumo-receita: #187A4F;
-  --color-resumo-receita-forte: #0F5B39;
   --color-resumo-despesa: #C93A3A;
-  --color-resumo-despesa-forte: #A02626;
   --color-resumo-investimento: #2563A8;
-  --color-resumo-investimento-forte: #1A4A82;
   --color-fatia-verde: #0E9F8E;
   --color-fatia-laranja: #D07A22;
   --color-fatia-rosa: #C2418C;
@@ -105,11 +102,8 @@
   --color-trilho: #10253F;
   --color-na-barra: #0B1D33;
   --color-resumo-receita: #7CC4A0;
-  --color-resumo-receita-forte: #7CC4A0;
   --color-resumo-despesa: #E6A3A3;
-  --color-resumo-despesa-forte: #E6A3A3;
   --color-resumo-investimento: #8DB6E0;
-  --color-resumo-investimento-forte: #8DB6E0;
   --color-fatia-verde: #2CC4AE;
   --color-fatia-laranja: #EDA04F;
   --color-fatia-rosa: #F07FBC;
@@ -173,13 +167,6 @@ body {
 @utility icone-escuro {
   [data-tema="escuro"] & {
     filter: invert(1);
-  }
-}
-
-/* No modo escuro, as luzes do fundo ficam mais fracas. */
-@utility aurora-suave {
-  [data-tema="escuro"] & {
-    opacity: 0.45;
   }
 }
 
@@ -255,38 +242,15 @@ input::-ms-reveal {
   }
 }
 
-/* Título em degradê que se move devagar, como o Gradient Text do React Bits. Vai no lugar da cor do texto. */
-@utility titulo-degrade {
-  width: fit-content;
-  max-width: 100%;
-  background-image: linear-gradient(90deg, var(--text-color-tinta), var(--text-color-investimento), var(--text-color-tinta));
-  background-size: 300% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: titulo-degrade 6s ease-in-out infinite alternate;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
 /* Papel de cupom, com o pé picotado. */
 @utility papel-picotado {
   mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% / 16px 100%;
 }
 
-/* Para fundo escuro, junto com titulo-degrade. */
-/* Painel de fundo escuro nos dois modos. No escuro, tem a cor dos outros cards. */
-@utility painel-escuro {
-  background-color: var(--color-abismo);
-
-  [data-tema="escuro"] & {
-    background-color: var(--color-superficie);
-  }
-}
-
-@utility degrade-claro {
-  background-image: linear-gradient(90deg, var(--color-white), var(--color-tinta-clara), var(--color-white));
+/* Fundo de uma borda à outra da janela, com o conteúdo alinhado ao resto da página. Só para blocos dentro de Pagina, que fica centralizada. */
+@utility faixa-larga {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
 }
 
 /* Parte de uma barra que enche ao aparecer. --ordem é a posição dela: cada uma começa um pouco depois da anterior. */
@@ -321,11 +285,5 @@ input::-ms-reveal {
   }
   80% {
     clip-path: inset(0 2.5% 0 0);
-  }
-}
-
-@keyframes titulo-degrade {
-  to {
-    background-position: 100% 0;
   }
 }

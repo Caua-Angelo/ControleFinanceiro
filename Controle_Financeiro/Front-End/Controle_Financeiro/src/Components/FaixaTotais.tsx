@@ -60,9 +60,9 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: To
   }
 
   const partes = [
-    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-resumo-despesa from-resumo-despesa to-resumo-despesa-forte" },
-    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-resumo-investimento from-resumo-investimento to-resumo-investimento-forte" },
-    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-resumo-receita from-resumo-receita to-resumo-receita-forte" },
+    { id: "gasto", rotulo: "gasto", valor: despesas, cor: "bg-resumo-despesa" },
+    { id: "investido", rotulo: "investido", valor: investimentos, cor: "bg-resumo-investimento" },
+    { id: "sobrou", rotulo: "sobrou", valor: Math.max(saldo, 0), cor: "bg-resumo-receita" },
   ].filter((parte) => parte.valor > 0);
   const total = partes.reduce((soma, parte) => soma + parte.valor, 0);
 
@@ -98,7 +98,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: To
               style={{ flex: `${valor} 0 0px`, "--ordem": indice } as CSSProperties}
             >
               <span
-                className={`h-3.5 w-full bg-linear-to-r group-first/parte:rounded-l-full group-last/parte:rounded-r-full group-focus-visible/parte:ring-3 group-focus-visible/parte:ring-inset group-focus-visible/parte:ring-na-barra ${cor}`}
+                className={`h-3.5 w-full group-first/parte:rounded-l-full group-last/parte:rounded-r-full group-focus-visible/parte:ring-3 group-focus-visible/parte:ring-inset group-focus-visible/parte:ring-na-barra ${cor}`}
               />
             </button>
           );
@@ -141,7 +141,7 @@ function BarraDaReceita({ receitas, despesas, investimentos, saldo, limite }: To
       </svg>
       <span
         aria-hidden="true"
-        // Perto das pontas o texto para antes da borda do card.
+        // Perto das pontas o texto para antes da borda.
         style={{ left: `clamp(2.25rem, ${posicao}%, 100% - 2.25rem)` }}
         className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-bold leading-4 text-texto"
       >
@@ -191,27 +191,43 @@ const TOTAIS = [
   { id: "saldo", rotulo: "Saldo", cor: "text-texto" },
 ] as const;
 
-const CLASSE_CARD = "rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25";
-
-/** Os quatro números do mês, no topo da Visão geral. Com filtro de tipo falta uma parte da conta, e o saldo não aparece. */
+/** A conta do mês, no topo da Visão geral: receitas, menos despesas, menos investimentos, e o saldo. Com filtro de tipo falta uma parte, e o saldo não aparece. */
 export function FaixaTotais({ filtrado = false, ...valores }: Totais & { filtrado?: boolean }) {
   const { oculto } = useValoresVisiveis();
 
   return (
-    <section data-testid="indicadores" aria-label="Totais do mês" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    // No celular, a conta é somada na vertical, como no papel.
+    <section data-testid="indicadores" aria-label="Totais do mês" className="flex flex-col md:flex-row md:items-end md:gap-[clamp(1rem,2.6vw,2.75rem)]">
       {TOTAIS.map(({ id, rotulo, cor }) => {
         const valor = valores[id];
+        const saldo = id === "saldo";
         // Mês com mais vendas do que compras: o custo das ações vendidas voltou para a conta.
         const resgatado = id === "investimentos" && valor < 0;
+        const sinal = filtrado || oculto || saldo || id === "receitas" || valor === 0 ? "" : resgatado ? "+ " : "− ";
         return (
-          <div key={id} data-testid={`indicador-${id}`} className={`${CLASSE_CARD} sm:px-6 sm:py-5`}>
-            <p className="text-sm font-medium text-texto-suave">{rotulo}</p>
+          <div
+            key={id}
+            data-testid={`indicador-${id}`}
+            // A partir de 1024px, o saldo começa na mesma linha vertical da coluna da direita.
+            className={`flex items-baseline justify-between gap-3 md:block ${
+              saldo
+                ? "mt-1.5 border-t-2 border-texto pt-2.5 md:mt-0 md:ml-auto md:border-0 md:pt-0 md:text-right lg:w-75 lg:text-left xl:w-[calc((100%-2.5rem)*0.3-2.5rem)]"
+                : "py-1 md:py-0"
+            }`}
+          >
+            <p className={saldo ? "font-bold text-texto" : "text-sm font-medium text-texto-suave"}>{rotulo}</p>
             <div
-              data-testid={`valor-${id}`}
-              className={`mt-1 text-lg font-bold tracking-tight whitespace-nowrap tabular-nums sm:text-2xl min-[1400px]:text-[28px] ${id === "saldo" && valor < 0 && !filtrado && !oculto ? "text-despesa" : cor}`}
+              className={`whitespace-nowrap tabular-nums ${
+                saldo
+                  ? "text-[1.75rem] leading-9 font-extrabold tracking-tight md:text-[clamp(2rem,3.4vw,3.25rem)] md:leading-[1.1]"
+                  : "text-lg leading-7 font-semibold md:text-[clamp(1.125rem,1.75vw,1.5rem)] md:leading-8"
+              } ${saldo && valor < 0 && !filtrado && !oculto ? "text-despesa" : cor}`}
             >
-              {id === "saldo" && filtrado ? <span title="Escolha Todos para ver o saldo">–</span> : <ValorAnimado valor={resgatado ? -valor : valor} oculto={oculto} />}
-              {resgatado && <span className="text-sm font-semibold">{" resgatado"}</span>}
+              {sinal}
+              <span data-testid={`valor-${id}`}>
+                {saldo && filtrado ? <span title="Escolha Todos para ver o saldo">–</span> : <ValorAnimado valor={resgatado ? -valor : valor} oculto={oculto} />}
+                {resgatado && <span className="text-sm font-semibold">{" resgatado"}</span>}
+              </span>
             </div>
           </div>
         );
@@ -242,14 +258,14 @@ export function CardDaReceita({ filtrado = false, carregando = false, limite = n
   else if (comBarra) conteudo = <BarraDaReceita {...totais} limite={limite} />;
 
   return (
-    <section data-testid="para-onde-foi" aria-label="Para onde foi a receita" className={`${CLASSE_CARD} sm:p-6`}>
+    <section data-testid="para-onde-foi" aria-label="Para onde foi a receita" >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="titulo-degrade text-lg font-bold tracking-tight">Para onde foi a receita</h2>
+        <h2 className="text-texto text-lg font-bold tracking-tight">Para onde foi a receita</h2>
         <button
           type="button"
           disabled={!onDefinirLimites}
           onClick={onDefinirLimites}
-          className="alvo-toque rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+          className="alvo-toque -mx-2 rounded-md px-2 py-1.5 text-sm font-semibold text-tinta hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
         >
           Definir limites
         </button>

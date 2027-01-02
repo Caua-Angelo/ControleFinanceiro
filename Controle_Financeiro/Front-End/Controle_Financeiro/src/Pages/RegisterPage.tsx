@@ -54,7 +54,7 @@ export function RegisterPage() {
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Criar conta</h1>
+          <h1 className="text-center text-texto text-xl font-semibold">Criar conta</h1>
           <p className="text-texto-suave text-sm">Crie sua conta para começar a organizar o seu dinheiro</p>
         </div>
 
