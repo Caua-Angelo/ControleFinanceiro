@@ -133,7 +133,8 @@ describe("AbasResumo: fundo elástico", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Transações" }));
 
     expect(animate).not.toHaveBeenCalled();
-    expect(screen.getByTestId("fundo-da-aba").style.clipPath).toContain("inset(0px 100px 0px 100px");
+    // O navegador encurta "0px 100px 0px 100px" para "0px 100px".
+    expect(screen.getByTestId("fundo-da-aba").style.clipPath).toMatch(/^inset\(0px 100px( 0px 100px)? round/);
   });
 
   it("arrastar o fundo e soltar abre a aba mais perto", () => {
