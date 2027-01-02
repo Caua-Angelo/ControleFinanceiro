@@ -52,7 +52,7 @@ Uma linha já importada MUST NOT ser gravada de novo na mesma conta. Uma linha p
 - **THEN** a linha pode ser lançada outra vez
 
 ### Requirement: Linhas que pedem atenção
-Pagamento de fatura, parcela de compra, estorno em cartão e linha de saldo SHALL vir desmarcados, com o motivo ao lado. Linhas com data futura MUST NOT poder ser escolhidas.
+Pagamento de fatura, parcela de compra e linha de saldo SHALL vir desmarcados, com o motivo ao lado. O crédito na fatura do cartão que não é pagamento SHALL vir marcado como devolução no cartão, com a categoria da despesa mais recente de mesma descrição. Linhas com data futura MUST NOT poder ser escolhidas.
 
 #### Scenario: Pagamento de fatura
 - **WHEN** o extrato da conta tem "Pagamento de fatura"
@@ -61,6 +61,10 @@ Pagamento de fatura, parcela de compra, estorno em cartão e linha de saldo SHAL
 #### Scenario: Parcela
 - **WHEN** a fatura tem "Notebook 2/10"
 - **THEN** a linha vem desmarcada e sugere o cadastro de compra parcelada
+
+#### Scenario: Estorno na fatura
+- **WHEN** a fatura tem um crédito "Estorno Loja X" de R$ 90,00 e há uma despesa "Loja X" em "Roupas e acessórios"
+- **THEN** a linha vem marcada como devolução no cartão, em "Roupas e acessórios"
 
 ### Requirement: Gravar tudo ou nada
 As linhas escolhidas SHALL ser gravadas juntas. Se uma for recusada, nenhuma SHALL ser gravada. O limite de transações da conta SHALL valer para a soma, e categorias e cartões MUST ser da própria pessoa.
