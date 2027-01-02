@@ -31,7 +31,6 @@ import {
 import type { DadosDoResumo } from "../Utils/relatorio";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
-const CLASSE_CARD = "min-w-0 rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6";
 const CLASSE_BOTAO = "h-11 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 interface Conta {
@@ -68,8 +67,8 @@ export function ImpostoDeRenda() {
     <Pagina className={conta || falhou ? "" : "min-h-screen"}>
       <BotaoVoltar seNaoHouver="/" />
       <Entrada>
-        <section className={CLASSE_CARD}>
-          <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
+        <section>
+          <h1 className="text-texto text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
           <p role={falhou ? "alert" : "status"} className="mt-2 text-sm text-texto-suave">
             {falhou
               ? "Não foi possível carregar todas as transações. Atualize a página para tentar de novo."
@@ -139,16 +138,16 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
     <Pagina>
       <BotaoVoltar seNaoHouver="/" />
       <Entrada>
-        <section className={CLASSE_CARD}>
+        <section>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">Declaração de {Number(ano) + 1}</p>
               <div className="flex items-center gap-1 text-texto-suave">
-                <h1 className="titulo-degrade text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
+                <h1 className="text-texto text-xl font-bold tracking-tight sm:text-2xl">Imposto de renda</h1>
                 <Informacao sobre="este resumo">
                   O que você recebeu, vendeu e gastou em {ano}. {avisos.geral} {avisos.limites}
                 </Informacao>
               </div>
+              <p className="mt-0.5 text-sm text-texto-suave">Declaração de {Number(ano) + 1}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <select
@@ -175,8 +174,8 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
         </section>
       </Entrada>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="flex min-w-0 flex-col gap-10">
           <Card titulo="Proventos" total={proventos.total} cor="text-receita" explicacao={avisos.proventos}>
             <Lista vazia="Nenhum provento neste ano.">
               {proventos.ativos.map((ativo) => (
@@ -200,7 +199,7 @@ function Resumo({ usuarioId, dados, categorias }: Conta) {
           </Card>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-10">
           <Card
             titulo="Gastos que podem diminuir o imposto"
             total={total}
@@ -231,10 +230,10 @@ function Card({ titulo, total, cor, explicacao, children }: { titulo: string; to
   const { oculto } = useValoresVisiveis();
   return (
     <Entrada>
-      <section aria-label={titulo} className={CLASSE_CARD}>
+      <section aria-label={titulo}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <div className="flex items-center gap-1 text-texto-suave">
-            <h2 className="titulo-degrade text-lg font-bold tracking-tight">{titulo}</h2>
+            <h2 className="text-texto text-lg font-bold tracking-tight">{titulo}</h2>
             <Informacao sobre={titulo}>{explicacao}</Informacao>
           </div>
           {total !== undefined && (

@@ -10,7 +10,7 @@ const LINK = "font-semibold text-tinta underline";
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="titulo-degrade mb-2 text-lg font-bold">{titulo}</h2>
+      <h2 className="text-texto mb-2 text-lg font-bold">{titulo}</h2>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -24,7 +24,7 @@ export function PrivacidadePage() {
       <article className="space-y-6 rounded-2xl bg-superficie p-6 leading-relaxed text-texto shadow-xl sm:p-10">
         <header>
           <Marca className="mb-6" />
-          <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
+          <h1 className="text-texto text-2xl font-bold">Política de privacidade</h1>
           <p className="mt-1 text-sm text-texto-suave">Última atualização: 1º de janeiro de 2027.</p>
         </header>
 

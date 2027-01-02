@@ -91,11 +91,11 @@ const BAIXAR_DEPOIS = [GestaoTransacoes, AbaInvestimentos, AnaliseGastos, ModalN
 const ESPERA_DO_RESTO = 2000;
 
 const CARREGANDO_ABA = (
-  <div role="status" className="min-h-screen rounded-2xl bg-superficie p-6 text-sm text-texto-suave shadow-lg shadow-abismo/25">
+  <div role="status" className="min-h-screen text-sm text-texto-suave">
     Carregando...
   </div>
 );
-const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-white">Carregando...</p>;
+const CARREGANDO_DADOS = <p className="min-h-screen text-sm text-texto">Carregando...</p>;
 
 const TITULO_DA_ABA: Record<IdAbaResumo, string> = {
   "visao-geral": "Visão geral",
@@ -598,7 +598,7 @@ export default function RelatorioFinanceiro() {
 
   return (
     <Pagina className="relative text-texto">
-      <h1 className="sr-only text-white">Resumo financeiro</h1>
+      <h1 className="sr-only text-texto">Resumo financeiro</h1>
       <AvisoDeAtualizacao atualizando={atualizando} dadosDe={dadosDe ?? limites.dadosDe} />
 
       {/* Abas: ficam dentro do cabeçalho do site, sobre o fundo escuro dele, também no modo claro. */}
@@ -612,7 +612,7 @@ export default function RelatorioFinanceiro() {
       </RegiaoEscura>
       </NoCabecalho>
 
-      <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-4">
+      <div role="tabpanel" id={idDoPainel(aba)} aria-labelledby={idDaAba(aba)} className="space-y-10">
         {faixaDoMes}
         {aba === "visao-geral" && (
           <>
@@ -639,8 +639,8 @@ export default function RelatorioFinanceiro() {
               <FaixaTotais {...totais} />
             </Entrada>
 
-            <div data-testid="grade-visao-geral" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-              <div className="flex min-w-0 flex-col gap-4">
+            <div data-testid="grade-visao-geral" className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+              <div className="flex min-w-0 flex-col gap-10">
                 <Entrada carregando={loading}>
                   <CardDaReceita
                     {...totais}
@@ -653,7 +653,7 @@ export default function RelatorioFinanceiro() {
                   {mesSelecionado === TODOS_OS_MESES ? (
                     <section
                       data-testid="calendario-sem-mes"
-                      className="flex flex-col items-center gap-3 rounded-2xl bg-superficie p-6 text-center text-sm text-texto-suave shadow-lg shadow-abismo/25"
+                      className="flex flex-col items-center gap-3 p-6 text-center text-sm text-texto-suave"
                     >
                       <p>Escolha um mês para ver o calendário de transações.</p>
                     </section>
@@ -672,9 +672,9 @@ export default function RelatorioFinanceiro() {
                 </Entrada>
               </div>
 
-              <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-4">
+              <div data-testid="coluna-lateral" className="flex min-w-0 flex-col gap-10 lg:border-l lg:border-borda lg:pl-10">
                 <Entrada carregando={loading}>
-                  <section aria-label="Gastos por mês" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
+                  <section aria-label="Gastos por mês">
                     {loading ? (
                       <div data-testid="lugar-da-linha" aria-hidden="true" className="h-49 rounded-xl bg-espuma" />
                     ) : (

@@ -52,16 +52,14 @@ describe("Cartões: layout dos cards", () => {
     expect(screen.getByLabelText("Dia de vencimento")).toHaveAccessibleDescription("O último dia para pagar a fatura.");
   });
 
-  it("usa o card branco padrão, com selo de ícone, dentro da página de 1600px", async () => {
+  it("fica direto na folha, dentro da página de 1600px", async () => {
     vi.mocked(consultarCartoes).mockResolvedValue([]);
     renderizar();
 
     const titulo = await screen.findByRole("heading", { level: 2, name: "Cartões" });
     const secao = titulo.closest("section");
-    expect(secao).toHaveClass("bg-superficie");
-    expect(secao).not.toHaveClass("bg-espuma");
+    expect(secao).toHaveAttribute("data-variante", "folha");
     expect(titulo.closest(".max-w-400")).not.toBeNull();
-    expect(within(secao as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
   });
 
   it("mostra o ícone de cartão quando o cartão não tem imagem", async () => {

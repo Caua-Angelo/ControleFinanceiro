@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LimiteDoTotal } from "../Utils/orcamento";
+import { CHAVE_VALORES_VISIVEIS } from "../Utils/valoresVisiveis";
 import { CardDaReceita, FaixaTotais } from "./FaixaTotais";
 
 const texto = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s/g, " ");
@@ -13,7 +14,7 @@ const nomesDasPartes = () =>
 const dezembro = { receitas: 6200, despesas: 2900, investimentos: 500, saldo: 2800 };
 
 describe("FaixaTotais", () => {
-  it("mostra os quatro totais, dois por linha no celular e lado a lado no computador", () => {
+  it("mostra a conta do mês, em pé no celular e numa linha a partir de 768px", () => {
     render(<FaixaTotais {...dezembro} />);
 
     expect(texto("valor-receitas")).toBe("R$ 6.200,00");
@@ -21,20 +22,47 @@ describe("FaixaTotais", () => {
     expect(texto("valor-investimentos")).toBe("R$ 500,00");
     expect(texto("valor-saldo")).toBe("R$ 2.800,00");
     expect(screen.getByTestId("indicadores").children).toHaveLength(4);
-    expect(screen.getByTestId("indicadores")).toHaveClass("grid-cols-2", "xl:grid-cols-4");
+    expect(screen.getByTestId("indicadores")).toHaveClass("flex-col", "md:flex-row");
+  });
+
+  const linha = (id: string) => texto(`indicador-${id}`);
+
+  it("as saídas têm sinal de menos, e as entradas e o saldo, não", () => {
+    render(<FaixaTotais {...dezembro} />);
+    expect([linha("receitas"), linha("despesas"), linha("investimentos"), linha("saldo")]).toEqual([
+      "ReceitasR$ 6.200,00",
+      "Despesas− R$ 2.900,00",
+      "Investimentos− R$ 500,00",
+      "SaldoR$ 2.800,00",
+    ]);
+  });
+
+  it("com filtro de tipo, ou sem valor, não há sinal", () => {
+    const { rerender } = render(<FaixaTotais {...dezembro} filtrado />);
+    expect(linha("despesas")).toBe("DespesasR$ 2.900,00");
+    rerender(<FaixaTotais {...dezembro} investimentos={0} />);
+    expect(linha("investimentos")).toBe("InvestimentosR$ 0,00");
+  });
+
+  it("com o olhinho fechado, os quatro valores aparecem iguais", () => {
+    localStorage.setItem(CHAVE_VALORES_VISIVEIS, "0");
+    render(<FaixaTotais {...dezembro} />);
+    for (const id of ["receitas", "despesas", "investimentos", "saldo"]) expect(linha(id)).toMatch(/R\$ ••••$/);
+    expect(linha("despesas")).not.toContain("−");
   });
 
   it("mostra o investimento negativo do mês como resgatado", () => {
     render(<FaixaTotais receitas={50} despesas={0} investimentos={-200} saldo={250} />);
     expect(texto("valor-investimentos")).toBe("R$ 200,00 resgatado");
+    expect(linha("investimentos")).toBe("Investimentos+ R$ 200,00 resgatado");
   });
 
   it("o saldo negativo fica em vermelho, e com filtro de tipo ele não aparece", () => {
     const { rerender } = render(<FaixaTotais {...dezembro} saldo={-300} />);
-    expect(screen.getByTestId("valor-saldo")).toHaveClass("text-despesa");
+    expect(screen.getByTestId("valor-saldo").parentElement).toHaveClass("text-despesa");
     rerender(<FaixaTotais {...dezembro} saldo={-300} filtrado />);
     expect(texto("valor-saldo")).toBe("–");
-    expect(screen.getByTestId("valor-saldo")).not.toHaveClass("text-despesa");
+    expect(screen.getByTestId("valor-saldo").parentElement).not.toHaveClass("text-despesa");
   });
 });
 
@@ -103,8 +131,8 @@ describe("CardDaReceita", () => {
         <CardDaReceita {...dezembro} />
       </>,
     );
-    expect(screen.getByTestId(`valor-${total}`)).toHaveClass(`text-resumo-${cor}`);
-    expect(screen.getByTestId(`parte-${parte}`).firstElementChild).toHaveClass(`bg-resumo-${cor}`, "bg-linear-to-r", `from-resumo-${cor}`, `to-resumo-${cor}-forte`);
+    expect(screen.getByTestId(`valor-${total}`).parentElement).toHaveClass(`text-resumo-${cor}`);
+    expect(screen.getByTestId(`parte-${parte}`).firstElementChild).toHaveClass(`bg-resumo-${cor}`);
   });
 
   describe("balão da barra", () => {

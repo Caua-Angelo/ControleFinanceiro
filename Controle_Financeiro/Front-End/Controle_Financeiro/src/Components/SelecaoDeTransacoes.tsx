@@ -189,7 +189,7 @@ function ModalTrocarCategoria({ transacoes, categorias, onFechar, onTrocou }: Mo
         }}
         className="w-full max-w-md rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl"
       >
-        <h2 id="titulo-trocar-categoria" className="titulo-degrade text-xl font-bold tracking-tight">
+        <h2 id="titulo-trocar-categoria" className="text-texto text-xl font-bold tracking-tight">
           Trocar a categoria de {quantas}
         </h2>
         <p className="mt-2 text-texto-suave">Os outros dados continuam iguais.</p>

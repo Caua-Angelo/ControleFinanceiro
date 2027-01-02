@@ -71,11 +71,6 @@ describe("Layout", () => {
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
   });
 
-  it("o rodapé é branco, para dar leitura sobre as ondas", () => {
-    renderizar();
-    expect(screen.getByRole("contentinfo")).toHaveClass("text-white");
-  });
-
   it("mostra Octapod no cabeçalho e no rodapé, sem o nome antigo", () => {
     renderizar();
 
@@ -142,9 +137,12 @@ describe("Layout", () => {
     expect(olho.nextElementSibling).toBe(screen.getByRole("button", { name: "Usar modo escuro" }));
   });
 
-  it("as ondas do fundo ficam discretas", () => {
+  it("o conteúdo fica numa folha só, entre o topo e o rodapé azuis", () => {
     renderizar();
-    expect(screen.getByTestId("fundo-aurora").parentElement).toHaveClass("opacity-40", "-z-10");
+    expect(screen.getByRole("main")).toHaveClass("bg-superficie");
+    expect(screen.getByRole("main").parentElement).toHaveClass("bg-oceano");
+    expect(screen.getByRole("banner")).toHaveClass("bg-abismo");
+    expect(screen.getByRole("contentinfo")).toHaveClass("text-white");
   });
 
   it("Sair apaga o login e os últimos dados guardados", async () => {

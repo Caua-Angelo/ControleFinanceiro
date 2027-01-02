@@ -24,7 +24,7 @@ export function CamposDoPeriodo({ id, periodo, onPeriodo, atalhos, mesDisponivel
   const classeDoMes = empilhado
     ? "botao-contorno flex w-42 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-borda bg-espuma px-2 py-2 text-left text-sm font-medium text-texto outline-none transition focus:border-tinta focus-visible:ring-4 focus-visible:ring-tinta"
     : undefined;
-  const classeDoRotulo = "text-xs font-bold uppercase tracking-wide text-texto-suave";
+  const classeDoRotulo = "text-sm font-semibold text-texto-suave";
 
   return (
     <div data-testid={`periodo-${id}`} className={`flex flex-col gap-2 ${empilhado ? "items-center" : "sm:items-end"}`}>

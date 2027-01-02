@@ -23,7 +23,6 @@ import { Button } from "./Button";
 import { CampoValor } from "./CampoValor";
 import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
-import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
 import { Informacao } from "./Informacao";
 import { simboloDaMoeda } from "../Utils/moeda";
@@ -92,7 +91,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
     <div data-testid="card-metas">
       <CardSecao
         titulo="Metas"
-        icone={<IconeBandeira />}
+        menor
         acoes={pronto && <Button label="Nova meta" variant="acaoSuave" onClick={() => setModal("nova")} />}
       >
         {falhou ? (
@@ -415,7 +414,7 @@ function Modal({ titulo, ocupado, alterado, onFechar, onEnviar, onMudar, childre
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
+        <h2 className="text-texto pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
         {children}
       </form>
       {confirmacao}

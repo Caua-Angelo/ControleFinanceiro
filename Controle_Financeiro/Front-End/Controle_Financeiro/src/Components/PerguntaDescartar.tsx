@@ -18,7 +18,7 @@ export function PerguntaDescartar({ onContinuar, onDescartar }: { onContinuar: (
       className="fixed inset-0 z-1100 flex items-center justify-center bg-abismo/55 p-3 outline-none backdrop-blur-sm sm:p-5"
     >
       <div className="w-full max-w-sm rounded-2xl bg-superficie p-6 text-sm text-texto shadow-xl">
-        <h2 id="titulo-descartar" className="titulo-degrade text-xl font-bold tracking-tight">
+        <h2 id="titulo-descartar" className="text-texto text-xl font-bold tracking-tight">
           Descartar o que você digitou?
         </h2>
         <p id="texto-descartar" className="mt-3">

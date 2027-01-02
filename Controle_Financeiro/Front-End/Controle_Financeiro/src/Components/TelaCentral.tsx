@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { Entrada } from "./Entrada";
-import { FundoAurora } from "./FundoAurora";
 import { Tentaculos } from "./Tentaculos";
 
 interface TelaCentralProps {
@@ -20,7 +19,6 @@ const POSICAO = { esquerda: "lg:justify-end lg:gap-12 lg:px-[7vw]", direita: "lg
 export function TelaCentral({ children, tentaculos, larga = false, apresentacao }: TelaCentralProps) {
   return (
     <main className={`relative isolate flex min-h-screen items-center justify-center bg-oceano px-4 py-8 ${tentaculos ? POSICAO[tentaculos] : ""}`}>
-      <FundoAurora />
       {tentaculos && <Tentaculos lado={tentaculos} />}
       {apresentacao && <Entrada className="hidden flex-1 pb-[38vh] lg:block">{apresentacao}</Entrada>}
       <Entrada className={`w-full ${larga ? "max-w-3xl" : "max-w-md"}`}>{children}</Entrada>

@@ -168,7 +168,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
 
         <div className="min-h-0 overflow-y-auto p-5 sm:p-7">
           <div className="flex items-center gap-1 pr-10 text-texto-suave">
-            <h2 className="titulo-degrade text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
+            <h2 className="text-texto text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
             {!arquivo && (
               <Informacao sobre="o extrato">
                 <span className="block">Baixe o extrato ou a fatura no site ou no app do seu banco, no formato OFX ou CSV. Você confere tudo antes de importar.</span>

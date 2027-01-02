@@ -277,7 +277,7 @@ export function ModalEditarLancamento({ lancamento, categorias, cartoes, onFecha
           </svg>
         </button>
 
-        <h2 className="titulo-degrade mb-2 pr-10 text-2xl font-bold tracking-tight">
+        <h2 className="text-texto mb-2 pr-10 text-2xl font-bold tracking-tight">
           {compra ? "Editar Compra Parcelada" : "Editar Transação"}
         </h2>
 

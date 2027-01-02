@@ -311,7 +311,7 @@ function ModalEditarRecorrencia({ recorrencia, categorias, cartoes, onFechar, on
         </button>
 
         <div className="flex items-center gap-1 text-texto-suave pr-10 mb-5">
-          <h2 className="titulo-degrade text-2xl font-bold tracking-tight">Editar repetição</h2>
+          <h2 className="text-texto text-2xl font-bold tracking-tight">Editar repetição</h2>
           <Informacao sobre="a edição">Vale para as próximas transações. As que já entraram não mudam.</Informacao>
         </div>
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { FundoAurora } from "./FundoAurora";
 import { Marca } from "./Marca";
 
 const BOTAO = "rounded-lg px-3 py-2 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60 sm:px-4";
@@ -12,7 +11,6 @@ export function PaginaAberta({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative isolate flex min-h-screen flex-col bg-oceano">
-      <FundoAurora />
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-abismo px-4 py-3 text-white shadow-md md:px-8">
         <Marca tamanho={36} />
         <nav aria-label="Conta" className="flex gap-2 sm:gap-3">

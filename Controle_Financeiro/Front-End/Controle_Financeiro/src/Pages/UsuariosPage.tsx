@@ -3,7 +3,6 @@ import dayjs from "dayjs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { CardSecao } from "../Components/CardSecao";
-import { IconePessoa } from "../Components/IconesSecao";
 import { ModalAcaoConta, type AcaoNaConta } from "../Components/ModalAcaoConta";
 import { MenuSuspenso, type ItemDoMenu } from "../Components/MenuSuspenso";
 import { ModalEnviarLink } from "../Components/ModalEnviarLink";
@@ -154,10 +153,9 @@ export function UsuariosPage() {
 
   return (
     <Pagina>
-      <h1 className="sr-only text-white">Usuários do site</h1>
+      <h1 className="sr-only text-texto">Usuários do site</h1>
       <CardSecao
         titulo="Usuários"
-        icone={<IconePessoa />}
         descricao={contas ? resumir(contas) : undefined}
         informacao="Aqui aparecem só os dados da conta. Os valores e os lançamentos de cada pessoa não são mostrados."
         acoes={
