@@ -2,15 +2,18 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link } from "react-router-dom";
 
 import mascote from "../assets/octapod-mascote.svg";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
 import { Entrada } from "../Components/Entrada";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
 import { IconeCadeado, IconeEnvelope, IconeLista } from "../Components/IconesSecao";
 import { Pagina } from "../Components/Pagina";
 import { enviarContato, type MensagemDeContato } from "../Services/ContatoService";
 import { getUsuarioLogado } from "../Services/UsuarioService";
 import { EMAIL_DE_CONTATO } from "../theme/contato";
-import { lerEmailPendente } from "../Utils/emailPendente";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
-import { contaAberta } from "../Utils/token";
+import { problemaNoEmail } from "../Utils/email";
+import { useComMenu } from "../Utils/useComMenu";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { useTitulo } from "../Utils/useTitulo";
 
 const LIMITE = 1000;
@@ -22,14 +25,12 @@ const ASSUNTOS: Array<{ id: MensagemDeContato["assunto"]; nome: string; papel: s
   { id: "conta", nome: "Minha conta", papel: "Cuida do acesso e dos dados", dica: "É sobre o acesso, o e-mail ou os seus dados?" },
 ];
 
-const CAMPO =
-  "w-full rounded-xl border border-borda bg-superficie px-4 py-2.5 text-texto placeholder:text-texto-suave focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30";
+const CAMPO = `w-full rounded-xl border border-borda bg-superficie px-4 py-2.5 text-texto placeholder:text-texto-suave focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 ${CLASSE_CAMPO_COM_ERRO}`;
 const ROTULO = "mb-1.5 block text-sm font-semibold text-texto";
-const CARD = "rounded-2xl bg-superficie shadow-lg shadow-abismo/25";
 
 function Atalho({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
   return (
-    <li className={`${CARD} flex items-center gap-3 px-5 py-4 text-sm`}>
+    <li className="flex items-center gap-3 border-b border-borda py-4 text-sm">
       <span className="shrink-0 text-tinta">{icone}</span>
       <span className="text-texto-suave">{rotulo}</span>
       <span className="ml-auto min-w-0 text-right font-semibold break-words text-texto">{children}</span>
@@ -40,6 +41,7 @@ function Atalho({ icone, rotulo, children }: { icone: ReactNode; rotulo: string;
 /** Contato por e-mail, com ou sem login. Inspirada no contact-13 do React Bits Pro, com código próprio. */
 export function ContatoPage() {
   useTitulo("Contato");
+  const comMenu = useComMenu();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [assunto, setAssunto] = useState(ASSUNTOS[0]);
@@ -47,11 +49,12 @@ export function ContatoPage() {
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const erros = useErrosDosCampos();
   const confirmacao = useRef<HTMLHeadingElement>(null);
 
   // Só preenche o que a pessoa ainda não escreveu. Sem resposta, ela preenche à mão.
   useEffect(() => {
-    if (contaAberta() === null || lerEmailPendente()) return;
+    if (!comMenu) return;
     getUsuarioLogado().then(
       (usuario) => {
         setNome((atual) => atual || usuario.nome);
@@ -59,7 +62,7 @@ export function ContatoPage() {
       },
       () => {},
     );
-  }, []);
+  }, [comMenu]);
 
   // O formulário some, então o foco vai para a confirmação.
   useEffect(() => {
@@ -68,8 +71,14 @@ export function ContatoPage() {
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
-    setEnviando(true);
     setErro(null);
+    const temErro = erros.conferir([
+      ["contato-nome", !nome.trim() && "Escreva o seu nome."],
+      ["contato-email", problemaNoEmail(email)],
+      ["contato-mensagem", !mensagem.trim() && "Escreva a mensagem."],
+    ]);
+    if (temErro) return;
+    setEnviando(true);
     try {
       await enviarContato({ nome, email, assunto: assunto.id, mensagem });
       setMensagem("");
@@ -83,13 +92,14 @@ export function ContatoPage() {
 
   return (
     <Pagina className="max-w-[1180px]!">
-      <h1 className="py-2 text-3xl font-bold tracking-tight text-white sm:py-5 sm:text-[40px] sm:leading-tight">Fale com a gente</h1>
-      <div className="grid items-start gap-4 lg:grid-cols-[1.7fr_1fr] lg:gap-6">
+      {comMenu && <BotaoVoltar seNaoHouver="/" />}
+      <h1 className="py-2 text-3xl font-bold tracking-tight text-texto sm:py-5 sm:text-[40px] sm:leading-tight">Fale com a gente</h1>
+      <div className="grid items-start gap-10 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
         <Entrada>
           {enviada ? (
-            <section className={`${CARD} flex flex-col items-center px-6 py-16 text-center`}>
+            <section className="flex flex-col items-center py-16 text-center">
               <img src={mascote} alt="" className="h-36" />
-              <h2 ref={confirmacao} tabIndex={-1} className="titulo-degrade mt-5 text-2xl font-bold outline-none">Mensagem enviada</h2>
+              <h2 ref={confirmacao} tabIndex={-1} className="text-texto mt-5 text-2xl font-bold outline-none">Mensagem enviada</h2>
               <p className="mt-2 text-texto-suave">
                 A resposta vai para <strong className="text-texto">{email}</strong>.
               </p>
@@ -102,14 +112,16 @@ export function ContatoPage() {
               </button>
             </section>
           ) : (
-            <form onSubmit={enviar} aria-label="Contato" className={`${CARD} grid gap-5 p-5 sm:grid-cols-2 sm:p-8`}>
+            <form noValidate onChange={erros.aoMudar} onSubmit={enviar} aria-label="Contato" className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="contato-nome" className={ROTULO}>Nome</label>
-                <input id="contato-nome" autoComplete="name" required maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} />
+                <input id="contato-nome" autoComplete="name" maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} {...erros.marcar("contato-nome")} />
+                {erros.mensagem("contato-nome")}
               </div>
               <div>
                 <label htmlFor="contato-email" className={ROTULO}>E-mail</label>
-                <input id="contato-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={CAMPO} />
+                <input id="contato-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={CAMPO} {...erros.marcar("contato-email")} />
+                {erros.mensagem("contato-email")}
               </div>
               <fieldset className="sm:col-span-2">
                 <legend className={ROTULO}>Qual é o assunto?</legend>
@@ -136,20 +148,17 @@ export function ContatoPage() {
                 </div>
                 <textarea
                   id="contato-mensagem"
-                  required
                   rows={6}
                   maxLength={LIMITE}
                   placeholder={assunto.dica}
                   value={mensagem}
                   onChange={(e) => setMensagem(e.target.value)}
                   className={`${CAMPO} block resize-y`}
+                  {...erros.marcar("contato-mensagem")}
                 />
+                {erros.mensagem("contato-mensagem")}
               </div>
-              {erro && (
-                <p role="alert" className="rounded-lg bg-despesa/10 px-3 py-2 text-sm text-despesa sm:col-span-2">
-                  {erro}
-                </p>
-              )}
+              <ErroAoEnviar mensagem={erro} className="sm:col-span-2" />
               <button
                 type="submit"
                 disabled={enviando}
@@ -165,13 +174,13 @@ export function ContatoPage() {
         </Entrada>
 
         <Entrada className="space-y-3">
-          <section aria-label="Quem responde" aria-live="polite" className={`${CARD} p-5 sm:p-6`}>
+          <section aria-label="Quem responde" aria-live="polite">
             <div className="flex items-center gap-4">
               <span className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-full bg-oceano ring-1 ring-borda">
                 <img src={mascote} alt="" className="size-15 object-contain" />
               </span>
               <div>
-                <h2 className="titulo-degrade text-lg font-bold">Equipe Octapod</h2>
+                <h2 className="text-texto text-lg font-bold">Equipe Octapod</h2>
                 <p className="text-sm text-texto-suave">{assunto.papel}</p>
               </div>
             </div>
@@ -182,7 +191,7 @@ export function ContatoPage() {
               </div>
             </dl>
           </section>
-          <ul className="space-y-2">
+          <ul>
             <Atalho icone={<IconeEnvelope />} rotulo="E-mail"><a href={`mailto:${EMAIL_DE_CONTATO}`} className="hover:underline">{EMAIL_DE_CONTATO}</a></Atalho>
             <Atalho icone={<IconeLista />} rotulo="Como funciona"><Link to="/conheca" className="hover:underline">Conheça o Octapod</Link></Atalho>
             <Atalho icone={<IconeCadeado />} rotulo="Seus dados"><Link to="/privacidade" className="hover:underline">Privacidade</Link></Atalho>

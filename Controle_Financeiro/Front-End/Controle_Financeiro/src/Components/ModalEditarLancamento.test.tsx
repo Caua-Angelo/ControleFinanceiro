@@ -121,11 +121,11 @@ describe("ModalEditarLancamento", () => {
 
   it("o Tab não sai da janela", async () => {
     abrir(MERCADO);
-    screen.getByRole("button", { name: "Cancelar" }).focus();
+    screen.getByRole("button", { name: "Salvar" }).focus();
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Fechar edição" })).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Salvar" })).toHaveFocus();
   });
 
   it("se a API falhar, continua aberta com o que foi digitado", async () => {

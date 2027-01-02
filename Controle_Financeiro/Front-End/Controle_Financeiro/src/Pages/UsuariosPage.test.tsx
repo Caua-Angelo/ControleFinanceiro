@@ -71,6 +71,17 @@ async function abrirAcoes(nome: string) {
 }
 
 describe("UsuariosPage: lista", () => {
+  it("tem Voltar, e se a lista não carrega, Tentar de novo busca outra vez", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listarContas).mockReset().mockRejectedValueOnce(new Error("rede")).mockResolvedValue(CONTAS);
+    renderizar();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+    expect(await screen.findByText("João Almeida")).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
+  });
+
   it("mostra os dados de cada conta e o total", async () => {
     renderizar();
 

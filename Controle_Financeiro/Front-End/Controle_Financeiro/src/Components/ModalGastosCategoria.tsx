@@ -63,7 +63,7 @@ export function ModalGastosCategoria({ categoria, periodo, total, percentual, ga
             <IconeCategoria nome={categoria} className="size-6" />
           </span>
           <div className="min-w-0">
-            <h2 id="titulo-gastos-categoria" className="titulo-degrade text-xl font-bold tracking-tight wrap-break-word">
+            <h2 id="titulo-gastos-categoria" className="text-texto text-xl font-bold tracking-tight wrap-break-word">
               {categoria}
             </h2>
             <p className="text-sm text-texto-suave">{periodo}</p>

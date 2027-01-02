@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import toast from "react-hot-toast";
 
-import { alterarMeta, criarMeta, excluirMeta, listarMetas, type Meta } from "../Services/MetaService";
+import { alterarMeta, criarMeta, excluirMeta, excluirMetaAoSair, listarMetas, type Meta } from "../Services/MetaService";
 import { horaDosDados } from "../Services/respostasRecentes";
 import { formatarPercentual, formatarValor } from "../Utils/formatarValor";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
@@ -13,24 +13,25 @@ import { VALOR_INVALIDO, lerValor } from "../Utils/lerValor";
 import { contaAberta } from "../Utils/token";
 import { guardarUltimosDados, lerUltimosDados } from "../Utils/ultimosDados";
 import { mesesFinais, nomeDoMesFinal } from "../Utils/recorrencia";
+import { semEscondidos, useExclusao } from "../Utils/useExclusao";
 import { useDialogo } from "../Utils/useDialogo";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 import { useCores } from "../theme/useCores";
 
+import { BotoesDaJanela } from "./BotoesDaJanela";
 import { Button } from "./Button";
 import { CampoValor } from "./CampoValor";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { ModalExcluir } from "./ModalExcluir";
 import { CardSecao } from "./CardSecao";
-import { IconeBandeira } from "./IconesSecao";
 import SloshGauge from "./reactBits/SloshGauge";
 import { Informacao } from "./Informacao";
 import { simboloDaMoeda } from "../Utils/moeda";
 
 const CLASSE_CAMPO = `w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave focus:border-tinta focus:ring-4 focus:ring-tinta/15 ${CLASSE_CAMPO_COM_ERRO}`;
 const CLASSE_ROTULO = "mb-1.5 block text-sm font-semibold text-texto-suave";
-const CLASSE_SALVAR = "botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50";
 
 const hojeTexto = () => dayjs().format("YYYY-MM-DD");
 const nomeDoMes = (somar: number) => dayjs().startOf("month").add(somar, "month").locale("pt-br").format("MMMM");
@@ -40,14 +41,18 @@ interface CardMetasProps {
   sobraDe: (mes: string) => number;
   /** Falso se algum lançamento não carregou: a conta sairia errada. Nulo até haver lançamentos na tela. */
   dadosCompletos: boolean | null;
+  /** Busca os lançamentos de novo, quando foram eles que falharam. */
+  onTentarDeNovo?: () => void | Promise<void>;
 }
 
 /** Metas de economia na Visão geral, que avançam com a sobra de cada mês. Não seguem o Período. */
-export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
+export function CardMetas({ sobraDe, dadosCompletos, onTentarDeNovo }: CardMetasProps) {
   const { oculto } = useValoresVisiveis();
   const [copia] = useState(() => lerUltimosDados("metas"));
-  const [metas, setMetas] = useState<Meta[]>(copia?.metas ?? []);
+  const [todas, setMetas] = useState<Meta[]>(copia?.metas ?? []);
   const [estado, setEstado] = useState<"carregando" | "pronto" | "falhou">(copia ? "pronto" : "carregando");
+  const { escondidos, excluir: excluirComDesfazer } = useExclusao();
+  const metas = useMemo(() => semEscondidos(todas, escondidos), [todas, escondidos]);
   // A busca falhou, mas as metas de antes continuam na tela.
   const [antigas, setAntigas] = useState(false);
   const [versao, setVersao] = useState(0);
@@ -83,27 +88,48 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
   const falhou = estado === "falhou" || dadosCompletos === false;
   const pronto = !carregando && !falhou;
 
+  const buscarDeNovo = () => setVersao((atual) => atual + 1);
+
   function aoMudar() {
     setModal(null);
-    setVersao((atual) => atual + 1);
+    buscarDeNovo();
+  }
+
+  function excluir(id: number) {
+    setModal(null);
+    excluirComDesfazer([id], {
+      texto: "Meta excluída.",
+      falha: "Não foi possível excluir a meta. Ela voltou para a lista.",
+      enviar: () => excluirMeta(id),
+      aoSair: () => excluirMetaAoSair(id),
+      depois: buscarDeNovo,
+    });
+  }
+
+  function tentarDeNovo() {
+    if (estado === "falhou") {
+      setEstado("carregando");
+      buscarDeNovo();
+    }
+    if (dadosCompletos === false) return onTentarDeNovo?.();
   }
 
   return (
     <div data-testid="card-metas">
       <CardSecao
         titulo="Metas"
-        icone={<IconeBandeira />}
+        menor
         acoes={pronto && <Button label="Nova meta" variant="acaoSuave" onClick={() => setModal("nova")} />}
       >
         {falhou ? (
-          <p className="text-sm text-texto-suave">
-            {estado === "falhou" ? "Não foi possível carregar as metas." : "Não foi possível calcular as metas, porque faltam transações."} Atualize a página
-            para tentar de novo.
-          </p>
+          <FalhaAoCarregar
+            mensagem={estado === "falhou" ? "Não foi possível carregar as metas." : "Não foi possível calcular as metas, porque faltam transações."}
+            onTentar={tentarDeNovo}
+          />
         ) : (
           carregando && <p className="text-sm text-texto-suave">Carregando metas...</p>
         )}
-        {pronto && antigas && <p className="mb-3 text-sm text-texto-suave">Não foi possível atualizar as metas. Elas podem ter mudado.</p>}
+        {pronto && antigas && <FalhaAoCarregar mensagem="Não foi possível atualizar as metas. Elas podem ter mudado." onTentar={buscarDeNovo} className="mb-4" />}
         {pronto &&
           (metas.length === 0 ? (
             <p className="text-sm text-texto-suave">
@@ -127,7 +153,7 @@ export function CardMetas({ sobraDe, dadosCompletos }: CardMetasProps) {
           ))}
       </CardSecao>
 
-      {modal && <ModalMeta meta={modal === "nova" ? null : modal} metas={calculo.metas} onFechar={() => setModal(null)} onMudou={aoMudar} />}
+      {modal && <ModalMeta meta={modal === "nova" ? null : modal} metas={calculo.metas} onFechar={() => setModal(null)} onMudou={aoMudar} onExcluir={excluir} />}
     </div>
   );
 }
@@ -222,11 +248,12 @@ interface ModalMetaProps {
   metas: MetaCalculada[];
   onFechar: () => void;
   onMudou: () => void;
+  onExcluir: (id: number) => void;
 }
 
 const emTexto = valorParaCampo;
 
-function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
+function ModalMeta({ meta, metas, onFechar, onMudou, onExcluir }: ModalMetaProps) {
   const [nome, setNome] = useState(meta?.nome ?? "");
   const [valor, setValor] = useState(meta ? emTexto(meta.valor) : "");
   const [prazo, setPrazo] = useState(meta?.prazo ?? "");
@@ -237,6 +264,7 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
   const ordens = lugarAtual < 0 ? [] : opcoesDeOrdem(metas, meta?.id ?? null);
   const [lugar, setLugar] = useState(lugarAtual);
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const erros = useErrosDosCampos();
   const campos = { nome, valor, prazo, guardado, lugar };
@@ -269,31 +297,21 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
     };
     try {
       setSalvando(true);
+      setErro(null);
       await (meta ? alterarMeta(meta.id, dados) : criarMeta(dados));
       toast.success(meta ? "Meta salva." : "Meta criada.");
       onMudou();
     } catch (error) {
       console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a meta. Tente de novo."));
-      setSalvando(false);
-    }
-  }
-
-  async function excluir(id: number) {
-    try {
-      setSalvando(true);
-      await excluirMeta(id);
-      toast.success("Meta excluída.");
-      onMudou();
-    } catch (error) {
-      console.error(error);
-      toast.error(mensagemErroApi(error, "Não foi possível excluir a meta. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a meta. Tente de novo."));
       setSalvando(false);
     }
   }
 
   return (
     <Modal titulo={meta ? "Editar meta" : "Nova meta"} ocupado={salvando || confirmando} alterado={alterado} onFechar={onFechar} onEnviar={salvar} onMudar={erros.aoMudar}>
+      {(fechar) => (
+      <>
       <div className="mt-5 space-y-4">
         <div>
           <label htmlFor="meta-nome" className={CLASSE_ROTULO}>
@@ -355,16 +373,19 @@ function ModalMeta({ meta, metas, onFechar, onMudou }: ModalMetaProps) {
           </div>
         )}
       </div>
-      <div className="mt-6 flex items-center justify-between gap-3">
-        {meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => setConfirmando(true)} disabled={salvando} />}
-        <button type="submit" disabled={salvando} className={`${CLASSE_SALVAR} ${meta ? "" : "w-full"}`}>
-          {salvando ? "Salvando..." : meta ? "Salvar" : "Criar meta"}
-        </button>
-      </div>
+      <BotoesDaJanela
+        onCancelar={fechar}
+        ocupado={salvando}
+        rotulo={meta ? "Salvar" : "Criar meta"}
+        erro={erro}
+        inicio={meta && <Button label="Excluir" variant="acaoPerigo" onClick={() => setConfirmando(true)} disabled={salvando} />}
+      />
       {meta && confirmando && (
-        <ModalExcluir titulo={`Excluir a meta "${nome.trim() || meta.nome}"?`} onFechar={() => setConfirmando(false)} onConfirmar={() => void excluir(meta.id)}>
+        <ModalExcluir titulo={`Excluir a meta "${nome.trim() || meta.nome}"?`} onFechar={() => setConfirmando(false)} onConfirmar={() => onExcluir(meta.id)}>
           A sobra que estava nela passa para as outras metas. As suas transações e o saldo não mudam.
         </ModalExcluir>
+      )}
+      </>
       )}
     </Modal>
   );
@@ -379,7 +400,8 @@ interface ModalProps {
   onEnviar: () => void;
   /** Recebe cada mudança dos campos, para limpar o erro do campo. */
   onMudar: (evento: FormEvent<HTMLElement>) => void;
-  children: ReactNode;
+  /** Os campos e os botões, que recebem o `fechar` para o Cancelar (ele pergunta antes de descartar). */
+  children: (fechar: () => void) => ReactNode;
 }
 
 function Modal({ titulo, ocupado, alterado, onFechar, onEnviar, onMudar, children }: ModalProps) {
@@ -415,8 +437,8 @@ function Modal({ titulo, ocupado, alterado, onFechar, onEnviar, onMudar, childre
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 className="titulo-degrade pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
-        {children}
+        <h2 className="text-texto pr-10 text-2xl font-bold tracking-tight wrap-break-word">{titulo}</h2>
+        {children(fechar)}
       </form>
       {confirmacao}
     </div>,

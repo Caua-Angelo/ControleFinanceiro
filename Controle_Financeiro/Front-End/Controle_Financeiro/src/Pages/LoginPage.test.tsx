@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
-import toast from "react-hot-toast";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { login } from "../Services/AuthService";
@@ -67,7 +66,6 @@ describe("LoginPage", () => {
     [401, "E-mail ou senha incorretos..", "E-mail ou senha incorretos."],
     [500, "Erro interno no servidor.", "O Octapod não respondeu. Tente de novo em alguns minutos."],
   ])("erro %i mostra o aviso certo", async (status, mensagem, aviso) => {
-    const erro = vi.spyOn(toast, "error");
     vi.mocked(login).mockRejectedValueOnce(erroDaApi(status, mensagem));
     render(
       <MemoryRouter>
@@ -79,11 +77,29 @@ describe("LoginPage", () => {
     await userEvent.type(screen.getByPlaceholderText("••••••••"), "senha1234");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    await waitFor(() => expect(erro).toHaveBeenLastCalledWith(aviso));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(aviso));
+  });
+
+  it("sem preencher, marca os dois campos, leva o foco ao primeiro e não chama a API", async () => {
+    vi.mocked(login).mockClear();
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(screen.getByLabelText("E-mail")).toHaveAccessibleDescription("Escreva o e-mail.");
+    expect(screen.getByLabelText("E-mail")).toHaveFocus();
+    expect(screen.getByLabelText("Senha")).toBeInvalid();
+    expect(login).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@teste.com");
+    expect(screen.getByLabelText("E-mail")).not.toBeInvalid();
+    expect(screen.getByLabelText("Senha")).toBeInvalid();
   });
 
   it("sem resposta da API, não fala em credenciais", async () => {
-    const erro = vi.spyOn(toast, "error");
     vi.mocked(login).mockRejectedValueOnce(new AxiosError("Network Error", "ERR_NETWORK"));
     render(
       <MemoryRouter>
@@ -95,7 +111,7 @@ describe("LoginPage", () => {
     await userEvent.type(screen.getByLabelText("Senha"), "senha1234");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    await waitFor(() => expect(erro).toHaveBeenLastCalledWith("O Octapod não respondeu. Tente de novo em alguns minutos."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("O Octapod não respondeu. Tente de novo em alguns minutos."));
   });
 
   it("diz ao gerenciador de senhas quais são os campos", () => {

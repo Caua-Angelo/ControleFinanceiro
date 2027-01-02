@@ -1,4 +1,5 @@
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 import { reaproveitar } from "./respostasRecentes";
 
 /** Quanto a pessoa pagou de uma fatura. Não é despesa: as compras já contam nos gastos do mês. */
@@ -31,3 +32,6 @@ export async function registrarPagamentoFatura({ mes, ...pagamento }: PagamentoF
 export async function excluirPagamentoFatura(id: number) {
   await api.delete(`/pagamentos-fatura/${id}`);
 }
+
+/** A mesma exclusão, para quando a página está fechando. */
+export const excluirPagamentoFaturaAoSair = (id: number) => pedirAoSair("DELETE", `/pagamentos-fatura/${id}`);

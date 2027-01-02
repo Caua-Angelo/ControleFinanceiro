@@ -74,14 +74,12 @@ interface AnaliseGastosProps {
   compras: CompraParceladaResponse[];
   cartoes: CartaoResponse[];
   periodo: PeriodoEvolucao;
-  /** Falso quando alguma consulta falhou: uma média de dados incompletos sairia errada. */
-  dadosCompletos: boolean;
   categorias: CategoriaResponse[];
   estadoDasCategorias: "carregando" | "pronto" | "falhou";
 }
 
 /** Aba "Análise" do Resumo: médias e hábitos dos meses do período. */
-export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosCompletos, categorias, estadoDasCategorias }: AnaliseGastosProps) {
+export function AnaliseGastos({ transacoes, compras, cartoes, periodo, categorias, estadoDasCategorias }: AnaliseGastosProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarOutras, setMostrarOutras] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
@@ -89,7 +87,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
 
   const mesAtual = dayjs().format("YYYY-MM");
 
-  if (!dadosCompletos || !analise) {
+  if (!analise) {
     const primeiroMes = primeiroMesDaConta(transacoes, compras, cartoes);
     const semLancamento =
       primeiroMes !== null && primeiroMes < mesAtual
@@ -97,11 +95,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
         : "A análise aparece quando terminar o primeiro mês com transações.";
     return (
       <Card titulo="Análise">
-        <Vazio>
-          {dadosCompletos
-            ? semLancamento
-            : "Não foi possível carregar todas as transações. Atualize a página para ver a análise."}
-        </Vazio>
+        <Vazio>{semLancamento}</Vazio>
       </Card>
     );
   }
@@ -155,11 +149,11 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-10">
       <Entrada>
-        <section className="grid items-center gap-8 rounded-2xl bg-abismo p-5 text-white shadow-lg shadow-abismo/25 sm:p-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <section className="faixa-larga -mt-6 grid items-center gap-8 bg-abismo pt-2 pb-10 text-white lg:grid-cols-[19rem_minmax(0,1fr)]">
           <div>
-            <h2 className="titulo-degrade degrade-claro text-base">Você gasta em média por mês</h2>
+            <h2 className="text-white text-base">Você gasta em média por mês</h2>
             <div className="text-5xl font-bold tabular-nums tracking-tight text-white sm:text-6xl">
               <ValorAnimado valor={medias.despesas} oculto={oculto} semCentavos />
             </div>
@@ -186,7 +180,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
         </section>
       </Entrada>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Card titulo="No que você gasta" legenda={`Média por mês ${quando}`}>
           {maiores.length === 0 ? (
             <Vazio>Nenhum gasto no período.</Vazio>
@@ -238,7 +232,7 @@ export function AnaliseGastos({ transacoes, compras, cartoes, periodo, dadosComp
         </Card>
       </div>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid items-stretch gap-10 lg:grid-cols-2">
         <Card titulo={`O que mudou em ${nomeDoMes(ultimo, terminaNoMesPassado || ultimo === mesAtual ? "MMMM" : "MMMM [de] YYYY")}`} legenda="Comparado com a média dos meses anteriores">
           {analise.mudancas.length === 0 && <Vazio>Ainda não há dois meses para comparar, ou os gastos ficaram iguais.</Vazio>}
           <ul className="mt-5 grid grid-cols-2 gap-3">

@@ -21,7 +21,7 @@ Site de controle financeiro pessoal. Reúne receitas, despesas, investimentos, c
 - Criação e edição pelo dia do calendário ou pela lista, com busca por descrição, ativo ou valor, filtro de categoria e ordem por data ou valor.
 - "Salvar e adicionar outra" para lançar várias seguidas e "Duplicar" para repetir uma transação antiga.
 - Dinheiro devolvido (estorno ou reembolso): a despesa marcada como devolução diminui os gastos da categoria, e "Registrar devolução" na lista e no calendário já abre com os dados da compra.
-- "Desfazer" por alguns segundos depois de excluir uma transação.
+- "Desfazer" por alguns segundos depois de excluir uma transação, um cartão, uma compra parcelada, uma meta, uma repetição ou um pagamento da fatura.
 - Selecionar várias transações para excluir de uma vez ou trocar a categoria.
 - Valores que se formatam ao digitar, como nos apps de banco, e erros mostrados no próprio campo.
 - Importação de extrato do banco em OFX ou CSV, com conferência antes de gravar. O estorno na fatura do cartão vem como devolução, na categoria da compra.

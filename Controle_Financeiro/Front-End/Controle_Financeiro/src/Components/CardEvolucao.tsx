@@ -6,7 +6,6 @@ import { CardSecao } from "./CardSecao";
 import { CaixaDoMes } from "./CaixaDoMes";
 import { TickEixoMoeda } from "./TickEixoMoeda";
 import { CustomTooltip } from "./CustomTooltip";
-import { IconeGrafico } from "./IconesSecao";
 import { MesesDoGrafico } from "./MesesDoGrafico";
 import { TODOS_OS_MESES } from "./MonthPicker";
 import { useCores } from "../theme/useCores";
@@ -80,10 +79,9 @@ export function CardEvolucao({ dadosPorMes, controles, mesSelecionado, escolherM
 
   return (
         <CardSecao
+          variante="janela"
           className="min-w-0"
-          sobretitulo="Visão de longo prazo"
           titulo="Evolução financeira"
-          icone={<IconeGrafico />}
           acoes={controles}
         >
           {/* No celular, com muitos meses, o gráfico rola na horizontal em vez de espremer as barras.

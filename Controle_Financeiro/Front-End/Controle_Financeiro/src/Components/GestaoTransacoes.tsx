@@ -7,7 +7,6 @@ import "dayjs/locale/pt-br";
 
 
 import {
-  deletarCompraParcelada,
   marcarParcelaComoPaga,
   reabrirParcela,
 } from "../Services/CompraParceladaService";
@@ -47,7 +46,6 @@ import { ModalNovaTransacao, type ModeloDeTransacao } from "./ModalNovaTransacao
 import { ICONES } from "./iconesAcao";
 import { Paginacao } from "./Paginacao";
 import { BarraDaSelecao } from "./SelecaoDeTransacoes";
-import { IconeLista } from "./IconesSecao";
 
 import filtro from "../assets/filtro.png";
 
@@ -78,6 +76,8 @@ interface GestaoTransacoesProps {
   onAlterou: () => Promise<void>;
   /** Tira as transações da lista na hora, com "Desfazer"; a exclusão vai para a API quando o prazo acaba. */
   onExcluir: (ids: number[]) => void;
+  /** O mesmo para uma compra parcelada, já confirmada. */
+  onExcluirCompra: (id: number) => void;
   /** Pagamentos de fatura: as parcelas de uma fatura toda paga aparecem pagas no carnê. */
   pagamentosFatura?: PagamentoFaturaResponse[];
 }
@@ -123,6 +123,7 @@ export function GestaoTransacoes({
   versao,
   onAlterou,
   onExcluir,
+  onExcluirCompra,
   pagamentosFatura = SEM_PAGAMENTOS,
 }: GestaoTransacoesProps) {
   const { oculto } = useValoresVisiveis();
@@ -220,8 +221,6 @@ export function GestaoTransacoes({
 
   const [compraExcluindo, setCompraExcluindo] = useState<CompraParceladaResponse | null>(null);
 
-  const [deletingCompraId, setDeletingCompraId] = useState<number | null>(null);
-
   // Despesa antiga com categoria de investimento aparece como Investimento, como nos totais do Resumo.
   function obterDescricaoTipo(t: TransacaoResponse) {
     if (t.devolucao) return "Devolução";
@@ -231,25 +230,6 @@ export function GestaoTransacoes({
 
   const classeCampo =
     "w-full rounded-xl border border-borda bg-superficie px-3.5 py-3 text-sm text-texto shadow-sm outline-none transition placeholder:text-texto-suave hover:border-borda focus:border-tinta focus:ring-4 focus:ring-tinta/15 disabled:cursor-not-allowed disabled:bg-espuma disabled:text-texto-suave";
-
-  async function excluirCompraParcelada(compra: CompraParceladaResponse) {
-    try {
-      setDeletingCompraId(compra.id);
-
-      await deletarCompraParcelada(compra.id);
-
-      await onAlterou();
-
-      toast.success("Compra parcelada excluída.");
-
-    } catch (error) {
-      console.error(error);
-
-      toast.error(mensagemErroApi(error, "Não foi possível excluir a compra parcelada. Tente de novo."));
-    } finally {
-      setDeletingCompraId(null);
-    }
-  }
 
   async function alternarPagamento(parcelaId: number, paga: boolean) {
     try {
@@ -419,7 +399,7 @@ export function GestaoTransacoes({
   const outrosFiltros = (
     <>
       <div>
-        <label htmlFor="filtro-categoria" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Categoria</label>
+        <label htmlFor="filtro-categoria" className="mb-1.5 block text-sm font-semibold text-texto-suave">Categoria</label>
 
         <select
           id="filtro-categoria"
@@ -438,7 +418,7 @@ export function GestaoTransacoes({
       </div>
 
       <div>
-        <label htmlFor="ordem-da-lista" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Ordenar por</label>
+        <label htmlFor="ordem-da-lista" className="mb-1.5 block text-sm font-semibold text-texto-suave">Ordenar por</label>
 
         <select id="ordem-da-lista" className={classeCampo} value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)}>
           {ORDENS.map((opcao) => (
@@ -468,10 +448,8 @@ export function GestaoTransacoes({
       {/* LISTAGEM UNIFICADA */}
 
       <CardSecao
-        sobretitulo={buscando && !verRecorrentes ? "Resultado da busca" : "Atividade do mês"}
         titulo="Transações"
-        icone={<IconeLista />}
-        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{nomeDoMes}</span>}
+        descricao={!verRecorrentes && <span className="inline-block first-letter:uppercase">{buscando ? `Resultado da busca em ${nomeDoMes.toLowerCase()}` : nomeDoMes}</span>}
         informacao={verRecorrentes ? "As transações que se repetem entram sozinhas todo mês." : undefined}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
@@ -558,14 +536,14 @@ export function GestaoTransacoes({
               </div>
             ) : (
               <>
-                <div className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-texto-suave">
+                <div className="mb-4 flex items-center gap-2 text-sm font-bold text-texto-suave">
                   <img src={filtro} alt="" className="icone-escuro w-5 h-5 mr-2" />
                   Filtros
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl bg-espuma/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label htmlFor="busca-transacoes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-texto-suave">Buscar</label>
+                    <label htmlFor="busca-transacoes" className="mb-1.5 block text-sm font-semibold text-texto-suave">Buscar</label>
 
                     {campoDeBusca}
                   </div>
@@ -631,19 +609,17 @@ export function GestaoTransacoes({
           ))}
 
         {transacoesPaginadas.length > 0 && (
-          <div data-testid="titulos-da-lista" className={`mb-2 hidden px-4 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
+          <div data-testid="titulos-da-lista" className={`hidden border-b border-borda pb-2 text-sm font-semibold text-texto-suave lg:grid ${COLUNAS_DA_LISTA}`}>
             {["Descrição", "Valor", "Data", "Tipo", "Cartão", "Ações"].map((coluna) => (
               <span key={coluna}>{coluna}</span>
             ))}
           </div>
         )}
 
-        {transacoesPaginadas.map((t, index) => (
+        {transacoesPaginadas.map((t) => (
           <Fragment key={`transacao-${t.id}`}>
             <div
-              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center rounded-xl border border-borda px-4 py-4 mb-2 transition-colors ${
-                index % 2 === 0 ? "bg-superficie" : "bg-espuma"
-              } hover:bg-tinta/5`}
+              className={`hidden md:grid ${COLUNAS_DA_LISTA} items-center border-b border-borda py-4 transition-colors hover:bg-tinta/5`}
             >
               <div className="min-w-0 font-medium text-texto wrap-break-word">
                 {selecionando && caixinha(t, "md")}
@@ -678,7 +654,7 @@ export function GestaoTransacoes({
               </div>
             </div>
 
-            <div data-testid="transacao-celular" className="mb-2 rounded-xl border border-borda bg-superficie px-3.5 py-3 shadow-sm md:hidden">
+            <div data-testid="transacao-celular" className="border-b border-borda py-3 md:hidden">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0 font-semibold text-texto wrap-break-word">
                   {selecionando && caixinha(t, "celular")}
@@ -722,7 +698,6 @@ export function GestaoTransacoes({
             faturasPagas={pagas}
             cartoes={cartoes}
             parcelasProcessando={parcelasProcessando}
-            excluindoId={deletingCompraId}
             edicaoBloqueada={emEdicao !== null}
             onAlternarPagamento={alternarPagamento}
             onEditar={(compra) => setEmEdicao({ compra })}
@@ -736,10 +711,6 @@ export function GestaoTransacoes({
 
         {!carregando && !verRecorrentes && transacoesFiltradas.length === 0 && comprasParceladasFiltradas.length === 0 && (
           <div className="rounded-2xl border border-dashed border-borda bg-espuma px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-espuma text-tinta">
-              <span className="text-xl">⌕</span>
-            </div>
-
             <p className="font-semibold text-texto-suave">Nenhuma transação encontrada</p>
 
             <p className="mt-1 text-sm text-texto-suave">Mude a busca e os filtros, ou adicione uma transação.</p>
@@ -760,9 +731,9 @@ export function GestaoTransacoes({
         <ModalExcluir
           titulo={`Excluir a compra "${compraExcluindo.descricao}"?`}
           onFechar={() => setCompraExcluindo(null)}
-          onConfirmar={() => void excluirCompraParcelada(compraExcluindo)}
+          onConfirmar={() => onExcluirCompra(compraExcluindo.id)}
         >
-          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Não dá para desfazer.
+          A compra e todas as {compraExcluindo.quantidadeParcelas} parcelas serão apagadas, inclusive as já pagas. Você pode desfazer logo depois.
         </ModalExcluir>
       )}
       <ModalNovaTransacao aberto={cadastroAberto} modelo={modelo} transacoes={transacoes} onFechar={() => setCadastroAberto(false)} onCriou={onAlterou} />

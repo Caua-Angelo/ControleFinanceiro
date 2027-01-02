@@ -4,10 +4,13 @@ import axios from "axios";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
 import { CampoSenha } from "../Components/CampoSenha";
 import { CardSecao } from "../Components/CardSecao";
 import { IconeCadeado, IconeEnvelope, IconeFatura, IconeLixeira, IconeMoeda, IconePessoa } from "../Components/IconesSecao";
 import { CriarSenha } from "../Components/CriarSenha";
+import { ErroAoEnviar } from "../Components/ErroAoEnviar";
+import { FalhaAoCarregar } from "../Components/FalhaAoCarregar";
 import { FormTrocarSenha } from "../Components/FormTrocarSenha";
 import { ModalExcluirConta } from "../Components/ModalExcluirConta";
 import { Pagina } from "../Components/Pagina";
@@ -18,11 +21,13 @@ import { mensagemErroApi, mensagemErroCarregar } from "../Utils/mensagemErroApi"
 import { ehMoeda, MOEDAS, useMoeda } from "../Utils/moeda";
 import { escolherMoeda } from "../Utils/moedaDaConta";
 import { definirProximaFatura } from "../Utils/proximaFatura";
+import { useProximoPasso } from "../Utils/passosNaTela";
+import { problemaNoEmail } from "../Utils/email";
+import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 
-const CAMPO =
-  "w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma";
+const CAMPO = `w-full rounded-lg border border-borda bg-superficie px-3 py-2 text-texto focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/30 disabled:bg-espuma ${CLASSE_CAMPO_COM_ERRO}`;
 const ROTULO = "mb-1 block text-sm font-medium text-texto";
-const FORMULARIO = "grid grid-cols-1 items-end gap-4 sm:grid-cols-2";
+const FORMULARIO = "grid grid-cols-1 items-start gap-4 sm:grid-cols-2";
 const BOTAO =
   "botao-cheio alvo-toque justify-self-start sm:col-span-2 rounded-lg bg-tinta px-5 py-2 font-semibold text-white transition hover:bg-tinta-escura disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -34,13 +39,18 @@ export function Perfil() {
   useTitulo("Perfil");
   const [parametros, setParametros] = useSearchParams();
   const secao = SECOES.find((id) => id === parametros.get("secao")) ?? "dados";
+  const proximoPasso = useProximoPasso();
   const [carregado, setCarregado] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const erros = useErrosDosCampos();
   const [nome, setNome] = useState("");
   const [nomeSalvo, setNomeSalvo] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
   const [temSenha, setTemSenha] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [erroDados, setErroDados] = useState<string | null>(null);
 
   const [proximaFatura, setProximaFatura] = useState(false);
   const [salvandoProxima, setSalvandoProxima] = useState(false);
@@ -76,27 +86,38 @@ export function Perfil() {
       .catch((erro: unknown) => {
         // No 401 o app já leva para o login.
         if (cancelado || (axios.isAxiosError(erro) && erro.response?.status === 401)) return;
-        toast.error(mensagemErroCarregar(erro, "Não foi possível carregar o seu perfil. Atualize a página."));
+        setFalha(mensagemErroCarregar(erro, "Não foi possível carregar o seu perfil."));
       });
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [tentativa]);
+
+  function tentarDeNovo() {
+    setFalha(null);
+    setTentativa(tentativa + 1);
+  }
 
   function trocarSecao(nova: IdSecao) {
-    if (nova !== secao) setParametros(nova === "dados" ? {} : { secao: nova });
+    if (nova !== secao) setParametros(nova === "dados" ? {} : { secao: nova }, { state: proximoPasso });
   }
 
   async function aoSalvar(evento: FormEvent) {
     evento.preventDefault();
+    setErroDados(null);
+    const temErro = erros.conferir([
+      ["perfil-nome", !nome.trim() && "Escreva o seu nome."],
+      ["perfil-nascimento", dataNascimento >= dayjs().format("YYYY-MM-DD") && "A data de nascimento deve ser antes de hoje."],
+    ]);
+    if (temErro) return;
     setSalvando(true);
     try {
       const usuario = await atualizarUsuario({ nome, dataNascimento: dataNascimento || null });
       setNome(usuario.nome);
       setNomeSalvo(usuario.nome);
-      toast.success("Dados salvos!");
+      toast.success("Dados salvos.");
     } catch (erro) {
-      toast.error(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
+      setErroDados(mensagemErroApi(erro, "Não foi possível salvar. Tente de novo."));
     } finally {
       setSalvando(false);
     }
@@ -145,8 +166,13 @@ export function Perfil() {
 
   async function aoPedirTroca(evento: FormEvent) {
     evento.preventDefault();
-    setEnviando(true);
     setErroTroca(null);
+    const temErro = erros.conferir([
+      ["perfil-novo-email", problemaNoEmail(novoEmail)],
+      ["perfil-senha", senha === "" && "Escreva a senha atual."],
+    ]);
+    if (temErro) return;
+    setEnviando(true);
     setEnviadoPara(null);
     try {
       await pedirTrocaDeEmail(novoEmail.trim(), senha);
@@ -162,14 +188,16 @@ export function Perfil() {
 
   return (
     <Pagina>
-      <h1 className="sr-only text-white">Perfil</h1>
+      <h1 className="sr-only text-texto">Perfil</h1>
+      <BotaoVoltar seNaoHouver="/" />
+      {falha && <FalhaAoCarregar mensagem={falha} onTentar={tentarDeNovo} />}
       <SecoesEmAbas
         rotulo="Seções do perfil"
         ativa={secao}
         onTrocar={trocarSecao}
         topo={
-          <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-white">
-            <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-superficie text-2xl font-bold text-tinta">
+          <div data-testid="identificacao" className="flex min-w-0 items-center gap-4 text-texto">
+            <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-tinta text-2xl font-bold text-white">
               {iniciais(nomeSalvo)}
             </span>
             <div className="min-w-0">
@@ -186,8 +214,8 @@ export function Perfil() {
             resumo: "Nome e data de nascimento",
             icone: <IconePessoa />,
             conteudo: (
-              <CardSecao titulo="Dados pessoais" icone={<IconePessoa />}>
-                <form onSubmit={aoSalvar} className={FORMULARIO}>
+              <CardSecao titulo="Dados pessoais">
+                <form noValidate onChange={erros.aoMudar} onSubmit={aoSalvar} className={FORMULARIO}>
                   <div>
                     <label htmlFor="perfil-nome" className={ROTULO}>
                       Nome
@@ -200,8 +228,9 @@ export function Perfil() {
                       onChange={(e) => setNome(e.target.value)}
                       disabled={!carregado}
                       className={CAMPO}
-                      required
+                      {...erros.marcar("perfil-nome")}
                     />
+                    {erros.mensagem("perfil-nome")}
                   </div>
                   <div>
                     <label htmlFor="perfil-nascimento" className={ROTULO}>
@@ -216,8 +245,11 @@ export function Perfil() {
                       max={dayjs().subtract(1, "day").format("YYYY-MM-DD")}
                       disabled={!carregado}
                       className={CAMPO}
+                      {...erros.marcar("perfil-nascimento")}
                     />
+                    {erros.mensagem("perfil-nascimento")}
                   </div>
+                  <ErroAoEnviar mensagem={erroDados} className="sm:col-span-2" />
                   <button type="submit" disabled={!carregado || salvando} className={BOTAO}>
                     {salvando ? "Salvando..." : "Salvar"}
                   </button>
@@ -232,7 +264,7 @@ export function Perfil() {
             resumo: "O símbolo dos valores no site",
             icone: <IconeMoeda />,
             conteudo: (
-              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais." icone={<IconeMoeda />}>
+              <CardSecao titulo="Moeda" informacao="Muda só o símbolo. Os valores lançados não são convertidos. O Imposto de Renda continua em reais.">
                 <label htmlFor="perfil-moeda" className={ROTULO}>
                   Moeda
                 </label>
@@ -260,7 +292,7 @@ export function Perfil() {
             icone: <IconeFatura />,
             conteudo: (
               <div className="space-y-6">
-                <CardSecao titulo="Mês que abre primeiro" informacao="Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês." icone={<IconeFatura />}>
+                <CardSecao titulo="Mês que abre primeiro" informacao="Quando todas as faturas do mês já venceram, a Visão geral, as Transações e os Cartões abrem no mês seguinte. Dá para voltar ao mês atual pelo seletor de mês.">
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Abrir no próximo mês quando as faturas deste mês vencerem</span>
                     <input
@@ -277,7 +309,7 @@ export function Perfil() {
                     />
                   </label>
                 </CardSecao>
-                <CardSecao titulo="Lembrete da fatura" informacao={`Vai para ${email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.`} icone={<IconeEnvelope />}>
+                <CardSecao titulo="Lembrete da fatura" informacao={`Vai para ${email || "o seu e-mail"} quando a fatura tem algo a pagar, com o valor das compras lançadas aqui. Fatura já paga não gera aviso.`}>
                   <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-texto">Avisar por e-mail 3 dias antes de pagar a fatura</span>
                     <input
@@ -311,10 +343,9 @@ export function Perfil() {
                     Você entra com <strong className="wrap-anywhere text-texto">{email || "..."}</strong>
                   </>
                 }
-                icone={<IconeEnvelope />}
               >
                 {temSenha ? (
-                  <form aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
+                  <form noValidate onChange={erros.aoMudar} aria-label="Trocar o e-mail" onSubmit={aoPedirTroca} className={FORMULARIO}>
                     <div>
                       <label htmlFor="perfil-novo-email" className={ROTULO}>
                         Novo e-mail
@@ -327,8 +358,9 @@ export function Perfil() {
                         onChange={(e) => setNovoEmail(e.target.value)}
                         disabled={!carregado}
                         className={CAMPO}
-                        required
+                        {...erros.marcar("perfil-novo-email")}
                       />
+                      {erros.mensagem("perfil-novo-email")}
                     </div>
                     <div>
                       <label htmlFor="perfil-senha" className={ROTULO}>
@@ -341,9 +373,11 @@ export function Perfil() {
                         onChange={(e) => setSenha(e.target.value)}
                         disabled={!carregado}
                         className={CAMPO}
-                        required
+                        {...erros.marcar("perfil-senha")}
                       />
+                      {erros.mensagem("perfil-senha")}
                     </div>
+                    <ErroAoEnviar mensagem={erroTroca} className="sm:col-span-2" />
                     <button type="submit" disabled={!carregado || enviando} className={BOTAO}>
                       {enviando ? "Enviando..." : "Enviar link de confirmação"}
                     </button>
@@ -351,11 +385,6 @@ export function Perfil() {
                     {enviadoPara && (
                       <p role="status" className="wrap-anywhere rounded-lg bg-receita/10 sm:col-span-2 px-3 py-2 text-sm text-receita">
                         Enviamos um link para {enviadoPara}. O e-mail só muda depois que você abrir o link e confirmar. Ele vale por 24 horas.
-                      </p>
-                    )}
-                    {erroTroca && (
-                      <p role="alert" className="rounded-lg bg-despesa/10 sm:col-span-2 px-3 py-2 text-sm text-despesa">
-                        {erroTroca}
                       </p>
                     )}
                   </form>
@@ -372,7 +401,7 @@ export function Perfil() {
             resumo: temSenha ? "Troque a senha da conta" : "Crie a senha da conta",
             icone: <IconeCadeado />,
             conteudo: (
-              <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`} icone={<IconeCadeado />}>
+              <CardSecao titulo="Senha" informacao={`Depois de ${temSenha ? "trocar" : "criar"} a senha, você sai da conta em todos os aparelhos, inclusive neste. Entre de novo com a senha nova.`}>
                 {temSenha ? (
                   <FormTrocarSenha classeCampo={CAMPO} classeRotulo={ROTULO} classeBotao={BOTAO} />
                 ) : (
@@ -388,7 +417,7 @@ export function Perfil() {
             resumo: "Apaga a conta e as transações",
             icone: <IconeLixeira />,
             conteudo: (
-              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer." icone={<IconeLixeira />}>
+              <CardSecao titulo="Excluir a conta" descricao="Apaga a conta e tudo que está nela. Não dá para desfazer.">
                 {temSenha ? (
                   <button
                     type="button"

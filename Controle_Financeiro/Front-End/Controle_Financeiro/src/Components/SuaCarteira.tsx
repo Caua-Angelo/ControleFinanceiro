@@ -124,10 +124,10 @@ export function SuaCarteira({ carteira, cotacoes, taxaDosProventos, oculto }: Su
 
   return (
     <Entrada>
-      <section data-testid="sua-carteira" className="rounded-2xl bg-superficie p-5 shadow-lg shadow-abismo/25 sm:p-6">
+      <section data-testid="sua-carteira">
         <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
           <div>
-            <h2 className="titulo-degrade text-lg font-bold">Sua carteira</h2>
+            <h2 className="text-texto text-lg font-bold">Sua carteira</h2>
             <p className="flex items-center gap-1 text-sm text-texto-suave">
               {quandoForam(cotacoes)}
               {explicacao.length > 0 && (

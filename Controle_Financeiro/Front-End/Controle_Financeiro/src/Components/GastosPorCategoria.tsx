@@ -11,6 +11,7 @@ import { useValoresVisiveis } from "../Utils/valoresVisiveis";
 
 import { IconeCategoria } from "./IconeCategoria";
 import { ModalGastosCategoria } from "./ModalGastosCategoria";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
 import { Informacao } from "./Informacao";
 
 const QUANTIDADE_INICIAL = 5;
@@ -26,6 +27,8 @@ interface GastosPorCategoriaProps {
   limites?: Orcamento[];
   /** Verdadeiro quando os limites não carregaram: os gastos aparecem sem eles. */
   limitesFalharam?: boolean;
+  /** Busca de novo as categorias e os limites, depois de uma falha. */
+  onTentarDeNovo?: () => void;
   /** Receita usada nos limites em %; nula em "todos", que não tem limite. */
   receita?: ReceitaDosLimites | null;
 }
@@ -56,7 +59,7 @@ function TextoDoLimite({ linha: { limite, gasto, situacao, percentualDaReceita }
 }
 
 /** Quantos % dos gastos do mês foram para cada categoria, na coluna da Visão geral. */
-export function GastosPorCategoria({ mes, despesas, carregando = false, categorias, estadoDasCategorias, limites = [], limitesFalharam = false, receita = null }: GastosPorCategoriaProps) {
+export function GastosPorCategoria({ mes, despesas, carregando = false, categorias, estadoDasCategorias, limites = [], limitesFalharam = false, onTentarDeNovo = () => {}, receita = null }: GastosPorCategoriaProps) {
   const { oculto } = useValoresVisiveis();
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [categoriaAberta, setCategoriaAberta] = useState<number | null>(null);
@@ -81,17 +84,17 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
   const aberta = gastos.find((gasto) => gasto.categoriaId === categoriaAberta);
 
   const todosOsMeses = mes === "todos";
+  const semCategorias = !carregando && estadoDasCategorias === "falhou";
   let aviso: string | null = null;
   if (carregando || estadoDasCategorias === "carregando") aviso = "Carregando...";
-  else if (estadoDasCategorias === "falhou") aviso = "Não foi possível carregar as categorias.";
   else if (gastos.length === 0) aviso = todosOsMeses ? "Nenhum gasto ainda." : "Nenhum gasto neste mês.";
 
   return (
-    <section data-testid="gastos-por-categoria" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-5">
+    <section data-testid="gastos-por-categoria">
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex items-center gap-1 text-texto-suave">
-          <h2 className="titulo-degrade text-base font-bold">Gastos por categoria</h2>
-          {!aviso && !oculto && linhas.some(({ limite }) => limite !== null) && (
+          <h2 className="text-texto text-lg font-bold">Gastos por categoria</h2>
+          {!aviso && !semCategorias && !oculto && linhas.some(({ limite }) => limite !== null) && (
             <Informacao sobre="o risco nas barras">
               O risco na barra é o limite da categoria.
               {usaMesAnterior && ` Os limites em % usam a receita de ${nomeCurto(receita!.mes)}, porque a de ${nomeCurto(mes)} ainda é menor.`}
@@ -103,7 +106,9 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
         </span>
       </div>
 
-      {aviso ? (
+      {semCategorias ? (
+        <FalhaAoCarregar className="pt-3" mensagem="Não foi possível carregar as categorias." onTentar={onTentarDeNovo} />
+      ) : aviso ? (
         <p className="pt-3 text-sm text-texto-suave">{aviso}</p>
       ) : (
         <>
@@ -119,7 +124,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
                   {...(gasto > 0 && { type: "button", "aria-haspopup": "dialog", title: `Ver os gastos em ${nomeDa(categoriaId)}`, onClick: () => setCategoriaAberta(categoriaId) })}
                   className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${gasto > 0 ? "transition hover:bg-espuma focus:outline-none focus-visible:ring-4 focus-visible:ring-tinta" : ""}`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-espuma text-texto">
+                  <span className="flex size-6 shrink-0 items-center justify-center text-texto">
                     <IconeCategoria nome={nomeDa(categoriaId)} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -165,7 +170,7 @@ export function GastosPorCategoria({ mes, despesas, carregando = false, categori
               {mostrarTodas ? "Mostrar menos" : `Ver mais ${restantes} ${restantes === 1 ? "categoria" : "categorias"}`}
             </button>
           )}
-          {limitesFalharam && !todosOsMeses && <p className="mt-3 text-xs text-texto-suave">Não foi possível carregar os limites. Atualize a página para tentar de novo.</p>}
+          {limitesFalharam && !todosOsMeses && <FalhaAoCarregar className="mt-3" mensagem="Não foi possível carregar os limites." onTentar={onTentarDeNovo} />}
         </>
       )}
 

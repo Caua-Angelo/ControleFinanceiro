@@ -186,7 +186,7 @@ function JanelaDoDia({ titulo, etiqueta, onFechar, children }: { titulo: string;
       <div className="w-full max-w-md rounded-2xl bg-superficie p-5 shadow-2xl">
         <div className="mb-2 flex items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="titulo-degrade text-lg font-bold">{titulo}</h2>
+            <h2 className="text-texto text-lg font-bold">{titulo}</h2>
             {etiqueta}
           </div>
           <button type="button" aria-label="Fechar" onClick={fechar} className="alvo-toque flex size-8 items-center justify-center rounded-md text-xl text-texto-suave hover:bg-espuma hover:text-texto">×</button>
@@ -220,7 +220,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   const cabecalho = (
     <div className="mb-4">
       <div className="flex items-center gap-1 text-texto-suave">
-        <h2 className="titulo-degrade text-lg font-bold tracking-tight sm:text-xl">Calendário de transações</h2>
+        <h2 className="text-texto text-lg font-bold tracking-tight sm:text-2xl">Calendário de transações</h2>
         {lancamentos.some((item) => item.tipo === "cartao") && (
           <Informacao sobre="as compras no cartão">Compras no cartão aparecem sem o sinal de menos, porque o dinheiro só sai no dia de pagar a fatura.</Informacao>
         )}
@@ -231,7 +231,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   if (modoLista) {
     const dias = [...new Set([...porDia.keys(), ...faturasPorDia.keys()])].sort();
     return (
-      <section data-testid="calendario-lista" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25">
+      <section data-testid="calendario-lista">
         {cabecalho}
         {dias.length === 0 ? (
           <p className="rounded-lg border border-dashed border-borda px-4 py-6 text-center text-sm text-texto-suave">Nenhuma transação neste mês.</p>
@@ -241,7 +241,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
               <li key={data} data-testid="dia-lista" className="py-3 last:pb-0">
                 <h3 className="flex items-center gap-2 text-sm font-bold capitalize text-texto">
                   {dayjs(data).locale("pt-br").format("ddd, DD/MM")}
-                  {data === hoje && <span className="rounded-full bg-tinta px-2 py-0.5 text-[11px] font-bold uppercase text-white">Hoje</span>}
+                  {data === hoje && <span className="rounded-full bg-tinta px-2 py-0.5 text-[11px] font-bold text-white">Hoje</span>}
                   {nomeDoFeriado(data) && <span className="rounded-full bg-aviso-fundo px-2 py-0.5 text-[11px] font-semibold normal-case text-aviso">{nomeDoFeriado(data)}</span>}
                   {previsto(data)}
                 </h3>
@@ -262,12 +262,12 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
   }
 
   return (
-    <section data-testid="calendario" className="rounded-2xl bg-superficie p-4 shadow-lg shadow-abismo/25 sm:p-6">
+    <section data-testid="calendario">
       {cabecalho}
       <div role="table" aria-label={`Calendário de ${dayjs(`${mes}-01`).locale("pt-br").format("MMMM [de] YYYY")}`}>
         <div role="row" className="grid grid-cols-7 pb-2">
           {DIAS_DA_SEMANA.map((dia) => (
-            <span key={dia} role="columnheader" className="px-2 text-[11px] font-bold uppercase tracking-widest text-texto-suave">
+            <span key={dia} role="columnheader" className="px-2 text-[13px] font-semibold text-texto-suave">
               {dia}
             </span>
           ))}
@@ -276,7 +276,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
           {semanas.map((semana, indiceSemana) => (
             <div key={indiceSemana} role="row" data-testid="semana" className="grid grid-cols-7 border-t border-borda/45">
               {semana.map((data, indiceDia) => {
-                if (!data) return <span key={`vazio-${indiceDia}`} role="cell" aria-hidden="true" data-testid="dia-vazio" className="min-h-20" />;
+                if (!data) return <span key={`vazio-${indiceDia}`} role="cell" aria-hidden="true" data-testid="dia-vazio" className="min-h-23" />;
 
                 const doDia = porDia.get(data) ?? [];
                 const faturasDoDia = faturasPorDia.get(data) ?? [];
@@ -295,7 +295,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
                       aria-pressed={selecionado}
                       aria-current={ehHoje ? "date" : undefined}
                       onClick={() => setDiaSelecionado(data)}
-                      className={`flex h-full min-h-20 w-full flex-col gap-0.5 rounded-lg p-1.5 text-left transition focus:outline-none focus-visible:ring-3 focus-visible:ring-barra-tinta ${
+                      className={`flex h-full min-h-23 w-full flex-col gap-0.5 p-1.5 text-left transition focus:outline-none focus-visible:ring-3 focus-visible:ring-barra-tinta ${
                         selecionado ? "bg-barra-tinta/16" : "hover:bg-espuma/60"
                       }`}
                     >
@@ -343,7 +343,7 @@ export function CalendarioMes({ mes, lancamentos, pagamentos = SEM_PAGAMENTOS, h
       )}
 
       {diaSelecionado && (
-        <div data-testid="lista-do-dia" className="mt-4 rounded-xl bg-espuma/45 p-3">
+        <div data-testid="lista-do-dia" className="border-t-2 border-texto pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-texto">
               Transações de {dataExtensa(diaSelecionado)}

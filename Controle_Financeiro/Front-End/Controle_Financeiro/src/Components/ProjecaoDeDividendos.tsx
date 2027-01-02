@@ -58,7 +58,7 @@ export function ProjecaoDeDividendos({ investido, taxa, daConta, oculto }: Proje
             </button>
           ))}
         </div>
-        <h2 className="titulo-degrade degrade-claro mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
+        <h2 className="text-white mx-auto text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
           {grafico.titulo}
           <br />
           daqui a {duracao(meses)}

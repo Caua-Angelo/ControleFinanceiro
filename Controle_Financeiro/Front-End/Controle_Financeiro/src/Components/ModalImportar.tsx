@@ -16,6 +16,9 @@ import { formatarValor } from "../Utils/formatarValor";
 import { FINALIDADE_DO_TIPO, montarLinhas, sugerirCategoria, sugerirCategoriaDaDevolucao, type DadosDaConta, type LinhaExtrato } from "../Utils/linhasDoExtrato";
 import { mensagemErroApi } from "../Utils/mensagemErroApi";
 import { useDialogo } from "../Utils/useDialogo";
+import { useValoresVisiveis } from "../Utils/valoresVisiveis";
+import { BotoesDaJanela } from "./BotoesDaJanela";
+import { ErroAoEnviar } from "./ErroAoEnviar";
 import { Informacao } from "./Informacao";
 
 const CLASSE_CAMPO =
@@ -180,7 +183,7 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
 
         <div className="min-h-0 overflow-y-auto p-5 sm:p-7">
           <div className="flex items-center gap-1 pr-10 text-texto-suave">
-            <h2 className="titulo-degrade text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
+            <h2 className="text-texto text-2xl font-bold tracking-tight">{arquivo ? "Conferir extrato" : "Importar extrato"}</h2>
             {!arquivo && (
               <Informacao sobre="o extrato">
                 <span className="block">Baixe o extrato ou a fatura no site ou no app do seu banco, no formato OFX ou CSV. Você confere tudo antes de importar.</span>
@@ -264,34 +267,25 @@ export function ModalImportar({ onFechar, onImportou }: ModalImportarProps) {
             </>
           )}
 
-          {erro && !arquivo && <Erro mensagem={erro} />}
+          {!arquivo && <ErroAoEnviar mensagem={erro} className="mt-3" />}
         </div>
 
         {arquivo && (
           <div className="border-t border-borda p-4 sm:px-7">
-            {erro && <Erro mensagem={erro} />}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-              <button
-                type="button"
-                onClick={fechar}
-                disabled={ocupado !== null}
-                className="botao-contorno rounded-xl border border-borda px-4 py-3 text-sm font-semibold text-texto transition hover:bg-espuma disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={importar}
-                disabled={ocupado !== null || escolhidas.length === 0 || semCategoria.length > 0}
-                className="botao-cheio rounded-xl bg-tinta px-4 py-3 text-sm font-semibold text-white transition hover:bg-tinta-escura disabled:opacity-50"
-              >
-                {ocupado === "importando"
-                  ? "Importando..."
-                  : semCategoria.length > 0
-                    ? `Falta a categoria em ${contar(semCategoria.length, "linha", "linhas")}`
-                    : `Importar ${contar(escolhidas.length, "transação", "transações")}`}
-              </button>
-            </div>
+            <BotoesDaJanela
+              className=""
+              onCancelar={fechar}
+              ocupado={ocupado !== null}
+              rotuloOcupado={ocupado === "importando" ? "Importando..." : "Lendo..."}
+              erro={erro}
+              onPrincipal={() => void importar()}
+              desligado={escolhidas.length === 0 || semCategoria.length > 0}
+              rotulo={
+                semCategoria.length > 0
+                  ? `Falta a categoria em ${contar(semCategoria.length, "linha", "linhas")}`
+                  : `Importar ${contar(escolhidas.length, "transação", "transações")}`
+              }
+            />
           </div>
         )}
       </div>
@@ -305,14 +299,6 @@ function contar(quantidade: number, um: string, varios: string) {
   return `${quantidade} ${quantidade === 1 ? um : varios}`;
 }
 
-function Erro({ mensagem }: { mensagem: string }) {
-  return (
-    <p role="alert" className="my-3 rounded-xl bg-despesa/10 px-3.5 py-2.5 text-sm text-despesa">
-      {mensagem}
-    </p>
-  );
-}
-
 interface LinhaConferenciaProps {
   linha: LinhaExtrato;
   categorias: CategoriaResponse[];
@@ -323,6 +309,7 @@ interface LinhaConferenciaProps {
 /** Memorizada porque um extrato pode ter centenas de linhas, e digitar em uma não deve redesenhar as outras. */
 const LinhaConferencia = memo(function LinhaConferencia({ linha, categorias, desativada, onAlterar }: LinhaConferenciaProps) {
   const { identificador, descricao, tipo, categoriaId, escolhida, bloqueada, aviso } = linha;
+  const { oculto } = useValoresVisiveis();
   const opcoes = useMemo(() => categorias.filter((categoria) => categoria.finalidade === FINALIDADE_DO_TIPO[tipo]), [categorias, tipo]);
 
   return (
@@ -339,7 +326,7 @@ const LinhaConferencia = memo(function LinhaConferencia({ linha, categorias, des
         className="h-5 w-5 accent-tinta"
       />
       <span className="text-sm text-texto-suave">{dayjs(linha.data).format("DD/MM")}</span>
-      <span className={`text-right text-sm font-bold whitespace-nowrap md:order-last ${linha.devolucao ? "text-receita" : classeTextoDoTipo(tipo)}`}>{formatarValor(linha.valor)}</span>
+      <span className={`text-right text-sm font-bold whitespace-nowrap md:order-last ${linha.devolucao ? "text-receita" : classeTextoDoTipo(tipo)}`}>{formatarValor(linha.valor, { oculto })}</span>
       <div className="col-span-2 col-start-2 min-w-0 md:col-span-1 md:col-start-auto">
         {escolhida ? (
           <input

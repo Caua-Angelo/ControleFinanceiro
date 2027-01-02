@@ -1,6 +1,7 @@
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import type { TipoTransacao } from "../Types/TipoTransacao";
 import { api } from "./ApiService";
+import { pedirAoSair } from "./pedirAoSair";
 import { reaproveitar } from "./respostasRecentes";
 
 
@@ -63,20 +64,8 @@ export async function excluirTransacoes(ids: number[]) {
   await api.post("/transacoes/excluir", { ids });
 }
 
-/**
- * A mesma exclusão, para quando a página está fechando: o navegador termina o pedido mesmo com a aba fechada.
- * Não espera a resposta.
- */
-export function excluirTransacoesAoSair(ids: number[]) {
-  const token = localStorage.getItem("token");
-  if (!token) return;
-  void fetch(`${api.defaults.baseURL}/transacoes/excluir`, {
-    method: "POST",
-    keepalive: true,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ ids }),
-  }).catch(() => {});
-}
+/** A mesma exclusão, para quando a página está fechando. */
+export const excluirTransacoesAoSair = (ids: number[]) => pedirAoSair("POST", "/transacoes/excluir", { ids });
 
 /** Põe a mesma categoria em todas as transações ou em nenhuma. */
 export async function trocarCategoriaDasTransacoes(ids: number[], categoriaId: number) {

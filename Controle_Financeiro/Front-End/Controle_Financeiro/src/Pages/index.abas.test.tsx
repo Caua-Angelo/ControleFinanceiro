@@ -1,6 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast from "react-hot-toast";
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -840,7 +839,6 @@ describe("Aba Transações com os dados da página", () => {
   });
 
   it("se a atualização falhar, a lista continua na tela e o aviso aparece", async () => {
-    const erro = vi.spyOn(toast, "error");
     const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
     const user = await renderizar();
     const { falhar } = segurarTransacoes();
@@ -848,9 +846,8 @@ describe("Aba Transações com os dados da página", () => {
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     falhar(new Error("fora do ar"));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as transações. Atualize a página.", expect.anything()));
+    await vi.waitFor(() => expect(screen.getByText("Não foi possível carregar as transações.")).toBeInTheDocument());
     expect(screen.getAllByText("Mercado").length).toBeGreaterThan(0);
-    erro.mockRestore();
     noConsole.mockRestore();
   });
 
@@ -922,20 +919,17 @@ describe("Aba Transações com os dados da página", () => {
   });
 
   it("se as categorias falharam, avisa na aba e tenta de novo ao abrir", async () => {
-    const erro = vi.spyOn(toast, "error");
     const noConsole = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(consultarCategoria).mockRejectedValue(new Error("fora do ar"));
     const user = await renderizar();
-    expect(erro).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("tab", { name: "Transações" }));
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível carregar as categorias. Atualize a página.", expect.anything()));
+    await vi.waitFor(() => expect(screen.getByText("Não foi possível carregar as categorias.")).toBeInTheDocument());
 
     vi.mocked(consultarCategoria).mockResolvedValue([{ id: 1, descricao: "Categoria", finalidade: Finalidade.Despesa }]);
     await user.click(screen.getByRole("tab", { name: "Visão geral" }));
     await user.click(screen.getByRole("tab", { name: "Transações" }));
     expect(await within(screen.getByLabelText("Categoria")).findByRole("option", { name: "Categoria" })).toBeInTheDocument();
-    erro.mockRestore();
     noConsole.mockRestore();
   });
 });
@@ -1219,6 +1213,25 @@ describe("Histórico do navegador e mês no endereço", () => {
     await outro.click(screen.getByRole("button", { name: "Mês anterior" }));
     await outro.click(screen.getByRole("link", { name: "Logo" }));
     expect(periodo()).toHaveTextContent("Dezembro de 2026");
+  });
+
+  it("guarda o período da Análise no endereço, e atualizar mantém", async () => {
+    const user = await renderizar("/?aba=analise");
+    await user.click(await screen.findByRole("button", { name: /^Período da análise/ }));
+    await user.click(screen.getByRole("button", { name: "3m" }));
+    expect(endereco()).toBe("/?aba=analise&analise=2026-09_2026-11");
+
+    cleanup();
+    await renderizar("/?aba=analise&analise=2026-09_2026-11");
+    expect(await screen.findByRole("button", { name: "Período da análise: set/26 a nov/26" })).toBeInTheDocument();
+  });
+
+  it("ignora um período inválido no endereço", async () => {
+    await renderizar("/?aba=analise");
+    const padrao = (await screen.findByRole("button", { name: /^Período da análise/ })).getAttribute("aria-label");
+    cleanup();
+    await renderizar("/?aba=analise&analise=2026-11_2026-09");
+    expect(await screen.findByRole("button", { name: padrao! })).toBeInTheDocument();
   });
 
   it("Parceladas, na aba Cartões, mantém o mês", async () => {

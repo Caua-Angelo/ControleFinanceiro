@@ -19,10 +19,12 @@ import { useDialogo } from "../Utils/useDialogo";
 import { CLASSE_CAMPO_COM_ERRO, useErrosDosCampos } from "../Utils/useErrosDosCampos";
 import { valorParaCampo } from "../Utils/valorEmReais";
 
-import { Button, CLASSE_ACAO } from "./Button";
+import { BotoesDaJanela } from "./BotoesDaJanela";
+import { CLASSE_ACAO } from "./Button";
 import { CampoValor } from "./CampoValor";
 import { CardSecao } from "./CardSecao";
-import { IconeMais } from "./IconesSecao";
+import { FalhaAoCarregar } from "./FalhaAoCarregar";
+import { PerguntaDescartar } from "./PerguntaDescartar";
 import type { TransacaoResponse } from "../Types/TransacaoResponse";
 import { lerQuantidade, QUANTIDADE_INVALIDA, quantidadeParaCampo } from "../Utils/lerQuantidade";
 import { CATEGORIA_VENDAS } from "../Utils/precoMedio";
@@ -89,6 +91,17 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
   const [loadingCriar, setLoadingCriar] = useState(false);
 
+  const [falhaDasOpcoes, setFalhaDasOpcoes] = useState<string | null>(null);
+
+  const [tentativa, setTentativa] = useState(0);
+
+  const [erro, setErro] = useState<string | null>(null);
+
+  // Algo digitado e não salvo: "Cancelar" pergunta antes de limpar. Fechar de outro jeito guarda.
+  const [digitou, setDigitou] = useState(false);
+
+  const [perguntando, setPerguntando] = useState(false);
+
   const [tipoSelecionado, setTipoSelecionado] = useState<"" | "receita" | "despesa" | "investimento">("");
 
   const [formaPagamento, setFormaPagamento] = useState<"" | "dinheiro" | "cartao">("");
@@ -103,7 +116,9 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
   if (aberto !== estavaAberto) {
     setEstavaAberto(aberto);
     setData(null);
+    setErro(null);
     if (aberto && modelo) {
+      setDigitou(false);
       const nome = NOME_DO_TIPO[modelo.tipo];
       setDescricao(modelo.descricao);
       setValor(valorParaCampo(modelo.valor));
@@ -151,17 +166,18 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         if (cancelado) return;
         setCategorias(categoriasData);
         setCartoes(cartoesData);
+        setFalhaDasOpcoes(null);
       } catch (error) {
         if (cancelado) return;
         console.error(error);
-        toast.error(mensagemErroCarregar(error, "Não foi possível carregar as categorias e os cartões. Atualize a página."));
+        setFalhaDasOpcoes(mensagemErroCarregar(error, "Não foi possível carregar as categorias e os cartões."));
       }
     }
     carregarOpcoes();
     return () => {
       cancelado = true;
     };
-  }, [aberto]);
+  }, [aberto, tentativa]);
 
   const categoriasFiltradas = (Array.isArray(categorias) ? categorias : []).filter((categoria) => {
     if (tipoSelecionado === "receita") return categoria.finalidade === Finalidade.Receita;
@@ -181,6 +197,34 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
     tipoSelecionado === "receita" && categoriasFiltradas.some((categoria) => categoria.id === categoriaId && categoria.descricao === CATEGORIA_REEMBOLSOS);
   const quantidadeLida = mostraQuantidade ? lerQuantidade(quantidade) : null;
 
+  function limparLancamento() {
+    setDescricao("");
+    setValor("");
+    setCategoriaId("");
+    setQuantidadeParcelas("1");
+    setQuantidade("");
+    setRepetir(false);
+    setMesFinal("");
+    setDevolucao(false);
+    setDigitou(false);
+  }
+
+  function limparTudo() {
+    limparLancamento();
+    setTipo("");
+    setTipoSelecionado("");
+    setFormaPagamento("");
+    setData(null);
+    setCartaoId("");
+  }
+
+  function descartar() {
+    setPerguntando(false);
+    limparTudo();
+    erros.conferir([]);
+    onFechar();
+  }
+
   /** Com `outra`, grava e deixa a janela aberta para a próxima, com o mesmo tipo, data, pagamento e cartão. */
   async function CriarTransacao(outra = false) {
     if (loadingCriar) return;
@@ -193,7 +237,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
       ["valor", valor === "" ? "Escreva o valor." : valorNumerico === null && VALOR_INVALIDO],
       ["data", !data ? "Escolha a data." : ehParcelada && data > hoje && "Numa compra parcelada, a data não pode ser depois de hoje."],
       ["tipo", tipo === "" && "Escolha o tipo."],
-      ["forma-pagamento-grupo", tipoSelecionado === "despesa" && formaPagamento === "" && "Escolha como você pagou."],
+      ["forma-pagamento-grupo", tipoSelecionado === "despesa" && formaPagamento === "" && (ehDevolucao ? "Escolha onde o dinheiro voltou." : "Escolha como você pagou.")],
       ["categoria", tipo !== "" && categoriaId === "" && "Escolha a categoria."],
       ["cartao", usaCartao && cartaoId === "" && "Escolha o cartão."],
       ["quantidade", mostraQuantidade && quantidade.trim() !== "" && quantidadeLida === null && QUANTIDADE_INVALIDA],
@@ -203,6 +247,7 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
 
     try {
       setLoadingCriar(true);
+      setErro(null);
 
       const dataFormatada = dayjs(data).format("YYYY-MM-DD");
 
@@ -266,30 +311,18 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         onCriou();
       }
 
-      setDescricao("");
-      setValor("");
-      setCategoriaId("");
-      setQuantidadeParcelas("1");
-      setQuantidade("");
-      setRepetir(false);
-      setMesFinal("");
-      setDevolucao(false);
-
       if (outra) {
+        limparLancamento();
         // A próxima continua no mesmo dia, mesmo que a pessoa não tenha mexido na data.
         setData(data);
         document.getElementById("descricao")?.focus();
       } else {
-        setTipo("");
-        setTipoSelecionado("");
-        setFormaPagamento("");
-        setData(null);
-        setCartaoId("");
+        limparTudo();
       }
     } catch (error) {
       console.error(error);
 
-      toast.error(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
+      setErro(mensagemErroApi(error, "Não foi possível salvar a transação. Tente de novo."));
     } finally {
       setLoadingCriar(false);
     }
@@ -322,12 +355,24 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
         <CardSecao
           titulo="Nova transação"
           variante="formulario"
-          icone={<IconeMais />}
         >
+          {falhaDasOpcoes && (
+            <FalhaAoCarregar
+              mensagem={falhaDasOpcoes}
+              onTentar={() => {
+                setFalhaDasOpcoes(null);
+                setTentativa((atual) => atual + 1);
+              }}
+              className="mb-4"
+            />
+          )}
 
           <form
             noValidate
-            onChange={erros.aoMudar}
+            onChange={(evento) => {
+              setDigitou(true);
+              erros.aoMudar(evento);
+            }}
             onSubmit={(evento) => {
               evento.preventDefault();
               void CriarTransacao();
@@ -348,7 +393,11 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
                 {ehRecorrente ? "Valor por mês" : ehParcelada ? "Valor total" : "Valor"}
               </label>
 
-              <CampoValor id="valor" {...erros.marcar("valor")} className={classeCampo} valor={valor} onMudar={setValor} />
+              <CampoValor id="valor" {...erros.marcar("valor")} className={classeCampo} valor={valor} onMudar={(novo) => {
+                // Um valor colado não passa pelo onChange do formulário.
+                setDigitou(true);
+                setValor(novo);
+              }} />
               {erros.mensagem("valor")}
             </div>
 
@@ -649,21 +698,22 @@ export function ModalNovaTransacao({ aberto, modelo, dia, onFechar, onCriou, tra
               </div>
             )}
 
-            <div className="md:col-span-2 grid gap-3 border-t border-borda pt-5 sm:grid-cols-2">
-              <Button
-                tipo="submit"
-                label={loadingCriar ? "Salvando..." : ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
-                variant="primary"
-                className="rounded-lg text-sm font-medium"
-                disabled={loadingCriar}
-              />
-              <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={`${CLASSE_ACAO} h-11`}>
-                Salvar e adicionar outra
-              </button>
-            </div>
+            <BotoesDaJanela
+              className="border-t border-borda pt-5 md:col-span-2"
+              onCancelar={() => (digitou ? setPerguntando(true) : descartar())}
+              ocupado={loadingCriar}
+              rotulo={ehParcelada && tipo === 2 ? "Salvar compra parcelada" : "Salvar transação"}
+              erro={erro}
+              meio={
+                <button type="button" onClick={() => void CriarTransacao(true)} disabled={loadingCriar} className={`${CLASSE_ACAO} h-10! font-semibold!`}>
+                  Salvar e adicionar outra
+                </button>
+              }
+            />
           </form>
         </CardSecao>
       </div>
+      {perguntando && <PerguntaDescartar onContinuar={() => setPerguntando(false)} onDescartar={descartar} />}
     </div>,
     document.body,
   );

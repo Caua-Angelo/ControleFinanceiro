@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Marca } from "../Components/Marca";
-import { TelaCentral } from "../Components/TelaCentral";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
+import { Pagina } from "../Components/Pagina";
 import { EMAIL_DE_CONTATO } from "../theme/contato";
+import { useComMenu } from "../Utils/useComMenu";
 import { useTitulo } from "../Utils/useTitulo";
 
 const LINK = "font-semibold text-tinta underline";
@@ -10,7 +11,7 @@ const LINK = "font-semibold text-tinta underline";
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="titulo-degrade mb-2 text-lg font-bold">{titulo}</h2>
+      <h2 className="text-texto mb-2 text-lg font-bold">{titulo}</h2>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -19,12 +20,13 @@ function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
 /** Mudou o que o site guarda ou entrou uma empresa nova? Atualize o texto e a data. */
 export function PrivacidadePage() {
   useTitulo("Política de privacidade");
+  const comMenu = useComMenu();
   return (
-    <TelaCentral larga>
-      <article className="space-y-6 rounded-2xl bg-superficie p-6 leading-relaxed text-texto shadow-xl sm:p-10">
+    <Pagina>
+      {comMenu && <BotaoVoltar seNaoHouver="/" />}
+      <article className="mx-auto max-w-3xl space-y-6 leading-relaxed text-texto">
         <header>
-          <Marca className="mb-6" />
-          <h1 className="titulo-degrade text-2xl font-bold">Política de privacidade</h1>
+          <h1 className="text-texto text-2xl font-bold">Política de privacidade</h1>
           <p className="mt-1 text-sm text-texto-suave">Última atualização: 2 de janeiro de 2027.</p>
         </header>
 
@@ -98,11 +100,7 @@ export function PrivacidadePage() {
             .
           </p>
         </Parte>
-
-        <Link to="/" className={`inline-block ${LINK}`}>
-          Ir para o Octapod
-        </Link>
       </article>
-    </TelaCentral>
+    </Pagina>
   );
 }

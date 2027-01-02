@@ -20,7 +20,6 @@ interface ComprasParceladasProps {
   totalEmAberto: number;
   cartoes: CartaoResponse[];
   parcelasProcessando: number[];
-  excluindoId: number | null;
   edicaoBloqueada: boolean;
   onAlternarPagamento: (parcelaId: number, paga: boolean) => void;
   onEditar: (compra: CompraParceladaResponse) => void;
@@ -76,7 +75,6 @@ export function ComprasParceladas({
   totalEmAberto,
   cartoes,
   parcelasProcessando,
-  excluindoId,
   edicaoBloqueada,
   onAlternarPagamento,
   onEditar,
@@ -126,7 +124,6 @@ export function ComprasParceladas({
           type="button"
           aria-label="Excluir compra"
           title="Excluir compra"
-          disabled={excluindoId === escolhida.id}
           onClick={() => onExcluir(escolhida)}
           className={`${CLASSE_ICONE} ${COR_ICONE[empilhado ? "celular" : "capa"]}`}
         >

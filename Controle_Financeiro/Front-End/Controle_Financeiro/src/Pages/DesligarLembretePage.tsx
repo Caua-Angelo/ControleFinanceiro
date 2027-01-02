@@ -43,7 +43,7 @@ export function DesligarLembretePage() {
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-xl p-6">
         <div className="text-center mb-6">
           <Marca tamanho={56} className="justify-center flex-col mb-4 text-texto" textoClassName="text-2xl" />
-          <h1 className="titulo-degrade mx-auto text-xl font-semibold">Lembrete da fatura</h1>
+          <h1 className="text-center text-texto text-xl font-semibold">Lembrete da fatura</h1>
           {!terminou && (
             <p className="text-texto-suave text-sm">Você deixa de receber o e-mail que avisa 3 dias antes de pagar a fatura.</p>
           )}

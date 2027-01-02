@@ -14,63 +14,38 @@ describe("CardSecao", () => {
     expect(screen.getByText("Lista")).toBeInTheDocument();
   });
 
-  it("só mostra sobretítulo e descrição quando recebe", () => {
-    const { rerender } = render(<CardSecao titulo="Cartões" />);
-    expect(screen.queryByText("Visão geral")).not.toBeInTheDocument();
-
-    rerender(<CardSecao titulo="Cartões" sobretitulo="Visão geral" descricao="Cadastre seus cartões." />);
-    expect(screen.getByText("Visão geral")).toBeInTheDocument();
-    expect(screen.getByText("Cadastre seus cartões.")).toBeInTheDocument();
-  });
-
   it("mostra as ações no cabeçalho", () => {
     render(<CardSecao titulo="Cartões" acoes={<button>+ Novo cartão</button>} />);
 
     expect(screen.getByTestId("cabecalho-card")).toContainElement(screen.getByRole("button", { name: "+ Novo cartão" }));
   });
 
-  it("usa o card branco com borda na variante padrão", () => {
+  const secao = (nome: string) => screen.getByRole("heading", { name: nome }).closest("section");
+
+  it("só mostra a descrição quando recebe", () => {
+    const { rerender } = render(<CardSecao titulo="Cartões" />);
+    expect(screen.queryByText("Cadastre seus cartões.")).not.toBeInTheDocument();
+    rerender(<CardSecao titulo="Cartões" descricao="Cadastre seus cartões." />);
+    expect(screen.getByText("Cadastre seus cartões.")).toBeInTheDocument();
+  });
+
+  it("fica direto na folha, sem caixa nem sombra, com o título na cor do texto", () => {
     render(<CardSecao titulo="Cartões" />);
-
-    const secao = screen.getByRole("heading", { name: "Cartões" }).closest("section");
-    expect(secao).toHaveClass("bg-superficie", "rounded-2xl", "shadow-lg");
-    expect(secao).not.toHaveClass("border-borda");
-    expect(secao).not.toHaveClass("bg-espuma");
+    expect(secao("Cartões")?.className).not.toMatch(/rounded|shadow|bg-|border/);
+    expect(screen.getByRole("heading", { name: "Cartões" })).toHaveClass("text-texto");
   });
 
-  it("usa cabeçalho escuro na variante escura", () => {
+  it("na variante escura, o título fica em branco numa faixa azul da largura da janela", () => {
     render(<CardSecao titulo="Fatura do mês" variante="escura" />);
-
-    expect(screen.getByRole("heading", { name: "Fatura do mês" })).toHaveClass("degrade-claro");
+    expect(screen.getByRole("heading", { name: "Fatura do mês" })).toHaveClass("text-white");
+    expect(screen.getByTestId("cabecalho-card")).toHaveClass("faixa-larga", "bg-abismo");
   });
 
-  it("mostra o selo com o ícone só quando recebe, roxo no card claro e claro no escuro", () => {
-    const { rerender } = render(<CardSecao titulo="Cartões" />);
-    expect(screen.queryByTestId("selo-card")).not.toBeInTheDocument();
-
-    rerender(<CardSecao titulo="Cartões" icone={<svg data-testid="icone" />} />);
-    expect(screen.getByTestId("selo-card")).toHaveClass("bg-tinta/10", "text-tinta");
-    expect(screen.getByTestId("selo-card")).toContainElement(screen.getByTestId("icone"));
-
-    rerender(<CardSecao titulo="Cartões" variante="escura" icone={<svg data-testid="icone" />} />);
-    expect(screen.getByTestId("selo-card")).toHaveClass("bg-white/10", "text-white");
-  });
-
-  it("tem faixa roxa no topo na variante formulario", () => {
-    const { rerender } = render(<CardSecao titulo="Nova transação" variante="formulario" />);
-    const secao = () => screen.getByRole("heading", { name: "Nova transação" }).closest("section");
-    expect(secao()).toHaveClass("border-t-4", "border-t-tinta", "bg-superficie");
-
-    rerender(<CardSecao titulo="Nova transação" />);
-    expect(secao()).not.toHaveClass("border-t-4");
-  });
-
-  it("usa sombra mais forte para se destacar do fundo em todas as variantes", () => {
-    const { rerender } = render(<CardSecao titulo="Cartões" />);
-    const secao = () => screen.getByRole("heading", { name: "Cartões" }).closest("section");
-    expect(secao()).toHaveClass("shadow-lg", "shadow-abismo/25");
-
-    rerender(<CardSecao titulo="Cartões" variante="escura" />);
-    expect(secao()).toHaveClass("shadow-lg", "shadow-abismo/25");
+  it("as janelas continuam em caixa branca, e a do cadastro tem a faixa roxa", () => {
+    const { rerender } = render(<CardSecao titulo="Evolução" variante="janela" />);
+    expect(secao("Evolução")).toHaveClass("bg-superficie", "rounded-2xl", "shadow-lg");
+    expect(secao("Evolução")).not.toHaveClass("border-t-4");
+    rerender(<CardSecao titulo="Nova transação" variante="formulario" />);
+    expect(secao("Nova transação")).toHaveClass("bg-superficie", "border-t-4", "border-t-tinta");
   });
 });

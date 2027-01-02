@@ -207,7 +207,7 @@ export function VersaoPage() {
 
         {estado.tipo === "pronto" && resumo && (
           <>
-            <h1 className="titulo-degrade mt-5 text-xl font-semibold">Versão em produção</h1>
+            <h1 className="text-texto mt-5 text-xl font-semibold">Versão em produção</h1>
             <div role="status" className={`mt-4 rounded-lg px-3 py-3 text-sm ${resumo.classe}`}>
               <p className="font-semibold">{resumo.titulo}</p>
               <p className="text-texto">{resumo.texto}</p>

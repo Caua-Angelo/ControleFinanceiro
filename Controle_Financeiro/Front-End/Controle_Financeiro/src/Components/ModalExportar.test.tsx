@@ -1,6 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast from "react-hot-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ModalExportar } from "./ModalExportar";
@@ -19,9 +18,10 @@ vi.mock("../Utils/exportarPdf", () => ({ gerarPdf: vi.fn() }));
 const EXCEL = new Blob(["excel"]);
 const PDF = new Blob(["pdf"]);
 const onFechar = vi.fn();
+const onTentarDeNovo = vi.fn();
 
 function renderizar(props: Partial<Parameters<typeof ModalExportar>[0]> = {}) {
-  render(<ModalExportar {...DADOS} mesDaTela="2026-12" dadosCompletos onFechar={onFechar} {...props} />);
+  render(<ModalExportar {...DADOS} mesDaTela="2026-12" dadosCompletos onTentarDeNovo={onTentarDeNovo} onFechar={onFechar} {...props} />);
   return userEvent.setup();
 }
 const botao = (name: string) => screen.getByRole("button", { name });
@@ -99,13 +99,12 @@ describe("ModalExportar", () => {
   });
 
   it("quando falha, avisa e deixa tentar de novo", async () => {
-    const erro = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(gerarExcel).mockRejectedValue(new Error("falhou"));
     const user = renderizar();
     await user.click(botao("Baixar"));
 
-    await vi.waitFor(() => expect(erro).toHaveBeenCalledWith("Não foi possível gerar o arquivo. Tente de novo."));
+    await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível gerar o arquivo. Tente de novo."));
     expect(botao("Baixar")).toBeEnabled();
     expect(baixarArquivo).not.toHaveBeenCalled();
   });

@@ -1,9 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toaster } from "react-hot-toast";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import Cartao from "./Cartao";
 import { alterarCartao, consultarCartoes, criarCartao, deletarCartao } from "../Services/CartaoService";
+import { erroDaApi } from "../test/erroDaApi";
+import { enviarExclusaoPendente } from "../Utils/exclusaoComDesfazer";
 
 vi.mock("../Services/CartaoService", () => ({
   consultarCartoes: vi.fn(),
@@ -52,16 +55,14 @@ describe("Cartões: layout dos cards", () => {
     expect(screen.getByLabelText("Dia de vencimento")).toHaveAccessibleDescription("O último dia para pagar a fatura.");
   });
 
-  it("usa o card branco padrão, com selo de ícone, dentro da página de 1600px", async () => {
+  it("fica direto na folha, dentro da página de 1600px", async () => {
     vi.mocked(consultarCartoes).mockResolvedValue([]);
     renderizar();
 
     const titulo = await screen.findByRole("heading", { level: 2, name: "Cartões" });
     const secao = titulo.closest("section");
-    expect(secao).toHaveClass("bg-superficie");
-    expect(secao).not.toHaveClass("bg-espuma");
+    expect(secao).toHaveAttribute("data-variante", "folha");
     expect(titulo.closest(".max-w-400")).not.toBeNull();
-    expect(within(secao as HTMLElement).getByTestId("selo-card")).toBeInTheDocument();
   });
 
   it("mostra o ícone de cartão quando o cartão não tem imagem", async () => {
@@ -139,8 +140,10 @@ describe("Cartões: excluir", () => {
 
     await user.click(screen.getByRole("button", { name: "Excluir" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
-    expect(deletarCartao).toHaveBeenCalledWith(1);
     expect(await screen.findByText("Nenhum cartão cadastrado.")).toBeInTheDocument();
+    expect(deletarCartao).not.toHaveBeenCalled();
+    await act(() => enviarExclusaoPendente());
+    expect(deletarCartao).toHaveBeenCalledWith(1);
   });
 });
 
@@ -242,5 +245,45 @@ describe("Cartões: janela do formulário", () => {
     await user.click(screen.getByRole("button", { name: /Salvar/ }));
 
     await vi.waitFor(() => expect(alterarCartao).toHaveBeenCalledWith(1, expect.objectContaining({ limite: null })));
+  });
+});
+
+describe("Cartões: falha e desfazer", () => {
+  const NUBANK = { id: 1, nome: "Nubank", imagem: "nubank.png", diaFechamento: 10, diaVencimento: 17 };
+  const abrir = () =>
+    render(
+      <MemoryRouter>
+        <Cartao />
+        <Toaster />
+      </MemoryRouter>,
+    );
+
+  it("se a API falha, diz isso em vez de lista vazia, e Tentar de novo traz os cartões", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(consultarCartoes).mockRejectedValueOnce(new Error("rede")).mockResolvedValueOnce([NUBANK]);
+    abrir();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar os cartões.");
+    expect(screen.queryByText("Nenhum cartão cadastrado.")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Nubank")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("se a API recusa excluir, o cartão volta com o motivo", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(consultarCartoes).mockResolvedValue([NUBANK]);
+    vi.mocked(deletarCartao).mockRejectedValue(erroDaApi(409, "Este cartão tem compras e não pode ser excluído."));
+    abrir();
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    expect(screen.queryByText("Nubank")).not.toBeInTheDocument();
+
+    await act(() => enviarExclusaoPendente());
+    expect(screen.getByText("Nubank")).toBeInTheDocument();
+    expect(screen.getByText("Este cartão tem compras e não pode ser excluído.")).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
   });
 });

@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import { AbasEmLinks } from "./AbasEmLinks";
 import { BotaoOcultarValores } from "./BotaoOcultarValores";
 import { BotaoTema } from "./BotaoTema";
-import { FundoOndas } from "./FundoOndas";
 import { Marca } from "./Marca";
 import { MenuDeBaixo } from "./MenuDeBaixo";
 import { MenuSuspenso } from "./MenuSuspenso";
@@ -71,16 +70,12 @@ export default function Layout() {
       >
         Pular para o conteúdo
       </a>
-      {/* Discreto, para o conteúdo aparecer mais que o fundo. */}
-      <div className="absolute inset-0 -z-10 opacity-40">
-        <FundoOndas />
-      </div>
       {/*
         Cabeçalho. As abas ficam na mesma linha a partir de 1280px e embaixo do logo antes disso; no celular, no menu de baixo.
         Abaixo de 1280px, ele rola junto com a página, para não tomar a tela.
         A FaixaDoMes para logo abaixo dele, então a altura (68px) precisa ser a mesma lá.
       */}
-      <header data-testid="cabecalho" className="relative z-50 bg-abismo shadow-md xl:sticky xl:top-0 xl:h-17">
+      <header data-testid="cabecalho" className="relative z-50 bg-abismo xl:sticky xl:top-0 xl:h-17">
         <nav className="px-4 py-3 md:px-8 xl:flex xl:h-full xl:flex-col xl:justify-center xl:py-0">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <Link to="/" className="order-1 shrink-0 text-white">
@@ -116,8 +111,8 @@ export default function Layout() {
         </nav>
       </header>
 
-      {/* Conteúdo */}
-      <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-clip p-4 outline-none md:p-6">
+      {/* Conteúdo: uma folha só, sem cards. */}
+      <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-clip bg-superficie p-4 pb-12 outline-none md:p-6 md:pb-12">
         <LugarNoCabecalho.Provider value={{ elemento: lugarDaBarra }}>
           <Suspense key={montagem} fallback={<div className="min-h-screen" />}>
             <Outlet />
@@ -126,7 +121,7 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 text-sm text-white">
+      <footer className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 py-3 text-sm text-white">
         <span>{NOME_MARCA}</span>
         <Link to="/contato" className="alvo-toque underline underline-offset-2">
           Contato

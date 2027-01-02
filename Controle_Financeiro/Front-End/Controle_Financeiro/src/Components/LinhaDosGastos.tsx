@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
@@ -57,7 +57,6 @@ function useLargura() {
 /** Linha dos gastos por mês, com o valor de cada mês em cima. Clicar, tocar ou usar as setas escolhe o mês. */
 export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDisponivel, onExpandir }: LinhaDosGastosProps) {
   const { oculto } = useValoresVisiveis();
-  const degrade = useId();
   const { ref, largura } = useLargura();
   // Mês marcado enquanto a pessoa passa o mouse ou arrasta; só vira o Período ao soltar.
   const [marcado, setMarcado] = useState<string | null>(null);
@@ -107,7 +106,7 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
   return (
     <div data-testid="linha-dos-gastos" ref={ref} className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="titulo-degrade text-base font-bold">Gastos por mês</h2>
+        <h2 className="text-texto text-lg font-bold">Gastos por mês</h2>
         <div className="flex items-center gap-1">
           <SeletorPeriodo rotulo="Período da linha dos gastos" pequeno {...periodo} />
           {onExpandir && (
@@ -166,15 +165,9 @@ export function LinhaDosGastos({ dados, selecionado, periodo, onEscolher, mesDis
 
             <div className="relative text-barra-tinta" style={{ height: ALTURA }}>
               <svg viewBox={`0 0 100 ${ALTURA}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                <defs>
-                  <linearGradient id={degrade} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="currentColor" stopOpacity={0.4} />
-                    <stop offset="1" stopColor="currentColor" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
                 {meses.length > 1 && (
                   <>
-                    <path d={`${curva} L${x(meses.length - 1)},${ALTURA} L${x(0)},${ALTURA}Z`} fill={`url(#${degrade})`} />
+                    <path d={`${curva} L${x(meses.length - 1)},${ALTURA} L${x(0)},${ALTURA}Z`} fill="currentColor" fillOpacity={0.1} />
                     <path d={curva} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                   </>
                 )}

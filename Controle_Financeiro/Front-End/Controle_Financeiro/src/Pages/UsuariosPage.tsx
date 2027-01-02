@@ -2,8 +2,9 @@ import axios from "axios";
 import dayjs from "dayjs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
+import { BotaoVoltar } from "../Components/BotaoVoltar";
 import { CardSecao } from "../Components/CardSecao";
-import { IconePessoa } from "../Components/IconesSecao";
+import { FalhaAoCarregar } from "../Components/FalhaAoCarregar";
 import { ModalAcaoConta, type AcaoNaConta } from "../Components/ModalAcaoConta";
 import { MenuSuspenso, type ItemDoMenu } from "../Components/MenuSuspenso";
 import { ModalEnviarLink } from "../Components/ModalEnviarLink";
@@ -154,10 +155,10 @@ export function UsuariosPage() {
 
   return (
     <Pagina>
-      <h1 className="sr-only text-white">Usuários do site</h1>
+      <h1 className="sr-only text-texto">Usuários do site</h1>
+      <BotaoVoltar seNaoHouver="/" />
       <CardSecao
         titulo="Usuários"
-        icone={<IconePessoa />}
         descricao={contas ? resumir(contas) : undefined}
         informacao="Aqui aparecem só os dados da conta. Os valores e os lançamentos de cada pessoa não são mostrados."
         acoes={
@@ -180,19 +181,13 @@ export function UsuariosPage() {
         )}
 
         {erro && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-despesa">
-            <span>{erro}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setErro(null);
-                setTentativa(tentativa + 1);
-              }}
-              className="botao-contorno alvo-toque rounded-lg border border-borda px-4 py-2 font-semibold text-texto transition hover:bg-espuma"
-            >
-              Tentar de novo
-            </button>
-          </div>
+          <FalhaAoCarregar
+            mensagem={erro}
+            onTentar={() => {
+              setErro(null);
+              setTentativa(tentativa + 1);
+            }}
+          />
         )}
 
         {contas && achadas.length === 0 && (
